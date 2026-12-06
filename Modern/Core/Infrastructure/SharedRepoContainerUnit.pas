@@ -24,6 +24,8 @@ type
     function GetNcmsRepo: INcmsRepository;
     function GetItensIbptRepo: IItensIbptRepository;
   public
+    destructor Destroy; override;
+
     class procedure ReleaseInstance();
     class function GetInstance(): SharedRepoContainer;
 
@@ -54,6 +56,16 @@ procedure SharedRepoContainer.CheckIsSetupValid;
 begin
   if FDataBaseConnection = nil then
     raise Exception.Create('Setup SharedRepoContainer need be called');
+end;
+
+destructor SharedRepoContainer.Destroy;
+begin
+  FMunicipiosRepo.FreeSafe();
+  FAnexosRepo.FreeSafe();
+  FNcmsRepo.FreeSafe();
+  FItensIbptRepo.FreeSafe();
+
+  inherited;
 end;
 
 function SharedRepoContainer.GetAnexosRepo: IAnexosRepository;

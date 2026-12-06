@@ -8,12 +8,8 @@ uses
   QueryResultUnit,
   MunicipioEtdUnit;
 
-type                                                                       
-  {$IFDEF INTF_ON}
-  MunicipiosRepository = class(CacheableRepository, IMunicipiosRepository)
-  {$ELSE}                                                                 
+type
   MunicipiosRepository = class(IMunicipiosRepository)
-  {$ENDIF}
   private
     function CreateItemFromQuery(Q: QueryResult): MunicipioEtd;
   public

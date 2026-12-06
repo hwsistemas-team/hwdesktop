@@ -10,12 +10,8 @@ uses
   TipoComunsUnit,
   AnexoEtdUnit;
 
-type                                                                     
-  {$IFDEF INTF_ON}
-  AnexosRepository = class(CacheableRepository, IAnexosRepository)
-  {$ELSE}
+type
   AnexosRepository = class(IAnexosRepository)
-  {$ENDIF}
   private
     function CreateItemFromQuery(Q: QueryResult): AnexoEtd;
     function CreateListFromQuery(const CacheKey: string; Q: QueryResult): AnexosEtd;
