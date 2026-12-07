@@ -8,11 +8,7 @@ uses
   EventoDFe211130ItemEtdUnit;
 
 type
-  {$IFDEF INTF_ON}
-  EventoDFe211130Repository = class(BaseRepository, IEventoDFe211130Repository)
-  {$ELSE}
   EventoDFe211130Repository = class(IEventoDFe211130Repository)
-  {$ENDIF}
   public
     procedure SubstituirItens(const AEventoId: string;
       const AItens: EventoDFe211130ItemEtdArray); override;

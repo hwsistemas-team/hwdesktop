@@ -12,11 +12,7 @@ uses
   QueryResultUnit;
 
 type                                                 
-  {$IFDEF INTF_ON}
-  TiposVendasRepository = class(CacheableRepository, ITiposVendasRepository)
-  {$ELSE}                                                                   
   TiposVendasRepository = class(ITiposVendasRepository)
-  {$ENDIF}
   private
     function ObterDaQuery(Q: QueryResult): TipoVendaEtd;
     function ObterPorSQL(const CacheKey, SQL: string; const Params: ParametersValues): TipoVendaEtdList;

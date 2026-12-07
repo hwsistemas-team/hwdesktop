@@ -8,11 +8,7 @@ uses
   RegraFiscalIbsCbsEtdUnit;
 
 type                                                                       
-  {$IFDEF INTF_ON}
-  RegrasFiscaisIbsCbsRepository = class(BaseRepository, IRegrasFiscaisIbsCbsRepository)
-  {$ELSE}                                                                              
   RegrasFiscaisIbsCbsRepository = class(IRegrasFiscaisIbsCbsRepository)
-  {$ENDIF}
   public
     function Post(Input: RegraFiscalIbsCbsEtd): RegraFiscalIbsCbsEtd; override;
     function Put(Input: RegraFiscalIbsCbsEtd): RegraFiscalIbsCbsEtd; override;
@@ -230,15 +226,16 @@ begin
           .Add( empresa.FimVigencia )
           .Build(  )
       );
-    end;}
+
+    end;}
 
     transacao.Commit();
-    {$IFNDEF INTF_ON} transacao.Free(); {$ENDIF}
+    transacao.FreeTransaction();
 
   except on E: Exception do
     begin
       transacao.Rollback();
-      {$IFNDEF INTF_ON} transacao.Free(); {$ENDIF}
+      transacao.FreeTransaction(); 
       raise;
     end;
   end;
@@ -344,23 +341,23 @@ begin
             .ByName('DATA_FIM_VIGENCIA', empresa.FimVigencia )
             .Build()
         );
-      end;
+
+      end;
       }
     end;
 
     transacao.Commit();
-    {$IFNDEF INTF_ON} transacao.Free(); {$ENDIF}
+    transacao.FreeTransaction();
 
   except on E: Exception do
     begin
       transacao.Rollback();
-      {$IFNDEF INTF_ON} transacao.Free(); {$ENDIF}
+      transacao.FreeTransaction();
       raise;
     end;
   end;
 
   Result := GetById( Input.Id );
-
 end;
 
 end.

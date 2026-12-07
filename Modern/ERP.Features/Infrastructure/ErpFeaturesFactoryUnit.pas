@@ -101,8 +101,6 @@ type
   IListarOpInternasComTpVendasPorVendaUseCase = ListarOpInternasComTpVendasUseCase;
   IVincularOpInternasATipoVendaUseCase = VincularOpInternasATipoVendaUseCase;
   IVincularTiposVendasAOpInternaUseCase = VincularTiposVendasAOpInternaUseCase;
-  IListarTiposVendasPermitidasUseCase = ListarTiposVendasUseCase;
-  IObterTipoVendaPorIdUseCase = ObterTiposVendasUseCase;
   IListarTributosNFePorIdUseCase = ListarTributosNFe;
   IListarTributosNFePorItemUseCase = ListarTributosNFe;
   IListarTodosMunicipiosUseCase = ListarMunicipiosUseCase;

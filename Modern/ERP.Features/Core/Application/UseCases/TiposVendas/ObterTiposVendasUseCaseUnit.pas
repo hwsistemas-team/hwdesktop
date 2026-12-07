@@ -3,22 +3,15 @@ unit ObterTiposVendasUseCaseUnit;
 interface
 
 uses
-  BaseUseCaseUnit,
   TipoVendaEtdUnit, ITiposVendasRepositoryUnit, TipoComunsUnit;
 
-type       
-  {$IFDEF INTF_ON}
+type
   IObterTipoVendaPorIdUseCase = interface
     ['{1A6B5A53-8A84-45E5-A6BB-0B6AA0EB4474}']
     function Executar(Codigo: Integer; const Tipo: string): TipoVendaEtd;
   end;
-  {$ENDIF}
            
-  {$IFDEF INTF_ON}                                 
-  ObterTiposVendasUseCase = class(BaseUseCase, IObterTipoVendaPorIdUseCase)
-  {$ELSE}
-  ObterTiposVendasUseCase = class(BaseUseCase)
-  {$ENDIF}
+  ObterTiposVendasUseCase = class(TInterfacedObject, IObterTipoVendaPorIdUseCase)
   private
     FTipoVendaRepo: ITiposVendasRepository;
   public
