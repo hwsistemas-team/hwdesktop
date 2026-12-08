@@ -90,7 +90,8 @@ begin
   FColumnsDef := BuildGridColumns(Columns);
 
   FFiltersDef := FilterDefinitionOf([
-    FilterField('DESCRICAO', 'Descrição', fftString)
+    FilterField('DESCRICAO', 'Descrição', fftString),
+    FilterEnumField('TIPO_TRIBUTO', 'Tipo de tributo', TipoTributoFiscalEnumDisplay, fsmMultiple, Ord(tfIBSCBS))
   ], True);
 end;
 

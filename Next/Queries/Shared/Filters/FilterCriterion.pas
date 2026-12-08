@@ -254,6 +254,19 @@ begin
     Result := AField.Id;
 end;
 
+function CriterionValueText(const AValue: TFilterValue; const AField: TFilterFieldDefinition): string;
+var
+  LabelText: string;
+begin
+  Result := AValue.DisplayText;
+  if AField.IsEnumerated and (AValue.Kind = fvkInteger) then
+  begin
+    LabelText := AField.OptionLabel(AValue.IntegerValue);
+    if LabelText <> '' then
+      Result := LabelText;
+  end;
+end;
+
 function FilterCriterionDisplayText(const ACriterion: TFilterCriterion; const ADefinition: TFilterDefinition): string;
 var
   Criterion: TFilterCriterion;
@@ -263,6 +276,7 @@ var
   OperatorText: string;
   ValueText: string;
   Arity: Integer;
+  I: Integer;
 begin
   Criterion := ACriterion;
   Definition := ADefinition;
@@ -276,17 +290,27 @@ begin
   Arity := FilterOperatorArity(Criterion.Operator);
   ValueText := '';
 
-  if Arity = 1 then
+  if Criterion.Operator = foIn then
+  begin
+    for I := 0 to High(Criterion.Values) do
+    begin
+      if I > 0 then
+        ValueText := ValueText + ', ';
+      ValueText := ValueText + CriterionValueText(Criterion.Values[I], Field);
+    end;
+  end
+  else if Arity = 1 then
   begin
     if Length(Criterion.Values) > 0 then
-      ValueText := Criterion.Values[0].DisplayText;
+      ValueText := CriterionValueText(Criterion.Values[0], Field);
   end
   else if Arity = 2 then
   begin
     if Length(Criterion.Values) >= 2 then
-      ValueText := Criterion.Values[0].DisplayText + ' e ' + Criterion.Values[1].DisplayText
+      ValueText := CriterionValueText(Criterion.Values[0], Field) + ' e ' +
+        CriterionValueText(Criterion.Values[1], Field)
     else if Length(Criterion.Values) = 1 then
-      ValueText := Criterion.Values[0].DisplayText;
+      ValueText := CriterionValueText(Criterion.Values[0], Field);
   end;
 
   Result := Format('[%s] %s [%s]', [Caption, OperatorText, ValueText]);
@@ -294,6 +318,8 @@ end;
 
 function ValidateFilterCriterion(const ACriterion: TFilterCriterion;
   const ADefinition: TFilterDefinition; APath: TFilterPath; out AMessage: string): Boolean;
+const
+  InvalidValueMessage = 'O valor informado não é válido para o campo "%s".';
 var
   Definition: TFilterDefinition;
   Field: TFilterFieldDefinition;
@@ -302,6 +328,8 @@ var
   Arity: Integer;
   I: Integer;
   Value: TFilterValue;
+  Option: TFilterOption;
+  OptionFound: Boolean;
 begin
   Result := False;
   AMessage := '';
@@ -327,7 +355,15 @@ begin
   end;
 
   Arity := FilterOperatorArity(ACriterion.Operator);
-  if Length(ACriterion.Values) <> Arity then
+  if Arity = FilterVariableArity then
+  begin
+    if Length(ACriterion.Values) = 0 then
+    begin
+      AMessage := Format('Selecione ao menos um valor para o campo "%s".', [FieldCaptionText]);
+      Exit;
+    end;
+  end
+  else if Length(ACriterion.Values) <> Arity then
   begin
     case Arity of
       0:
@@ -348,8 +384,25 @@ begin
 
     if not FilterValueMatchesFieldType(Value, Field.ValueType) then
     begin
-      AMessage := Format('O valor informado não é válido para o campo "%s".', [FieldCaptionText]);
+      AMessage := Format(InvalidValueMessage, [FieldCaptionText]);
       Exit;
+    end;
+
+    if Field.IsEnumerated then
+    begin
+      OptionFound := False;
+      for Option in Field.Options do
+        if Option.Code = Value.IntegerValue then
+        begin
+          OptionFound := True;
+          Break;
+        end;
+
+      if not OptionFound then
+      begin
+        AMessage := Format(InvalidValueMessage, [FieldCaptionText]);
+        Exit;
+      end;
     end;
 
     if Field.ValueType = fftString then
