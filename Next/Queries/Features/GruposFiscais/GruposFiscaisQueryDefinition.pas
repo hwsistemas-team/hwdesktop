@@ -67,32 +67,35 @@ begin
   inherited Create(AReaderFactory, AOperation, ALayoutPreferences);
 end;
 
-function BuildColumns: TDatasetColumnDefinitions;
-var
-  Metadata: EntityMetadata;
+function BuildColumns(const AMetadata: EntityMetadata): TDatasetColumnDefinitions;
 begin
-  Metadata := TGrupoFiscalMetadata.GetMetadata();
-
   Result := QueryColumns([
-    QueryColumn('DESCRICAO', Metadata.GetDisplayAttribute('Descricao'), fftString, 300),
-    QueryColumn('TIPO_TRIBUTO_DESCRICAO', Metadata.GetDisplayAttribute('TipoTributo'), fftString, 180),
-    QueryColumn('GERIDO_SISTEMA_DESCRICAO', Metadata.GetDisplayAttribute('GeridoPeloSistema'), fftString, 90)
+    QueryColumn('DESCRICAO', AMetadata.GetDisplayAttribute('Descricao'), fftString, 300),
+    QueryColumn('TIPO_TRIBUTO_DESCRICAO', AMetadata.GetDisplayAttribute('TipoTributo'), fftString, 180),
+    QueryColumn('GERIDO_SISTEMA_DESCRICAO', AMetadata.GetDisplayAttribute('GeridoPeloSistema'), fftString, 90)
   ]);
 end;
 
 procedure TGruposFiscaisQueryDefinition.Configure();
 var
   Columns: TDatasetColumnDefinitions;
+  Metadata: EntityMetadata;
 begin
   FDatasetId := LayoutDatasetId;
+  Metadata := TGrupoFiscalMetadata.GetMetadata();
 
-  Columns := BuildColumns;
+  Columns := BuildColumns(Metadata);
   FColumnsDef := BuildGridColumns(Columns);
 
   FFiltersDef := FilterDefinitionOf([
-    FilterField('DESCRICAO', 'Descrição', fftString),
-    FilterEnumField('TIPO_TRIBUTO', 'Tipo de tributo', TipoTributoFiscalEnumDisplay, fsmMultiple, Ord(tfIBSCBS))
+    FilterField('DESCRICAO', Metadata.GetDisplayAttribute('Descricao'), fftString),
+    FilterEnumField('TIPO_TRIBUTO', Metadata.GetDisplayAttribute('TipoTributo'), TipoTributoFiscalEnumDisplay,
+      fsmMultiple, Ord(tfIBSCBS))
   ], True);
+
+  // O filtro rapido le a coluna exibida; os rotulos acompanham a exibicao usada no SQL.
+  FOperation.SetEnumColumn('TIPO_TRIBUTO_DESCRICAO', TipoTributoFiscalEnumDisplay, Ord(tfIBSCBS));
+  FOperation.SetEnumColumn('GERIDO_SISTEMA_DESCRICAO', YesNoEnumStr);
 end;
 
 class function TGruposFiscaisQueryDefinition.CriterioAdicional(ALixeira: Boolean): TFilterCriteria;

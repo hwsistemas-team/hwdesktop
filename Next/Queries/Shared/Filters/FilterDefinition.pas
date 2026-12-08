@@ -349,13 +349,7 @@ end;
 function FilterPathFieldOperators(const APath: TFilterPath; const AField: TFilterFieldDefinition): TFilterOperatorSet;
 begin
   if AField.IsEnumerated then
-  begin
-    if APath = fpQuerySql then
-      Result := AField.Operators
-    else
-      Result := [];
-    Exit;
-  end;
+    Exit(AField.Operators);
 
   Result := FilterFieldOperators(AField) * FilterPathOperators(APath, AField.ValueType);
 end;

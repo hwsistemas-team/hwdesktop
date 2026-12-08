@@ -9,6 +9,11 @@ uses
   Vcl.Forms, Vcl.Controls, HwNextViewApi, NextBaseForm,
   NextViewCatalog, NextSetup, NextAuthorizationBridge;
 
+type
+  TNextHintSuppressor = class
+    procedure ApplicationHint(Sender: TObject);
+  end;
+
 const
   KnownOptionsMask: Cardinal = HW_NEXT_OPT_KNOWN;
   SessionRejectedMessage = 'O contexto da empresa nao foi aceito.';
@@ -22,6 +27,11 @@ var
   UiThread: Cardinal;
   HostApplication: HWND;
   CleanupIncomplete: Boolean;
+  HintSuppressor: TNextHintSuppressor;
+
+procedure TNextHintSuppressor.ApplicationHint(Sender: TObject);
+begin
+end;
 
 procedure ClearError;
 begin
@@ -35,6 +45,7 @@ end;
 
 procedure ClearModuleBinding;
 begin
+  Application.OnHint := nil;
   Application.Handle := 0;
   UiThread := 0;
   HostApplication := 0;
@@ -269,6 +280,8 @@ begin
       InitialBinding := True;
       UiThread := GetCurrentThreadId;
       HostApplication := AApplication;
+      // Sem OnHint o VCL envia um THintAction do Rio ao host, que nao executa esse objeto.
+      Application.OnHint := HintSuppressor.ApplicationHint;
       Application.Handle := AApplication;
     end
     else if (UiThread <> GetCurrentThreadId) or (HostApplication <> AApplication) then
@@ -558,6 +571,7 @@ initialization
   Views := TList.Create;
   ViewsAwaitingInitialization := TList.Create;
   ViewsBlockedByCleanup := TList.Create;
+  HintSuppressor := TNextHintSuppressor.Create;
 
 finalization
   // A descarga do modulo nao deixa ponteiro para o callback do host.
@@ -570,6 +584,8 @@ finalization
   Views.Free;
   ViewsAwaitingInitialization.Free;
   ViewsBlockedByCleanup.Free;
+  Application.OnHint := nil;
   Application.Handle := 0;
+  HintSuppressor.Free;
 
 end.

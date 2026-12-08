@@ -54,6 +54,7 @@ function CloneFilterCriterion(const ACriterion: TFilterCriterion): TFilterCriter
 function CloneFilterCriteria(const ACriteria: TFilterCriteria): TFilterCriteria;
 function SameFilterCriterion(const ALeft, ARight: TFilterCriterion): Boolean;
 function FilterCriterionDisplayText(const ACriterion: TFilterCriterion; const ADefinition: TFilterDefinition): string;
+function FilterCriterionValuesText(const ACriterion: TFilterCriterion; const AField: TFilterFieldDefinition): string;
 function ValidateFilterCriterion(const ACriterion: TFilterCriterion;
   const ADefinition: TFilterDefinition; APath: TFilterPath; out AMessage: string): Boolean;
 function TryParseFilterValue(const AText: string; AValueType: TFilterFieldType; out AValue: TFilterValue): Boolean;
@@ -267,6 +268,19 @@ begin
   end;
 end;
 
+function FilterCriterionValuesText(const ACriterion: TFilterCriterion; const AField: TFilterFieldDefinition): string;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 0 to High(ACriterion.Values) do
+  begin
+    if I > 0 then
+      Result := Result + ', ';
+    Result := Result + CriterionValueText(ACriterion.Values[I], AField);
+  end;
+end;
+
 function FilterCriterionDisplayText(const ACriterion: TFilterCriterion; const ADefinition: TFilterDefinition): string;
 var
   Criterion: TFilterCriterion;
@@ -276,7 +290,6 @@ var
   OperatorText: string;
   ValueText: string;
   Arity: Integer;
-  I: Integer;
 begin
   Criterion := ACriterion;
   Definition := ADefinition;
@@ -291,14 +304,7 @@ begin
   ValueText := '';
 
   if Criterion.Operator = foIn then
-  begin
-    for I := 0 to High(Criterion.Values) do
-    begin
-      if I > 0 then
-        ValueText := ValueText + ', ';
-      ValueText := ValueText + CriterionValueText(Criterion.Values[I], Field);
-    end;
-  end
+    ValueText := FilterCriterionValuesText(Criterion, Field)
   else if Arity = 1 then
   begin
     if Length(Criterion.Values) > 0 then

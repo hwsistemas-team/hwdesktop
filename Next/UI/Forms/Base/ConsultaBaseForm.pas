@@ -124,7 +124,7 @@ type
     // Operacoes da configuracao inicial, expostas pela ConfigurarTela da tela concreta. A definicao e associada
     // primeiro; os filtros e o editor de cadastro vem em seguida; a posse do apresentador e sempre a ultima etapa.
     procedure Attach(
-        const ADefinition: INextDatasetDefinitionBase; const ATitle: string; AQuickFilterEnabled: Boolean = False
+        const ADefinition: INextDatasetDefinitionBase; const ATitle: string; AQuickFilterEnabled: Boolean = True
     ); overload;
     procedure ConfigureFilters(
       const ADefinition: TFilterDefinition; const APreferences: ILocalPreferences; const AIdentity: string
@@ -362,7 +362,7 @@ begin
 end;
 
 procedure TfrmConsultaBase.Attach(const ADefinition: INextDatasetDefinitionBase;
-  const ATitle: string; AQuickFilterEnabled: Boolean = False);
+  const ATitle: string; AQuickFilterEnabled: Boolean = True);
 begin
   if ADefinition = nil then
     raise Exception.Create(MissingDefinitionMessage);

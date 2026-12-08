@@ -142,7 +142,7 @@ type
     destructor Destroy; override;
     // Marcacao, filtro rapido e ordenacao sao configuracoes independentes. A ordenacao e automatica para toda coluna
     // visivel cujo campo o conjunto aceita ordenar; a coluna SEL nunca participa.
-    procedure Configure(AOperations: IDataSetResultOperations = nil; AQuickFilterEnabled: Boolean = False);
+    procedure Configure(AOperations: IDataSetResultOperations = nil; AQuickFilterEnabled: Boolean = True);
     // Define a fonte de colunas padrao e de layout; chamar antes de ConfigureColumns.
     procedure AttachColumnLayoutSource(const ADefinition: INextDatasetDefinitionBase);
     procedure ConfigureColumns;
@@ -1009,7 +1009,7 @@ begin
   DoMarkOperation(moMarkAll);
 end;
 
-procedure TfrmDataGridFrame.Configure(AOperations: IDataSetResultOperations = nil; AQuickFilterEnabled: Boolean = False);
+procedure TfrmDataGridFrame.Configure(AOperations: IDataSetResultOperations = nil; AQuickFilterEnabled: Boolean = True);
 begin
   ResetSortState();
   FOperations := AOperations;
@@ -1033,20 +1033,23 @@ var
   Definition: TGridColumnDefinition;
   DataField: TField;
 begin
-  // A definicao e a autoridade sobre a apresentacao: apenas as colunas que declaram formato alteram o campo do conjunto
-  // corrente. O campo pertence ao conjunto, entao a formatacao vale para a grade e para o resumo da coluna.
+  // A definicao e a autoridade sobre a apresentacao: o titulo chega ao campo e vale para a grade, os filtros rapidos e
+  // o resumo da coluna. O campo pertence ao conjunto corrente.
   if ADataSet = nil then
     Exit;
 
   for I := 0 to High(FColumnDefinitions) do
   begin
     Definition := FColumnDefinitions[I];
-    if Definition.DisplayFormat = '' then
+    DataField := ADataSet.FindField(Definition.FieldName);
+    if DataField = nil then
       Continue;
 
-    DataField := ADataSet.FindField(Definition.FieldName);
+    if Definition.Title <> '' then
+      DataField.DisplayLabel := Definition.Title;
+
     // DisplayFormat pertence aos campos numericos do conjunto; os demais tipos conservam a formatacao do proprio campo.
-    if DataField is TNumericField then
+    if (Definition.DisplayFormat <> '') and (DataField is TNumericField) then
       TNumericField(DataField).DisplayFormat := Definition.DisplayFormat;
   end;
 end;
@@ -1341,9 +1344,8 @@ begin
   miSomaContagemColuna.Enabled := ColumnSummaryAvailable;
   FQuickFilterColumnName := Column.FieldName;
   DataField := QuickFilterField();
-  // Filtrar por este valor exige um valor de celula; Filtrar quando abre o modal tambem sobre celula nula para escolher
-  // Vazio/Nulo.
-  miFiltrarValor.Enabled := (DataField <> nil) and TryBuildEqualityCriterion(DataField, TempCriterion);
+  // Filtrar por este valor depende de a celula gerar criterio; em coluna enumerada, a celula vazia filtra "(Vazio)".
+  miFiltrarValor.Enabled := (DataField <> nil) and FOperations.TryBuildCellCriterion(DataField, TempCriterion);
   miFiltrarQuando.Enabled := DataField <> nil;
 end;
 
@@ -1376,10 +1378,7 @@ var
   Fields: TFilterFieldDefinitions;
   I: Integer;
   Column: TColumn;
-  ValueType: TFilterFieldType;
-  Operators: TFilterOperatorSet;
   FieldDefinition: TFilterFieldDefinition;
-  CaptionText: string;
 begin
   SetLength(Fields, 0);
   if (dbgDados.DataSource = nil) or (dbgDados.DataSource.DataSet = nil) then
@@ -1397,17 +1396,14 @@ begin
     if (Column.Field = nil) or ((FMarkingColumn <> '') and SameText(Column.FieldName, FMarkingColumn)) then
       Continue;
 
-    ValueType := QuickFilterFieldTypeFor(Column.Field);
-    Operators := QuickFilterOperators(Column.Field);
-    if Operators = [] then
-      Continue;
+    FieldDefinition := FOperations.QuickFilterFieldDefinition(Column.Field);
+    if not FieldDefinition.IsEnumerated then
+    begin
+      if FieldDefinition.Operators = [] then
+        Continue;
 
-    CaptionText := Trim(Column.Title.Caption);
-    if CaptionText = '' then
-      CaptionText := Column.Field.DisplayLabel;
-
-    FieldDefinition := FilterField(Column.FieldName, CaptionText, ValueType,
-      Operators, QuickFilterMaskPolicy(ValueType));
+      FieldDefinition.MaskPolicy := QuickFilterMaskPolicy(FieldDefinition.ValueType);
+    end;
 
     SetLength(Fields, Length(Fields) + 1);
     Fields[High(Fields)] := FieldDefinition;
@@ -1518,10 +1514,10 @@ begin
   if DataField = nil then
     Exit;
 
-  // Celula sem valor abre o modal com o campo e o operador padrao/primeiro disponivel, para o usuario escolher Vazio,
-  // Nulo ou informar o valor.
-  if not TryBuildEqualityCriterion(DataField, InitialCriterion) then
-    if not TryBuildDefaultQuickFilterCriterion(DataField, InitialCriterion) then
+  // Celula sem valor utilizavel abre o modal com a condicao inicial do campo; no enumerado, a lista inclui "(Vazio)" e
+  // nos demais o usuario escolhe o operador ou informa o valor.
+  if not FOperations.TryBuildCellCriterion(DataField, InitialCriterion) then
+    if not FOperations.TryBuildEmptyCriterion(DataField, InitialCriterion) then
       Exit;
 
   Definition := BuildQuickFilterDefinition();

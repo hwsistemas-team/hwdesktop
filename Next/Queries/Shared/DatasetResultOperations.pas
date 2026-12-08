@@ -40,6 +40,8 @@ type
     procedure ToggleCurrentMark();
     function MarkingColumnName(): string;
     function SummarizeColumn(const AField: TField): TColumnSummary;
+    // AFieldName e o campo exibido na grade; o texto do campo deve ser um dos rotulos informados.
+    procedure SetEnumColumn(const AFieldName: string; const ALabels: array of string; AFirstIndex: Integer = 0);
     // Filtros rapidos sobre o mesmo conjunto ja carregado. Cada aceite e combinado com os anteriores por AND e so
     // substitui a lista apos o conjunto aceitar o filtro.
     function AddQuickFilter(const AField: TField; out AId: Integer; out AMessage: string): Boolean;
@@ -52,6 +54,9 @@ type
     function QuickFilterId(AIndex: Integer): Integer;
     function QuickFilterDescription(AId: Integer): string;
     function QuickFilterActive(): Boolean;
+    function QuickFilterFieldDefinition(const AField: TField): TFilterFieldDefinition;
+    function TryBuildCellCriterion(const AField: TField; out ACriterion: TFilterCriterion): Boolean;
+    function TryBuildEmptyCriterion(const AField: TField; out ACriterion: TFilterCriterion): Boolean;
     // Ordena o conjunto informado preservando dados, filtro, marcacoes e linha corrente. A lista vazia devolve a ordem
     // padrao da consulta e a coluna de marcacao nunca participa.
     function CanSortField(const ADataSet: TDataSet; const AFieldName: string): Boolean;
@@ -66,6 +71,7 @@ type
     FQuickFilters: TList<TQuickFilterCriterion>;
     FNextQuickFilterId: Integer;
     FQuickFilterDataSet: TDataSet;
+    FEnumColumns: TList<TFilterFieldDefinition>;
     procedure DoMarkOperation(AOperation: TMarkOperation);
     function BuildCriterionExpression(const AField: TField;
       const ACriterion: TFilterCriterion): string;
@@ -83,6 +89,7 @@ type
     procedure ResetQuickFilterState();
     procedure SetReader(const AReader: IDataSetReader);
     procedure SetMarkingColumn(const AMarkingColumn: string);
+    function EnumColumnIndex(const AFieldName: string): Integer;
   public
     constructor Create(const ADataSetSorter: IDataSetSorter);
     destructor Destroy; override;
@@ -92,6 +99,7 @@ type
     procedure ToggleCurrentMark();
     function MarkingColumnName(): string;
     function SummarizeColumn(const AField: TField): TColumnSummary;
+    procedure SetEnumColumn(const AFieldName: string; const ALabels: array of string; AFirstIndex: Integer = 0);
     function AddQuickFilter(const AField: TField; out AId: Integer; out AMessage: string): Boolean;
     function AddQuickFilterCriterion(const ACriterion: TFilterCriterion; out AMessage: string): Boolean;
     function UpdateQuickFilter(AId: Integer; const ACriterion: TFilterCriterion; out AMessage: string): Boolean;
@@ -102,19 +110,12 @@ type
     function QuickFilterId(AIndex: Integer): Integer;
     function QuickFilterDescription(AId: Integer): string;
     function QuickFilterActive(): Boolean;
+    function QuickFilterFieldDefinition(const AField: TField): TFilterFieldDefinition;
+    function TryBuildCellCriterion(const AField: TField; out ACriterion: TFilterCriterion): Boolean;
+    function TryBuildEmptyCriterion(const AField: TField; out ACriterion: TFilterCriterion): Boolean;
     function CanSortField(const ADataSet: TDataSet; const AFieldName: string): Boolean;
     function ApplySort(const ADataSet: TDataSet; const ASorts: TDataSetSortFields): Boolean;
   end;
-
-// Tipos sem representacao propria usam texto e preservam o valor original.
-function QuickFilterFieldTypeFor(const AField: TField): TFilterFieldType;
-
-function TryBuildEqualityCriterion(const AField: TField; out ACriterion: TFilterCriterion): Boolean;
-
-// Tipos sem suporte confirmado no motor carregado mantem apenas a igualdade.
-function QuickFilterOperators(const AField: TField): TFilterOperatorSet;
-
-function TryBuildDefaultQuickFilterCriterion(const AField: TField; out ACriterion: TFilterCriterion): Boolean;
 
 implementation
 
@@ -128,7 +129,10 @@ type
 const
   QuickFilterNoDataSetMessage = 'O conjunto de dados nao esta disponivel para o filtro rapido.';
   QuickFilterNotAppliedMessage = 'O conjunto nao aceitou o filtro informado. O filtro anterior foi mantido.';
+  QuickFilterEmptyCode = Low(Integer);
+  QuickFilterEmptyLabel = '(Vazio)';
 
+// Tipos sem representacao propria usam texto e preservam o valor original.
 function QuickFilterFieldTypeFor(const AField: TField): TFilterFieldType;
 begin
   if AField = nil then
@@ -156,6 +160,7 @@ begin
     ftSmallint, ftInteger, ftWord, ftAutoInc, ftLargeint, ftCurrency, ftBCD, ftFMTBcd, ftFloat, ftExtended, ftSingle]);
 end;
 
+// Tipos sem suporte confirmado no motor carregado mantem apenas a igualdade.
 function QuickFilterOperators(const AField: TField): TFilterOperatorSet;
 begin
   if AField = nil then
@@ -277,6 +282,31 @@ begin
       'Use outro criterio ou a pesquisa SQL.');
 end;
 
+// O motor do filtro le {d ...} e {dt ...} com separadores fixos, sem depender do formato do sistema.
+function QuickFilterDateLiteral(const AValue: TDateTime): string;
+begin
+  Result := '{d ' + FormatDateTime('yyyy-mm-dd', AValue, TFormatSettings.Invariant) + '}';
+end;
+
+function QuickFilterDateTimeLiteral(const AValue: TDateTime): string;
+begin
+  Result := '{dt ' + FormatDateTime('yyyy-mm-dd hh:nn:ss', AValue, TFormatSettings.Invariant) + '}';
+end;
+
+// O valor gravado pode ter fracao de segundo; a igualdade cobre o segundo inteiro.
+procedure QuickFilterSecondBounds(const AValue: TDateTime; out ALower, AUpper: string);
+var
+  SecondStart: TDateTime;
+  Hour, Minute, Second, MilliSecond: Word;
+  Year, Month, Day: Word;
+begin
+  DecodeDate(AValue, Year, Month, Day);
+  DecodeTime(AValue, Hour, Minute, Second, MilliSecond);
+  SecondStart := EncodeDate(Year, Month, Day) + EncodeTime(Hour, Minute, Second, 0);
+  ALower := QuickFilterDateTimeLiteral(SecondStart);
+  AUpper := QuickFilterDateTimeLiteral(IncSecond(SecondStart, 1));
+end;
+
 function QuickFilterLiteral(const AField: TField; const AValue: TFilterValue): string;
 var
   ParsedTime: TDateTime;
@@ -289,9 +319,9 @@ begin
     ftFloat, ftCurrency, ftBCD, ftExtended, ftSingle:
       Result := FormatFloat('0.################', AValue.CurrencyValue, TFormatSettings.Invariant);
     ftDate:
-      Result := QuotedStr(FormatDateTime('yyyy-mm-dd', AValue.DateTimeValue, TFormatSettings.Invariant));
+      Result := QuickFilterDateLiteral(DateOf(AValue.DateTimeValue));
     ftDateTime, ftTimeStamp:
-      Result := QuotedStr(FormatDateTime('yyyy-mm-dd hh:nn:ss', AValue.DateTimeValue, TFormatSettings.Invariant));
+      Result := QuickFilterDateTimeLiteral(AValue.DateTimeValue);
     ftBoolean:
       if SameText(AValue.StringValue, 'True') or (AValue.StringValue = '1') then
         Result := 'True'
@@ -315,12 +345,14 @@ constructor TDataSetResultOperations.Create(const ADataSetSorter: IDataSetSorter
 begin
   FDataSetSorter := ADataSetSorter;
   FQuickFilters := TList<TQuickFilterCriterion>.Create;
+  FEnumColumns := TList<TFilterFieldDefinition>.Create;
   FNextQuickFilterId := 1;
 end;
 
 destructor TDataSetResultOperations.Destroy;
 begin
   FQuickFilters.Free;
+  FEnumColumns.Free;
   inherited;
 end;
 
@@ -441,6 +473,16 @@ begin
   Result := -1;
 end;
 
+function TDataSetResultOperations.EnumColumnIndex(const AFieldName: string): Integer;
+var
+  I: Integer;
+begin
+  for I := 0 to FEnumColumns.Count - 1 do
+    if SameText(FEnumColumns[I].Id, AFieldName) then
+      Exit(I);
+  Result := -1;
+end;
+
 function TDataSetResultOperations.GetQuickFilter(const AId: Integer; out ACriterion: TQuickFilterCriterion): Boolean;
 var
   Index: Integer;
@@ -453,10 +495,101 @@ begin
     ACriterion := Default(TQuickFilterCriterion);
 end;
 
+procedure TDataSetResultOperations.SetEnumColumn(const AFieldName: string; const ALabels: array of string;
+  AFirstIndex: Integer);
+var
+  Definition: TFilterFieldDefinition;
+  Index: Integer;
+begin
+  Definition := FilterEnumField(AFieldName, '', ALabels, fsmMultiple, AFirstIndex);
+  Definition.Options := Definition.Options + [FilterOption(QuickFilterEmptyCode, QuickFilterEmptyLabel)];
+
+  Index := EnumColumnIndex(AFieldName);
+  if Index >= 0 then
+    FEnumColumns[Index] := Definition
+  else
+    FEnumColumns.Add(Definition);
+end;
+
+function TDataSetResultOperations.QuickFilterFieldDefinition(const AField: TField): TFilterFieldDefinition;
+var
+  Index: Integer;
+begin
+  Result := Default(TFilterFieldDefinition);
+  if AField = nil then
+    Exit;
+
+  Index := EnumColumnIndex(AField.FieldName);
+  if Index >= 0 then
+  begin
+    Result := FEnumColumns[Index];
+    Result.Label_ := AField.DisplayLabel;
+    Exit;
+  end;
+
+  Result := FilterField(AField.FieldName, AField.DisplayLabel, QuickFilterFieldTypeFor(AField),
+    QuickFilterOperators(AField));
+end;
+
+function TDataSetResultOperations.TryBuildCellCriterion(const AField: TField;
+  out ACriterion: TFilterCriterion): Boolean;
+var
+  FieldDefinition: TFilterFieldDefinition;
+  CellText: string;
+  Option: TFilterOption;
+begin
+  ACriterion := Default(TFilterCriterion);
+  if AField = nil then
+    Exit(False);
+
+  FieldDefinition := QuickFilterFieldDefinition(AField);
+  if not FieldDefinition.IsEnumerated then
+    Exit(TryBuildEqualityCriterion(AField, ACriterion));
+
+  CellText := AField.DisplayText;
+  if AField.IsNull or (CellText = '') then
+  begin
+    ACriterion.FieldId := AField.FieldName;
+    ACriterion.Operator := foIn;
+    ACriterion.Values := [TFilterValue.FromInteger(QuickFilterEmptyCode)];
+    Exit(True);
+  end;
+
+  for Option in FieldDefinition.Options do
+    if Option.Label_ = CellText then
+    begin
+      ACriterion.FieldId := AField.FieldName;
+      ACriterion.Operator := foIn;
+      ACriterion.Values := [TFilterValue.FromInteger(Option.Code)];
+      Exit(True);
+    end;
+
+  Result := False;
+end;
+
+function TDataSetResultOperations.TryBuildEmptyCriterion(const AField: TField;
+  out ACriterion: TFilterCriterion): Boolean;
+var
+  FieldDefinition: TFilterFieldDefinition;
+begin
+  ACriterion := Default(TFilterCriterion);
+  if AField = nil then
+    Exit(False);
+
+  FieldDefinition := QuickFilterFieldDefinition(AField);
+  if not FieldDefinition.IsEnumerated then
+    Exit(TryBuildDefaultQuickFilterCriterion(AField, ACriterion));
+
+  ACriterion.FieldId := AField.FieldName;
+  ACriterion.Operator := foIn;
+  Result := True;
+end;
+
 function TDataSetResultOperations.TryValidateCriterion(const ACriterion: TFilterCriterion; out AField: TField;
   out AValueType: TFilterFieldType; out AMessage: string): Boolean;
 var
   Definition: TFilterDefinition;
+  FieldDefinition: TFilterFieldDefinition;
 begin
   Result := False;
   AField := nil;
@@ -482,12 +615,11 @@ begin
     Exit;
   end;
 
-  AValueType := QuickFilterFieldTypeFor(AField);
+  FieldDefinition := QuickFilterFieldDefinition(AField);
+  AValueType := FieldDefinition.ValueType;
 
   // A definicao de um campo reproduz o conjunto efetivo do modal para a validacao comum.
-  Definition := FilterDefinitionOf([
-    FilterField(AField.FieldName, AField.DisplayLabel, AValueType, QuickFilterOperators(AField))
-  ], False);
+  Definition := FilterDefinitionOf([FieldDefinition], False);
 
   Result := ValidateFilterCriterion(ACriterion, Definition, fpLoadedDataSet, AMessage);
 end;
@@ -499,17 +631,36 @@ var
   ValueType: TFilterFieldType;
   ValidationMessage: string;
   Fragment: string;
+  FieldDefinition: TFilterFieldDefinition;
+  Labels: string;
+  LowerBound: string;
+  UpperBound: string;
+  EmptySelected: Boolean;
+  Code: Integer;
+  I: Integer;
 begin
   ValidatedField := AField;
   if not TryValidateCriterion(ACriterion, ValidatedField, ValueType, ValidationMessage) then
     raise EQuickFilterValue.Create(ValidationMessage);
 
-  // Vazio/Nao vazio levam parenteses proprios por conterem OR.
+  // Vazio/Nao vazio e a negacao do intervalo de segundo levam parenteses proprios por conterem OR.
   case ACriterion.Operator of
     foEquals:
-      Result := Format('%s = %s', [ACriterion.FieldId, QuickFilterLiteral(ValidatedField, ACriterion.Values[0])]);
+      if ValidatedField.DataType in [ftDateTime, ftTimeStamp] then
+      begin
+        QuickFilterSecondBounds(ACriterion.Values[0].DateTimeValue, LowerBound, UpperBound);
+        Result := Format('%s >= %s and %s < %s', [ACriterion.FieldId, LowerBound, ACriterion.FieldId, UpperBound]);
+      end
+      else
+        Result := Format('%s = %s', [ACriterion.FieldId, QuickFilterLiteral(ValidatedField, ACriterion.Values[0])]);
     foNotEquals:
-      Result := Format('%s <> %s', [ACriterion.FieldId, QuickFilterLiteral(ValidatedField, ACriterion.Values[0])]);
+      if ValidatedField.DataType in [ftDateTime, ftTimeStamp] then
+      begin
+        QuickFilterSecondBounds(ACriterion.Values[0].DateTimeValue, LowerBound, UpperBound);
+        Result := Format('(%s < %s or %s >= %s)', [ACriterion.FieldId, LowerBound, ACriterion.FieldId, UpperBound]);
+      end
+      else
+        Result := Format('%s <> %s', [ACriterion.FieldId, QuickFilterLiteral(ValidatedField, ACriterion.Values[0])]);
     foGreaterThan:
       Result := Format('%s > %s', [ACriterion.FieldId, QuickFilterLiteral(ValidatedField, ACriterion.Values[0])]);
     foGreaterOrEqual:
@@ -536,11 +687,9 @@ begin
       if ValueType in [fftDate, fftDateTime] then
         Result := Format('%s >= %s and %s < %s', [
           ACriterion.FieldId,
-          QuotedStr(FormatDateTime('yyyy-mm-dd', DateOf(ACriterion.Values[0].DateTimeValue),
-            TFormatSettings.Invariant)),
+          QuickFilterDateLiteral(DateOf(ACriterion.Values[0].DateTimeValue)),
           ACriterion.FieldId,
-          QuotedStr(FormatDateTime('yyyy-mm-dd', DateOf(ACriterion.Values[1].DateTimeValue) + 1,
-            TFormatSettings.Invariant))])
+          QuickFilterDateLiteral(DateOf(ACriterion.Values[1].DateTimeValue) + 1)])
       else
         Result := Format('%s >= %s and %s <= %s', [
           ACriterion.FieldId,
@@ -561,9 +710,46 @@ begin
       Result := Format('%s is null', [ACriterion.FieldId]);
     foNotNull:
       Result := Format('%s is not null', [ACriterion.FieldId]);
+    foIn:
+      begin
+        FieldDefinition := QuickFilterFieldDefinition(ValidatedField);
+        Labels := '';
+        EmptySelected := False;
+        for I := 0 to High(ACriterion.Values) do
+        begin
+          Code := ACriterion.Values[I].IntegerValue;
+          if Code = QuickFilterEmptyCode then
+            EmptySelected := True
+          else
+          begin
+            if Labels <> '' then
+              Labels := Labels + ', ';
+            Labels := Labels + QuotedStr(FieldDefinition.OptionLabel(Code));
+          end;
+        end;
+
+        Result := '';
+        if Labels <> '' then
+          Result := Format('%s in (%s)', [ACriterion.FieldId, Labels]);
+        if EmptySelected then
+        begin
+          if Result <> '' then
+            Result := Format('%s or %s is null or %s = %s',
+              [Result, ACriterion.FieldId, ACriterion.FieldId, QuotedStr('')])
+          else
+            Result := Format('%s is null or %s = %s',
+              [ACriterion.FieldId, ACriterion.FieldId, QuotedStr('')]);
+        end;
+      end;
   else
     raise EQuickFilterValue.Create('O criterio informado nao pode ser aplicado ao conjunto.');
   end;
+
+  // O filtro local compara nulo como menor que qualquer valor; em data, Diferente, Menor e Menor ou igual excluem a
+  // linha sem valor explicitamente.
+  if (ACriterion.Operator in [foNotEquals, foLessThan, foLessOrEqual]) and
+    (ValidatedField.DataType in [ftDate, ftDateTime, ftTimeStamp]) then
+    Result := Format('%s is not null and %s', [ACriterion.FieldId, Result]);
 end;
 
 function TDataSetResultOperations.BuildCriterionDescription(const AField: TField;
@@ -574,6 +760,7 @@ var
   ValidationMessage: string;
   CaptionText: string;
   OperatorText: string;
+  Definition: TFilterFieldDefinition;
 begin
   ValidatedField := AField;
   if not TryValidateCriterion(ACriterion, ValidatedField, ValueType, ValidationMessage) then
@@ -582,6 +769,17 @@ begin
   CaptionText := Trim(ValidatedField.DisplayLabel);
   if CaptionText = '' then
     CaptionText := ACriterion.FieldId;
+
+  // O operador de lista tem aridade variavel e descricao propria.
+  if ACriterion.Operator = foIn then
+  begin
+    Definition := QuickFilterFieldDefinition(ValidatedField);
+    if Length(ACriterion.Values) = 1 then
+      Result := Format('%s = %s', [CaptionText, FilterCriterionValuesText(ACriterion, Definition)])
+    else
+      Result := Format('%s na lista %s', [CaptionText, FilterCriterionValuesText(ACriterion, Definition)]);
+    Exit;
+  end;
 
   OperatorText := LowerCase(FilterOperatorLabel(ACriterion.Operator));
 
@@ -694,7 +892,7 @@ var
 begin
   AId := 0;
   AMessage := '';
-  if not TryBuildEqualityCriterion(AField, Criterion) then
+  if not TryBuildCellCriterion(AField, Criterion) then
   begin
     AMessage := 'O valor da celula nao pode ser usado no filtro rapido.';
     Exit(False);

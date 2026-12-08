@@ -1015,6 +1015,14 @@ var
   Arity: Integer;
   ValueText: string;
 begin
+  // O campo enumerado usa a aridade variavel do operador na lista.
+  if AField.IsEnumerated then
+  begin
+    FSelectedValues := Copy(ACriterion.Values);
+    UpdateSelectionSummary;
+    Exit;
+  end;
+
   Arity := FilterOperatorArity(ACriterion.Operator);
   if Length(ACriterion.Values) <> Arity then
   begin
