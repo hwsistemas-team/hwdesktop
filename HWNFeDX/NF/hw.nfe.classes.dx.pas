@@ -2562,7 +2562,7 @@ begin
         CNAE      := emp.cnae_fiscal;
         CRT       := StrToCRT(AOk, Anf.crt);
         if not VarIsNull(Anf.tpregimeibscbs) then
-          tpRegimeIBSCBS := StrTotpRegimeIBSCBS(Anf.tpregimeibscbs.ToString);
+          tpRegimeIBSCBS := StrTotpRegimeIBSCBS(IntToStr(Integer(Anf.tpregimeibscbs)));
       end;
       {$ENDREGION}
 

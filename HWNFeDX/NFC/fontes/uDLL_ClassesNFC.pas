@@ -1330,7 +1330,7 @@ begin
           Emit.CRT             := StrToCRT(vOK, Trim(VarToStr(nfc.crt)));
 
         if not VarIsNull(nfc.tpregimeibscbs) then
-          Emit.tpRegimeIBSCBS  := StrTotpRegimeIBSCBS(nfc.tpregimeibscbs.ToString);
+          Emit.tpRegimeIBSCBS  := StrTotpRegimeIBSCBS(IntToStr(Integer(nfc.tpregimeibscbs)));
 
         Emit.EnderEmit.fone    := ConfNFCe.Emitente.Fone;
         Emit.EnderEmit.CEP     := StrToInt(ConfNFCe.Emitente.CEP);
