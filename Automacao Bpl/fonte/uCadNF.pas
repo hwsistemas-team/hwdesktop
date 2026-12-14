@@ -18398,6 +18398,8 @@ begin
   edDTipoExit(edDTipo);
   for I := 0 to pgControlItensNFe.PageCount - 1 do
     pgControlItensNFe.Pages[I].Enabled := False;
+  tsMerc_IBSCBS.enabled := True;
+  FrameIbsCbs1.Setup(True);
 
 //  pnICMSNormal.Enabled := False;
 //  pnICMSST.Enabled := False;
