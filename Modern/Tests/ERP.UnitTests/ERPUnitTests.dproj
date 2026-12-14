@@ -235,7 +235,6 @@
         <DCCReference Include="Domain\Services\TributosDFe\Test_ConversaoXmlNFeComPresenca.pas"/>
         <DCCReference Include="Domain\Services\TributosDFe\Test_ValidarIbsSimplesRegimeEmissaoService.pas"/>
         <DCCReference Include="Domain\Services\TributosDFe\Test_ValidarIcmsItensEmissaoNFCeService.pas"/>
-        <DCCReference Include="Domain\Services\TributosDFe\Test_ExcecaoHomologacaoSimples.pas"/>
         <DCCReference Include="Application\UseCases\Test_ListarRegimesSimplesUseCase.pas"/>
         <DCCReference Include="Support\Fakes\StubAliquotasEfetivasSimplesRepositoryUnit.pas"/>
         <DCCReference Include="Domain\Validation\Test_AliquotasEfetivasSimplesValidacao.pas"/>

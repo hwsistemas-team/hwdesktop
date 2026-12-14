@@ -41,6 +41,8 @@ type
     [Test]
     procedure DeveRetornarS0ParaCrt1ComRegistroAntesDe2027EmProducao;
     [Test]
+    procedure DeveRetornarS0ParaCrt1ComRegistroAntesDe2027EmHomologacao;
+    [Test]
     procedure DeveRetornarS7ParaCrt3ComRegistroAntesDe2027EmProducao;
     [Test]
     procedure DeveRetornarS0ParaCrt3AntesDe2026;
@@ -117,7 +119,7 @@ var
   V: ValidacaoOutput;
 begin
   R := SituacaoSimplesDocumentoService.Determinar(1, False, rasNaoDefinido,
-    trisNaoInformado, EncodeDate(2026, 12, 15), True, True, True, V);
+    trisNaoInformado, EncodeDate(2027, 2, 15), True, True, True, V);
   Assert.IsTrue(V.IsValid);
   Assert.AreEqual(Ord(ssdSnPleno), Ord(R.Situacao));
   Assert.AreEqual(Ord(trisNaoInformado), Ord(R.TpRegimeIbsCbsEsperado));
@@ -129,7 +131,7 @@ var
   V: ValidacaoOutput;
 begin
   R := SituacaoSimplesDocumentoService.Determinar(2, False, rasNaoDefinido,
-    trisNaoInformado, EncodeDate(2026, 12, 15), True, True, True, V);
+    trisNaoInformado, EncodeDate(2027, 2, 15), True, True, True, V);
   Assert.IsTrue(V.IsValid);
   Assert.AreEqual(Ord(ssdSnSublimite), Ord(R.Situacao));
 end;
@@ -242,6 +244,17 @@ var
 begin
   R := SituacaoSimplesDocumentoService.Determinar(1, True, rasIbsCbsNoDAS,
     trisNaoInformado, EncodeDate(2026, 6, 1), True, False, True, V);
+  Assert.IsTrue(V.IsValid);
+  Assert.AreEqual(Ord(ssdSemRtc), Ord(R.Situacao));
+end;
+
+procedure TTestSituacaoSimplesDocumentoService.DeveRetornarS0ParaCrt1ComRegistroAntesDe2027EmHomologacao;
+var
+  R: ResultadoSituacaoSimplesDocumento;
+  V: ValidacaoOutput;
+begin
+  R := SituacaoSimplesDocumentoService.Determinar(1, True, rasIbsCbsNoDAS,
+    trisNaoInformado, EncodeDate(2026, 12, 15), True, True, True, V);
   Assert.IsTrue(V.IsValid);
   Assert.AreEqual(Ord(ssdSemRtc), Ord(R.Situacao));
 end;

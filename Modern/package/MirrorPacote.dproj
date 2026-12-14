@@ -563,7 +563,6 @@
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\TributosDFe\SituacaoSimplesDocumentoServiceUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\TributosDFe\ExigenciaGruposRtcServiceUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\TributosDFe\TipoRegraInclusaoServiceUnit.pas"/>
-        <DCCReference Include="..\ERP.Features\Core\Domain\Services\TributosDFe\ExcecaoHomologacaoSimplesUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\TributosDFe\TributacaoSimplesMapperUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarTotaisTributacaoSimplesServiceUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarIbsSimplesRegimeEmissaoServiceUnit.pas"/>

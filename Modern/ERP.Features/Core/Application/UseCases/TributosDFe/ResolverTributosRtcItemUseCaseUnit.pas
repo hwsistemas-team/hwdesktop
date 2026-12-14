@@ -84,7 +84,6 @@ uses
   ResolverRegraFiscalIbsCbsTypesUnit,
   LinhaAliquotasSimplesModelUnit,
   TributacaoSimplesMapperUnit,
-  ExcecaoHomologacaoSimplesUnit,
   AtividadeSimplesDomainUnit,
   CatalogoAtividadeSimplesInvalidoUnit,
   OperacaoFiscalCondicaoEtdUnit,
@@ -610,8 +609,7 @@ begin
         AInput.Documento.Origem),
       Roc.Objetos[0]);
 
-    DataReferenciaSN := DataReferenciaParametrizacaoSN(
-      AInput.Documento.DataDocumento, AInput.Documento.Ambiente);
+    DataReferenciaSN := AInput.Documento.DataDocumento;
 
     if not EmissaoPropria then
     begin

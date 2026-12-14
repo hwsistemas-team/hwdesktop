@@ -210,9 +210,11 @@ type
     [Test]
     procedure DeveRetornarSemRtcParaComplemento;
     [Test]
-    procedure DeveRetornarSemRtcAntesDe2027SemTempHom;
+    procedure DeveRetornarSemRtcAntesDe2027;
     [Test]
-    procedure DeveUsarDataDeReferencia2027EmHomologacao;
+    procedure DeveRetornarSemRtcAntesDe2027EmHomologacao;
+    [Test]
+    procedure DeveUsarDataDoDocumentoComoReferenciaEmHomologacao;
     [Test]
     procedure DevePreservarContextoNaRegraNenhuma;
     [Test]
@@ -235,6 +237,8 @@ type
     procedure DeveCalcularSemRegimeDepoisDoMarcoComLinhaDoPeriodo;
     [Test]
     procedure DeveUsarApuracaoDaDataRealNaViradaDeVigencia;
+    [Test]
+    procedure DeveTrocarApuracaoNaViradaDeVigenciaPosteriorAoMarco;
     [Test]
     procedure DeveValidarVsn022NoModelo65;
     [Test]
@@ -842,7 +846,7 @@ begin
   end;
 end;
 
-procedure TTestResolverTributosRtcItemUseCase.DeveRetornarSemRtcAntesDe2027SemTempHom;
+procedure TTestResolverTributosRtcItemUseCase.DeveRetornarSemRtcAntesDe2027;
 var
   R: ResolverTributosRtcItemResult;
 begin
@@ -856,7 +860,7 @@ begin
   end;
 end;
 
-procedure TTestResolverTributosRtcItemUseCase.DeveUsarDataDeReferencia2027EmHomologacao;
+procedure TTestResolverTributosRtcItemUseCase.DeveRetornarSemRtcAntesDe2027EmHomologacao;
 var
   R: ResolverTributosRtcItemResult;
 begin
@@ -866,8 +870,26 @@ begin
   R := Executar(1, trisNaoInformado, EncodeDate(2026, 12, 15),
     tctAutomatica, '01', True);
   try
+    Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
+    Assert.IsNull(R.Tributos);
+    Assert.AreEqual(0, FSN.Chamadas);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveUsarDataDoDocumentoComoReferenciaEmHomologacao;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  SemearRegime(rasIbsCbsNoDAS, trisNaoInformado);
+  SemearAliquotas;
+
+  R := Executar(1, trisNaoInformado, EncodeDate(2027, 2, 15),
+    tctAutomatica, '01', True);
+  try
     Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
-    Assert.AreEqual(EncodeDate(2027, 1, 1), FSN.UltimaOperacao.Data.Value);
+    Assert.AreEqual(EncodeDate(2027, 2, 15), FSN.UltimaOperacao.Data.Value);
   finally
     R.Tributos.Free;
   end;
@@ -995,8 +1017,11 @@ var
   R: ResolverTributosRtcItemResult;
   Vigencia: RegimeSimplesEtd;
 begin
+  // Marco inativo: a falta da linha de janeiro nao pode dar o mesmo resultado.
+  FMarco.ConfigurarAtivacao(False);
+
   Vigencia := NovaVigenciaDeTeste('REG-DEZ', 1, EncodeDate(2026, 12, 1),
-    EncodeDate(2026, 12, 31), rasIbsCbsNoDAS, trisNaoInformado);
+    EncodeDate(2026, 12, 31), rasAmbosRegulares, trisSnRegimeRegular);
   try
     FRegimesRepo.Semear(Vigencia);
   finally
@@ -1004,7 +1029,7 @@ begin
   end;
 
   Vigencia := NovaVigenciaDeTeste('REG-JAN', 1, EncodeDate(2027, 1, 1), 0,
-    rasAmbosRegulares, trisSnRegimeRegular);
+    rasIbsCbsNoDAS, trisNaoInformado);
   try
     FRegimesRepo.Semear(Vigencia);
   finally
@@ -1013,13 +1038,72 @@ begin
 
   SemearAliquotas;
 
-  R := Executar(1, trisNaoInformado, EncodeDate(2026, 12, 15),
-    tctAutomatica, '01', True);
+  R := Executar(1, trisNaoInformado, EncodeDate(2026, 12, 31));
+  try
+    Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
+    Assert.IsNull(R.Tributos);
+    Assert.AreEqual(0, FSN.Chamadas);
+  finally
+    R.Tributos.Free;
+  end;
+
+  R := Executar(1, trisNaoInformado, EncodeDate(2027, 1, 1));
   try
     Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
     Assert.IsTrue(R.Validacoes.IsValid);
+    Assert.AreEqual(Ord(ssdSnPleno), Ord(R.SituacaoSimples));
     Assert.AreEqual(1, FSN.Chamadas);
     Assert.AreEqual(EncodeDate(2027, 1, 1), FSN.UltimaOperacao.Data.Value);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveTrocarApuracaoNaViradaDeVigenciaPosteriorAoMarco;
+var
+  R: ResolverTributosRtcItemResult;
+  Vigencia: RegimeSimplesEtd;
+begin
+  FMarco.ConfigurarAtivacao(False);
+
+  Vigencia := NovaVigenciaDeTeste('REG-JAN', 1, EncodeDate(2027, 1, 1),
+    EncodeDate(2027, 1, 31), rasAmbosRegulares, trisSnRegimeRegular);
+  try
+    FRegimesRepo.Semear(Vigencia);
+  finally
+    Vigencia.Free;
+  end;
+
+  Vigencia := NovaVigenciaDeTeste('REG-FEV', 1, EncodeDate(2027, 2, 1), 0,
+    rasIbsCbsNoDAS, trisNaoInformado);
+  try
+    FRegimesRepo.Semear(Vigencia);
+  finally
+    Vigencia.Free;
+  end;
+
+  SemearAliquotas;
+
+  R := Executar(1, trisNaoInformado, EncodeDate(2027, 1, 31));
+  try
+    Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+    Assert.IsTrue(R.Validacoes.IsValid);
+    Assert.AreEqual(Ord(ssdSnRegimeRegular), Ord(R.SituacaoSimples));
+    Assert.AreEqual(0, FSN.Chamadas);
+  finally
+    R.Tributos.Free;
+  end;
+
+  FCalcula.Resultado.Free;
+  FCalcula.Resultado := CriarRoc(0, 100, 50);
+
+  R := Executar(1, trisNaoInformado, EncodeDate(2027, 2, 1));
+  try
+    Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+    Assert.IsTrue(R.Validacoes.IsValid);
+    Assert.AreEqual(Ord(ssdSnPleno), Ord(R.SituacaoSimples));
+    Assert.AreEqual(1, FSN.Chamadas);
+    Assert.AreEqual(EncodeDate(2027, 2, 1), FSN.UltimaOperacao.Data.Value);
   finally
     R.Tributos.Free;
   end;

@@ -22,9 +22,7 @@ type
 implementation
 
 uses
-  DateTimeServiceUnit,
-  MarcoFiscalTypesUnit,
-  ExcecaoHomologacaoSimplesUnit;
+  DateTimeServiceUnit;
 
 function DescricaoCurtaTipoRegime(ATipo: TipoRegimeIbsCbsSimples): string;
 begin
@@ -45,13 +43,6 @@ end;
 procedure AdicionarErro(var AValidacoes: ValidacaoOutput; const AMensagem: string);
 begin
   AValidacoes.Add(AMensagem);
-end;
-
-function DataReferenciaSn(ADataDocumento: TDate;
-  AEmHomologacao: Boolean): TDate;
-begin
-  Result := DataReferenciaParametrizacaoSN(
-    ADataDocumento, AmbienteExecucao.DeProducao(not AEmHomologacao));
 end;
 
 function ResultadoSemRtc: ResultadoSituacaoSimplesDocumento;
@@ -108,11 +99,9 @@ class function SituacaoSimplesDocumentoService.Determinar(ACrt: Integer;
   AMarcoAtivo, AEmHomologacao, ARegimeSimplesAplicavel: Boolean;
   out AValidacoes: ValidacaoOutput): ResultadoSituacaoSimplesDocumento;
 var
-  DataReferencia: TDate;
   DataTexto: string;
 begin
   AValidacoes := ValidacaoOutput.Create;
-  DataReferencia := DataReferenciaSn(ADataDocumento, AEmHomologacao);
   DataTexto := DateService.ParseLocal(ADataDocumento);
 
   if not ARegimeSimplesAplicavel then
@@ -142,7 +131,7 @@ begin
 
     1, 2:
       begin
-        if DataReferencia < InicioTributacaoSnRtc then
+        if ADataDocumento < InicioTributacaoSnRtc then
         begin
           Result := ResultadoSemRtc;
           Exit;
@@ -238,7 +227,7 @@ begin
           Exit;
         end;
 
-        if (not AExisteRegistro) or (DataReferencia < InicioTributacaoSnRtc) then
+        if (not AExisteRegistro) or (ADataDocumento < InicioTributacaoSnRtc) then
         begin
           Result := ResultadoSituacaoSimplesDocumento.Create(ssdRegimeNormal,
             trisNaoInformado);

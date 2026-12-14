@@ -575,7 +575,6 @@
     ..\ERP.Features\Core\Domain\Services\TributosDFe\SituacaoSimplesDocumentoServiceUnit.pas;
     ..\ERP.Features\Core\Domain\Services\TributosDFe\ExigenciaGruposRtcServiceUnit.pas;
     ..\ERP.Features\Core\Domain\Services\TributosDFe\TipoRegraInclusaoServiceUnit.pas;
-    ..\ERP.Features\Core\Domain\Services\TributosDFe\ExcecaoHomologacaoSimplesUnit.pas;
     ..\ERP.Features\Core\Domain\Services\TributosDFe\TributacaoSimplesMapperUnit.pas;
     ..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarTotaisTributacaoSimplesServiceUnit.pas;
     ..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarIbsSimplesRegimeEmissaoServiceUnit.pas;
