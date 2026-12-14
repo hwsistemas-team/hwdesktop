@@ -1380,7 +1380,9 @@ var
   Arefnf: TNFRef;
   Ac113: TNotafiscal_sped_c113_class_hw;
   AlistC113: TObjectList<TNotafiscal_sped_c113_class_hw>;
+  Achave: string;
 begin
+  AlistC113 := nil;
   SqlOpen('select %s from notafiscal_sped_c113' +
           ' where cod_nf = ' + Anota.cod_nf.ToString +
           ' and cod_empresa = ' + Anota.cod_empresa.ToString,
@@ -1423,18 +1425,35 @@ begin
     end;
   end;
 
-  if (Anota.num_nf_compl > 0) and (not Anota.serie_compl.IsEmpty) then
-    if not  SqlOpen('select chave_nfe as valor from notafiscal' +
-                    ' where serie = ' + Anota.serie_compl.QuotedString +
-                    ' and cod_empresa = ' + Anota.cod_empresa.ToString +
-                    ' and num_nf = ' + Anota.num_nf_compl.ToString).FieldByName('valor').AsString.Trim.IsEmpty then
-    begin
-      Ac113 := TNotafiscal_sped_c113_class_hw.Create;
-      Ac113.chave_nfe_ref := QrAux.FieldByName('valor').AsString.Trim;
-      if not Assigned(AlistC113) then
-        AlistC113 := TObjectList<TNotafiscal_sped_c113_class_hw>.Create;
-      AlistC113.Add(Ac113);
-    end;
+  if Anota.cod_nf_ref > 0 then
+  begin
+    SqlOpen('select chave_nfe as valor from notafiscal' +
+            ' where cod_nf = %d and cod_empresa = %d',
+            [Anota.cod_nf_ref, Anota.cod_empresa]);
+    Achave := QrAux.FieldByName('valor').AsString.Trim;
+  end
+  else if (Anota.num_nf_compl > 0) and (not Anota.serie_compl.IsEmpty) then
+  begin
+    SqlOpen('select chave_nfe as valor from notafiscal' +
+            ' where serie = %s' +
+            ' and cod_empresa = %d' +
+            ' and num_nf = %d' +
+            ' and natureza_nf = ''S''' +
+            ' and ativo = 1' +
+            ' and modelo_nf = ''55''',
+            [Anota.serie_compl.QuotedString, Anota.cod_empresa,
+             Anota.num_nf_compl]);
+    Achave := QrAux.FieldByName('valor').AsString.Trim;
+  end;
+
+  if not Achave.IsEmpty then
+  begin
+    Ac113 := TNotafiscal_sped_c113_class_hw.Create;
+    Ac113.chave_nfe_ref := Achave;
+    if not Assigned(AlistC113) then
+      AlistC113 := TObjectList<TNotafiscal_sped_c113_class_hw>.Create;
+    AlistC113.Add(Ac113);
+  end;
 
   if Assigned(AlistC113) then
     if AlistC113.Count > 0 then
