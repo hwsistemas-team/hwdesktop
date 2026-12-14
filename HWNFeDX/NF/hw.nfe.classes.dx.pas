@@ -884,7 +884,10 @@ begin
   utrib          := IfThen(utrib.IsEmpty, referencia, utrib);
   qtrib          := IfThen(qtrib > 0, qtrib, 1) * quantidade;
 end;
-  Fvuntrib       := valor_total / qtrib;
+  if qtrib <> 0 then
+    Fvuntrib       := valor_total / qtrib
+  else
+    Fvuntrib       := 0;
 end;
 
 { TNotafiscal_item_di_class_hw }
@@ -2773,7 +2776,10 @@ begin
               qCom          := Adet.quantidade;
             end;
 
-            vUnCom        := vProd / qCom;
+            if qCom <> 0 then
+              vUnCom      := vProd / qCom
+            else
+              vUnCom      := 0;
             cEANTrib      := cEAN;
             cBarraTrib    := cBarra;
             uTrib         := Adet.utrib;
