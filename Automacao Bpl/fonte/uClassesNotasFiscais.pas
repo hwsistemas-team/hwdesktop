@@ -14,7 +14,7 @@ uses
   hw_const_types, hw_pedido_cliente, uClassesNotasFiscais_agro, TributosDFeInMemoryHandler,
   TributoDFeContextEtdUnit, TributoDFeIbsCbsEtdUnit;
 
-const  
+const
   camposProdServ: array[1..16] of string = ('eddQtde', 'eddValorUnitario', 'eddPercDesc', 'eddCST',
     'eddCSOSN', 'eddAliqICMSub', 'eddMVA', 'eddAliqICM', 'eddDescricao', 'eddCFOP', 'eddNCM',
     'eddCodANP', 'eddCIDE_Aliq', 'eddCIDE_base', 'eddCIDE_valor', 'edDescANP');
@@ -27,7 +27,7 @@ const
 
 type
   TEtiquetasQuickReport = procedure(tabela, CaptionTabela: PChar; EnderecoDB: PChar; CodEmp: integer; Consulta: string; CodEtiqueta: Integer; QtdImprimir: Integer); stdcall;
-  
+
   TRelRDPrint = class;
   TGradeProdutoNF = class;
   TGradeCompraNF = class;
@@ -185,7 +185,7 @@ type
     FTributos: ITributosHandler;
     FStateTributoRTC: TributoDFeContextEtd; //Usado no controle quando usa o DataSet(Veic, ...) e nao o vrDadosItem
     function GetUndVenda: TStrings;
-    function GetFQtdeCalcCusto: Double; 
+    function GetFQtdeCalcCusto: Double;
     function GetMargemObtida3: Double;
     function GetMargemObtida6: Double;
     function GetMargemObtida9: Double;
@@ -264,7 +264,7 @@ type
     procedure montaDataSetTemp(pCodDevolucao: Integer);
     procedure setDadosDataSetTemp(pCodDevolucao: Integer);
     procedure CheckAndSetDataSetTemp;
-    procedure CalcularPrecoItemDataSet;      
+    procedure CalcularPrecoItemDataSet;
     function GetQtdeCalcCusto(qtde: Double): Double;
 
     function GetStateTributoRTC(): TributoDFeContextEtd;
@@ -318,7 +318,7 @@ type
     vDI: TNFDI;
     vDetExport: TNF_ExportacaoDetalhe;
     vChassi, vTipoV: string;
-  end;   
+  end;
 
   TNFCab_FieldValues_Changes = class
   private
@@ -392,7 +392,7 @@ type
     destructor Destroy; override;
     procedure addCFOP(value: Integer);
     function inicializar: TCalculo_Faturamento_Group;
-    function calculo_faturamento_individual_executar(silent: Boolean; forceGetData: Boolean = False; pularRtc: Boolean = False): Boolean;
+    function calculo_faturamento_individual_executar(silent: Boolean; forceGetData: Boolean = False): Boolean;
     function calculo_faturamento_completo_obterdados(forceGetData: Boolean; itens: TObjectList = nil): Boolean;
 
     //property nf   : THw_notafiscal_class      read Fnf    write Fnf;
@@ -730,7 +730,7 @@ type
     function validaInscricaoSuframa: Boolean;
     function _validaDadosExportacao: Boolean;
     function conferenciaCegaFechada: boolean;
-    function validarAntecipacaoST: Boolean;  
+    function validarAntecipacaoST: Boolean;
     function validaCfop(pCfop: Double): boolean;
     function CFOPRetorno(AValue: Integer): Boolean;
     function CFOPRemessa(AValue: Integer): Boolean;
@@ -740,7 +740,7 @@ type
     function GetVendasDaNF: ArrayVendas;
 
     //Acoes do usuario
-    function somaTotaisNF(forceGetData: Boolean = False; pularRtc: Boolean = False): boolean;
+    function somaTotaisNF(forceGetData: Boolean = False): boolean;
     function NotaFiscalTemXmlImportado: Boolean;
     function AtualizarRegimeSimplesDocumento(AMostrarMensagem: Boolean): Boolean;
     function gerarFaturas(condicaoDaNotaFiscal: boolean): boolean;
@@ -1237,7 +1237,7 @@ begin
   FTipos[FCount] := sTipo;
   FBases[FCount] := BaseCalculo;
   FAliquotas[FCount] := Aliquota;
-              
+
   Inc(FCount);
 end;
 
@@ -1370,7 +1370,7 @@ begin
 //      ' LACRE_EXTERNO4 "Lacre Externo 4",' +
 //      ' NNF_ENTRADA "Num NF Entrada",' +
 //      ' SERIE_ENTRADA "Série NF Entrada"' +
-//      ' from notafiscal_item_ecf' +               
+//      ' from notafiscal_item_ecf' +
 //      ' where cod_nf = '+IntToStr(DataSet.FieldByName('cod_nf').AsInteger)+
 //      ' and nitem = '+IntToStr(DataSet.FieldByName('nitem').AsInteger)+
 //      ' and cod_empresa = ' + vDadosIni.codEmpresa;
@@ -1603,7 +1603,7 @@ begin
         and (ffloat('qtdemb') = 0)
         and (ffloat('qcom') > 0)
         and (ffloat('vuncom') > 0) then
-      begin  
+      begin
         vrDadosItem.grupo_prod := fint('grupo_prod');
         vrDadosItem.cod_prod := fstr('cod_prod');
 
@@ -2111,7 +2111,7 @@ begin
 
   if (vDadosIni.vEmp.vSiglaUF = nota.getUFdaOperacao) and
     (nota.Config.Conf_Geral.nf_hab_validacao_antecipacao_st.ReadString('Conf', 'DesativarEmOperacaoInterna') = 'S') then
-  begin    
+  begin
     if StateBrowse then
       dataSet.Edit;
     dataSet.FieldByName('base_icmsub_ant').AsFloat  := 0;
@@ -2214,7 +2214,7 @@ begin
         if not AsTrueValue(FOwerNF.Config.Conf_Geral.nf_hab_validacao_antecipacao_st.value1_f) then  // o sistema NAO esta habilitado para calcular e validar a antecipacao
           Exit;
 
-    // teste que nao vai verificar antencipação tributárias nas devoluções 
+    // teste que nao vai verificar antencipação tributárias nas devoluções
     if ((Trim(nota.dataSet.FieldByName('modelo_nf').AsString) = '55')           // nota fiscal eletronica
       and (Trim(nota.dataSet.FieldByName('tipo_emissao').AsString) = '4'))      // de devolucao
       or ((Trim(nota.dataSet.FieldByName('modelo_nf').AsString) <> '55')        // nota fiscal comum nao eletronica
@@ -2756,7 +2756,7 @@ begin
   dataSet.FieldByName('indsomacofinsst').DisplayLabel := 'Compoe o Total NF';
   dataSet.FieldByName('indsomacofinsst').OnGetText := GetTextItemNf;
 
-  dFormat := DisplayNumber(vDadosIni.vEmp.vCasasDecimais);                    
+  dFormat := DisplayNumber(vDadosIni.vEmp.vCasasDecimais);
   (dataSet.FieldByName('PREC_VND_PROD') as TFloatField).DisplayFormat := dFormat;
   (dataSet.FieldByName('PREC_VND_PRODA') as TFloatField).DisplayFormat := dFormat;
   (dataSet.FieldByName('PREC_30_PROD') as TFloatField).DisplayFormat := dFormat;
@@ -2939,7 +2939,7 @@ begin
 
   fPrecoAtualVarejo  := vProd.ffloat('prec_tab_prod', 0 - vDadosIni.vEmp.vCasasDecimais);
   fPrecoAtualAtacado := vProd.ffloat('prec_publico', 0 - vDadosIni.vEmp.vCasasDecimais);
-                                        
+
   {
   FMargemObtidaV := CalcUtils.MargemLucro(FMarkUpV, -vDadosIni.vProduto.Precos.DigMrkMrg);
   FMargemObtidaA := CalcUtils.MargemLucro(FMarkUpA, -vDadosIni.vProduto.Precos.DigMrkMrg);
@@ -3149,7 +3149,7 @@ begin
       vrDadosItem.FAliqIntra := SqlOpen('select aliq_intra from nbm where cod_ncm = %s', [QuotedStr(ncm_produto)]).FieldByName('aliq_intra').AsFloat;
     Exit;
   end;
-  
+
   vrDadosItem.FMVA := 0;
   vrDadosItem.Fvlbcst := 0;
   vrDadosItem.Fmodbcst := 4;
@@ -3305,7 +3305,7 @@ begin
 end;
 
 function TNFItem.GetQtdeCalcCusto(qtde: Double): Double;
-begin                              
+begin
   if (qtde = 0) and
      (FOwerNF.fstrin('tipo_emissao', ['3', '4'])) then // Ajuste e Complementar
     Result := 1
@@ -3979,11 +3979,11 @@ begin
 
       if tmpDataSet.FieldByName('base_icm').AsFloat > 0 then
         tmpDataSet.FieldByName('base_icm').AsFloat := vDadosIni.StrToFloatFormat( ((buscas.FieldByName('quant').AsFloat / vPercTotal) * 100) *
-          dataSet.FieldByName('base_icm').AsFloat / 100, 2);      
+          dataSet.FieldByName('base_icm').AsFloat / 100, 2);
 
       if tmpDataSet.FieldByName('valor_icm').AsFloat > 0 then
         tmpDataSet.FieldByName('valor_icm').AsFloat := RoundTo( ((buscas.FieldByName('quant').AsFloat / vPercTotal) * 100) *
-          dataSet.FieldByName('valor_icm').AsFloat / 100, -2);    
+          dataSet.FieldByName('valor_icm').AsFloat / 100, -2);
 
       if tmpDataSet.FieldByName('vicmdeson').AsFloat > 0 then
         tmpDataSet.FieldByName('vicmdeson').AsFloat := RoundTo( ((buscas.FieldByName('quant').AsFloat / vPercTotal) * 100) *
@@ -4355,7 +4355,7 @@ begin
       dataSet.Post;
     end;
 
-    dataSet.Next;    
+    dataSet.Next;
   end;
 
   dataSet.GotoBookmark(vPointer);
@@ -4430,7 +4430,7 @@ begin
 
           dataSet.Post;
           dataSet.Next;
-        end;   
+        end;
       end;
     finally
       list.Free();
@@ -4624,16 +4624,16 @@ begin
     dataSet.FieldByName('aliq_icm').AsFloat          := vrDadosItem.aliq_icm;
     dataSet.FieldByName('base_icm').AsFloat          := vrDadosItem.base_icm;
     dataSet.FieldByName('valor_icm').AsFloat         := vrDadosItem.valor_icm;
-    dataSet.FieldByName('perc_red_prod').AsFloat     := vrDadosItem.perc_red_prod;  
+    dataSet.FieldByName('perc_red_prod').AsFloat     := vrDadosItem.perc_red_prod;
     dataSet.FieldByName('modbc').AsInteger           := vrDadosItem.modbc;
     dataSet.FieldByName('vicmdeson').AsFloat         := vrDadosItem.vicmdeson;
     dataSet.FieldByName('ind_desoneracao').AsInteger := vrDadosItem.ind_desoneracao;
 
-    dataSet.FieldByName('aliq_icmsub').AsFloat       := vrDadosItem.aliq_icmsub;                
+    dataSet.FieldByName('aliq_icmsub').AsFloat       := vrDadosItem.aliq_icmsub;
     dataSet.FieldByName('mva').AsFloat               := vrDadosItem.mva;
     dataSet.FieldByName('base_icmsub').AsFloat       := vrDadosItem.base_icmsub;
     dataSet.FieldByName('valor_icmsub').AsFloat      := vrDadosItem.valor_icmsub;
-    dataSet.FieldByName('perc_red_prod_sub').AsFloat := vrDadosItem.perc_red_prod_sub; 
+    dataSet.FieldByName('perc_red_prod_sub').AsFloat := vrDadosItem.perc_red_prod_sub;
     dataSet.FieldByName('modbcst').AsInteger         := vrDadosItem.modbcst;
     dataSet.FieldByName('valor_icm_stdes').AsFloat   := vrDadosItem.valor_icm_stdes;
     dataSet.FieldByName('base_icmant_sub').AsFloat   := vrDadosItem.base_icmant_sub;
@@ -4643,7 +4643,7 @@ begin
     dataSet.FieldByName('base_ipi').AsFloat      := vrDadosItem.base_ipi;
     dataSet.FieldByName('valor_ipi').AsFloat     := vrDadosItem.valor_ipi;
     dataSet.FieldByName('perc_red_ipi').AsFloat  := vrDadosItem.perc_red_ipi;
-    dataSet.FieldByName('cenq_ipi_nfe').AsString := vrDadosItem.cenq_ipi_nfe;     
+    dataSet.FieldByName('cenq_ipi_nfe').AsString := vrDadosItem.cenq_ipi_nfe;
     dataSet.FieldByName('nfe_pdevol').AsFloat    := IfThen(FOwerNF.fequals('tipo_emissao', '4'), vrDadosItem.nfe_pdevol);
     dataSet.FieldByName('nfe_vipidevol').AsFloat := IfThen(FOwerNF.fequals('tipo_emissao', '4'), vrDadosItem.nfe_vipidevol);
 
@@ -4767,11 +4767,11 @@ begin
     dataSet.FieldByName('med_vpmc').AsFloat            := vrDadosItem.med_vpmc;
     dataSet.FieldByName('rastro_nlote').AsString       := vrDadosItem.rastro_nlote;
     dataSet.FieldByName('rastro_qlote').AsFloat        := vrDadosItem.rastro_qlote;
-    if vrDadosItem.rastro_dfab > 0 then    
+    if vrDadosItem.rastro_dfab > 0 then
       dataSet.FieldByName('rastro_dfab').AsDateTime    := vrDadosItem.rastro_dfab
     else
       dataSet.FieldByName('rastro_dfab').Value         := Null;
-    if vrDadosItem.rastro_dval > 0 then    
+    if vrDadosItem.rastro_dval > 0 then
       dataSet.FieldByName('rastro_dval').AsDateTime    := vrDadosItem.rastro_dval
     else
       dataSet.FieldByName('rastro_dval').Value         := Null;
@@ -4818,7 +4818,7 @@ begin
       dataSet.FieldByName('opf_pc_id').AsInteger := vrDadosItem.opf_pc_id
     else
       dataSet.FieldByName('opf_pc_id').Value     := Null;
-      
+
     if (TTipoCalculo(vrDadosItem.tipo_calc_retfed) = tcCompleto) and (vrDadosItem.opf_ret_id > 0) then
       dataSet.FieldByName('opf_ret_id').AsInteger := vrDadosItem.opf_ret_id
     else
@@ -4868,7 +4868,7 @@ begin
     dataSet.FieldByName('vcofinsdeson').AsFloat     := IfThen(vrDadosItem.motdes_pc > 0, vrDadosItem.vcofinsdeson);
     dataSet.FieldByName('ppisdeson').AsFloat        := IfThen(vrDadosItem.motdes_pc > 0, vrDadosItem.ppisdeson);
     dataSet.FieldByName('pcofinsdeson').AsFloat     := IfThen(vrDadosItem.motdes_pc > 0, vrDadosItem.pcofinsdeson);
-         
+
     if FOwerNF.fequals('emissao_propria', 'S') then// and (vrDadosItem.chave_nfe_ref <> '') and (vrDadosItem.nitem_nfe_ref > 0) then
     begin
       dataSet.FieldByName('chave_nfe_ref').AsString  := vrDadosItem.chave_nfe_ref;
@@ -4917,7 +4917,7 @@ begin
     dataSet.FieldByName('icm_vfcpdif').AsFloat         := vrDadosItem.icm_vfcpdif;
     dataSet.FieldByName('icm_vicmsop_dif').AsFloat     := vrDadosItem.icm_vicmsop_dif;
     dataSet.FieldByName('icm_vfcpefet_dif').AsFloat    := vrDadosItem.icm_vfcpefet_dif;
-    
+
     dataSet.FieldByName('qbcmono').AsFloat        := vrDadosItem.qbcmono;
     dataSet.FieldByName('adremicms').AsFloat      := vrDadosItem.adremicms;
     dataSet.FieldByName('vicmsmono').AsFloat      := vrDadosItem.vicmsmono;
@@ -4927,7 +4927,7 @@ begin
     dataSet.FieldByName('qbcmonoret').AsFloat     := vrDadosItem.qbcmonoret;
     dataSet.FieldByName('adremicmsret').AsFloat   := vrDadosItem.adremicmsret;
     dataSet.FieldByName('vicmsmonoret').AsFloat   := vrDadosItem.vicmsmonoret;
-    
+
     dataSet.FieldByName('icm_qbcmono').AsFloat        := vrDadosItem.icm_qbcmono;
     dataSet.FieldByName('icm_adremicms').AsFloat      := vrDadosItem.icm_adremicms;
     dataSet.FieldByName('icm_vicmsmono').AsFloat      := vrDadosItem.icm_vicmsmono;
@@ -4937,7 +4937,7 @@ begin
     dataSet.FieldByName('icm_qbcmonoret').AsFloat     := vrDadosItem.icm_qbcmonoret;
     dataSet.FieldByName('icm_adremicmsret').AsFloat   := vrDadosItem.icm_adremicmsret;
     dataSet.FieldByName('icm_vicmsmonoret').AsFloat   := vrDadosItem.icm_vicmsmonoret;
-    
+
     dataSet.FieldByName('vbcretfed').AsFloat  := vrDadosItem.vbcretfed;
     dataSet.FieldByName('pretir').AsFloat     := vrDadosItem.pretir;
     dataSet.FieldByName('pretcsll').AsFloat   := vrDadosItem.pretcsll;
@@ -4996,7 +4996,7 @@ begin
       Result := True;
   except on e: exception do begin
       Result := False;
-      if AShowMessage then      
+      if AShowMessage then
         Application.MessageBox(pchar(e.Message), 'Atenção', 0 + 64);
     end;
   end;
@@ -5019,7 +5019,7 @@ begin
 
   except on e: exception do begin
       Result := False;
-      if AShowMessage then      
+      if AShowMessage then
         Application.MessageBox(pchar(e.Message), 'Atenção', 0 + 64);
     end;
   end;
@@ -5571,7 +5571,7 @@ end;
 
 function TNFItem.verificaExistenciaVeiculo: boolean;
 begin
- Result := False;        
+ Result := False;
  if (vDadosIni.vEmp.vVersaoVeiculos = '4') and (dataSet.FieldByName('tipo_item').AsString = 'V') then
  begin
      if (trim(dataSet.FieldByName('TIPV_VEICULO').AsString) <> 'R') then
@@ -5807,7 +5807,7 @@ begin
           ' where codigo = ' + IntToStr(vDetVeic.dataSet.FieldByName('versao').AsInteger) +
           ' and cod_empresa = ' + vDadosIni.codEmpresa;
         buscas.ExecSQL;
-      end;   
+      end;
     divergNcmCest.divergencias.Next;
   end;
 end;
@@ -6240,7 +6240,7 @@ begin
         dataSet.FieldByName('vl_serv_nt').AsFloat :=
           dataSet.FieldByName('valor_prod').AsFloat -
             dataSet.FieldByName('base_icm').AsFloat;
-            
+
       frmCadNF.DBEdit229.Enabled := True;
     end;
 
@@ -6272,7 +6272,7 @@ begin
   end;
 
   //if dataSet.FieldByName('ANTEC_TRIB').AsString = 'S' then
-  if temAntecipacao or temOutrosAjustes then  
+  if temAntecipacao or temOutrosAjustes then
   begin
     vAnt := TClientDataSet(dtmNF.cdsStAnt);
     if vAnt.Tag = 0 then
@@ -6307,7 +6307,7 @@ begin
     try
 
       if temOutrosAjustes then
-      begin     
+      begin
 
         Application.CreateForm(TfrmCadNFLancC195C197, frmCadNFLancC195C197);
         try
@@ -6703,7 +6703,7 @@ begin
     formulario.AutoSize := True;
     formulario.AutoScroll := False;
     formulario.ShowHint := True;
-    
+
     frmCadNF.pnCC_e.Tag := 0;
     if pCancelamento then
       frmCadNF.pnCC_e.Tag := 1;
@@ -8438,7 +8438,7 @@ begin
         vItem.dataSet.FieldByName('cest').AsString :=
             vItem.vDetVeic.vModV.dataSet.FieldByName('cest').AsString;
       end;
-      
+
       pagNFe.pagamentoDosPedidos;
 
     end;
@@ -8966,7 +8966,7 @@ begin
     end;
 
     if (vPedVNf.fint('ncupom') > 0) or (vPedVNf.fint('cod_nfce') > 0) then
-    begin                       
+    begin
       calc_fat.addCFOP(5929);
       vCfop.selecionaCfop(5929);
       dataSet.FieldByName('nfe_iddest').AsString         := '1';
@@ -9129,7 +9129,7 @@ begin
                   //vMensCupom := True;
                 end;
 
-                //if vDadosIni.vTintas = 'S' then // Tirei esse teste, pois no pedido ja coloca a grade ou a alteração caso Tintas=S 
+                //if vDadosIni.vTintas = 'S' then // Tirei esse teste, pois no pedido ja coloca a grade ou a alteração caso Tintas=S
                   vItem.vrDadosItem.descricao_item :=
                     vPedVNf.vItem.dataSet.FieldByName('descr_prod_ped').AsString;
                 if vPedVNf.vItem.dataSet.FieldByName('desconto').AsFloat > 0 then
@@ -9721,7 +9721,7 @@ var
   I: Integer;
 begin
   vListDocPrgFid.Clear;
-  
+
   buscas2 := TIBQuery.Create(Application);
   buscas2.Database := buscas.Database;
   buscas2.Transaction := buscas.Transaction;
@@ -9774,7 +9774,7 @@ begin
       buscas.SQL.Text := 'delete from notafiscal' +
         ' where cod_nf_transf = ' + IntToStr(dataSet.FieldByName('cod_nf').AsInteger) +
         ' and cod_emp_transf = ' + IntToStr(dataSet.FieldByName('cod_empresa').AsInteger) +
-        ' and status = ' + QuotedStr(stsPreNota); 
+        ' and status = ' + QuotedStr(stsPreNota);
       buscas.ExecSQL;
 
       vItem.dataSet.First;
@@ -10434,7 +10434,7 @@ begin
     vItem.dataSet.Edit;
     vItem.dataSet.FieldByName('import_xml').AsString := atvDesAtv;
     vItem.dataSet.Post;
-  end;  
+  end;
 end;
 
 function TNFCab.AtualizarDadosEquipamento: boolean;
@@ -10614,7 +10614,7 @@ begin
       Apedit.nped := pNPed;
       Apedit.tipo := Trim(pTipo);
       Apedit.ShowLog('Inicio varoaeos do parametro');
-    end;    
+    end;
 
     vItem.dataSet.First;
     while not vItem.dataSet.Eof do
@@ -10669,7 +10669,7 @@ begin
           end;
         end;
 
-        if AdoIt then        
+        if AdoIt then
         if (vItem.dataSet.FieldByName('nped').AsInteger > 0) and
           (vItem.dataSet.FieldByName('tipo_ped').AsString <> '') and
           (vItem.dataSet.FieldByName('nitem_ped').AsInteger > 0) and
@@ -10715,7 +10715,7 @@ begin
           end;
         end;
 
-        if AdoIt then        
+        if AdoIt then
         if (vItem.dataSet.FieldByName('nped').AsInteger > 0) and
           (vItem.dataSet.FieldByName('tipo_ped').AsString <> '') and
           (vItem.dataSet.FieldByName('nitem_ped').AsInteger > 0) and
@@ -10905,7 +10905,7 @@ begin
             ' and cod_empresa = ' + vDadosIni.codEmpresa +
             ' and est_r is null';
           buscas.Prepare;
-          buscas.ExecSql;  
+          buscas.ExecSql;
 
           if (Trim(vItem.dataSet.FieldByName('ncm').AsString) <> '') then
           begin
@@ -11042,7 +11042,7 @@ begin
               if (vItem.dataSet.FieldByName('VL_MULTP').AsFloat > 0) then
                 buscas.SQL.Add(' prec_cusr_mnf = :prec_cusr_mnf,');
             end;
-            
+
             if vItem.ffloat('quantidade') > 0 then
             begin
             buscas.SQL.Add(' data_ult_compra = :data_ult_compra,' +
@@ -11206,7 +11206,7 @@ begin
                 vItem.dataSet.FieldByName('prec_cus_rep').AsFloat;
             buscas.ParamByName('prec_cusr_prod').AsFloat :=
               vItem.dataSet.FieldByName('prec_cus_r').AsFloat;
-                                                          
+
             if vItem.ffloat('quantidade') > 0 then
             begin
             buscas.ParamByName('data_ult_compra').AsDate :=
@@ -11263,7 +11263,7 @@ begin
               if alterarMarkupMargem and (vItem.ffloat('prctb_itema') > 0) then
                 buscas.ParamByName('perc_tb_proda').AsFloat := vItem.ffloat('prctb_itema');
             end;
-              
+
           end;
 
           buscas.ParamByName('grupo_prod').AsInteger :=
@@ -11611,7 +11611,7 @@ begin
       buscas.ParamByName('COD_PROD').AsString :=
         vItem.vDetEcf.dataSet.FieldByName('COD_PROD').AsString;
       buscas.ParamByName('GRUPO_PROD').AsInteger :=
-        vItem.vDetEcf.dataSet.FieldByName('GRUPO_PROD').AsInteger;    
+        vItem.vDetEcf.dataSet.FieldByName('GRUPO_PROD').AsInteger;
       buscas.ParamByName('TIPO').AsString :=
         vItem.vDetEcf.dataSet.FieldByName('TIPO').AsString;
       buscas.ParamByName('COD_NSERIE').AsInteger :=
@@ -12106,7 +12106,7 @@ begin
              'Chassi: ' + QuotedStr(Trim(vItem.vDetVeic.dataSet.FieldByName('CHASSI').AsString))),
              'Atenção', mb_ok + MB_ICONINFORMATION);
            exit;
-         end;                                                  
+         end;
       end
       else
       begin
@@ -12137,7 +12137,7 @@ begin
      			  	'Chassi ' + QuotedStr(Trim(vItem.vDetVeic.dataSet.FieldByName('CHASSI').AsString)),
     				  'NOTAFISCAL', dataSet.FieldByName('COD_NF').AsString, buscas, true) then
       				Exit;
-                   
+
             Result := True;
           end;
   			end
@@ -12237,7 +12237,7 @@ begin
          ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
          ' where nfi.num_fab_prod = :chassi and nf.tipo_nf = ''V'' ' +
          ' and nf.natureza_nf = ''E'' and nfi.tipv_veiculo = ''V'' ' +
-         ' and nf.status = ' + QuotedStr(stsFechada) + 
+         ' and nf.status = ' + QuotedStr(stsFechada) +
          ' and nf.cod_empresa = ' + vDadosIni.codEmpresa;
         buscas2.ParamByName('CHASSI').AsString := vItem.vDetVeic.dataSet.FieldByName('CHASSI').AsString;
         buscas2.Open;
@@ -12281,7 +12281,7 @@ begin
           buscas2.ParamByName('CHASSI').AsString := vItem.dataSet.FieldByName('CHASSI').AsString;
           buscas2.ParamByName('COD_EMPRESA').AsInteger := StrToInt(vDadosIni.codEmpresa);
           buscas2.Open;
-          
+
           vFoneRes := '';
           vObsRes := '';
           vTipoRes := '';
@@ -12887,7 +12887,7 @@ begin
     dtmNF := TdtmNF.Create(dtmNF);
   vTempBoolean := pos('CXL',tipo) > 0;
   if frmCadNF = nil then
-  begin          
+  begin
     vDadosIni.vNomeForm := 'frmCadNF';
     vDadosIni.vModalOuChild := 'M';
     Application.CreateForm(TfrmCadNF, frmCadNF);
@@ -13118,7 +13118,7 @@ begin
         //Acrescimo não esta entrado, somente outras despesas por fora
         if (vItem.dataSet.FieldByName('mnf').AsString = 'S') and (vTotalProdMNF > 0) then
         begin
-        
+
          // removi este teste porque na importação do xml o elvis precisou usar o campo qtemb,
          // para sua conferencia, deixando o calculo mnf despadronizado
          // ficando agora padronizado sempre informar o valor unitario da mercadoria
@@ -13229,7 +13229,7 @@ begin
         begin
           vValorContabil                  := vValorContabil                  - ((vItem.ffloat('valor_pis') + vItem.ffloat('valor_cofins')) / vItem.QtdeCalcCusto);
           vValorPr_Cusc_prod              := vValorPr_Cusc_prod              - ((vItem.ffloat('valor_pis') + vItem.ffloat('valor_cofins')) / vItem.QtdeCalcCusto);
-        end;         
+        end;
 
         vItem.dataSet.Edit;
 
@@ -13574,7 +13574,7 @@ begin
           vItem.dataSet.FieldByName('RATEIO_FRETE').AsFloat +
           vItem.dataSet.FieldByName('RATEIO_SEGURO').AsFloat +
           vItem.dataSet.FieldByName('RATEIO_OUTDESP').AsFloat +
-          vItem.dataSet.FieldByName('RATEIO_DESP_PF').AsFloat +    
+          vItem.dataSet.FieldByName('RATEIO_DESP_PF').AsFloat +
           vItem.dataSet.FieldByName('nfe_vipidevol').AsFloat +
           vItem.dataSet.FieldByName('fcp_vfcpst').AsFloat +
           vItem.dataSet.FieldByName('vicmsmonoreten').AsFloat +
@@ -13648,7 +13648,7 @@ begin
           ListaAlerta.Add(' * ' + vDadosIni.getValue(Resposta, 2));
         end;
         }
-        
+
         // calculo de recomposicao do icms-- rei da borracha
         vItem.calcucarReconposicaoDeICMS(Self);
         // calculo de recomposicao do icms-- rei da borracha
@@ -13656,7 +13656,7 @@ begin
       end;
       vItem.dataSet.Next;
     end;
-    
+
     if ListaAlerta.Count > 0 then
       Application.MessageBox(PChar('Antecipação Tributaria de ICMS com Alertas' + sLineBreak +
         ListaAlerta.Text), 'Atenção', MB_ICONINFORMATION + MB_OK);
@@ -13718,7 +13718,7 @@ begin
     end
     else if Trim(vItem.dataSet.FieldByName('tipo_item').AsString) = 'S' then
     begin
-      
+
       buscas.close;
       buscas.SQL.Text := 'select se.aliqnac aliqnac_116, se.aliqimp aliqimp_116,' +
                          ' n.aliqnac aliqnac_nbs, n.aliqimp aliqimp_nbs from tipo_servico s' +
@@ -13886,7 +13886,7 @@ begin
       vItem.vrDadosItem.rateio_desconto := 0;
       //      vItem.vrDadosItem.valor_desconto_perc := 0;
     end;
-    if vItem.vrDadosItem.valor_total > 0 then    
+    if vItem.vrDadosItem.valor_total > 0 then
       vItem.vrDadosItem.perc_desconto := vItem.vrDadosItem.rateio_desconto / vItem.vrDadosItem.valor_total * 100;
     if vItem.vrDadosItem.perc_desconto < 0 then
       vItem.vrDadosItem.perc_desconto := 0;
@@ -14008,7 +14008,7 @@ begin  // abre o formulario para efetuar uma nova referencia de devolucao
       ' where nfi.chassi = ' + QuotedStr(vItem.dataSet.FieldByName('chassi').AsString) +
       ' and nfi.cod_empresa = ' + vDadosIni.codEmpresa +
       ' and nf.natureza_nf = ' + QuotedStr(vSql) +
-      ' and nf.status = ' + QuotedStr(stsFechada) + 
+      ' and nf.status = ' + QuotedStr(stsFechada) +
       ' and ( (nf.emissao_propria = ''S'' and nf.modelo_nf = ''55'' and coalesce(nf.situacao_nfe,'''') <> '''' )' +
       ' or (nf.emissao_propria = ''S'' and nf.modelo_nf <> ''55'')' +
       ' or (nf.emissao_propria = ''N'') )' +
@@ -14083,7 +14083,7 @@ begin
                ' group by 1',
                [fint('cod_nf'), vDadosIni.cod_empresa]).IsEmpty then
       Exit;
-      
+
     ajus.vl_icms := RoundTo(buscas.FieldByName('vl_icms').AsFloat, -2);
     ajus.aliq_icms := RoundTo(buscas.FieldByName('aliq_icms').AsFloat, -2);
     vliq := RoundTo(buscas.FieldByName('vliq').AsFloat, -2);
@@ -14580,7 +14580,7 @@ begin
                     vDadosIni.AtualizarFilaReserva(buscas, dtmNF.SpIncCodNF,
                       vItem.vDetVeic.dataSet.FieldByName('cod_estmoto').AsInteger,
                       vItem.dataSet.FieldByName('chassi').AsString, false);
-                    
+
                   if trim(vItem.dataSet.FieldByName('tipv_veiculo').AsString) <> 'R' then
                   begin
                     buscas.Close;
@@ -15416,7 +15416,7 @@ begin
 
         if not buscas.Transaction.InTransaction then
           buscas.Transaction.StartTransaction;
-        
+
         buscas.SQL.Text := 'update pedvenda_prod set n_nf = null, serie = null' +
           ' where nped = ' + IntToStr(vNPED) +
           ' and tipo = ''REQ'' and cod_empresa = ' + vDadosIni.codEmpresa;
@@ -15762,7 +15762,7 @@ begin
                 if fequals('emissao_propria', 'S') then
                   AplicarCAtivSNEmitente(tribCopyCtx.IbsCbs);
               end;
-              
+
               vItem.dataSet.FieldByName('dfe_trib_id').AsString := tribCopyCtx.Id;
               vItem.FTributos.SetItem( tribCopyCtx.Id, tribCopyCtx );
             end;
@@ -15898,7 +15898,7 @@ begin
 
     FCodConferencia := buscas.FieldByName('COD_CONFERENCIA').AsInteger;
     Result := buscas.FieldByName('STATUS').AsString = 'FECHADA';
-    
+
   except on E: Exception do
   	Result := True;
   end;
@@ -15918,7 +15918,6 @@ var
   vAssunto, vMensagem: string;
   vAnexarEventos, vAnexarPdfs, vAnexarBoletos: Boolean;
   vStringListErros: TStringList;
-  validacaoRegimeSimplesDiferida: Boolean;
   vNotaAutorizada: Boolean;
   vSerieAnt, vModeloAnt, vHoraAnt, vDataAnt: Variant;
   I, J: Integer;
@@ -16014,20 +16013,10 @@ begin
 
     ResolverEmissaoPropriaNFe();
 
-    // Na entrada propria pendente de numeracao a data/CRT efetivos sao
-    // carimbados no ramo de confirmacao, antes da geracao do numero. O lote
-    // inicial so obtem os totais; a RTC e recalculada apos o carimbo.
-    validacaoRegimeSimplesDiferida := (not vNotaAutorizada) and
-      fequals('natureza_nf', 'E') and
-      fequals('emissao_propria', 'S') and
-      (dataSet.FieldByName('NUM_GERADO').AsString <> 'S');
-
     if vNotaAutorizada then
     begin
       // NF-e autorizada: a confirmacao apenas conclui o fechamento local.
     end
-    else if validacaoRegimeSimplesDiferida then
-      somaTotaisNF(False, True)
     else
     begin
       if not AtualizarRegimeSimplesDocumento(True) and
@@ -16055,8 +16044,7 @@ begin
    if not validarGradeInformadaSaida() then
      Exit;
 
-   if not validacaoRegimeSimplesDiferida and
-     not validarEmissaaoPropriaNFe(not vNotaAutorizada) then
+   if not validarEmissaaoPropriaNFe(not vNotaAutorizada) then
      Exit;
 
     if (dataSet.FieldByName('natureza_nf').AsString = 'S') and
@@ -16132,7 +16120,7 @@ begin
         if not validarItensDevolvidos then
           Exit;
 
-        // Adicionando informação da nota fiscal de entrada de devolução confirmada  
+        // Adicionando informação da nota fiscal de entrada de devolução confirmada
         if vDadosIni.vProgFid.vHabilitarProgFid then
         begin
           vItem.dataSet.First;
@@ -16335,7 +16323,7 @@ begin
 
     dupNFe.nf_formatar_mensagem;
     if (dupNFe.dataSet.RecordCount > 0) and (Trim(dataSet.FieldByName('fat_nfat').AsString) = '') then
-      dataSet.FieldByName('fat_nfat').AsString := vDadosIni.StrZero(get_num_nf, 6);    
+      dataSet.FieldByName('fat_nfat').AsString := vDadosIni.StrZero(get_num_nf, 6);
 
     Result := inherited post;
 
@@ -17135,7 +17123,7 @@ begin
     vValorPISTotal_ST:=0;
     vValorCOFINSTotal_ST:=0;
     ListConfNcmCfop := TStringList.Create;
-//    ListConfNcmCfop := vDadosIni.getConfSisBlob('nf_conf_ncm_cfop_piscofins', buscas);  
+//    ListConfNcmCfop := vDadosIni.getConfSisBlob('nf_conf_ncm_cfop_piscofins', buscas);
 
     ConfList := TConfig_sistema_classList.Create;
     try
@@ -17450,7 +17438,7 @@ begin
           vTempCSTPIS := '99';
           vTempCSTCOFINS := '99';
         end;
-        
+
         vTributadoPorQtde := (vItem.dataSet.FieldByName('ALIQ_PIS_QUANT').AsFloat > 0) or
           (vItem.dataSet.FieldByName('ALIQ_COFINS_QUANT').AsFloat > 0);
       end;
@@ -17919,7 +17907,7 @@ begin
     dataSet.FieldByName('TIPO_REC_ISSQN').Tag      := 1;
     dataSet.FieldByName('LOCAL_INCIDENCIA').Tag    := 1;
   end;
-  
+
   FDataDoDia                := vDadosIni.getDataBanco(buscas);
   FDadosNFDevolvida         := '';
   FUltimoIndice             := '';
@@ -18126,7 +18114,7 @@ begin
     Result := True;
     Application.MessageBox('Controle Interno de Devolução não encontrado. Verifique!', 'Atenção', 0 + 64);
     Exit;
-  end;    
+  end;
 
   if (buscas.FieldByName('cod_cliente').AsInteger <> dataSet.FieldByName('cod_cliente').AsInteger) and
     (buscas.FieldByName('cod_cliente').AsInteger > 0) and
@@ -18152,7 +18140,7 @@ begin
     Application.MessageBox(pchar('Controle Interno de Devolução já está vinculado a Nota Fiscal ' + buscas.FieldByName('num_nf').AsString), 'Atenção', 0 + 64);
     Exit;
   end;
-  
+
   try
 
     try
@@ -18641,15 +18629,15 @@ begin
             vItem.dataSet.FieldByName('nitem_dev').AsInteger :=
               qrItensDev.FieldByName('nitem').AsInteger;
 
-            if FConfig.Conf_Geral.nfs_devolucao_referencia_por_item then 
+            if FConfig.Conf_Geral.nfs_devolucao_referencia_por_item then
             begin
               vItem.dataSet.FieldByName('chave_nfe_ref').AsString := sChaveNFe;
-              if qrItensDev.FieldByName('nitem_xml').AsInteger > 0 then            
+              if qrItensDev.FieldByName('nitem_xml').AsInteger > 0 then
                 vItem.dataSet.FieldByName('nitem_nfe_ref').AsInteger := qrItensDev.FieldByName('nitem_xml').AsInteger
               else
                 vItem.dataSet.FieldByName('nitem_nfe_ref').AsInteger := qrItensDev.FieldByName('nitem').AsInteger;
             end;
-                        
+
             if Copy(Trim(vItem.dataSet.FieldByName('cst_ipi').AsString),1,1) = '0' then
               vItem.dataSet.FieldByName('cst_ipi').AsString := '5' +
                 Copy(vItem.dataSet.FieldByName('cst_ipi').AsString,2,1)
@@ -19033,7 +19021,7 @@ begin
       dataSet.FieldByName('DA').Value := Null;
 
       _verificarProdutoSemVinculoPreNota;
-      
+
     end;
 
     setVariavelStatusNf;
@@ -19050,7 +19038,7 @@ begin
         buscas.Open;
 
         if buscas.FieldByName('cod_nf').AsInteger = dataSet.FieldByName('cod_nf').AsInteger then
-        begin                                              
+        begin
           ExecutaComandosSqlExec('delete from boletas where cod_nf = ' +
             IntToStr(dataSet.FieldByName('cod_nf').AsInteger) +
             ' and cod_empresa = ' + dataSet.FieldByName('COD_EMPRESA').AsString);
@@ -19625,7 +19613,7 @@ begin
         buscas.ParamByName('COD_EMPRESA').AsInteger := dataSet.FieldByName('COD_EMPRESA').AsInteger;
         buscas.ParamByName('COD_TERMINALF').AsInteger := vTerminalF;
         buscas.Open;
-    
+
         vDadosIni.vPesquisa := '';
         vTerminalAdm := '';
         while Trim(vTerminalAdm) = '' do
@@ -19753,7 +19741,7 @@ begin
 
     if pCod_nf = 0 then
       exit;
-      
+
     buscas.Close;
     buscas.SQL.Text := 'select cod_nf, num_nf, serie, natureza_nf, status, data_contabil from notafiscal' +
       ' where cod_nf = ' + IntToStr(pCod_nf) + ' and cod_empresa = ' + vDadosIni.codEmpresa;
@@ -21042,7 +21030,7 @@ begin
     FListRelCSOSNCST.Text := FConfig.Conf_ICMS.prod_cad_relacao_cst_csosn.Text;// vDadosIni.getConfSisBlob('prod_cad_relacao_cst_csosn', buscas);
   end;
 
-  CSOSN := '';  
+  CSOSN := '';
   for I := 0 to FListRelCSOSNCST.Count - 1 do
   begin
     if ACST = vDadosIni.getValue(FListRelCSOSNCST[i], 1) then //por padrao vai utilizar o primeiro csosn que encontrar
@@ -21141,7 +21129,7 @@ begin
     if LCST.Count > 0 then
       Result := AOrigem + LCST[0]
     else if vItem.vrDadosItem.cst_icm_mono(AOrigem + ACST) then
-      Result := AOrigem + ACST         
+      Result := AOrigem + ACST
     else
       Result := getCst(AOrigem + ACST, ACSOSN);
   finally
@@ -21238,7 +21226,7 @@ begin
   if (get_natureza_nf = natEntrada) then
     if vDadosIni.strIn(get_status, [stsFechada, stsCancelada]) then
       Result := False;
-      
+
   // testes para nf de saida
   if (get_natureza_nf = natSaida) then
     if get_status = stsCancelada then
@@ -21482,7 +21470,7 @@ begin
         begin
           SetLength(Result, Length(Result) + 1);
           Result[High(Result)].NPed := fint('nped');
-          Result[High(Result)].TipoVenda := fstr('tipo_ped');          
+          Result[High(Result)].TipoVenda := fstr('tipo_ped');
         end;
       end;
       vItem.dataSet.Next;
@@ -21708,7 +21696,7 @@ var
       vDadosIni.StrZero(dataSet.FieldByName('num_nf').AsInteger, 9)); vLinha := vLinha + 2;
     vRdpNf.Imp(vLinha, 002,
       'Natureza da Operacao                            CFOP                          Insc.Est.Empr.: ' +
-      vDadosIni.vemp.vIE); vLinha := vLinha + 1;                        
+      vDadosIni.vemp.vIE); vLinha := vLinha + 1;
     vRdpNf.Imp(vLinha, 002, Copy(dataSet.FieldByName('desc_natop').AsString, 1, 47));
     vRdpNf.Imp(vLinha, 050, dataSet.FieldByName('codigo_nop').AsString);
 //    for j := 0 to AListCFOP.Count - 1 do
@@ -21843,7 +21831,7 @@ begin
   AListCFOP := TStringList.Create;
   AListCFOP.Sorted := True;
   AListCFOP.Duplicates := dupIgnore;
-  agrupaCFOPItens;                  
+  agrupaCFOPItens;
 
   //Configurando o componente RDPrint para impressao
   vRdpNf := TRDprint(dtmNF.RDprint1);
@@ -22039,7 +22027,7 @@ begin
               vItem.dataSet.FieldByName('COD_PROD').AsString,
               buscas.FieldByName('COD_GRADE').AsInteger,
               vItem.dataSet.FieldByName('NUM_FAB_PROD').AsString);
-              
+
 //            CodBarra[i] := 'G-' + vDadosIni.StrZero(StrToInt(vDadosIni.CodEmpresa), 2) +
 //              vItem.dataSet.FieldByName('GRUPO_PROD').AsString
 //              + vItem.dataSet.FieldByName('COD_PROD').AsString + '/' +
@@ -23200,7 +23188,7 @@ begin
           if Trim(vItem.vrDadosItem.comb_descanp) = '' then
             raiseExceptionCreate('Descrição ANP deve ser informada', campos[16]);
         end;
-    
+
 
     vCfop.selecionaCfop(Trunc(vItem.vrDadosItem.codigo_nop));
     if vCfop.dataSet.IsEmpty then
@@ -23804,7 +23792,7 @@ begin
       begin
         if not vDadosIni.PesqPros('NF0149', 'INCLUIR', 'NUM NF ' + dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
           '', buscas, True) then
-        begin             
+        begin
           dataSet.Cancel;
           Result := False;
           Exit;
@@ -24803,7 +24791,7 @@ begin
       validaSomatorioCsosn
     else
       validaSomatorioCst;
-  
+
   vSped.vC110.vInfCompl.abreInfComplementar;
   vSped.vC110.dataSet.First;
   while not vSped.vC110.dataSet.Eof do
@@ -24925,7 +24913,7 @@ begin
       ' from producao_item_indice' +
       ' where cod_producao = ' + IntToStr(StrToInt(Trim(pCodigoProducao))) +
       ' and cod_empresa =  ' + vDadosIni.codEmpresa +
-      ' and coalesce(solvente, '''') <> ''S''' + 
+      ' and coalesce(solvente, '''') <> ''S''' +
       ' group by 1,2,3';
     buscas2.Open;
 
@@ -25008,7 +24996,7 @@ var
       vDadosIni.chamarReaberturaPEDpelaNF(vNPED, 'REQ', vValorTotalItem - vValorDesconto)
     else
       vDadosIni.chamarConfirmacaoPEDpelaNF(vNPED, 'REQ', vValorTotalItem - vValorDesconto);
-      
+
 //    vDadosIni.vTipoForm := 0;
 //    vDadosIni.vPesquisa := pAcao + '|' + IntToStr(vNPED) + '|' + Trim('REQ') + '|' + Trim(vTemp) + '|' +
 //      Trim(Format( '%0.2n', [vValorTotalItem - vValorDesconto])) + '|';
@@ -25345,7 +25333,7 @@ begin
             ' :UNIDADE, :UNIDADE_CONV, :OPERACAO_CONV, :FATOR_CONV) ';
 
           buscas.ParamByName('NPED').AsInteger := vNPED;
-          buscas.ParamByName('TIPO').AsString := 'REQ'; 
+          buscas.ParamByName('TIPO').AsString := 'REQ';
           buscas.ParamByName('GRUPO_PROD').AsInteger := vItem.dataSet.FieldByName('GRUPO_PROD').AsInteger;
           buscas.ParamByName('COD_PROD').AsString := vItem.dataSet.FieldByName('COD_PROD').AsString;
           buscas.ParamByName('NITEM').AsInteger := I;
@@ -25473,7 +25461,7 @@ begin
           ' where nped = ' + IntToStr(vNPED) +
           ' and tipo = ''REQ'' and cod_empresa = ' + vDadosIni.codEmpresa;
         buscas.ExecSQL;
-        
+
         if buscas.Transaction.InTransaction then
           buscas.Transaction.Commit;
       end;
@@ -25824,7 +25812,7 @@ begin
       frmCadNF.ListBox2.Enabled := True;
       frmCadNF.Panel5.Visible := False;
       frmCadNF.BitBtn12.Visible := False;
-    
+
     except
     end;
     {if pVerDadosBoleto then
@@ -26423,7 +26411,7 @@ begin
     Application.MessageBox('Pedido de Compra informado não encontrado, Efetivado ou já recebido por outra Nota Fiscal. Verifique!', 'Atenção', 0 + 64);
     Exit;
   end;
-  
+
   if (buscas.FieldByName('codigo_f').AsInteger <> dataSet.FieldByName('cod_cliente').AsInteger) and
     (buscas.FieldByName('codigo_f').AsInteger > 0) then
   begin
@@ -26828,7 +26816,7 @@ begin
           vSped.vC120.dataSet.Next;
         end;
       end;
-      
+
       if vSped.vC195_C197.dataSet.Active then
       begin
         vSped.vC195_C197.dataSet.First;
@@ -26968,7 +26956,7 @@ begin
       vItem.selecionaItens(dataSet.FieldByName('cod_nf').AsInteger);
       vSped.vC110.abreC110(dataSet.FieldByName('cod_nf').AsInteger);
       vSped.vC120.abreC120(dataSet.FieldByName('cod_nf').AsInteger);
-      vSped.vC195_C197.abreC195_C197(dataSet.FieldByName('cod_nf').AsInteger);      
+      vSped.vC195_C197.abreC195_C197(dataSet.FieldByName('cod_nf').AsInteger);
 //      vTempAuditoria := 'NF NUM/SERIE: ' +
 //        vDadosIni.StrZero(dataSet.FieldByName('NUM_NF').AsInteger, 7)
 //        +
@@ -27330,7 +27318,7 @@ begin
       if vbuscas.Transaction.InTransaction then
         vbuscas.Transaction.Commit;
     end;
-    
+
   except
     on E: Exception do
     begin
@@ -27835,7 +27823,7 @@ begin
     end;
     vTempDataSet.EmptyDataSet;
     vTempDataSet.IndexFieldNames := 'nitem';
-        
+
     vItem.vDetVeic.dataSet.First;
     while not vItem.vDetVeic.dataSet.Eof do
     begin
@@ -27847,7 +27835,7 @@ begin
       vTempDataSet.Post;
       vItem.vDetVeic.dataSet.Next;
     end;
-   
+
 //    while not vItem.vDetVeic.dataSet.IsEmpty do
 //      vItem.vDetVeic.dataSet.Delete;
     buscas.Close;
@@ -27858,17 +27846,17 @@ begin
 
     vItem.vDetVeic.dataSet.CancelUpdates;
     vItem.vDetVeic.dataSet.Refresh;
-     
+
     vTempDataSet.First;
     J:= 0;
     while not vTempDataSet.Eof do
-    begin      
+    begin
       inc(J);
       vItem.vDetVeic.dataSet.Insert;
       for I := 0 to vItem.vDetVeic.dataSet.FieldCount - 1 do
         if vItem.vDetVeic.dataSet.Fields[I].FieldKind = fkData then
           vItem.vDetVeic.dataSet.FieldByName(vItem.vDetVeic.dataSet.Fields[I].FieldName).Value :=
-            vTempDataSet.FieldByName(vItem.vDetVeic.dataSet.Fields[I].FieldName).Value;      
+            vTempDataSet.FieldByName(vItem.vDetVeic.dataSet.Fields[I].FieldName).Value;
       vItem.vDetVeic.dataSet.FieldByName('nitem').AsInteger := J;
       vItem.vDetVeic.dataSet.Post;
       vTempDataSet.Next;
@@ -27906,7 +27894,7 @@ begin
     begin
       CommitaTransacao;
       Result:=True;
-    end;     
+    end;
   except on e: exception do begin
       Result := False;
       Application.MessageBox(pchar(e.Message), 'Atenção', 0 + 64);
@@ -28812,7 +28800,7 @@ begin
     Exit;
 
   if Trim(dataSet.FieldByName('cod_carga').AsString) = '' then
-    Exit;    
+    Exit;
 
   Result := False;
 
@@ -28832,7 +28820,7 @@ begin
     vDadosIni.vPesquisa := 'Carga informada já esta fechada';
     Exit;
   end;
-  
+
   Result := True;
 end;
 
@@ -28846,7 +28834,7 @@ begin
   Result := (abs(CalculoImposto.vValorICM - dataSet.FieldByName('valor_icm').AsFloat) >
     vDadosIni.vEmp.vMaxDifEnt) ;
   if Result then
-     Exit;     
+     Exit;
   Result := (abs(CalculoImposto.vBaseICMSSub - dataSet.FieldByName('base_icmsub').AsFloat) >
     vDadosIni.vEmp.vMaxDifEnt) ;
   if Result then
@@ -29064,7 +29052,7 @@ begin
 
       if not TestarDetalhesVeiculo then
        exit;
-       
+
       setDadosVeiculo;
       if (vItem.vDetVeic.dataSet.state in [dsEdit, dsInsert]) then
         vItem.vDetVeic.dataSet.Post;
@@ -29785,7 +29773,7 @@ begin
     SetLength(FarrayOfcod_nf, 1);
     FarrayOfcod_nf[High(FarrayOfcod_nf)] := get_cod_nf;
     Result := Length(FarrayOfcod_nf);
-  end;                               
+  end;
 
 end;
 
@@ -30088,7 +30076,7 @@ begin
             definirItensBxRetornoFin;
             if not abreFormFaturasEntrada then
               Exit;
-              
+
             if fdif('emissao_propria', 'S') then
               if not verificarRegraGeralCST then
                 Exit;
@@ -30434,7 +30422,7 @@ begin// abre o formulario para visualizar a referencia de devoluções
     Result := abreFormReferenciasDevolucao( 'Chassi: ' + Trim(vItem.dataSet.FieldByName('chassi').AsString) +
       ' Item: ' + vItem.dataSet.FieldByName('nitem').AsString +
       '. Nota fiscal referenciada que originou a devolução', vSql);
-    
+
   except on E: Exception do
     begin
       Result := False;
@@ -30624,7 +30612,7 @@ begin
     begin
       Application.MessageBox('Nota fiscal com valor total zerado', 'Atenção', 0 + 64);
       Result := vDadosIni.PesqPros('NF0150', 'VALIDACAO', 'NUM NF ' + dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL', '', buscas, True);
-      if Result then      
+      if Result then
         Result := Application.MessageBox('Deseja continuar mesmo assim?', 'Atenção', MB_ICONQUESTION + MB_YESNO) = IDYES;
     end;
 end;
@@ -31308,7 +31296,7 @@ begin
     AMostrarMensagem);
 end;
 
-function TNFCab.somaTotaisNF(forceGetData: Boolean; pularRtc: Boolean): boolean;
+function TNFCab.somaTotaisNF(forceGetData: Boolean): boolean;
 var
   AValorPISCOFINS: Currency;
   vdif, dSum: Double;
@@ -31563,7 +31551,7 @@ begin
           FCalculoImposto.vValorAcresFin := FCalculoImposto.vValorAcresFin +
             vItem.dataSet.FieldByName('RATEIO_ACRES_FIN').AsFloat;
         end;
-        
+
         if (ffloat('valor_desp_pf') > 0) and
            (fstr('tipo_desppf') <> 'I') then
         //if (dataSet.FieldByName('VALOR_DESP_PF').AsFloat > 0) then
@@ -31583,20 +31571,20 @@ begin
       else
       begin
         vItem.dataSet.Edit;
-        if (fstr('tipo_seguro') <> 'I') then        
+        if (fstr('tipo_seguro') <> 'I') then
           vItem.dataSet.FieldByName('RATEIO_SEGURO').AsFloat    := 0
         else if (vItem.fstr('tipo_item') <> 'S') then
           FCalculoImposto.vValorSeguro := FCalculoImposto.vValorSeguro + vItem.ffloat('rateio_seguro');
         if (fstr('tipo_outdesp') <> 'I') then
           vItem.dataSet.FieldByName('RATEIO_OUTDESP').AsFloat   := 0
-        else 
+        else
           FCalculoImposto.vValorOutDesp := FCalculoImposto.vValorOutDesp + vItem.ffloat('rateio_outdesp');
-        if (fstr('tipo_frete') <> 'I') then          
-          vItem.dataSet.FieldByName('RATEIO_FRETE').AsFloat     := 0  
+        if (fstr('tipo_frete') <> 'I') then
+          vItem.dataSet.FieldByName('RATEIO_FRETE').AsFloat     := 0
         else if (vItem.fstr('tipo_item') <> 'S') then
-          FCalculoImposto.vValorFrete := FCalculoImposto.vValorFrete + vItem.ffloat('rateio_frete');        
+          FCalculoImposto.vValorFrete := FCalculoImposto.vValorFrete + vItem.ffloat('rateio_frete');
         vItem.dataSet.FieldByName('RATEIO_ACRES_FIN').AsFloat := 0;
-        
+
         if (fstr('tipo_desppf') <> 'I') then
           vItem.dataSet.FieldByName('RATEIO_DESP_PF').AsFloat := 0
         else
@@ -31689,7 +31677,7 @@ begin
       itemCalculado := False;
       try
         vItem.vrDadosItem.manterRateio := True;
-        itemCalculado := Fcalc_fat.calculo_faturamento_individual_executar(True, False, pularRtc);
+        itemCalculado := Fcalc_fat.calculo_faturamento_individual_executar(True, False);
         if not itemCalculado then
           falhasCalculo.Add(Format('Item %d - %s: %s',
             [vItem.fint('nitem'), vItem.fstr('descricao_item'),
@@ -31724,9 +31712,9 @@ begin
         vItem.setDadosIntemNF();
         vItem.post;
       end;
-      
+
       {$REGION 'Novos Campos RTC'}
-      
+
       if vItem.vrDadosItem.tributosRTC <> nil then
       begin
         if (vItem.vrDadosItem.tributosRTC.IbsCbs <> nil)
@@ -32034,7 +32022,7 @@ begin
               IfThen(fdif('frete_f_nfe', 'S'), ffloat('valor_frete')) -
               (IfThen(fdif('totais_com_deson', 'N'), FCalculoImposto.vICMDeson) + FCalculoImposto.vpisdeson + FCalculoImposto.vcofinsdeson)
              , -2);
-      end;                                                           
+      end;
     end;
     if (dataSet.FieldByName('natureza_nf').AsString = 'E') then
     begin
@@ -32079,7 +32067,7 @@ begin
           begin
             FCalculoImposto.vValorLiquidoNF := FCalculoImposto.vValorLiquidoNF + FCalculoImposto.vICMDeson;
             dataSet.FieldByName('totais_com_deson').AsString := 'N';
-          end                                                       
+          end
           else
             dataSet.FieldByName('totais_com_deson').AsString := 'S';
         end;
@@ -32659,7 +32647,7 @@ begin
         if vItem.vDI.vADI.dataSet.IsEmpty then
         begin
           Application.MessageBox(pchar('Item DI Nº ' + vItem.vDI.dataSet.FieldByName('nitem_di').AsString +
-          ' do Item Nº ' + vItem.dataSet.FieldByName('nitem').AsString +  
+          ' do Item Nº ' + vItem.dataSet.FieldByName('nitem').AsString +
           '. Não foi informado nenhum Adição DI(Declaração de Importação) para ele'), 'Atenção', 0 + 64);
             Result := False;
           Break;
@@ -32700,7 +32688,7 @@ begin
     begin
       unds := helperConv.GetListConversao(vItem.vrDadosItem.grupo_prod, vItem.vrDadosItem.cod_prod);
       if unds.GetConversao(vItem.vrDadosItem.unidade_nf, fequals('natureza_nf', 'S') and fequals('tipo_emissao', '1')) = nil then
-        raiseExceptionCreate('Fator de conversão para unidade' + vItem.vrDadosItem.unidade_nf + ' não encontrado');      
+        raiseExceptionCreate('Fator de conversão para unidade' + vItem.vrDadosItem.unidade_nf + ' não encontrado');
     end;
 
     if Trim(vItem.vrDadosItem.descricao_item) = '' then
@@ -32846,7 +32834,7 @@ begin
     begin
       if S <> vItem.vrDadosItem.chave_nfe_ref then
         raiseExceptionCreate('Chave da NFe inválida, a chave é composta apenas de números');
-    
+
       if (Length(s) <> 44) then
         raiseExceptionCreate('Chave da NFe inválida, a chave precisa ter 44 dígitos');
 
@@ -32916,7 +32904,7 @@ begin
     if vDadosIni.vEmp.vNfe.ibgeCodCidade = 0 then
       raise Exception.Create('NFe: Código IBGE da cidade não infomada para o emitente');
 
-    //Validando dados do cliente  
+    //Validando dados do cliente
     if Trim(dataSet.FieldByName('cpfcgc').AsString) = '' then
     begin
       if (dataSet.FieldByName('dest_cmun').AsString <> '9999999') then
@@ -33075,7 +33063,7 @@ begin
 
         lastNCM := '*';
         while not queryCons.Eof do
-        begin                             
+        begin
           if queryCons.fdif('ncm', lastNCM) then
           begin
             if lastNCM = '*' then
@@ -33102,7 +33090,7 @@ begin
         slist.Free;
       end;
     end;
-    
+
     //NCM de informação obrigatória para produto tributado pelo IPI
     //Operação com tributação de ISSQN sem informar a Inscrição Municipal
     //Total da BC ICMS difere do somatório dos itens
@@ -33473,7 +33461,7 @@ end;
 
 function TNFCab.validarChaveNFe(pChave: string): Boolean;
 begin
-  Result := ValidaChaveNFe(pchar(pChave));  
+  Result := ValidaChaveNFe(pchar(pChave));
 end;
 
 function TNFCab.validarConferenciaCompra: Boolean;
@@ -33551,7 +33539,7 @@ begin
       end;
 
       if confUnd then
-      begin    
+      begin
         queryCons.Open('select first 1 nf.data_lanc, nf.num_nf, nfi.referencia und_nf, pr.unidade und_prod' +
                        ' from notafiscal nf' +
                        ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa' +
@@ -33675,7 +33663,7 @@ begin
 
       finally
         vItem.filterClear;
-      end;       
+      end;
 
     end;
 
@@ -33691,8 +33679,8 @@ begin
   finally
     prods.Free;
     itensAudit.Free;
-  end;              
-  
+  end;
+
   if (not confVlUn) and (not confUnd) then
     Exit;
 
@@ -33857,7 +33845,7 @@ begin
               end;
               vSped.vC110.vC113.Next;
             end;
-          end;    
+          end;
           {$ENDREGION}
 
           if AValidarRtc then
@@ -34122,7 +34110,7 @@ var
           ' where nfi.chassi = ' + QuotedStr(vItem.dataSet.FieldByName('chassi').AsString) +
           ' and nfi.cod_empresa = ' + vDadosIni.codEmpresa +
           ' and nf.natureza_nf = ' + QuotedStr(vNatTemp) +
-          ' and nf.status = ' + QuotedStr(stsFechada) + 
+          ' and nf.status = ' + QuotedStr(stsFechada) +
           ' and ( (nf.emissao_propria = ''S'' and nf.modelo_nf = ''55'' and coalesce(nf.situacao_nfe,'''') <> '''' )' +
           ' or (nf.emissao_propria = ''S'' and nf.modelo_nf <> ''55'')' +
           ' or (nf.emissao_propria = ''N'') )' +
@@ -34161,7 +34149,7 @@ begin //Metodo que verifica os cfops de devolucao para referenciar a nota fiscal
       if vItem.dataSet.FieldByName('cod_nf_dev').AsInteger > 0 then
       begin
         {
-        JP: Não vi sentido nisso, comentei o codigo para nao ter problema com a referencia 
+        JP: Não vi sentido nisso, comentei o codigo para nao ter problema com a referencia
         vSped.vC110.vC113.abreC113(dataSet.FieldByName('cod_nf').AsInteger);
         if vSped.vC110.vC113.dataset.Locate('COD_NF_REF', vItem.dataSet.FieldByName('cod_nf_dev').AsInteger, []) then
         begin
@@ -34585,7 +34573,7 @@ begin
           if (not vSped.vC110.vC113.dataSet.Active) or
              (vSped.vC110.vC113.fdif('cod_nf', fstr('cod_nf'))) then
             vSped.vC110.vC113.abreC113(fint('cod_nf'));
-          
+
           vSped.vC110.vC113.dataSet.First;
           while not vSped.vC110.vC113.dataSet.Eof do
           begin
@@ -34596,7 +34584,7 @@ begin
             end;
 
             vSped.vC110.vC113.dataSet.Next;
-          end;          
+          end;
 
           Application.MessageBox(pchar('Item nº ' + vItem.dataSet.FieldByName('nitem').AsString +
             ' com CFOP ' + vItem.dataSet.FieldByName('codigo_nop').AsString +
@@ -34804,7 +34792,7 @@ begin
         Exit;
       end;
     end;
-    
+
     if dataSet.FieldByName('natureza_nf').AsString = 'E' then
       if (Trim(dataSet.FieldByName('sem_serie').AsString) <> 'S') then
         if dataSet.FieldByName('serie').AsString = '' then
@@ -34815,7 +34803,7 @@ begin
       or (vModelo = '1A')
       or (vModelo = '1-A')
       or (vModelo = '4')
-      or (vModelo = '04') 
+      or (vModelo = '04')
       or (vModelo = 'E')
       or (vModelo = 'O') then
 //      or (vModelo = '55') then
@@ -34994,7 +34982,7 @@ begin
         ' = ' + vDadosIni.codEmpresa +
         ' and CHASSI_CONC = ' + QuotedStr(vItem.dataSet.FieldByName('chassi').AsString);
       buscas.ExecSQL;
-      
+
       buscas.Close;
       buscas.SQL.Text := 'update CONTAS_A_PAGAR set ENTRA_PREVISAO = ''S''' +
         ' where coalesce(ENTRA_PREVISAO, '''') <> ''S''' +
@@ -35748,7 +35736,7 @@ begin
     begin
       Result := buscas.RecordCount;
       Exit;
-    end;  
+    end;
     buscas.Next;
   end;
 
@@ -36771,7 +36759,7 @@ begin
             Result := False;
             Exit;
           end;
-          
+
         end;
       end
       else
@@ -37177,7 +37165,7 @@ begin
   vRdP.imp(vLinha, 1, 'Valor IPI.: ' + vDadosIni.alndir(format('%n',
     [nota.dataSet.FieldByName('valor_ipi').AsFloat]), 12));
   vRdP.imp(vLinha, 60, 'Frete.........: ' + vDadosIni.alndir(format('%n',
-    [nota.dataSet.FieldByName('valor_frete').AsFloat]), 12));   
+    [nota.dataSet.FieldByName('valor_frete').AsFloat]), 12));
   vRdP.Imp(vLinha, 103, 'ICM Recomposiç.: ' + vDadosIni.alndir(Format('%0.2n',
     [nota.CalculoImposto.vValorICMSRecomposicao]), 12));
   vLinha := vLinha + 1;
@@ -37502,7 +37490,7 @@ begin
     buscas.Prepare;
     buscas.ExecSQL;
     Result := True;
-    
+
   except
     on e:exception do
     begin
@@ -37780,7 +37768,7 @@ begin
     fcp_vbcfcpst := 0;
     fcp_vfcpst   := 0;
   end;
-  
+
   if (FOwerNF.fstr('nfe_iddest')       = '2') and
      (FOwerNF.fstr('nfe_indiedest')    = '9') and
      (FOwerNF.fstr('consumidor_final') = 'S') then
@@ -37862,7 +37850,7 @@ begin
     vicmsufdest := 0;
     vicmsufremet := 0;
     fcp_vbcfcpufdest := 0;
-  end;       
+  end;
 
   if ((vDadosIni.vEmp.vRegime = 'SIMPLES') and (Pos('|' + Copy(csosn, 2, 2) + '|', FOwerNF.Config.Conf_ICMS.CSTCSOSNNaoCalcularICMSInterestadual) > 0 )) or
     ((vDadosIni.vEmp.vRegime <> 'SIMPLES') and (Pos('|' + Copy(cst, 2, 2) + '|', FOwerNF.Config.Conf_ICMS.CSTCSOSNNaoCalcularICMSInterestadual) > 0 )) then
@@ -37989,7 +37977,7 @@ begin
 
   AjustarMVA := False;
   FMVA       := 0;
-  mvaId      := 0; 
+  mvaId      := 0;
 
   try
 
@@ -37997,7 +37985,7 @@ begin
 
     CestST := TCest_Builder.GetCest(cest,
     																ncm,
-                                    Copy(cst, 1, 1),                                                                 
+                                    Copy(cst, 1, 1),
                                     IfThen(FOwerNF.fequals('natureza_nf', 'S'), vDadosIni.vEmp.vSiglaUF, UFOperacao),
                                     IfThen(FOwerNF.fequals('natureza_nf', 'S'), UFOperacao, vDadosIni.vEmp.vSiglaUF),
                                     FOwerNF.fint('nfe_iddest'),
@@ -38333,7 +38321,7 @@ begin
   FOwner.dataSet.FieldByName('NFE_TPEMIS').OnGetText      := dataSetNFGetText;
   FOwner.dataSet.FieldByName('NFE_TPAMB').OnGetText       := dataSetNFGetText;
   FOwner.dataSet.FieldByName('TPIMP').OnGetText           := dataSetNFGetText;
-  
+
   FOwner.dataSet.FieldByName('OBS').OnGetText                     := dataSetNFGetText;
   FOwner.dataSet.FieldByName('DADOS_INTERESSE_FISCO').OnGetText   := dataSetNFGetText;
   FOwner.dataSet.FieldByName('DADOS_LANCAMENTO_FISCAL').OnGetText := dataSetNFGetText;
@@ -38501,8 +38489,7 @@ end;
 
 function TCalculo_Faturamento_Group.calculo_faturamento_individual_executar(
   silent: Boolean;
-  forceGetData: Boolean;
-  pularRtc: Boolean): Boolean;
+  forceGetData: Boolean): Boolean;
 var
   prodsTemp    : THw_produtos_tmp_classList;
   newProds     : THw_produtos_tmp_classList;
@@ -38510,7 +38497,7 @@ begin
   Result := False;
 
   if forceGetData or (Fnf.tipo_nf = '') then
-  begin    
+  begin
     Fnf.erros.Clear;
     Ffat.erros.Clear;
     newProds := THw_produtos_tmp_classList(temps);
@@ -38582,7 +38569,7 @@ begin
   if FOwner.vItem.vrDadosItem.stado = dsInsert then
     FOwner.vItem.vrDadosItem.EmInclusao := True;
 
-  Result := Fnf.notafiscal_calcular_item_individual(THw_notafiscal_item_class(FOwner.vItem.vrDadosItem), pularRtc).erros.Count = 0;
+  Result := Fnf.notafiscal_calcular_item_individual(THw_notafiscal_item_class(FOwner.vItem.vrDadosItem)).erros.Count = 0;
 
   if (not Result) then
   begin
@@ -38602,7 +38589,7 @@ begin
   Ffat   := THw_faturamento.Create;
   Fativo := true;
   temps  := THw_produtos_tmp_classList.Create;
-  seq    := 0;  
+  seq    := 0;
 end;
 
 destructor TCalculo_Faturamento_Group.Destroy;
@@ -38632,7 +38619,7 @@ begin
     Ffat.Transacao.Rollback;
 
   buildProdutosTemporarios;
-    
+
 end;
 
 { TNFItemBase }

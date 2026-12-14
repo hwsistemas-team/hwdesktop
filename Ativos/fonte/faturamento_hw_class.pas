@@ -7,8 +7,8 @@ uses
   IBQuery,
   DB,
   Classes,
-  boletas_class,         
-  CestVarianteMvaNcmUf_Model,         
+  boletas_class,
+  CestVarianteMvaNcmUf_Model,
   cod_barra_class,
   cond_pag_class,
   controles_class,
@@ -50,8 +50,8 @@ uses
   tipo_vendas_class,
   tipo88_icmsst_periodo_class,
   vw_clientes_dest_class,
-  opfiscal_confs,    
-  opfiscal_model,  
+  opfiscal_confs,
+  opfiscal_model,
   opfiscal_hw,
   hw_strings,
   uClasseConexao,
@@ -240,7 +240,7 @@ type
   THw_Controles = class(TControles_classList)
   public
     function get_controle(Acodigo_ctrl: Integer): TControles_class;
-  end;  
+  end;
 
   THw_nf_inf_compl = class(TNotafiscal_sped_c110_classList)
   public
@@ -422,7 +422,7 @@ type
     Fvolumes_ped : TPedvenda_volumes_classList;
     Flanc_aj     : THw_notafiscal_lan_aj;
     Fcad_opfiscal: TCadItensTributos;
-    ConfTripPC   : TConfTributo;  
+    ConfTripPC   : TConfTributo;
     FTributos    : ITributosHandler;
     function GetUf_Operacao: string;
     procedure validacoes_nfe;
@@ -436,7 +436,7 @@ type
     procedure dados_obter_codbarra(Aid_tmp: string; clearList: Boolean = False);
     procedure dados_obter_reducaodebase(Aid_tmp: string; clearList: Boolean = False);
     procedure dados_obter_trib_adicional(Aid_tmp: string; Acod_cliente, Adest_seqid: Integer; clearList: Boolean = False);
-    procedure dados_obter_desoneracao(Aid_tmp: string; clearList: Boolean = False);                           
+    procedure dados_obter_desoneracao(Aid_tmp: string; clearList: Boolean = False);
     procedure dados_obter_nat_op(Aid_tmp: string; clearList: Boolean = False); overload;
     procedure dados_obter_nat_op(Aid_tmp: string; cfopsItens: array of Integer; clearList: Boolean = False); overload;
     procedure dados_obter_ncm_estado(Aid_tmp: string; clearList: Boolean = False);
@@ -458,7 +458,7 @@ type
 
     function pedvenda_montar(var Apedvenda: THw_pedvenda_class): Boolean;
     function pedvenda_atualizar(var Apedvenda: THw_pedvenda_class): Boolean;
-    function notafiscal_calcular_item_individual(var Aitem: THw_notafiscal_item_class; APularRtc: Boolean = False): THw_notafiscal_class;
+    function notafiscal_calcular_item_individual(var Aitem: THw_notafiscal_item_class): THw_notafiscal_class;
     function notafiscal_calcular_completa_obterdados(id_tmp: string; prodsTmp: THw_produtos_tmp_classList; cfops: array of Integer; forceGetData: Boolean): THw_notafiscal_class;
     function ajuste_estoque_montar(Aid_tmp, Acst_icms: string; Aitens: TEstoque_ajuste_itens_classList): THw_notafiscal_class;
     function complemento_restituicao_montar(Aid_tmp: string): THw_notafiscal_class;
@@ -617,7 +617,7 @@ type
     procedure volumes_pedido_recalcular;
 
     function notafiscal_adicionar(Apedido: THw_pedvenda_class): THw_notafiscal_class;
-    
+
 
     property pedidos  : THw_pedvendas_class            read Fpedidos   write Fpedidos;
     property notas    : THw_notasfiscais_class         read Fnotas     write Fnotas;
@@ -689,7 +689,7 @@ end;
 
 destructor THw_pedvendas_class.Destroy;
 begin
-  
+
   inherited;
 end;
 
@@ -801,7 +801,7 @@ begin
 
   if not Assigned(nf_base) then
     Exit;
-         
+
   if nf_base.erros.Count > 0 then
     Exit;
 
@@ -913,7 +913,7 @@ begin
       Ferros.New('Sem registro nos parametros informados');
       Exit;
     end;
-    
+
 //    if tipo <> 'REQ' then
 //    begin
 //      Ferros.New('Procedimento permitido apenas com pedidos. Tipo = "REQ"');
@@ -998,7 +998,7 @@ begin
   finally
     Fcon.QrAux.Close;
     if Assigned(Atbprod) then FreeAndNil(Atbprod);
-    if Assigned(Atmpprod) then FreeAndNil(Atmpprod);    
+    if Assigned(Atmpprod) then FreeAndNil(Atmpprod);
   end;
 end;
 
@@ -1057,7 +1057,7 @@ begin
 
     Ftserv.SetValuesFrom(Fcon.SqlOpen('select %s from pedvenda_serv_terc' +
                                       ' where nped = %d and tipo = %s and cod_empresa = %s',
-                                      [TPedvenda_serv_terc_class.GetFieldsSql(), Anped, QuotedStr(Atipo), vDadosIni.codEmpresa]));          
+                                      [TPedvenda_serv_terc_class.GetFieldsSql(), Anped, QuotedStr(Atipo), vDadosIni.codEmpresa]));
 
     Ftipovenda.SetValuesFrom(Fcon.SqlOpen('select %s from tipo_vendas' +
                                           ' where tipo = %s and %s = %s',
@@ -1077,7 +1077,7 @@ begin
                           [TConferencia_cega_class.GetFieldsSql(), QuotedStr('PEDV'), nped, cod_empresa]).IsEmpty then
       Fconf_cega.SetValuesFrom(Fcon.QrAux);
 
-  finally          
+  finally
     Fcon.QrAux.Close;
   end;
 end;
@@ -1085,7 +1085,7 @@ end;
 function THw_pedvenda_class.pedvenda_fechamento_executar(
   Acommit: Boolean): THw_pedvenda_class;
   {$REGION 'consts com os campos ignorados'}
-const 
+const
   Aignore_fp: string = 'cod_banco,terceiros,n_conta_plc,prcss,agencia,conta,banco,cod_cli_terc,op_cxl,codigo_func,n_aut_cart,plano,' +
                        'ativo,nosso_numero_banco,recibo,ncoo_ecf,cod_terminal,nserieecf,registro,rec_tipvend,rec_numvend,n_processamento,' +
                        'ref_frete,cod_banco_str,vl_baixa_comissao,vl_baixa_comissao_ger,n_docnsu_adm,cod_terminal_adm,alterado,tef,nfce_tband,' +
@@ -1106,7 +1106,7 @@ begin
   try
 
     {$REGION 'atualizando dados do cliente, tipo de venda'}
-    if not vDadosIni.strIn(IfThen(tipo = 'REQ', 'P', 'S'), vDadosIni.SplitA(Fcliente.tipocliente, ['|'])) then    
+    if not vDadosIni.strIn(IfThen(tipo = 'REQ', 'P', 'S'), vDadosIni.SplitA(Fcliente.tipocliente, ['|'])) then
       Fcon.SqlExec('update clientes set tipocliente = %s where cod_cliente = %d and cod_empresa = %d and tipocliente = %s',
                    [QuotedStr('P|' + Fcliente.tipocliente), cod_cliente, cod_empresa, QuotedStr(Fcliente.tipocliente)]);
     {$ENDREGION}
@@ -1179,11 +1179,11 @@ begin
         buscas.ParamByName('cod_prod').AsString    := Fprod.Items[I].cod_prod;
         buscas.ParamByName('cod_grade').AsInteger  := Fprod.Items[I].cod_grade;
         buscas.ParamByName('saida').AsFloat        := Fprod.Items[I].quant_ped_item;
-        
+
         if not buscas.Prepared then buscas.Prepare;
         buscas.ExecSQL;
       end;
-    {$ENDREGION}       
+    {$ENDREGION}
 
     {$REGION 'gravando as formas de pagamento'}
     if Fformas.Count > 0 then
@@ -1667,7 +1667,7 @@ begin
       Asum_serv_acresc_rat := Asum_serv_acresc_rat + rateio_acresc;
     end;
 
-   if (RoundTo(Arat_serv_desc  + Acalc_serv_desc  , -2) <> RoundTo(Asum_serv_desc_rat  , -2)) then 
+   if (RoundTo(Arat_serv_desc  + Acalc_serv_desc  , -2) <> RoundTo(Asum_serv_desc_rat  , -2)) then
    begin
      Adiferenca := RoundTo(Arat_serv_desc + Acalc_serv_desc, -2) - RoundTo(Asum_serv_desc_rat, -2);
      //for I := Pred(Fserv.Count) downto 0 do with Fserv.Items[I] do if rateio_desc > 0 then
@@ -1689,7 +1689,7 @@ begin
        end;
    end;
 
-   if (RoundTo(Arat_serv_acres + Acalc_serv_acresc, -2) <> RoundTo(Asum_serv_acresc_rat, -2)) then 
+   if (RoundTo(Arat_serv_acres + Acalc_serv_acresc, -2) <> RoundTo(Asum_serv_acresc_rat, -2)) then
    begin
      Adiferenca := RoundTo(Arat_serv_acres + Acalc_serv_acresc, -2) - RoundTo(Asum_serv_acresc_rat, -2);
      //for I := Pred(Fserv.Count) downto 0 do with Fserv.Items[I] do if rateio_acresc > 0 then
@@ -1753,7 +1753,7 @@ end;
 
 destructor THw_pedvenda_class.Destroy;
 begin
-  if (FfreeCon) then 
+  if (FfreeCon) then
   begin
     if Assigned(Fauditoria) then FreeAndNil(Fauditoria);
     if Assigned(Fcon)       then FreeAndNil(Fcon);
@@ -1765,8 +1765,8 @@ begin
   if Assigned(Fprod)      then FreeAndNil(Fprod);
   if Assigned(Fserv)      then FreeAndNil(Fserv);
   if Assigned(Ftprod)     then FreeAndNil(Ftprod);
-  if Assigned(Ftserv)     then FreeAndNil(Ftserv);    
-  if Assigned(Fpag)       then FreeAndNil(Fpag); 
+  if Assigned(Ftserv)     then FreeAndNil(Ftserv);
+  if Assigned(Fpag)       then FreeAndNil(Fpag);
   if Assigned(Fformas)    then FreeAndNil(Fformas);
   if Assigned(Fboletos)   then FreeAndNil(Fboletos);
   if Assigned(Fcad_merc)  then FreeAndNil(Fcad_merc);
@@ -1837,7 +1837,7 @@ end;
 procedure THw_pedvenda_class.validacao_formas_pagamento;
 var
   Adouble: Double;
-  I: Integer;  
+  I: Integer;
   Aformas, Acondpag: string;
   Acpg: TCond_pag_class;
   Apag: TPlano_pag_class;
@@ -1863,7 +1863,7 @@ begin
                                      [TPlano_pag_class.GetFieldsSql(), nped, QuotedStr(tipo), cod_empresa]));
 
     Actrls := THw_Controles.Create;
-    Actrls.Clear;    
+    Actrls.Clear;
 
     vDadosIni.vDataBanco := vDadosIni.getDataBanco(Fcon.buscas);
 
@@ -1879,13 +1879,13 @@ begin
       Actrl := Actrls.get_controle(Self.cod_controle);
       if not Assigned(Actrl) then
         Ferros.New('Forma de pagamento %d informada na venda não encontrada no cadastro', [Self.cod_controle]);
-      
+
       with Fpag.New do
       begin
         cod_controle := Self.cod_controle;
         valordoc     := Self.valor_total;
         if Assigned(Actrl) then
-          if Actrl.docs = 'S1' then          
+          if Actrl.docs = 'S1' then
             data_venc    := Self.data_fech + 2;
         //configuracao aqui pra cheques ou
       end;
@@ -1905,14 +1905,14 @@ begin
         if Trim(Aformas) <> '' then
           if not vDadosIni.strIn(IntToStr(Apag.cod_controle), vDadosIni.SplitA(Aformas, [',' , '(', ')'])) then
             Ferros.New('Controle %d não permitido para o cliente', [Apag.cod_controle]).detalhe := Format('Permitidos: %s', [Fcliente.controles_fp]);
-      end;    
+      end;
     {$ENDREGION}
-                       
+
     if Ferros.Count > 0 then
       Exit;
 
     Andoc_bol := 0;
-    for I := 0 to Pred(Fpag.Count) do 
+    for I := 0 to Pred(Fpag.Count) do
     begin
       Apag := Fpag.Items[I];
       SetLength(Aparcelas, 0);
@@ -1927,14 +1927,14 @@ begin
           Aparcelas[High(Aparcelas)].DataVencimento := Apag.data_venc;
         end
         else //S2
-        begin                      
+        begin
           {$REGION 'obtendo o parcelamento'}
           if vDadosIni.vCadBasicos.AHandle = 0 then
             CarregaPacote('pkCadastrosBasicos', vDadosIni.vCadBasicos.AHandle);
 
           if vDadosIni.vCadBasicos.AHandle = 0 then
             Ferros.New('Pacote de Cadastros básicos não carregado').detalhe := 'Para montar o parcelamento este pacote deve ser carregado';
-                 
+
           @Acond_pag_montar_parcelamento := GetProcAddress(vDadosIni.vCadBasicos.AHandle, PChar('cond_pag_montar_parcelamento'));
           if Assigned(Acond_pag_montar_parcelamento) then
             Aparcelas := Acond_pag_montar_parcelamento(cod_cond_pag, '', Apag.valordoc, IntToStr(IfThen(num_nf > 0, num_nf, nped)), '', '', '', '',
@@ -2045,7 +2045,7 @@ begin
         {$ENDREGION}
       end;
     end;
-    
+
   finally
     if Assigned(Actrls) then
     begin
@@ -2095,7 +2095,7 @@ begin
     Anota.totais_somar;
 
     if Self.nf_ac_calctrib = 'N' then
-      Self.nf_ac_calctrib := 'S'; 
+      Self.nf_ac_calctrib := 'S';
 
     Self.nf_ac_ipi        := Anota.valor_ipi;
     Self.nf_ac_icmsst     := Anota.valor_icmsub;
@@ -2253,7 +2253,7 @@ begin
     peso_l          := 0;
 
     for K := Pred(volumes_ped.Count) downto 0 do with Fnotas.Items[I].Fvolumes_ped.Items[K] do
-      if qvol > 0 then      
+      if qvol > 0 then
       begin
         qtde_volumes_tr := qtde_volumes_tr + qvol;
         especie_tr      := esp;
@@ -2296,7 +2296,7 @@ begin
       Acod_processo := Acod_processo + QuotedStr(Aprcss[I]) + IfThen( I < Pred(Aprcss.Count), ',');
 
     Self.SetValuesFrom(Fcon.SqlOpen('select %s from tabela_processos where cod_processo in (%s) and cod_empresa = %s',
-                                    [TTabela_processos_class.GetFieldsSql(), Acod_processo, vDadosIni.codEmpresa], Fcon.buscas));        
+                                    [TTabela_processos_class.GetFieldsSql(), Acod_processo, vDadosIni.codEmpresa], Fcon.buscas));
 
   finally
     FreeAndNil(Aprcss);
@@ -2923,7 +2923,7 @@ begin
     for I := 0 to Pred(Fpag.Count) do
       Adouble := Adouble + Fpag.Items[i].vpag;
 
-    if Adouble < valor_total then 
+    if Adouble < valor_total then
     begin
       Apag := TNotafiscal_pag_class.Create;
       Apag.cod_empresa := cod_empresa;
@@ -2959,7 +2959,7 @@ begin
       Ainf_cpl_tipos.Add(vDadosIni.vEmp.vRegime);
 
     if (Fref_cp.Count > 0) or (Fref_nfce.Count > 0) then
-      Ainf_cpl_tipos.Add('CUPOM');             
+      Ainf_cpl_tipos.Add('CUPOM');
 
     if (vicmdeson > 0) then
       Ainf_cpl_tipos.Add('DESONERACAO');
@@ -3036,7 +3036,7 @@ begin
 
       if (Fref_cp.Count > 0) or (Fref_nfce.Count > 0) then
         Asped_inf := Fcad_inf_cpl.get_sped_inf_compl('CUPOM');
-                                                                                                                                      
+
       if (Fref_cp.Count > 0) then
         if not Assigned(Asped_inf) then
           Ferros.New('Informação complementar de cupons fiscais/NFC-e não encontrada no cadastro').detalhe := 'Existem cupons ficais referenciados'
@@ -3373,7 +3373,7 @@ begin
     with Fcon do
     begin
       if not QrAux.Prepared then QrAux.Prepare;
-      
+
       Self.SetValuesInParams(Fcon.QrAux, True);
       SetParamVal('data_ent_saida', data_ent_saida, True);
       SetParamVal('hora_ent_saida', hora_ent_saida, True);
@@ -3394,15 +3394,15 @@ begin
         for I := 0 to Pred(QrAux.Params.Count) do
           if Pos('[@' + UpperCase(QrAux.Params[I].Name) + ']', UpperCase(obs_bol1)) > 0 then
             obs_bol1 := StringReplace(obs_bol1, '[@' + UpperCase(QrAux.Params[I].Name) + ']',
-                                      QrAux.Params[I].Text, [rfReplaceAll, rfIgnoreCase]);        
+                                      QrAux.Params[I].Text, [rfReplaceAll, rfIgnoreCase]);
         QrAux.Close;
-      end;      
-      {$ENDREGION}  
+      end;
+      {$ENDREGION}
       SetParamVal('obs_bol1'      , obs_bol1, 45);
       SetParamVal('op_interna_id' , op_interna_id, 36, True);
 
       QrAux.ExecSQL;
-    end;    
+    end;
     {$ENDREGION}
 
     {$REGION 'itens nf'}
@@ -3490,7 +3490,7 @@ begin
             QrAux.ExecSQL;
           end;
         finally
-          if Assigned(Abols) then FreeAndNil(Abols);          
+          if Assigned(Abols) then FreeAndNil(Abols);
         end;
       end;
 
@@ -3954,7 +3954,7 @@ begin
   com_serv                 := 'N';
   extemporaneo             := 'N';
   complementar_ent         := 'N';
-  serie_emt                := '0';         
+  serie_emt                := '0';
   totais_com_deson         := IfThen(natureza_nf = 'S', 'S');
   nfe_indpres              := Fconf_nf.Conf_Geral.nf_campos_default_indicadordepresenca(natureza_nf);
   indintermed              := '0';
@@ -4253,7 +4253,7 @@ begin
                                  IfThen((nfe_indiedest <> 1) or (consumidor_final = 'S'), Fdados_uf.natop_int_nc, Fdados_uf.natop_int_c),
                                  IfThen((nfe_indiedest <> 1) or (consumidor_final = 'S'), Fdados_uf.natop_ext_nc, Fdados_uf.natop_ext_c));
   {$REGION 'validando o email'}
-  Astr := '';  
+  Astr := '';
   Alist := TStringList(vDadosIni.StrToTStrings(dest_email, [',', ';', '|', sLineBreak, ' ']));
   for I := 0 to Alist.Count - 1 do
     if Length(Astr +  IfThen(Astr <> '', ',') + Alist[I]) > 60 then
@@ -4432,7 +4432,7 @@ begin
   begin
     SetLength(cfops, Length(cfops) + 1);
     cfops[High(cfops)] := cfopsItens[I];
-  end;    
+  end;
 
   strCfops := '';
   for I := Low(cfops) to High(cfops) do
@@ -4499,7 +4499,7 @@ begin
                  ' inner join produtos_trib_pf pf on (pf.cod_trib_pf = ad.cod_trib_pf) and (pf.cod_empresa = ad.cod_empresa) and (pf.ativo = 1)' +
                  ' inner join nat_op nt on (nt.codigo_nop = pf.codigo_nop)' +
                  ' where pvp.id_tmp = %s and pvp.cod_empresa = %d',
-                 [TNat_op_class.GetFieldsSql(), strCfops, 
+                 [TNat_op_class.GetFieldsSql(), strCfops,
                   TNat_op_class.GetFieldsSql('nt'), QuotedStr(Aid_tmp), Self.cod_empresa,
                   TNat_op_class.GetFieldsSql('nt'), QuotedStr(Aid_tmp), Self.cod_empresa]));
   if Assigned(Flog) then Flog.logs_elapsed_time('natop');
@@ -4768,7 +4768,7 @@ function THw_notafiscal_class.NewInformacanComplementar(
   Atipo: string): TSped_informacao_complementar_class;
 var
   Acon: TConexao;
-begin                                      
+begin
   Result := TSped_informacao_complementar_class.Create;
   Acon := TConexao.Create(FOwnerFat.Banco);
   try
@@ -4780,7 +4780,7 @@ begin
       Result.beginChanges(True);
       Result.cod_empresa := Self.cod_empresa;
       Result.tipo        := Atipo;
-      //Result.txt         := ''; 
+      //Result.txt         := '';
       if Atipo = 'DESONERACAO' then
         Result.txt_compl := 'Desconto no valor de R$[@VICMDESON] ref. ICMS desonerado conf. convenio de ICMS 100/97 e ajuste SINIEF 10/2012';
       with Result.SQLMotor('cod_inf') do
@@ -4877,7 +4877,7 @@ begin
 end;
 
 function THw_notafiscal_class.notafiscal_calcular_item_individual(
-  var Aitem: THw_notafiscal_item_class; APularRtc: Boolean = False): THw_notafiscal_class;
+  var Aitem: THw_notafiscal_item_class): THw_notafiscal_class;
 var
   id_tmp, section: string;
   prodTmp: TProdutos_tmp_class;
@@ -4903,9 +4903,9 @@ begin
           obterDados := True
         else if (Aitem.grupo_prod = 0) and (Aitem.cod_prod = '') then
         begin
-          //Ferros.New('Item ainda não vinculado'); 
-          exit;        
-        end 
+          //Ferros.New('Item ainda não vinculado');
+          exit;
+        end
         else
           obterDados := not cad_merc.ExisteProduto(Aitem.grupo_prod, Aitem.cod_prod)
       end
@@ -4965,7 +4965,7 @@ begin
           prodTmp.cod_prod    := 'SERV';
         end
         else if Aitem.tipo_item = 'V' then
-        begin              
+        begin
           prodTmp.grupo_prod  := Aitem.nitem;
           prodTmp.cod_prod    := 'VEIC';
         end;
@@ -5104,8 +5104,7 @@ begin
       Aitem.calculo_iss_executar;
       Aitem.calculo_tributos_executar;
       Aitem.calculo_retencoes_executar;
-      if not APularRtc then
-        Aitem.calculo_tributos_rtc_executar;
+      Aitem.calculo_tributos_rtc_executar;
 
       Aitem.validar_dados;
       Aitem.validar_dados_saida;
@@ -5161,7 +5160,7 @@ begin
   valor_total := 0;
 
   {$REGION 'Novos Campos RTC'}
-  
+
   vnftot := 0.00;
   vbcibscbs := 0.00;
   ibsuf_vdif := 0.00;
@@ -5314,7 +5313,7 @@ begin
     if Ait.indtot = 1 then
       vnftot := vnftot + Ait.vitem;
 
-    {$ENDREGION}           
+    {$ENDREGION}
   end;
 
   if hasTribSN then
@@ -5603,7 +5602,7 @@ begin
     fcp_pfcpst   := 0;
     fcp_vbcfcpst := 0;
     fcp_vfcpst   := 0;
-  end;       
+  end;
 
   if (FOwnerNF.nfe_iddest       = '2') and
      (FOwnerNF.nfe_indiedest    =  9 ) and
@@ -5751,7 +5750,7 @@ procedure THw_notafiscal_item_class.calculo_icms_executar;
       and (FOwnerNF.nfe_indiedest <> 1)
       and MatchText(csosn, ['101', '201']) then
     begin
-      csosn := Copy(csosn, 1, 2) + '2';     
+      csosn := Copy(csosn, 1, 2) + '2';
       aliq_icm_simples  := 0;
       base_icm_simples  := 0;
       valor_icm_simples := 0;
@@ -5867,7 +5866,7 @@ begin
 
     Self.espelho_calc.Text := Self.espelho_calc.Text + tribIcms.espelhoCalc.Text;
 
-    CheckValoresInvalidos;     
+    CheckValoresInvalidos;
 
   finally
     calcIcmsActive        := False;
@@ -6053,11 +6052,11 @@ begin
     vbcefet    := 0;
     vicmsefet  := 0;
   end;
-  
+
   {$ENDREGION}
 
   {$REGION 'fcp'}
-  
+
   {$ENDREGION}
 
   {$REGION 'validando campos negativos e setando outros valores'}
@@ -6180,10 +6179,10 @@ begin
     cst_ipi := trib.cst;
     //ipi_qunid := trib.qtde.vbc;
     //ipi_vunid := trib.qtde.paliq;
-    
+
     if (FOwnerNF.emissao_propria = 'S') and (FOwnerNF.modelo_nf = '55')
       and (FOwnerNF.tpimp = Ord(fidSimplificadoTipo2)) then
-    begin                    
+    begin
       aliq_ipi  := 0;
       base_ipi  := 0;
       valor_ipi := 0;
@@ -6381,7 +6380,7 @@ begin
       Self.valor_cofins_st := Self.valor_cofins;
     end
     else
-    begin                                       
+    begin
       Self.valor_pis_st    := 0;
       Self.valor_cofins_st := 0;
     end;
@@ -6833,7 +6832,7 @@ begin
   itemFiscal.qtdebc   := IfThen(qbcmono > 0, qbcmono, qbcmonoreten);
 
   FdadosDeson.valor_adicional_custeio := OpFiscalMotor.CalcularAdicionalDesoneracaoTotal(itemFiscal, itemTrib, FOwnerNF.conf_nf);
-  
+
   Self.valor_total     := Self.valor_total + FdadosDeson.valor_adicional_custeio;
   Self.valor_unitario  := Self.valor_total / Self.quantidade;
   Self.perc_desconto   := Self.rateio_desconto / Self.valor_total * 100;
@@ -7171,7 +7170,7 @@ begin
     begin
       Result := FOwnerNF.cad_trib.Items[I];
       Break;
-    end;                                          
+    end;
 end;
 
 function THw_notafiscal_item_class.get_tributacao_adicional_cliente: THw_prod_trib_ad_class;
@@ -7278,7 +7277,7 @@ begin
   perc_ad_30        := IfThen(FOwnerNF.conf_nf.Conf_Preco.AlteraPrecoNaEntrada and (FOwnerNF.conf_nf.Conf_Preco.UsarPerc30ParaVarejo), Fmerc.perc_ad_30);
   perc_ad_60        := IfThen(FOwnerNF.conf_nf.Conf_Preco.AlteraPrecoNaEntrada and (FOwnerNF.conf_nf.Conf_Preco.UsarPerc30ParaVarejo), Fmerc.perc_ad_60);
   perc_ad_90        := IfThen(FOwnerNF.conf_nf.Conf_Preco.AlteraPrecoNaEntrada and (FOwnerNF.conf_nf.Conf_Preco.UsarPerc30ParaVarejo), Fmerc.perc_ad_90);
-  }                                                                                                                              
+  }
   ecf               := Fmerc.ecf;
   peso_b            := Fmerc.peso_brut_prod;
   peso_l            := Fmerc.peso_liq_prod;
@@ -7290,7 +7289,7 @@ begin
   permitir_desconto := 'S';
   if (FOwnerNF.natureza_nf = 'S') and (FOwnerNF.devolucao <> 'SIM') then
     permitir_desconto := Fmerc.permitir_desconto;
-        
+
   if (FOwnerNF.natureza_nf = 'S') then
   begin
     if (cean = '') and (vDadosIni.ValidaEAN(TGS1Prefix.GetEanValido(num_fab_prod, FOwnerNF.conf_nf.Conf_Geral.prod_ean_prefixos_invalidos))) then
@@ -7594,7 +7593,7 @@ begin
 end;
 
 function THw_notafiscal_item_class.obter_dados_piscofins: Boolean;
-var                
+var
   Aconf_ad: THw_conf_piscofins_ad_class;
   Anat_op : TNat_op_class;
   cst_merc: string;
@@ -7640,7 +7639,7 @@ begin
       aliq_pis          := IfThen((cst_pis = '01') or MatchStr(Copy(cst_pis, 1, 1), ['5', '6']), vDadosIni.vEmp.vAliqPIS);
       aliq_cofins       := IfThen((cst_pis = '01') or MatchStr(Copy(cst_pis, 1, 1), ['5', '6']), vDadosIni.vEmp.vAliqCOFINS);
       aliq_pis_quant    := 0;
-      aliq_cofins_quant := 0;  
+      aliq_cofins_quant := 0;
       aliq_pis_st    := 0;
       aliq_cofins_st := 0;
     end;
@@ -7672,7 +7671,7 @@ begin
     aliq_pis          := vDadosIni.vEmp.vAliqPIS;
     aliq_cofins       := vDadosIni.vEmp.vAliqCOFINS;
     aliq_pis_quant    := 0;
-    aliq_cofins_quant := 0;  
+    aliq_cofins_quant := 0;
     aliq_pis_st       := 0;
     aliq_cofins_st    := 0;
   end;
@@ -7730,7 +7729,7 @@ begin
       aliq_pis          := IfThen(cst_pis <> '03', IfThen(Aconf_ad.aliq_pis      <> '', StrToIntDef(Aconf_ad.aliq_pis     , 0), aliq_pis));
       aliq_cofins       := IfThen(cst_pis <> '03', IfThen(Aconf_ad.aliq_cofins   <> '', StrToIntDef(Aconf_ad.aliq_cofins  , 0), aliq_cofins));
       aliq_pis_quant    := IfThen(cst_pis =  '03', IfThen(Aconf_ad.aliq_r_pis    <> '', StrToIntDef(Aconf_ad.aliq_r_pis   , 0), aliq_pis_quant));
-      aliq_cofins_quant := IfThen(cst_pis =  '03', IfThen(Aconf_ad.aliq_r_cofins <> '', StrToIntDef(Aconf_ad.aliq_r_cofins, 0), aliq_cofins_quant)); 
+      aliq_cofins_quant := IfThen(cst_pis =  '03', IfThen(Aconf_ad.aliq_r_cofins <> '', StrToIntDef(Aconf_ad.aliq_r_cofins, 0), aliq_cofins_quant));
       aliq_pis_st    := 0;
       aliq_cofins_st := 0;
     end;
@@ -7868,7 +7867,7 @@ begin
       aliq_icm        := 0;
     }
     if (Fmerc.icm_prod = 0) and (not FOwnerNF.conf_nf.Conf_ICMS.nf_s_icms_interestadual.Destacar(FOwnerNF.uf_operacao, FOwnerNF.nfe_iddest, FOwnerNF.consumidor_final)) then
-      aliq_icm := 0;    
+      aliq_icm := 0;
 //    aliq_icm          := IfThen((FOwnerNF.nfe_indiedest = 1) and
 //                                (FOwnerNF.nfe_iddest <> '1'), FOwnerNF.dados_uf.icm_ext_c, Fmerc.icm_prod);
 
@@ -7965,7 +7964,7 @@ begin
             base_icmsub := 0;
             mva         := IfThen((Ancm_loc.mva_inter > 0) and (FOwnerNF.nfe_iddest <> '1'), Ancm_loc.mva_inter, Ancm_loc.mva);
           end;
-        
+
           if FOwnerNF.nfe_iddest = '1' then
           begin
             aliq_icmsub := IfThen(Ancm_loc.aliq_intra <= 0, aliq_icm, Ancm_loc.aliq_intra);
@@ -8223,7 +8222,7 @@ begin
 end;
 
 function THw_notafiscal_item_class.obter_dados_saida_veic: Boolean;
-begin 
+begin
   Result := False;
 
   if tipo_item <> 'V' then
@@ -8240,7 +8239,7 @@ begin
 
   if Assigned(Aserv) then
     Fserv := Aserv;
-              
+
   tipo_item      := 'S';
   cod_servico    := Fserv.cod_servico;
   descricao_item := Trim(Fserv.desc_servico);
@@ -8264,7 +8263,7 @@ begin
                 (FOwnerNF.consumidor_final = 'S') and
                 (FOwnerNF.nfe_iddest = '2');
 
-    if Aretorno then    
+    if Aretorno then
       case Trunc(codigo_nop) of
         1414, 1415, 1451, 1452, 1554, 1664, 1902, 1903, 1904, 1906, 1907, 1909, 1913,
         1914, 1916, 1921, 1925,
@@ -8309,7 +8308,7 @@ begin
     or (tributosRTC = nil) or (tributosRTC.IbsCbs = nil) // Nao gerado o rtc, registro antigo ou manual pelo usuario
   then
     vitem := 0.00
-    
+
   else
   begin
     vitem := valor_total
@@ -8330,7 +8329,7 @@ begin
 
     if (FOwnerNF.data_contabil >= EncodeDate(2027, 01, 01)) then
       //if Assigned(tributosRTC) then
-      begin                   
+      begin
         if Assigned(tributosRTC.IbsCbs) then
         begin
           if Assigned(tributosRTC.IbsCbs.GIbsCbs) then
@@ -8342,9 +8341,9 @@ begin
             vitem  := vitem
               + tributosRTC.IbsCbs.Monofasia.Vtotibsmonoitem
               + tributosRTC.IbsCbs.Monofasia.Vtotcbsmonoitem;
-        end;                                
+        end;
 
-        if Assigned(tributosRTC.ImpostoSeletivo) then       
+        if Assigned(tributosRTC.ImpostoSeletivo) then
             vitem := vitem
               + tributosRTC.ImpostoSeletivo.Vis.Value;
       end;
@@ -8458,12 +8457,12 @@ begin
       FOwnerNF.erros.New('Ano da data de validade (%d) tem de ser menor que 2100 | Item %d - %s - %s', [YearOf(rastro_dval), nitem, num_fab_prod, descricao_item]);
 
     if (rastro_dfab > 0) and (rastro_dfab >= EncodeDate(2100, 1, 1)) then
-      FOwnerNF.erros.New('Ano da data de fabricação (%d) tem de ser menor que 2100 | Item %d - %s - %s', [YearOf(rastro_dfab), nitem, num_fab_prod, descricao_item]);    
+      FOwnerNF.erros.New('Ano da data de fabricação (%d) tem de ser menor que 2100 | Item %d - %s - %s', [YearOf(rastro_dfab), nitem, num_fab_prod, descricao_item]);
 
     if (ncupom > 0) or (cod_nfce > 0) then
     begin
       codigo_nop := StrToFloat(FloatToStr(codigo_nop)[1] + '929');
-      //aliq_icm := 0; 
+      //aliq_icm := 0;
     end;
   finally
     Result := FOwnerNF.erros.Count = 0;
@@ -8655,7 +8654,7 @@ begin
                   'nf_hab_validacao_antecipacao_st',
                   'nf_hab_alerta_calc_ant_st_itens_por_cst',
                   'nf_hab_antecipacao_st_usar_icms_xml',
-                  'nf_e_hab_cst_60_calculo_st_icms',               
+                  'nf_e_hab_cst_60_calculo_st_icms',
                   'nf_e_cnpj_import_xml',
                   'nf_e_alteracao_preco',
                   'prod_precos',
@@ -8777,7 +8776,7 @@ begin
     else if Aconf.chave = 'nf_conf_ncm_cfop_piscofins' then
       FConf_PIS.dados_ncm_cfop.Make(Aconf.value1_b)
     else if Aconf.chave = 'nf_ibpt_consulta_tributos' then
-    begin                                                       
+    begin
       Self.Conf_Geral.nf_ibpt_consulta_tributos.Free;
       Self.Conf_Geral.nf_ibpt_consulta_tributos := TCfg_sis(Aconf.Clone);
     end
@@ -9188,7 +9187,7 @@ begin
        ( (not (Apag.tpag in [3, 4])) or                              // quando nao é cartão ja é o suficiente para somar
          (Apag.tpag in [3, 4]) and (Apag.caut = Apag.caut)) then     // se for cartao somente soma com o numero da autorizacao igual
       begin
-        Self.Items[I].vpag := Self.Items[I].vpag + Apag.vpag; 
+        Self.Items[I].vpag := Self.Items[I].vpag + Apag.vpag;
         Result := Self.Items[I];
         Exit;
       end;
@@ -9208,7 +9207,7 @@ end;
 
 destructor THw_notasfiscais_class.Destroy;
 begin
-  if Assigned(Fconf_nf) then FreeAndNil(Fconf_nf);  
+  if Assigned(Fconf_nf) then FreeAndNil(Fconf_nf);
   inherited;
 end;
 
