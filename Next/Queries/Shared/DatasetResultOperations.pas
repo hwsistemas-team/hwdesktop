@@ -172,7 +172,7 @@ begin
   case AField.DataType of
     ftString, ftWideString:
       Result := [foEquals, foStartsWith, foContains, foEndsWith, foNotEquals,
-        foIsEmpty, foNotEmpty, foIsNull, foNotNull];
+        foIsEmpty, foNotEmpty];
     ftSmallint, ftInteger, ftWord, ftAutoInc, ftLargeint, ftFloat, ftCurrency, ftBCD, ftExtended, ftSingle:
       Result := [foEquals, foNotEquals, foGreaterThan, foGreaterOrEqual,
         foLessThan, foLessOrEqual, foRange, foIsEmpty, foNotEmpty];
@@ -706,10 +706,6 @@ begin
         Result := Format('not (%s is null or %s = %s)', [ACriterion.FieldId, ACriterion.FieldId, QuotedStr('')])
       else
         Result := Format('%s is not null', [ACriterion.FieldId]);
-    foIsNull:
-      Result := Format('%s is null', [ACriterion.FieldId]);
-    foNotNull:
-      Result := Format('%s is not null', [ACriterion.FieldId]);
     foIn:
       begin
         FieldDefinition := QuickFilterFieldDefinition(ValidatedField);
