@@ -867,16 +867,16 @@ begin
     and (not Self.unidade_nf.IsEmpty)
     and (Self.qtdembrec > 0)
     and (Self.vlrembnf > 0) then
-  begin                      
+  begin
     if (not utrib.IsEmpty) and (qtrib > 0) then
     begin
       utrib      := IfThen((not utrib.IsEmpty) and (qtrib > 0), utrib, unidade_nf);
       qtrib      := IfThen((not utrib.IsEmpty) and (qtrib > 0), qtrib, 1) * quantidade;
     end
     else
-    begin                                                                                  
+    begin
       utrib      := IfThen(utrib.IsEmpty, unidade_nf, utrib);
-      qtrib      := IfThen(qtrib > 0, qtrib, 1) * qtdembrec;    
+      qtrib      := IfThen(qtrib > 0, qtrib, 1) * qtdembrec;
     end;
   end
   else
@@ -1699,7 +1699,7 @@ begin
 
   if QrAux.FieldByName('tipo_venda').AsString.Trim().Equals('U') and
     not conf.veicDetUsado then
-    Exit();  
+    Exit();
 
   Aveic := TNotafiscal_item_veiculo_class_hw.Create;
   Aveic.SetValuesFrom(QrAux);
@@ -5188,7 +5188,7 @@ begin
             ArespAcbr := acbr_gerar_assinar_validar;
 
             try
-              if ArespAcbr then              
+              if ArespAcbr then
                 Fnfe.EventoNFe.GerarXML;
             except on E: Exception do
               begin

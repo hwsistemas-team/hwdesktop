@@ -231,7 +231,7 @@ begin
   Item.TemGTribSN := True;
   Item.TemGIbsSN := True;
   ConferirFalta(ssdSnPleno, Item,
-    'o grupo gTribSN não deve ser informado para o CST 620');
+    'o grupo "IBS CBS Simples" não deve ser informado para o CST 620');
 end;
 
 procedure TTestExigenciaGruposRtcService.DeveExigirCAtivSN;
@@ -281,7 +281,7 @@ begin
   V := ExigenciaGruposRtcService.Validar(ssdSnPleno, Item, 3, 'PARAFUSO');
 
   Assert.AreEqual(2, Integer(Length(V.Validacoes)));
-  Assert.AreEqual('Item 3 - PARAFUSO: falta o grupo gTribSN.',
+  Assert.AreEqual('Item 3 - PARAFUSO: falta o grupo "IBS CBS Simples".',
     V.Validacoes[0].Detalhe);
   Assert.AreEqual(
     'Item 3 - PARAFUSO: falta a atividade do Simples Nacional (cAtivSN).',

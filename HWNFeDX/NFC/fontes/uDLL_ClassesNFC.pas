@@ -1079,7 +1079,7 @@ begin
       end;//while not QrAux.Eof do//itens da nfce
 
       Total.ICMSTot.vNF := Buscas.FieldByName('vnf').AsFloat;
-      
+
       QrAux.Close;
       QrAux.SQL.Text := 'select * from nfce_pagamento' +
         ' where cod_nfce = ' + IntToStr(CodigNFCe) +
@@ -2138,7 +2138,7 @@ begin
         FResp.cStat      := ANFCe.WebServices.Consulta.cStat;
         FResp.xMotivo    := ANFCe.WebServices.Consulta.xMotivo;
         FResp.MsgRetorno := ANFCe.WebServices.Consulta.Msg;
-        
+
         if Trim(FResp.MsgRetorno) = '' then
           FResp.MsgRetorno := FResp.cStat.ToString + ' - ' + FUltimoLog
         else
@@ -2242,7 +2242,7 @@ begin
   NFCeCancelada   := False;
   FMetodoWS       := mwCancelamento;
   try
-    try    
+    try
       if FClientOrServer = pmUndefined then
         raise Exception.Create('ClientOrServer Undefined. Configure antes da chamada');
 
@@ -3416,7 +3416,7 @@ begin
 
       if Buscas.FieldByName('cod_nfce_conting').AsInteger > 0 then
         raise Exception.Create('NFCe codigo ' + IntToStr(FCodNFCe) + ' emp ' + IntToStr(FCodEmpresa) + ' ja possui NF de contingencia ' + Buscas.FieldByName('cod_nfce_conting').AsString);
-        
+
       if Trim(Buscas.FieldByName('tpemis').AsString) = '9' then
         raise Exception.Create('NFCe codigo ' + IntToStr(FCodNFCe) + ' emp ' + IntToStr(FCodEmpresa) + ' já está em Contingência');
 
@@ -5144,7 +5144,7 @@ begin
         ' from empresa' +
         ' where cod_empresa = ' + IntToStr(FCodmpresa);
       buscas.Open;
-      
+
       FCertificado.NumeroSerie    := Trim(buscas.FieldByName('nfe_numserie_cert').AsString);
       FCertificado.ArquivoPFX     := '';
       FCertificado.Senha          := '';
@@ -5521,7 +5521,7 @@ begin
 
         Result := Buscas.RecordCount;
         Utils.SalvarLog('Total de ações ' + IntToStr(Result));
-      
+
         if Trim(Buscas.FieldByName('abortar').AsString) = 'S' then
         begin
           Utils.SalvarLog('Ação abortada');
@@ -5706,7 +5706,7 @@ begin
         Result := Buscas.RecordCount;
 
         Utils.SalvarLog('Total de ações ' + IntToStr(Result));
-      
+
         if Trim(Buscas.FieldByName('abortar').AsString) = 'S' then
         begin
           Utils.SalvarLog('Ação abortada');

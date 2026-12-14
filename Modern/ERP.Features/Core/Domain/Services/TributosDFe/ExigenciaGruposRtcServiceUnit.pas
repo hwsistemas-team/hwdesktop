@@ -115,17 +115,17 @@ begin
   begin
     if not AItem.TemGIbsCbsMono then
       Result.Add(Prefixo + Format(
-        'falta o grupo gIBSCBSMono exigido pelo CST %s.', [AItem.Cst]));
+        'falta o grupo "IBS CBS Monofasia" exigido pelo CST %s.', [AItem.Cst]));
     if AItem.TemGTribSN then
       Result.Add(Prefixo + Format(
-        'o grupo gTribSN não deve ser informado para o CST %s.', [AItem.Cst]));
+        'o grupo "IBS CBS Simples" não deve ser informado para o CST %s.', [AItem.Cst]));
   end
   else if Situacao.UsaMotorSimples then
   begin
     if not AItem.TemGTribSN then
-      Result.Add(Prefixo + 'falta o grupo gTribSN.')
+      Result.Add(Prefixo + 'falta o grupo "IBS CBS Simples".')
     else if Situacao.InformaIbsNoGrupoSimples and (not AItem.TemGIbsSN) then
-      Result.Add(Prefixo + 'falta o grupo gIBSSN.');
+      Result.Add(Prefixo + 'falta o grupo "IBS Simples".');
   end;
 
   if Situacao.ZeraCbsRegular and AItem.TemGIbsCbs and (AItem.PCbsRegular <> 0) then
