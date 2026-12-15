@@ -10487,33 +10487,15 @@ begin
     if not NFCeAOwer.PermiteAlteracaoItens then
       Exit;
 
+    if not Alteracao then
+    begin
+      Application.MessageBox(PChar('A NFC-e não aceita item de serviço. Para vender serviço, emita a NFS-e (nota fiscal de serviço).'), 'Atenção', 0 + 64);
+      Exit;
+    end;
+
     if not NFCeAOwer.SetCodigoInterno then
       raiseExceptionCreate('Item não pode ser incluído por problemas ao gerar código interno da NFC-e: TNFCe_Itens.SetProduto', '');
 
-    if not Alteracao then
-    begin
-      Processo := 'NFC020';
-      Acao := 'INCLUIR';
-      if not vDadosIni.PesqPros(Processo, Acao, Trim(NFCeAOwer.dataSet.FieldByName('cod_nfce').AsString) +
-        ' S:' + Trim(FServ.dataSet.FieldByName('cod_servico').AsString),
-        'NFCE_ITEM', Trim(NFCeAOwer.dataSet.FieldByName('cod_nfce').AsString)) then
-        exit;
-
-      if not Insert then
-        Exit;
-
-      if not (dataSet.State in [dsInsert, dsEdit]) then
-        Exit;
-
-      if FServ.dataSet.RecordCount = 0 then
-        raiseExceptionCreate('Nenhum produto encontrado', '');
-
-      dataSet.FieldByName('tipo_item').AsString := 'S';
-      dataSet.FieldByName('cod_servico').AsInteger := FServ.dataSet.FieldByName('cod_servico').AsInteger;
-      dataSet.FieldByName('cod_grade').AsInteger := 0;
-    end
-    else
-    begin
       Processo := 'NFC021';
       Acao := 'ALTERAR';
       if not vDadosIni.PesqPros(Processo, Acao, Audit_Dados,
@@ -10523,7 +10505,6 @@ begin
       AtualizarTotaisNFCe(True);
       dataSet.Edit;
       FServ.buscaServico(dataSet.FieldByName('cod_servico').AsInteger);
-    end;
 
     dataSet.FieldByName('num_fab_prod').AsString := Codigo;
     dataSet.FieldByName('xprod').AsString := Descricao;
