@@ -4577,6 +4577,7 @@ type
 
     function ValidarSetarIbsCbsCalculoItemDtSetCallBack(Sender: TObject): Boolean;
     procedure SetupDocumentoFrameIbsCbs(AFrame: TFrameIbsCbs; AEmInclusao: Boolean);
+    function ItemVeiculoEmEdicao: Boolean;
   protected
     FlkformaEmiss: TDadosLookUp_OOP;
     Flkambiente  : TDadosLookUp_OOP;
@@ -9156,10 +9157,20 @@ begin
   TForm(pnComplementarCadastro.Parent).ModalResult := IDCANCEL;
 end;
 
+function TfrmCadNF.ItemVeiculoEmEdicao: Boolean;
+begin
+  Result := (CadNf.dataSet.FieldByName('tipo_nf').AsString = 'V') and
+    btSalvarItemVeiculo.Enabled;
+  if Result then
+    application.messagebox('Salve ou Cancele o Item antes de salvar a nota.', 'Atenção', +0 + 64);
+end;
+
 procedure TfrmCadNF.btSalvarNFClick(Sender: TObject);
 var
   acao: string;
 begin
+  if ItemVeiculoEmEdicao then
+    Exit;
 
   CadNf.vItem.prepare_loop();
   Screen.Cursor := crHourGlass;
@@ -9588,6 +9599,9 @@ var
   checaContingencia: Boolean;
   codigoNF: Integer;
 begin
+  if ItemVeiculoEmEdicao then
+    Exit;
+
   codigoNF := CadNf.fint('cod_nf');
   checaContingencia := False;
 
@@ -15529,6 +15543,8 @@ begin
     end;
     pnItensVeiculo.Enabled   := False;
     FrameIbsCbsVeic1.Enabled := False;
+    btSalvarItemVeiculo.Enabled   := False;
+    btCancelarItemVeiculo.Enabled := False;
 
     if CadNf.campo_natureza_nf = 'E' then
     begin
