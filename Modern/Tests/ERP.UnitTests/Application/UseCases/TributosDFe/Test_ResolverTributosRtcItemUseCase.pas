@@ -210,6 +210,18 @@ type
     [Test]
     procedure DeveRetornarSemRtcParaComplemento;
     [Test]
+    procedure DeveCalcularAjusteProprioCrt3Em2026;
+    [Test]
+    procedure DeveRetornarSemRtcEmAjusteCrt1ECrt2AntesDe2027;
+    [Test]
+    procedure DeveRetornarValidacoesEmAjusteSemRegraAplicavel;
+    [Test]
+    procedure DeveCalcularAjusteComCstSemExigenciaDeGIbsCbs;
+    [Test]
+    procedure DeveValidarAjusteSemGIbsCbsExigidoPeloCst;
+    [Test]
+    procedure DeveRetornarSemRtcEmAjusteComRegraNenhumaSemRegistro;
+    [Test]
     procedure DeveRetornarSemRtcAntesDe2027;
     [Test]
     procedure DeveRetornarSemRtcAntesDe2027EmHomologacao;
@@ -841,6 +853,127 @@ begin
   try
     Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
     Assert.IsNull(R.Tributos);
+    Assert.AreEqual(0, FCalcula.Chamadas);
+    Assert.AreEqual(0, FSN.Chamadas);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveCalcularAjusteProprioCrt3Em2026;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  R := Executar(3, trisNaoInformado, EncodeDate(2026, 6, 1),
+    tctAutomatica, '01', False, terAjuste);
+  try
+    Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+    Assert.IsTrue(R.Validacoes.IsValid);
+    Assert.IsNotNull(R.Tributos);
+    Assert.AreEqual(1, FCalcula.Chamadas);
+    Assert.AreEqual(0, FSN.Chamadas);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveRetornarSemRtcEmAjusteCrt1ECrt2AntesDe2027;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  R := Executar(1, trisNaoInformado, EncodeDate(2026, 6, 1),
+    tctAutomatica, '01', False, terAjuste);
+  try
+    Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
+    Assert.IsNull(R.Tributos);
+    Assert.AreEqual(0, FCalcula.Chamadas);
+  finally
+    R.Tributos.Free;
+  end;
+
+  R := Executar(2, trisNaoInformado, EncodeDate(2026, 6, 1),
+    tctAutomatica, '01', False, terAjuste);
+  try
+    Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
+    Assert.IsNull(R.Tributos);
+    Assert.AreEqual(0, FCalcula.Chamadas);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveRetornarValidacoesEmAjusteSemRegraAplicavel;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  FOperacoesRepo.LimparCandidatos;
+
+  R := Executar(3, trisNaoInformado, EncodeDate(2026, 6, 1),
+    tctAutomatica, '01', False, terAjuste);
+  try
+    Assert.AreEqual(Ord(rtrValidacoes), Ord(R.Situacao));
+    Assert.IsNull(R.Tributos);
+    Assert.IsFalse(R.Validacoes.IsValid);
+    Assert.AreEqual(0, FCalcula.Chamadas);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveCalcularAjusteComCstSemExigenciaDeGIbsCbs;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  FCstRepo.SituacaoToReturn := SituacaoCst('410', False, False);
+  FCalcula.Resultado.Free;
+  FCalcula.Resultado := CriarRocSemGrupos(410);
+
+  R := Executar(3, trisNaoInformado, EncodeDate(2026, 6, 1),
+    tctAutomatica, '01', False, terAjuste);
+  try
+    Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+    Assert.IsTrue(R.Validacoes.IsValid);
+    Assert.IsNotNull(R.Tributos);
+    Assert.IsNull(R.Tributos.IbsCbs.GIbsCbs);
+    Assert.AreEqual('410', R.Tributos.IbsCbs.Cst);
+    Assert.AreEqual(1, FCalcula.Chamadas);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveValidarAjusteSemGIbsCbsExigidoPeloCst;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  FCstRepo.SituacaoToReturn := SituacaoCst('000', True, False);
+  FCalcula.Resultado.Free;
+  FCalcula.Resultado := CriarRocSemGrupos(0);
+
+  R := Executar(3, trisNaoInformado, EncodeDate(2026, 6, 1),
+    tctAutomatica, '01', False, terAjuste);
+  try
+    Assert.AreEqual(Ord(rtrValidacoes), Ord(R.Situacao));
+    Assert.IsNull(R.Tributos);
+    Assert.IsFalse(R.Validacoes.IsValid);
+    Assert.AreEqual('Item 1: falta o grupo gIBSCBS exigido pelo CST 000.',
+      R.Validacoes.Validacoes[0].Detalhe);
+    Assert.AreEqual(1, FCalcula.Chamadas);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveRetornarSemRtcEmAjusteComRegraNenhumaSemRegistro;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  R := Executar(3, trisNaoInformado, EncodeDate(2026, 6, 1),
+    tctNenhuma, '01', False, terAjuste);
+  try
+    Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
+    Assert.IsNull(R.Tributos);
+    Assert.AreEqual(0, FCalcula.Chamadas);
   finally
     R.Tributos.Free;
   end;

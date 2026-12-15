@@ -371,7 +371,7 @@ begin
       Exit;
   end;
 
-  if AInput.Documento.TipoEmissaoDocumento in [terComplemento, terAjuste,
+  if AInput.Documento.TipoEmissaoDocumento in [terComplemento,
     terNfceComplementar] then
     Exit;
 

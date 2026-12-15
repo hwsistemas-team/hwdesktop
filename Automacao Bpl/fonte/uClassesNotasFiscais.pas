@@ -33829,7 +33829,7 @@ begin
 
       // Devolução espelha a nota de origem, que pode não ter IBS/CBS no item.
       exigeContextoItens := resultadoRegime.LevaRtc and
-        not fstrin('tipo_emissao', ['2', '3']) and not devolucao;
+        not fstrin('tipo_emissao', ['2']) and not devolucao;
     end
     else
       exigeContextoItens := False;
