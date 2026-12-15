@@ -197,6 +197,7 @@ type
     procedure getDadosProduto;
     procedure getDadosTipoServico;
     procedure getDadosItemNF;
+    function ObterGrupoFiscalIbsCbsModeloVeiculo(AVersaoModelo: Integer): string;
     procedure ajustaNItem;
     function getDadosSubstituicaoTribSaida(ncm_produto: string; interestadual, contribuinte: boolean): boolean;
     function getDadosSubstituicaoTribNbmEstado(
@@ -652,7 +653,7 @@ type
     procedure cadAbrirNfIntegracao(nCodigo: Integer);
     procedure cadAbrirNfIntegracaoCanc(nCodigo: Integer);
     procedure setNpedVendaTipoPedVenda(nPedVenda: integer; tipoPedVenda: string);
-    procedure AplicarCAtivSNEmitente(AIbsCbs: TributoDFeIbsCbsEtd);
+    procedure AplicarCAtivSNEmitente(AIbsCbs: TributoDFeIbsCbsEtd; AVersaoModeloVeiculo: Integer = 0);
     function MesmoDocumentoFornecedor(const AChaveOrigem: string): Boolean;
     procedure setNComando(nComando: integer);
     function verificaNotaFiscalIntegracao: boolean;
@@ -3021,7 +3022,21 @@ begin
   end;
 end;
 
+function TNFItem.ObterGrupoFiscalIbsCbsModeloVeiculo(
+  AVersaoModelo: Integer): string;
+begin
+  Result := '';
+  if AVersaoModelo <= 0 then
+    Exit;
+  Result := Trim(SqlScalar(
+    'select grupo_fiscal_ibscbs from tipmodelo' +
+    ' where codigo = %d and cod_empresa = %d',
+    [AVersaoModelo, vDadosIni.cod_empresa]).AsString);
+end;
+
 procedure TNFItem.getDadosItemNF;
+var
+  versaoModelo: Integer;
 begin
   zerarDadosItem;
   vrDadosItem.SetValuesFrom(dataSet, True);
@@ -3038,6 +3053,22 @@ begin
   vrDadosItem.csosn               := IfThen(vDadosIni.vEmp.vRegime <> 'SIMPLES', '', f_str('csosn'));
 
   vrDadosItem.tributosRTC := FTributos.GetItem( vrDadosItem.dfe_trib_id );
+
+  if vrDadosItem.tipo_item = 'V' then
+  begin
+    versaoModelo := 0;
+    if Assigned(vDetVeic) and Assigned(vDetVeic.dataSet) and
+      vDetVeic.dataSet.Active and (not vDetVeic.dataSet.IsEmpty) then
+    begin
+      if vDetVeic.dataSet.FieldByName('nitem').AsInteger = vrDadosItem.nitem then
+        versaoModelo := vDetVeic.dataSet.FieldByName('versao').AsInteger
+      else if vDetVeic.dataSet.State = dsBrowse then
+        if vDetVeic.dataSet.Locate('NITEM', vrDadosItem.nitem, []) then
+          versaoModelo := vDetVeic.dataSet.FieldByName('versao').AsInteger;
+    end;
+    vrDadosItem.grupo_fiscal_ibscbs_veiculo :=
+      ObterGrupoFiscalIbsCbsModeloVeiculo(versaoModelo);
+  end;
 
   if fnull('tipo_calc') then
   begin
@@ -15816,7 +15847,8 @@ begin
   end;
 end;
 
-procedure TNFCab.AplicarCAtivSNEmitente(AIbsCbs: TributoDFeIbsCbsEtd);
+procedure TNFCab.AplicarCAtivSNEmitente(AIbsCbs: TributoDFeIbsCbsEtd;
+  AVersaoModeloVeiculo: Integer);
 var
   grupoFiscalId: string;
   codigoEnteGov: Integer;
@@ -15836,7 +15868,10 @@ begin
       'select grupo_fiscal_ibscbs from produtos' +
       ' where grupo_prod = %d and cod_prod = %s and cod_empresa = %d',
       [vItem.fint('grupo_prod'), QuotedStr(vItem.fstr('cod_prod')),
-       vDadosIni.cod_empresa]).AsString);
+       vDadosIni.cod_empresa]).AsString)
+  else if vItem.fstr('tipo_item') = 'V' then
+    grupoFiscalId := vItem.ObterGrupoFiscalIbsCbsModeloVeiculo(
+      AVersaoModeloVeiculo);
 
   codigoEnteGov := 0;
   if fint('cod_cliente') > 0 then
@@ -18433,6 +18468,7 @@ var
   tribDevHandler: ITributosHandler;
   tribDevCtx: TributoDFeContextEtd;
   tributoIdDev: string;
+  versaoModeloVeiculo: Integer;
 begin
   try
     //    if dataSet.FieldByName('natureza_nf').AsString <> 'S' then
@@ -18698,7 +18734,17 @@ begin
                   tribDevCtx.IbsCbs.RegraFiscalId := StringNullable.NullInstance();
                   tribDevCtx.IbsCbs.TipoRegra := tctNenhuma;
                   if fequals('emissao_propria', 'S') then
-                    AplicarCAtivSNEmitente(tribDevCtx.IbsCbs);
+                  begin
+                    versaoModeloVeiculo := 0;
+                    if vItem.fstr('tipo_item') = 'V' then
+                      versaoModeloVeiculo := SqlScalar(
+                        'select versao from notafiscal_item_veiculo' +
+                        ' where cod_nf = %d and nitem = %d and cod_empresa = %d',
+                        [qrItensDev.FieldByName('cod_nf').AsInteger,
+                         qrItensDev.FieldByName('nitem').AsInteger,
+                         qrItensDev.FieldByName('cod_empresa').AsInteger]).AsInteger;
+                    AplicarCAtivSNEmitente(tribDevCtx.IbsCbs, versaoModeloVeiculo);
+                  end;
                 end;
 
                 vItem.dataSet.FieldByName('dfe_trib_id').AsString := tribDevCtx.Id;
@@ -26227,6 +26273,8 @@ begin
   vItem.vrDadosItem.quantidade := 1;
   vItem.vrDadosItem.nItem := 1;
   vItem.vrDadosItem.tipo_item := 'V';
+  vItem.vrDadosItem.grupo_fiscal_ibscbs_veiculo :=
+    vItem.ObterGrupoFiscalIbsCbsModeloVeiculo(vComFat.vItem.fint('versaoest'));
   vItem.vrDadosItem.referencia := 'UN';
   vItem.vrDadosItem.permitir_desconto := 'S';
   vItem.vrDadosItem.num_fab_prod := vComFat.dataSet.FieldByName('chassiv').AsString;

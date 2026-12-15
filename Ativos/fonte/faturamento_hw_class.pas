@@ -298,6 +298,7 @@ type
     Fid_origem: string;
     FdadosDeson: THw_notafiscal_item_desoneracao;
     Ftipo_venda_veiculo: string;
+    Fgrupo_fiscal_ibscbs_veiculo: string;
 //    FsaveUserAliqs: Boolean;
     FcalcIcmsActive: Boolean;
     FcalcIPIActive: Boolean;
@@ -359,6 +360,7 @@ type
     property operacao_frete      : NF_operacaoFrete                read frete_strto_operacao_frete;
     property preco_compra_veiculo: Double                          read Fpreco_compra_veiculo write Fpreco_compra_veiculo;
     property tipo_venda_veiculo  : string                          read Ftipo_venda_veiculo   write Ftipo_venda_veiculo;
+    property grupo_fiscal_ibscbs_veiculo: string                   read Fgrupo_fiscal_ibscbs_veiculo write Fgrupo_fiscal_ibscbs_veiculo;
     property id_origem           : string                          read Fid_origem            write Fid_origem;
     property merc                : TProdutos_class                 read Fmerc                 write Fmerc;
     property dadosDeson          : THw_notafiscal_item_desoneracao read FdadosDeson;
@@ -6605,6 +6607,8 @@ begin
 
   if tipo_item = 'P' then
     grupoFiscalId := Fmerc.grupo_fiscal_ibscbs
+  else if tipo_item = 'V' then
+    grupoFiscalId := grupo_fiscal_ibscbs_veiculo
   else
     grupoFiscalId := '';
 
