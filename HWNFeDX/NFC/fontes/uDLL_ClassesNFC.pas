@@ -5224,10 +5224,10 @@ begin
     FEmitente.CNAE      := Trim(buscas.FieldByName('CNAE_FISCAL').AsString);
     if UpperCase(Trim(buscas.FieldByName('REGIME').AsString)) = 'SIMPLES' then
       FEmitente.CRT     := '1'
-    else if Pos('LUCRO', UpperCase(buscas.FieldByName('REGIME').AsString)) > 0 then
-      FEmitente.CRT     := '3'
+    else if Pos('SIMPLES / EXCESSO', UpperCase(Trim(buscas.FieldByName('REGIME').AsString))) > 0 then
+      FEmitente.CRT     := '2'
     else
-      FEmitente.CRT     := '2';
+      FEmitente.CRT     := '3';
 
     Aconfs := TConfig_sistema_classList.Create;
     Aconfs.AddKey('nfc_nfce_qrcode_versao').
