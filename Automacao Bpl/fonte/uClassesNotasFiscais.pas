@@ -2836,6 +2836,8 @@ begin
   vDetExport := nil;
   FreeAndNil(fDivergNcmCest);
   FreeAndNil(FUndVenda);
+  if Assigned(vrDadosItem) then
+    FreeAndNil(vrDadosItem);
   SetStateTributoRTC( nil );
   FTributos.FreeSafe();
   //FreeAndNil(FUndsVnds);
