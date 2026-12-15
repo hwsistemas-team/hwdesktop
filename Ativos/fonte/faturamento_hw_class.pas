@@ -6569,6 +6569,7 @@ var
   input: ResolverTributosRtcItemInput;
   resultado: ResolverTributosRtcItemResult;
   baseCalculo: BaseCalculoIbsCbsModel;
+  anoFatoGerador: SmallInt;
   compraGov: CompraGovernamentalInput;
   tipoEmissao: TipoEmissaoRtc;
   tpRegimeDocumento: TipoRegimeIbsCbsSimples;
@@ -6653,8 +6654,13 @@ begin
     tipoEmissao := terNormal;
   end;
 
+  if FOwnerNF.tipo_emissao = '3' then
+    anoFatoGerador := YearOf(FOwnerNF.data_contabil)
+  else
+    anoFatoGerador := FOwnerNF.GetAnoFatoGerador();
+
   baseCalculo := BaseCalculoIbsCbsModel.Create(
-    {AnoFatoGerador} FOwnerNF.GetAnoFatoGerador(),
+    {AnoFatoGerador} anoFatoGerador,
     {ValorBem} valor_total,
     {AjusteAcrescimos} ( rateio_seguro + rateio_outdesp ),
     {Juros} 0,
