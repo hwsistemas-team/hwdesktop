@@ -7298,6 +7298,7 @@ begin
     '( ' +
     '  select ' +
     '    ni.cod_nfce, ni.cod_empresa, ni.seqid, ' +
+    '    case when c.id is null then 0 else ' +
     '    ( coalesce(ni.vprod, 0) ' +
     '      - coalesce(ni.vdesc, 0) ' +
     '      + coalesce(ni.vfrete, 0) ' +
@@ -7310,9 +7311,9 @@ begin
       '      + coalesce(m.vtotibsmonoitem, 0) ' +
       '      + coalesce(m.vtotcbsmonoitem, 0) '
     ) +
-    '     ) vitem ' + 
+    '     ) end vitem ' + 
     '  from nfce_item ni ' +
-    '    inner join dfe_trib_contexto c on c.id = ni.dfe_trib_id and c.origem = 1 ' +
+    '    left join dfe_trib_contexto c on c.id = ni.dfe_trib_id and c.origem = 1 ' +
     '    left join dfe_trib_gibscbs g on g.id = c.id ' +
     '    left join dfe_trib_monofasia m on m.id = c.id ' +
     '    left join dfe_trib_is s on s.id = c.id ' +
@@ -8755,6 +8756,38 @@ begin
     '    vis = ni.vis, ' +
     '    vibssn = ni.vibssn, ' +
     '    vcbssn = ni.vcbssn '
+  )
+  .ParamValue('cod_nfce', fint('cod_nfce'))
+  .ParamValue('cod_empresa', fint('cod_empresa'))
+  .ExecSQL();
+  queryCons.SQL(
+    'update nfce set ' +
+    '  vnftot = 0, ' +
+    '  vbcibscbs = 0, ' +
+    '  ibsuf_vdif = 0, ' +
+    '  ibsuf_vdevtrib = 0, ' +
+    '  vibsuf = 0, ' +
+    '  ibsmun_vdif = 0, ' +
+    '  ibsmun_vdevtrib = 0, ' +
+    '  vibsmun = 0, ' +
+    '  vibs = 0, ' +
+    '  cbs_vdif = 0, ' +
+    '  cbs_vdevtrib = 0, ' +
+    '  vcbs = 0, ' +
+    '  vibsmono = 0, ' +
+    '  vcbsmono = 0, ' +
+    '  vibsmonoreten = 0, ' +
+    '  vcbsmonoreten = 0, ' +
+    '  vibsmonoret = 0, ' +
+    '  vcbsmonoret = 0, ' +
+    '  vis = 0, ' +
+    '  vibssn = null, ' +
+    '  vcbssn = null ' +
+    'where cod_nfce = :cod_nfce and cod_empresa = :cod_empresa ' +
+    '  and not exists ( ' +
+    '    select 1 from nfce_item ni ' +
+    '    where ni.cod_nfce = nfce.cod_nfce and ni.cod_empresa = nfce.cod_empresa ' +
+    '  )'
   )
   .ParamValue('cod_nfce', fint('cod_nfce'))
   .ParamValue('cod_empresa', fint('cod_empresa'))
@@ -10605,6 +10638,7 @@ begin
       '( ' +
       '  select ' +
       '    ni.cod_nfce, ni.cod_empresa, ni.seqid, ' +
+      '    case when c.id is null then 0 else ' +
       '    ( coalesce(ni.vprod, 0) ' +
       '      - coalesce(ni.vdesc, 0) ' +
       '      + coalesce(ni.vfrete, 0) ' +
@@ -10617,9 +10651,9 @@ begin
         '      + coalesce(m.vtotibsmonoitem, 0) ' +
         '      + coalesce(m.vtotcbsmonoitem, 0) '
       ) +
-      '     ) vitem ' + 
+      '     ) end vitem ' + 
       '  from nfce_item ni ' +
-      '    inner join dfe_trib_contexto c on c.id = ni.dfe_trib_id and c.origem = 1 ' +
+      '    left join dfe_trib_contexto c on c.id = ni.dfe_trib_id and c.origem = 1 ' +
       '    left join dfe_trib_gibscbs g on g.id = c.id ' +
       '    left join dfe_trib_monofasia m on m.id = c.id ' +
       '    left join dfe_trib_is s on s.id = c.id ' +
