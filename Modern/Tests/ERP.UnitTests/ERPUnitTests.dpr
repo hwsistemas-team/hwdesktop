@@ -78,6 +78,7 @@ uses
   Test_ConversaoXmlNFeComPresenca in 'Domain\Services\TributosDFe\Test_ConversaoXmlNFeComPresenca.pas',
   Test_ValidarIbsSimplesRegimeEmissaoService in 'Domain\Services\TributosDFe\Test_ValidarIbsSimplesRegimeEmissaoService.pas',
   Test_ValidarIcmsItensEmissaoNFCeService in 'Domain\Services\TributosDFe\Test_ValidarIcmsItensEmissaoNFCeService.pas',
+  Test_ValidarDevolucaoGruposRtcService in 'Domain\Services\TributosDFe\Test_ValidarDevolucaoGruposRtcService.pas',
   Test_ListarRegimesSimplesUseCase in 'Application\UseCases\Test_ListarRegimesSimplesUseCase.pas',
   StubAliquotasEfetivasSimplesRepositoryUnit in 'Support\Fakes\StubAliquotasEfetivasSimplesRepositoryUnit.pas',
   Test_AliquotasEfetivasSimplesValidacao in 'Domain\Validation\Test_AliquotasEfetivasSimplesValidacao.pas',

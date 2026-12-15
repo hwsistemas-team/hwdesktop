@@ -29,6 +29,7 @@ uses
   ValidarTotaisTributacaoSimplesServiceUnit,
   ValidarIbsSimplesRegimeEmissaoServiceUnit,
   ValidarIcmsItensEmissaoNFCeServiceUnit,
+  ValidarDevolucaoGruposRtcServiceUnit,
   ResolverTributosRtcItemUseCaseUnit,
   ObterAtividadeSimplesEmitenteUseCaseUnit,
   ObterOperacaoFiscalIbsCbsPorIdUseCaseUnit,
@@ -169,6 +170,7 @@ type
     function CreateValidarTotaisTributacaoSimplesService(): IValidarTotaisTributacaoSimplesService;
     function CreateValidarIbsSimplesRegimeEmissaoService(): IValidarIbsSimplesRegimeEmissaoService;
     function CreateValidarIcmsItensEmissaoNFCeService(): IValidarIcmsItensEmissaoNFCeService;
+    function CreateValidarDevolucaoGruposRtcService(): IValidarDevolucaoGruposRtcService;
     function CreateResolverTributosRtcItemUseCase(): IResolverTributosRtcItemUseCase;
     function CreateObterAtividadeSimplesEmitenteUseCase(): IObterAtividadeSimplesEmitenteUseCase;
 
@@ -1293,6 +1295,12 @@ end;
 function ErpFeaturesFactory.CreateValidarIcmsItensEmissaoNFCeService: IValidarIcmsItensEmissaoNFCeService;
 begin
   Result := ValidarIcmsItensEmissaoNFCeService.Create;
+end;
+
+function ErpFeaturesFactory.CreateValidarDevolucaoGruposRtcService: IValidarDevolucaoGruposRtcService;
+begin
+  Result := ValidarDevolucaoGruposRtcService.Create(
+    FiscalRepoContainer.GetInstance().SituacaoTributariaRepo);
 end;
 
 function ErpFeaturesFactory.CreateResolverTributosRtcItemUseCase: IResolverTributosRtcItemUseCase;

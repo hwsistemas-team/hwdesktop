@@ -12,7 +12,7 @@ uses
   uClassesNotasFiscais_itens_cadastros, uClassesNotasFiscais_pedidos,
   uClassesNotasFiscais_itens_detalhes, Math, hw_undconv_utils, UnidadeVenda_Model, hw_icopia_nf,
   hw_const_types, hw_pedido_cliente, uClassesNotasFiscais_agro, TributosDFeInMemoryHandler,
-  TributoDFeContextEtdUnit, TributoDFeIbsCbsEtdUnit;
+  TributoDFeContextEtdUnit, TributoDFeIbsCbsEtdUnit, ValidacaoOutputUnit;
 
 const
   camposProdServ: array[1..16] of string = ('eddQtde', 'eddValorUnitario', 'eddPercDesc', 'eddCST',
@@ -440,6 +440,7 @@ type
     FFatura: RFaturas;
     FDescontos: RDescontos;
     FNItensEmInclusao: ArrayInts;
+    FSomaTotaisEmColagem: Boolean;
     FUltimaSomaComExcecao: Boolean;
     FRegimeCopiado: TRegimeCopiadoFornecedor;
 
@@ -534,6 +535,7 @@ type
     function validarValorPedidoCorrespondente: Boolean;
     function validarGradeInformadaSaida(): Boolean;
     function validarEmissaaoPropriaNFe(AValidarRtc: Boolean = True): Boolean;
+    function validarDevolucaoGruposRtc: ValidacaoOutput;
     function atualizaValorTotalPedVenda(pTipo: string; pNPed: Integer; const pArgs: array of C_OperacaoPedVenda): Boolean;
 
     //Fechamento da nota fiscal de saida
@@ -1011,9 +1013,10 @@ uses
   uEnviarMensagem, StringServiceUnit, ErpFeaturesFactoryUnit,
   ResolverRegimeDocumentoUseCaseUnit, SituacaoSimplesDocumentoTypesUnit,
   MarcoFiscalTypesUnit, RegimeSimplesTypesUnit, IntegerNullableUnit,
-  ValidacaoOutputUnit, ValidarTotaisTributacaoSimplesServiceUnit,
+  ValidarTotaisTributacaoSimplesServiceUnit,
   ValidarIbsSimplesRegimeEmissaoServiceUnit, ResolverRegraFiscalIbsCbsTypesUnit,
-  OperacaoFiscalCondicaoEtdUnit, ObterAtividadeSimplesEmitenteUseCaseUnit;
+  OperacaoFiscalCondicaoEtdUnit, ObterAtividadeSimplesEmitenteUseCaseUnit,
+  ValidarDevolucaoGruposRtcServiceUnit;
 
 function  Compactar(Caminho,Caption: PChar): PChar; stdcall; external 'Compacta.dll';
 
@@ -15794,12 +15797,14 @@ begin
     end;
 
     FNItensEmInclusao := itensColados;
+    FSomaTotaisEmColagem := True;
     try
       if somaTotaisNF(False) then
         Result := rcnSucesso
       else if not FUltimaSomaComExcecao then
         Result := rcnPendencias;
     finally
+      FSomaTotaisEmColagem := False;
       FNItensEmInclusao := nil;
     end;
 
@@ -31305,6 +31310,8 @@ var
   itemCalculado: Boolean;
   hasTribSN: Boolean;
   somaVIbsSN, somaVCbsSN: Double;
+  validacoesDevolucao: ValidacaoOutput;
+  I: Integer;
 
   function ItemEmInclusao(ANItem: Integer): Boolean;
   var
@@ -32073,6 +32080,14 @@ begin
         end;
       end;
     end;
+    if (falhasCalculo.Count = 0) and not FSomaTotaisEmColagem then
+    begin
+      validacoesDevolucao := validarDevolucaoGruposRtc;
+      for I := Low(validacoesDevolucao.Validacoes) to
+        High(validacoesDevolucao.Validacoes) do
+        falhasCalculo.Add(validacoesDevolucao.Validacoes[I].Detalhe);
+    end;
+
     if falhasCalculo.Count > 0 then
     begin
       vDadosIni.ShowErro(falhasCalculo.Text);
@@ -33704,6 +33719,56 @@ begin
         ShowAtencao('Chave da %s contém digitos inválidos', [StrDFe]);
       Result := False;
     end;
+  end;
+end;
+
+function TNFCab.validarDevolucaoGruposRtc: ValidacaoOutput;
+var
+  itens: DevolucaoRtcItens;
+  contextos: array of TributoDFeContextEtd;
+  contexto: TributoDFeContextEtd;
+  I, Qtd: Integer;
+  validacoes: ValidacaoOutput;
+begin
+  Result := ValidacaoOutput.Create;
+  if not fequals('emissao_propria', 'S') or
+    not fequals('modelo_nf', '55') or
+    not fequals('tipo_emissao', '4') or
+    (get_situacao_nfe = sitAutorizada) or
+    NotaFiscalTemXmlImportado then
+    Exit;
+
+  Qtd := 0;
+  SetLength(itens, 0);
+  SetLength(contextos, 0);
+  try
+    vItem.dataSet.First;
+    while not vItem.dataSet.Eof do
+    begin
+      if vItem.fempty('dfe_trib_id') then
+        contexto := nil
+      else
+        contexto := vItem.FTributos.GetItem(vItem.fstr('dfe_trib_id'));
+      SetLength(contextos, Qtd + 1);
+      contextos[Qtd] := contexto;
+      SetLength(itens, Qtd + 1);
+      if contexto = nil then
+        itens[Qtd] := DevolucaoRtcItem.Create(vItem.fint('nitem'),
+          vItem.fstr('descricao_item'), nil)
+      else
+        itens[Qtd] := DevolucaoRtcItem.Create(vItem.fint('nitem'),
+          vItem.fstr('descricao_item'), contexto.IbsCbs);
+      Inc(Qtd);
+      vItem.dataSet.Next;
+    end;
+
+    validacoes := Container.GetInstance().ErpFeaturesFactory
+      .CreateValidarDevolucaoGruposRtcService().Executar(
+        ValidarDevolucaoGruposRtcInput.Create(True, fdate('data_contabil'), itens));
+    Result.Add(validacoes);
+  finally
+    for I := Low(contextos) to High(contextos) do
+      contextos[I].Free;
   end;
 end;
 

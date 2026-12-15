@@ -477,6 +477,7 @@ uses
   ValidarTotaisTributacaoSimplesServiceUnit in '..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarTotaisTributacaoSimplesServiceUnit.pas',
   ValidarIbsSimplesRegimeEmissaoServiceUnit in '..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarIbsSimplesRegimeEmissaoServiceUnit.pas',
   ValidarIcmsItensEmissaoNFCeServiceUnit in '..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarIcmsItensEmissaoNFCeServiceUnit.pas',
+  ValidarDevolucaoGruposRtcServiceUnit in '..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarDevolucaoGruposRtcServiceUnit.pas',
   ResolverRegimeDocumentoUseCaseUnit in '..\ERP.Features\Core\Application\UseCases\SimplesNacional\ResolverRegimeDocumentoUseCaseUnit.pas',
   ResolverTributosRtcItemInputUnit in '..\ERP.Features\Core\Application\InputPorts\ResolverTributosRtcItemInputUnit.pas',
   ResolverTributosRtcItemResultUnit in '..\ERP.Features\Core\Application\OutputPorts\ResolverTributosRtcItemResultUnit.pas',

@@ -567,6 +567,7 @@
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarTotaisTributacaoSimplesServiceUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarIbsSimplesRegimeEmissaoServiceUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarIcmsItensEmissaoNFCeServiceUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarDevolucaoGruposRtcServiceUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Application\UseCases\SimplesNacional\ResolverRegimeDocumentoUseCaseUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Application\InputPorts\ResolverTributosRtcItemInputUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Application\OutputPorts\ResolverTributosRtcItemResultUnit.pas"/>

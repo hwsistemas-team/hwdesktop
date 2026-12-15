@@ -29,6 +29,8 @@ type
   // do formato da linha, deixando bloquear ou avisar a cargo do controle de permissoes.
   ExigenciaGruposRtcService = class
   public
+    class function IdentificacaoItem(ANumero: Integer;
+      const ADescricao: string): string; static;
     class function ItemDoContexto(AIbsCbs: TributoDFeIbsCbsEtd;
       ACstEncontrado, AExigeGIbsCbs, AExigeGIbsCbsMono: Boolean): ItemGruposRtc; static;
     class function Validar(ASituacao: SituacaoSimplesDocumento;
@@ -41,15 +43,6 @@ implementation
 uses
   RegimeSimplesTypesUnit;
 
-function IdentificacaoItem(ANumero: Integer; const ADescricao: string): string;
-begin
-  Result := 'Item';
-  if ANumero > 0 then
-    Result := Format('Item %d', [ANumero]);
-  if Trim(ADescricao) <> '' then
-    Result := Result + ' - ' + Trim(ADescricao);
-end;
-
 function AtividadeSimplesValida(const ACodigo: string): Boolean;
 begin
   Result := (ACodigo = '01') or (ACodigo = '02') or (ACodigo = '03') or
@@ -57,6 +50,16 @@ begin
 end;
 
 { ExigenciaGruposRtcService }
+
+class function ExigenciaGruposRtcService.IdentificacaoItem(ANumero: Integer;
+  const ADescricao: string): string;
+begin
+  Result := 'Item';
+  if ANumero > 0 then
+    Result := Format('Item %d', [ANumero]);
+  if Trim(ADescricao) <> '' then
+    Result := Result + ' - ' + Trim(ADescricao);
+end;
 
 class function ExigenciaGruposRtcService.ItemDoContexto(
   AIbsCbs: TributoDFeIbsCbsEtd; ACstEncontrado, AExigeGIbsCbs,
@@ -95,7 +98,7 @@ var
   Prefixo, CodigoAtividade: string;
 begin
   Result := ValidacaoOutput.Create;
-  Prefixo := IdentificacaoItem(ANumero, ADescricao) + ': ';
+  Prefixo := ExigenciaGruposRtcService.IdentificacaoItem(ANumero, ADescricao) + ': ';
 
   if not AItem.CstEncontrado then
   begin

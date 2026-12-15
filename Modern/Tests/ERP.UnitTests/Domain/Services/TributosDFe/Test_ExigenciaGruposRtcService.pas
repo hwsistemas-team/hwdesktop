@@ -154,7 +154,7 @@ begin
       Item := ItemCompleto(Situacao);
       Item.TemGTribSN := False;
       Item.TemGIbsSN := False;
-      ConferirFalta(Situacao, Item, 'gTribSN');
+      ConferirFalta(Situacao, Item, 'IBS CBS Simples');
     end;
 end;
 
@@ -164,11 +164,11 @@ var
 begin
   Item := ItemCompleto(ssdSnPleno);
   Item.TemGIbsSN := False;
-  ConferirFalta(ssdSnPleno, Item, 'gIBSSN');
+  ConferirFalta(ssdSnPleno, Item, 'IBS Simples');
 
   Item := ItemCompleto(ssdPendenteCrt1);
   Item.TemGIbsSN := False;
-  ConferirFalta(ssdPendenteCrt1, Item, 'gIBSSN');
+  ConferirFalta(ssdPendenteCrt1, Item, 'IBS Simples');
 end;
 
 procedure TTestExigenciaGruposRtcService.DeveAceitarGIbsSNZerado;
@@ -215,7 +215,7 @@ var
 begin
   Item := ItemMono;
   Item.TemGIbsCbsMono := False;
-  ConferirFalta(ssdSnPleno, Item, 'gIBSCBSMono');
+  ConferirFalta(ssdSnPleno, Item, 'IBS CBS Monofasia');
 end;
 
 procedure TTestExigenciaGruposRtcService.DevePassarCst620ComMonoESemGTribSN;
