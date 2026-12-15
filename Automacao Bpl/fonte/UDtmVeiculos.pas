@@ -176,6 +176,7 @@ type
     CdsVeiculosNUM_END_CLIENTE: TStringField;
     CdsVeiculosSEL: TStringField;
     cdsModVeiculosSEL: TStringField;
+    cdsModVeiculosGRUPO_FISCAL_IBSCBS: TStringField;
     procedure CdsVeiculosBeforeOpen(DataSet: TDataSet);
     procedure DataModuleCreate(Sender: TObject);
   private

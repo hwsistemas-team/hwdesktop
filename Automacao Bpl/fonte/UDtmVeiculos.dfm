@@ -675,6 +675,12 @@ object DtmVeiculos: TDtmVeiculos
       FieldName = 'COD_CTA_EST_SEMI'
       Size = 60
     end
+    object cdsModVeiculosGRUPO_FISCAL_IBSCBS: TStringField
+      Tag = 1
+      DisplayLabel = 'Grupo Fiscal IBSCBS Id'
+      FieldName = 'GRUPO_FISCAL_IBSCBS'
+      Size = 36
+    end
   end
   object dsModVeiculos: TDataSource
     DataSet = cdsModVeiculos
