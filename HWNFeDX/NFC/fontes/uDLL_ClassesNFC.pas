@@ -1004,7 +1004,7 @@ begin
               with ICMS do
               begin
                 orig := StrToOrig(vOK, QrAux.FieldByName('ICM_ORIG').AsString);
-                if Trim(QrAux.FieldByName('ICM_CSOSN').AsString) <> '' then
+                if (Emit.CRT in [crtSimplesNacional, crtMEI]) and (Trim(QrAux.FieldByName('ICM_CSOSN').AsString) <> '') then
                 begin
                   CSOSN       := StrToCSOSNIcms(vOK, Trim(QrAux.FieldByName('ICM_CSOSN').AsString));
                   pCredSN     := QrAux.FieldByName('ICM_PCREDSN').AsFloat;
