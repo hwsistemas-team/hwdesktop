@@ -1369,10 +1369,12 @@ var
   ARescueNFCe, ARescueForm: Boolean;
   ARescueConfNFCe, ANewConfNFCe: RNFCe;
   ARemoverItensDevolvidos: Boolean;
+  ARemontagemPendente: Boolean;
   AStatus, ASituacao: string;
 begin
 
   Result := False;
+  ARemontagemPendente := False;
 
   {$REGION 'Verificando estado do fomulario e objeto NFCe se instanciados'}
 
@@ -1515,6 +1517,7 @@ begin
 
     if NFCe.dataSet.FieldByName('cod_nfce').AsInteger > 0 then
     begin
+      ARemontagemPendente := True;
       NFCe.SqlExec('delete from nfce_item' +
         ' where cod_nfce = ' + IntToStr(ACodNFCe) +
         ' and cod_empresa = ' + vDadosIni.codEmpresa);
@@ -1557,6 +1560,7 @@ begin
 
       if NFCe.PedVenda_SetNFCeFromPedVenda(APedVenda, ARemoverItensDevolvidos) then
       begin
+        ARemontagemPendente := False;
         with frmCadNFCe do
         begin
           Form_PreparaTela;
@@ -1574,6 +1578,9 @@ begin
   finally
 
     {$REGION 'Voltando estado do formulário'}
+    if ARemontagemPendente then
+      NFCe.RollBackTransacao;
+
     NFCe.EmEmissaoEx := False;
 
     if not ARescueNFCe then
@@ -3929,6 +3936,7 @@ var
   I: Integer;
   SeqPrecoPadrao, Str: string;
   resultadoRegime: ResultadoRegimeDocumento;
+  PodeAlterarItens: Boolean;
 begin
   Result := False;
 
@@ -3967,14 +3975,16 @@ begin
       Exit;      
     end;
 
-  if PermiteAlteracaoItens or PermiteAlteracaoPagamento then
+  PodeAlterarItens := PermiteAlteracaoItens;
+  if PodeAlterarItens or PermiteAlteracaoPagamento then
   begin
     if not vDadosIni.PesqPros('NFC010', 'ALTERAR', Audit_Dados ,
       'NFCE', Audit_Codigo) then
       exit;
 
-    if not ResolverRegimeSimplesCabecalho(resultadoRegime) then
-      Exit;
+    if PodeAlterarItens then
+      if not ResolverRegimeSimplesCabecalho(resultadoRegime) then
+        Exit;
 
     result := inherited edit;
     FKeyBeforeEdit := '';
@@ -4000,6 +4010,9 @@ begin
       if PedVenda_VerificarVinculo(True) then
         dataSet.RefreshRecord;
 
+      if PodeAlterarItens then
+        PodeAlterarItens := PermiteAlteracaoItens;
+
       FEspelho := EspelhoValores.Create(
         fequals('DESC_POR_ITEM', 'S'),
         ffloat('vprod'), ffloat('vdesc'), ffloat('vfrete'), ffloat('vseg'), ffloat('voutro')
@@ -4009,10 +4022,15 @@ begin
       if not fnull('op_interna_id') and fempty('op_interna_id') then
         dataSet.FieldByName('op_interna_id').Clear();
 
-      if AplicarRegimeSimplesCabecalho(resultadoRegime) then
+      if PodeAlterarItens then
       begin
-        dataSet.Post;
-        SalvarECalcular(False, True);
+        if AplicarRegimeSimplesCabecalho(resultadoRegime) or
+          ((fint('cod_nfce') > 0) and Itens.dataSet.Active and
+          (Itens.dataSet.RecordCount > 0)) then
+        begin
+          dataSet.Post;
+          SalvarECalcular(False, True);
+        end;
       end;
     end;
   end
