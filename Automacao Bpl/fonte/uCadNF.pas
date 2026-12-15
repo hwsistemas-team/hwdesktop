@@ -15545,6 +15545,8 @@ begin
     FrameIbsCbsVeic1.Enabled := False;
     btSalvarItemVeiculo.Enabled   := False;
     btCancelarItemVeiculo.Enabled := False;
+    btAlterarItemVeiculo.Enabled  := True;
+    btDetalhesVeiculo.Enabled     := True;
 
     if CadNf.campo_natureza_nf = 'E' then
     begin
