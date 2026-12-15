@@ -9454,7 +9454,7 @@ end;
 
 procedure TNFCe_Itens.AtualizarDadosFiscais();
 begin
-  if NFCeAOwer.EhComplementar then
+  if NFCeAOwer.fint('cod_nfce_complementada') > 0 then
     Exit;
 
   if dataSet.FieldByName('tipo_item').AsString = 'P' then
