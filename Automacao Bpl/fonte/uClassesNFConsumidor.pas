@@ -13424,10 +13424,10 @@ function CrtDaEmpresaNFCe: Integer;
 begin
   if UpperCase(Trim(vDadosIni.vEmp.vRegime)) = 'SIMPLES' then
     Result := 1
-  else if Pos('LUCRO', UpperCase(vDadosIni.vEmp.vRegime)) > 0 then
-    Result := 3
+  else if Pos('SIMPLES / EXCESSO', UpperCase(Trim(vDadosIni.vEmp.vRegime))) > 0 then
+    Result := 2
   else
-    Result := 2;
+    Result := 3;
 end;
 
 { TributoDFeOrquestradorInput }

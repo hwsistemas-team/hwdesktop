@@ -3969,8 +3969,8 @@ begin
   tpimp := IfThen( tpimp = -1, Ord(fidRetrato));                // Caso valor seja inválido
 
   crt := IfThen(vDadosIni.vEmp.vRegime = reg_sn, '1') +
-         IfThen(vDadosIni.vEmp.vRegime = reg_sn_ex, '2') +
-         IfThen(not vDadosIni.strIn(vDadosIni.vEmp.vRegime,[reg_sn, reg_sn_ex]), '3');
+         IfThen(Pos(reg_sn_ex, vDadosIni.vEmp.vRegime) > 0, '2');
+  crt := IfThen(MatchText(crt, ['1','2']), crt, '3');
   if crt = '1' then
     aliq_icm_simples := vDadosIni.vEmp.vAliqSimplesICM;
 
