@@ -3225,7 +3225,7 @@ inherited frmCadNF: TfrmCadNF
                             Left = 0
                             Top = 0
                             Width = 920
-                            Height = 345
+                            Height = 385
                             Align = alTop
                             BevelKind = bkTile
                             BevelOuter = bvNone
@@ -4629,6 +4629,24 @@ inherited frmCadNF: TfrmCadNF
                                 ValueChecked = 'I'
                                 ValueUnchecked = 'R'
                               end
+                            end
+                            object Label849: TLabel
+                              Left = 4
+                              Top = 290
+                              Width = 77
+                              Height = 13
+                              Hint = 'Valor IBS Total SN'
+                              Caption = 'Valor IBS Total SN'
+                              FocusControl = DBEdit275
+                            end
+                            object Label850: TLabel
+                              Left = 99
+                              Top = 290
+                              Width = 90
+                              Height = 13
+                              Hint = 'Valor CBS Total SN'
+                              Caption = 'Valor CBS Total SN'
+                              FocusControl = DBEdit276
                             end
                             object DBEdit275: TDBEdit
                               Left = 4

@@ -3588,6 +3588,8 @@ type
     Label847: TLabel;
     ed_tpregimeibscbs: TDBLookupComboBox;
     Label848: TLabel;
+    Label849: TLabel;
+    Label850: TLabel;
     ed_crt: TDBLookupComboBox;
     pnOpcoesTotais: TPanel;
     procedure DBGrid1EditButtonClick(Sender: TObject);
