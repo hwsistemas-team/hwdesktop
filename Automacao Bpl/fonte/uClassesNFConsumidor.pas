@@ -214,6 +214,7 @@ type
   RNFCe_Config = record
     tpemis: Smallint;
     UsarMensageriaAI: Boolean;
+    EmProducao: Boolean;
   end;
 
   RNFCe_MovOperador = record
@@ -997,6 +998,7 @@ type
     RegraFiscalId: StringNullable;
     CAtivSN: StringNullable;
     IndDoacao: Boolean;
+    EmProducao: Boolean;
   public
     class function Create(
       OpInternaId: string;
@@ -1015,7 +1017,8 @@ type
       ATipoEmissaoDocumento: TipoEmissaoRtc;
       ATipoRegra: TipoRegraTributoDFeEnum;
       const ARegraFiscalId, ACAtivSN: StringNullable;
-      AIndDoacao: Boolean
+      AIndDoacao: Boolean;
+      AEmProducao: Boolean
     ): TributoDFeOrquestradorInput; static;
   end;
 
@@ -1642,8 +1645,7 @@ begin
     Input.Crt,
     Input.TpRegime,
     Input.DhFatoGerador,
-    AmbienteExecucao.DeProducao(
-      vDadosIni.vEmp.vNfe.webServiceAmbiente = 'Produção'),
+    AmbienteExecucao.DeProducao(Input.EmProducao),
     Input.TipoEmissaoDocumento,
     Input.TipoEmissao,
     Input.NaturezaEmissao,
@@ -2051,10 +2053,12 @@ var
   Aconf: TConfig_sistema_class;
   I, J: Integer;
 begin
-  SqlOpen('select tpemis from nfce_config where cod_empresa = %d', [vDadosIni.cod_empresa]);
+  FConfigNFCe.Config.EmProducao := False;
+  SqlOpen('select tpemis, ws_tbamb from nfce_config where cod_empresa = %d', [vDadosIni.cod_empresa]);
 
   FConfigNFCe.Config.tpemis := buscas.FieldByName('tpemis').AsInteger;
   FConfigNFCe.Config.tpemis := IfThen(FConfigNFCe.Config.tpemis = 9, 9, 1);
+  FConfigNFCe.Config.EmProducao := Trim(buscas.FieldByName('ws_tbamb').AsString) = '1';
 
   FConfigNFCe.CodigoClientePadrao := vDadosIni.getConfSisInt('cl_conf_codigo_cliente_padrao', buscas);
   FConfigNFCe.ConsultaIBPT        := vDadosIni.getConfSisBool('nf_ibpt_consulta_tributos', buscas);
@@ -7273,7 +7277,8 @@ begin
       tctAutomatica,
       StringNullable.NullInstance,
       StringNullable.NullInstance,
-      False
+      False,
+      FConfigNFCe.Config.EmProducao
     ));
     try
       if tributosRTC <> nil then
@@ -7347,8 +7352,7 @@ begin
   resultado := Container.GetInstance().ErpFeaturesFactory
     .CreateResolverRegimeDocumentoUseCase().Executar(
       StrToIntDef(vDadosIni.codEmpresa, 0), CrtDaEmpresaNFCe, fdate('dhemi'),
-      AmbienteExecucao.DeProducao(
-        vDadosIni.vEmp.vNfe.webServiceAmbiente = 'Produção'),
+      AmbienteExecucao.DeProducao(FConfigNFCe.Config.EmProducao),
       True, ATpRegimeDocumento, AValidarTpGravado);
 
   Result := resultado;
@@ -10583,7 +10587,8 @@ begin
     tctAutomatica,
     StringNullable.NullInstance,
     StringNullable.NullInstance,
-    False
+    False,
+    NFCeAOwer.ConfigNFCe.Config.EmProducao
   ));
   try
     if tributosRTC <> nil then
@@ -13443,7 +13448,8 @@ class function TributoDFeOrquestradorInput.Create(OpInternaId, TributoDFeId,
   ATipoEmissaoDocumento: TipoEmissaoRtc;
   ATipoRegra: TipoRegraTributoDFeEnum;
   const ARegraFiscalId, ACAtivSN: StringNullable;
-  AIndDoacao: Boolean): TributoDFeOrquestradorInput;
+  AIndDoacao: Boolean;
+  AEmProducao: Boolean): TributoDFeOrquestradorInput;
 begin
   Result.OpInternaId := OpInternaId;
   Result.TributoDFeId := TributoDFeId;
@@ -13471,6 +13477,7 @@ begin
   Result.RegraFiscalId := ARegraFiscalId;
   Result.CAtivSN := ACAtivSN;
   Result.IndDoacao := AIndDoacao;
+  Result.EmProducao := AEmProducao;
 end;
 
 end.
