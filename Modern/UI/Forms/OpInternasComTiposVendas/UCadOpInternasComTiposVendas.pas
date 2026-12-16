@@ -314,12 +314,8 @@ begin
 
   if FStateList.Count = 0 then
   begin
-    with Container.GetInstance().ErpFeaturesFactory.CreateObterTipoVendaPorIdUseCase() do
-    try
-      tpVenda := Executar( CodTpVenda, TipoTpVenda );
-    finally
-      FreeSafe();
-    end;
+    tpVenda := Container.GetInstance().ErpFeaturesFactory.CreateObterTipoVendaPorIdUseCase()
+      .Executar(CodTpVenda, TipoTpVenda);
 
     if tpVenda = nil then
       raise Exception.Create('Tipo de Venda não encontrada');
@@ -382,15 +378,12 @@ begin
   edDescricaoOpInterna.Text := FState.OperacaoInterna.Descricao;
 
   CheckListBoxEntityPickerFrameTpVendas.OnEntityAdd := EventAddTpVendas;
-  with Container.GetInstance().ErpFeaturesFactory.CreateListarTiposVendasPermitidasUseCase() do
-  try
-    CheckListBoxEntityPickerFrameTpVendas.LoadEntities(
-      Executar( StringService.Split([','], 'REQ,OS') ),
-    True
+  
+  CheckListBoxEntityPickerFrameTpVendas.LoadEntities(
+    Container.GetInstance().ErpFeaturesFactory.CreateListarTiposVendasPermitidasUseCase()
+      .Executar( StringService.Split([','], 'REQ,OS') ),
+  True
   );
-  finally
-    FreeSafe();
-  end;
 
   PageControl1.ActivePage := tabVincTipoVendaAOpInternas;
 end;

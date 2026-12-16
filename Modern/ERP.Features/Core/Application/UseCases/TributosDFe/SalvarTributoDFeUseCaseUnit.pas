@@ -10,11 +10,7 @@ uses
   ISalvarTributoDFeUseCaseUnit;
 
 type                                                      
-  {$IFDEF INTF_ON}                                                            
-  SalvarTributoDFeUseCase = class(BaseUseCase, ISalvarTributoDFeUseCase)
-  {$ELSE}
   SalvarTributoDFeUseCase = class(ISalvarTributoDFeUseCase)
-  {$ENDIF}
   private
     FTributosDFeRepo: ITributosDFeRepository;
   public

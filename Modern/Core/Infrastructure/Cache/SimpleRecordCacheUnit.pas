@@ -6,11 +6,7 @@ uses
   Classes, IRecordCacheUnit;
 
 type
-  {$IFDEF INTF_ON}
-  SimpleRecordCache = class(TInterfacedObject, IRecordCache)
-  {$ELSE}
   SimpleRecordCache = class(IRecordCache)
-  {$ENDIF}
   private
     FList: TStringList;
     FOwnsObjects: Boolean;
@@ -20,16 +16,9 @@ type
     constructor Create(OwnsObjects: Boolean = True);
     destructor Destroy; override;
 
-    {$IFDEF INTF_ON}
-    procedure Add(const Key: string; Value: Pointer);
-    function TryGetValue(const Key: string; out Value: Pointer): Boolean;
-    function NewRecord(RecordSize: Integer): Pointer;
-    {$ELSE}
     procedure Add(const Key: string; Value: Pointer); override;
     function TryGetValue(const Key: string; out Value: Pointer): Boolean; override;
-    function NewRecord(RecordSize: Integer): Pointer; override;
-    {$ENDIF}
-    
+    function NewRecord(RecordSize: Integer): Pointer; override;    
   end;
 
 implementation

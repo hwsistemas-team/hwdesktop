@@ -90,11 +90,6 @@ begin
   if not FInitialized then
     Exit;
 
-  {$IFDEF INTF_ON}
-  FDatabaseConnection := nil;
-  FSqlLogger := nil;
-  FErrorLogger := nil;
-  {$ELSE}
   if Assigned(FDatabaseConnection) then
     FreeAndNil(FDatabaseConnection);
 
@@ -103,7 +98,6 @@ begin
 
   if Assigned(FErrorLogger) then
     FreeAndNil(FErrorLogger);
-  {$ENDIF}
 
   FInitialized := False;
 end;

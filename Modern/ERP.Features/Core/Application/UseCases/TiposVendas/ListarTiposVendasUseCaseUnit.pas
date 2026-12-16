@@ -3,22 +3,15 @@ unit ListarTiposVendasUseCaseUnit;
 interface
 
 uses
-  BaseUseCaseUnit,
   TipoVendaEtdUnit, ITiposVendasRepositoryUnit, TipoComunsUnit;
 
 type   
-  {$IFDEF INTF_ON}
   IListarTiposVendasPermitidasUseCase = interface
     ['{BE8DF90F-CBF7-46B7-B18E-780CBDA50093}']
     function Executar(const Tipos: TArrayString): TipoVendaEtdList;
   end;
-  {$ENDIF}
-
-  {$IFDEF INTF_ON}
-  ListarTiposVendasUseCase = class(BaseUseCase, IListarTiposVendasPermitidasUseCase)
-  {$ELSE}
-  ListarTiposVendasUseCase = class(BaseUseCase)
-  {$ENDIF}
+  
+  ListarTiposVendasUseCase = class(TInterfacedObject, IListarTiposVendasPermitidasUseCase)
   private
     FTipoVendaRepo: ITiposVendasRepository;
   public

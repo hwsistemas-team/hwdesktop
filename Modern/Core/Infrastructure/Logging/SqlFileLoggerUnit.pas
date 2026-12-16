@@ -3,15 +3,11 @@ unit SqlFileLoggerUnit;
 interface
 
 uses
-  SysUtils, Classes, ISqlLoggerUnit, FileConfigUnit, BaseSqlLoggerUnit;
+  SysUtils, Classes, FileConfigUnit, BaseSqlLoggerUnit;
 
 type
                         
-  {$IFDEF INTF_ON}
-  SqlFileLogger = class(BaseSqlLogger, ISqlLogger)
-  {$ELSE}
   SqlFileLogger = class(BaseSqlLogger)
-  {$ENDIF}
   private
     FLogDirectory: string;
     FPrefix: string;

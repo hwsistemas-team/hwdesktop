@@ -11,11 +11,7 @@ uses
   IRemoverTributoDFeUseCaseUnit;
 
 type         
-  {$IFDEF INTF_ON}                                                              
-  RemoverTributoDFeUseCase = class(BaseUseCase, IRemoverTributoDFeUseCase)
-  {$ELSE}
   RemoverTributoDFeUseCase = class(IRemoverTributoDFeUseCase)
-  {$ENDIF}
   private
     FTributosDFeRepo: ITributosDFeRepository;
   public

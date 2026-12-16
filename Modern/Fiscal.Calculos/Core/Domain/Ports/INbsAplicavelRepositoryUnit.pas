@@ -8,32 +8,7 @@ uses
   NbsEtdUnit,
   TipoComunsUnit;
 
-type                    
-  {$IFDEF INTF_ON}
-  INbsAplicavelRepository = interface
-    ['{FE4362A0-B4E8-4EB8-95E9-4D4384F0A264}']
-    function ObterPorNbseClassificacaoId(NCM: string; ClassificacaoId: Integer; Data: TDate): NbssAplicaveisEtd;
-    function ExistePorClassificacaoId(ClassificacaoId: Integer; Data: TDate): Boolean;
-    /// <summary>
-    ///   Java equivalente: NbsAplicavelRepository.temNbsAplicavel.
-    ///   Existencia de NBS_APLICAVEL vigente para o prefixo NBS e a classificacao/data.
-    /// </summary>
-    function TemNbsAplicavel(const Nbs: string; ClassificacaoId: Integer; Data: TDate): Boolean;
-    /// <summary>
-    ///   Java equivalente: NbsAplicavelRepository.temExcecaoNbsAplicavel.
-    ///   Existencia de excecao vigente, independentemente da vigencia da linha NBS_APLICAVEL.
-    /// </summary>
-    function TemExcecaoNbsAplicavel(const Nbs: string; ClassificacaoId: Integer; Data: TDate): Boolean;
-    /// <summary>
-    ///   Java equivalente: NbsAplicavelRepository.temNbsAplicavelSemExcecao.
-    ///   Aplicabilidade vigente combinada com a ausencia de excecao vigente.
-    /// </summary>
-    function TemNbsAplicavelSemExcecao(const Nbs: string; ClassificacaoId: Integer; Data: TDate): Boolean;
-    function ListarNbsAplicaveisPorClassificacao(ClassificacaoId: Integer; Data: TDate): NbssEtd;
-    function ListarClassificacaoAplicavelPorNbs(const Nbs: string; Data: TDate): TArrayString;
-    function ExisteVinculoParaClassificacao(ClassificacaoId: Integer): Boolean;
-  end;
-  {$ELSE}
+type
   INbsAplicavelRepository = class(CacheableRepository)
   public
     function ObterPorNbseClassificacaoId(NCM: string; ClassificacaoId: Integer; Data: TDate): NbssAplicaveisEtd; virtual; abstract;
@@ -48,11 +23,9 @@ type
     function ListarClassificacaoAplicavelPorNbs(const Nbs: string; Data: TDate): TArrayString; virtual;
     function ExisteVinculoParaClassificacao(ClassificacaoId: Integer): Boolean; virtual;
   end;
-  {$ENDIF}
 
 implementation
 
-{$IFNDEF INTF_ON}
 function INbsAplicavelRepository.TemNbsAplicavel(const Nbs: string; ClassificacaoId: Integer; Data: TDate): Boolean;
 begin
   Result := False;
@@ -82,6 +55,5 @@ function INbsAplicavelRepository.ExisteVinculoParaClassificacao(ClassificacaoId:
 begin
   Result := False;
 end;
-{$ENDIF}
 
 end.

@@ -9,18 +9,15 @@ uses
   CreateEntityUseCaseOutputUnit;
 
 type   
-  {$IFDEF INTF_ON}
+  // TODO contrato: converter para interface (ver handoff INTF_ON)
+  (*
   IRemoverOperacaoInternaUseCase = interface
     ['{6BF6744E-7C6E-4C11-A71A-BE445CBDC03B}']
     procedure Executar(const Id: string);
   end;
-  {$ENDIF}
+  *)
 
-  {$IFDEF INTF_ON}
-  RemoverOperacaoInternaUseCase = class(BaseUseCase, IRemoverOperacaoInternaUseCase)
-  {$ELSE}
   RemoverOperacaoInternaUseCase = class(BaseUseCase)
-  {$ENDIF}
   private
     FOperacoesInternasRepo: IOperacoesInternasRepository;
   public

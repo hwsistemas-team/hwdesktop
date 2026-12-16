@@ -9,11 +9,7 @@ uses
   OperacaoFiscalIbsCbsEtdUnit;
 
 type                                                             
-  {$IFDEF INTF_ON}
-  OperacoesFiscaisIbsCbsRepository = class(BaseRepository, IOperacoesFiscaisIbsCbsRepository)
-  {$ELSE}
   OperacoesFiscaisIbsCbsRepository = class(IOperacoesFiscaisIbsCbsRepository)
-  {$ENDIF}
   public
     function Post(Input: OperacaoFiscalIbsCbsEtd): OperacaoFiscalIbsCbsEtd; override;
     function Put(Input: OperacaoFiscalIbsCbsEtd): OperacaoFiscalIbsCbsEtd; override;

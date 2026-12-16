@@ -61,16 +61,8 @@ begin
   SharedRepoContainer.ReleaseInstance();
   FiscalRepoContainer.ReleaseInstance();
 
-  {$IFDEF INTF_ON}
-  if Assigned(GErpFeaturesInst) then
-    FreeAndNil(GErpFeaturesInst);
-
-  if Assigned(GFiscalFactoryInst) then
-    FreeAndNil(GFiscalFactoryInst);
-  {$ELSE}
   GErpFeaturesInst := nil;
   GFiscalFactoryInst := nil;
-  {$ENDIF}
 
   AppSetupShutdown();
 end;

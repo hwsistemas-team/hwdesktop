@@ -3,18 +3,13 @@ unit IBXTransactionUnit;
 interface
 
 uses
-  ITransactionUnit,
   IBXTransactionBaseUnit,
   IBXDatabaseConnectionUnit,
   Classes,
   {$IFNDEF VER180}IBX.IBDatabase{$ELSE}IBDatabase{$ENDIF};
 
 type                        
-  {$IFDEF INTF_ON}
-  IBXTransaction = class(IBXTransactionBase, ITransaction)
-  {$ELSE}
   IBXTransaction = class(IBXTransactionBase)
-  {$ENDIF}
   private
     FConnection: IBXDatabaseConnection;
     function GetIBTransaction: TIBTransaction; override;

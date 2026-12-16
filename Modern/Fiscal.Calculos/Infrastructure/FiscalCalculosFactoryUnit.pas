@@ -21,32 +21,8 @@ uses
   IBaseCalculoUnificadaServiceUnit,
   BaseCalculoUnificadaNfseServiceUnit;
 
-type       
-  {$IFDEF INTF_ON}
-  IFiscalCalculosFactory = interface(IServiceFactory)
-    ['{25132B56-6E86-462A-AC43-8EBDFDB8E06C}']
-    function CreateCalculaTributoUseCase: ICalculaTributoUseCase;
-    function CreateValidaTributacaoUseCase: IValidarTributacaoUseCase;   
-    function CreateCalcularBCIbsCbsUseCase: ICalcularBCIbsCbsUseCase;
-    function CreateCalcularBCImpostoSeletivoUseCase: ICalcularBCImpostoSeletivoUseCase;
-
-    // De uso do ERP
-    function CreateListarClassificacoesTributariasUseCase(): IListarClassificacoesTributariasUseCase;
-    function CreateObterClassificacaoTributariaIbsCbsUseCase(): IObterClassificacaoTributariaIbsCbsUseCase;
-    function CreateObterTratamentoClassificacaoUseCase(): IObterTratamentoClassificacaoUseCase;
-    function CreateObterPercentualDeReducaoUseCase(): IObterPercentualDeReducaoUseCase;
-    function CreateValidarIndicadorOperacaoUseCase(): IValidarIndicadorOperacaoUseCase;
-    function CreateConsultarLocalOperacaoUseCase(): IConsultarLocalOperacaoUseCase;
-    function CreateConsultarIndicadorOperacaoUseCase(): IConsultarIndicadorOperacaoUseCase;
-    function CreateConsultarSituacoesClassificacoesPorNbsUseCase(): IConsultarSituacoesClassificacoesPorNbsUseCase;
-  end;
-  {$ENDIF}
-       
-  {$IFDEF INTF_ON}
-  FiscalCalculosFactory = class(TInterfacedObject, IFiscalCalculosFactory)
-  {$ELSE}                                                                 
-  FiscalCalculosFactory = class
-  {$ENDIF}
+type                                                  
+  FiscalCalculosFactory = class  
   private
     FDatabaseConnection: IDatabaseConnection;
     FSharedFactory: ISharedFactory;
