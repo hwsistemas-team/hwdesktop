@@ -23,7 +23,9 @@ type
   RConsultaBol = record
     vSqlAdicional: AnsiString;
     vDataIni, vDataFim, vDataIniAd, vDataFimAd, vCondicao, vCondicaoAd, vCampo, vCampoAd, vValor, vValorAd: string;
-    vPorData, vAdicional, vPorDataAd: boolean;
+    vPorData, vAvancado, vAdicional, vPorDataAd: boolean;
+    vStatusSem, vStatusDevolvido, vStatusQuitado, vStatusInativo, vStatusCancelado: boolean;
+    vSitSemSituacao, vSitSalvo, vSitFalha, vSitEmitido, vSitPendente, vSitRegistrado, vSitRejeitado, vSitLiquidado, vSitBaixado: boolean;
   end;
 
   RConsultaArqBol = record
@@ -118,6 +120,7 @@ type
     function AlterDadosRemessa(arquivo: string; nomecedente: string; cpfcnpjcedente: string): boolean;
     function SalvarDadosRemessa(seqrem: Integer; arquivo: string): boolean;
     function GerarArquivoRemessa: boolean;
+    function abreFormAlterarBoleto: boolean;
     function EnviarBoletoEmail: boolean;
     procedure cadBoleto(TipoForm: Integer);
     function LimparCamposImpressaoBoleto(pNossoNum, pRemessaEnviada, pRetirarCredito, pRetirarCarne:
@@ -130,6 +133,7 @@ type
     function _ValidaDadosCredito: boolean;
     function _PassarConfiguracao(pDiretorioArquivoRemessa: string = ''): boolean;
     function _AdicionarBoleto(
+      pCodCobrebem: Integer = 0;
     	pNumeroNFVenda: integer = 0;
       pSubSerieNF: integer = 0;
       pTipo_Emissao: string = '';
@@ -151,7 +155,7 @@ type
     	pImprimir: boolean = True;
       pEnviar: boolean  = False;
       pArrayAplicativo: arrayaplicativo = [];
-			pArrayContato: arraycontato = nil;
+		pArrayContato: arraycontato = nil;
       pOrigem: TOrigemEnv = cBoleto;
       pConfEmailWhatsApp: boolean = false;
       pUnicoEmailWhatsApp: boolean = false;
@@ -172,6 +176,7 @@ type
   		pAcao: string = '';
       pExibirHint: boolean = true): boolean;
     function _RetirarInativo: boolean;
+    function _AlterarBoleto: boolean;
     function _CancelarBoleto: boolean;
     function _AlteraFormaPagamento: boolean;
     procedure _SelecionaBoleto;
@@ -486,6 +491,8 @@ function plugboleto_descartar(paramsList: WideString; ids: array of integer): Bo
 function plugboleto_remessa(paramsList: WideString; ids: array of integer; diretorio: WideString): Boolean; stdcall; external 'hw.utils.dx.dll';
 function plugboleto_remessa_alteracao(paramsList: WideString; ids: array of Integer; qtdediasaddvenc: Integer; datavenc: WideString; diretorio: WideString): Boolean; stdcall; external 'hw.utils.dx.dll';
 function plugboleto_remessa_baixa(paramsList: WideString; ids: array of Integer; diretorio: WideString): Boolean; stdcall; external 'hw.utils.dx.dll';
+function plugboleto_alteracao_boleto(paramsList: WideString; ids: array of Integer; qtdediasaddvenc: Integer; datavenc: WideString; diretorio: WideString): Boolean; stdcall; external 'hw.utils.dx.dll';
+function plugboleto_cancelar_boleto(paramsList: WideString; ids: array of Integer; diretorio: WideString): Boolean; stdcall; external 'hw.utils.dx.dll';
 
 function cert_obter_dados(Parametros: WideString): WideString; stdcall; external 'hw.nfe.dx.dll';
 
@@ -674,6 +681,46 @@ begin
       ' and BOLETAS.COD_EMPRESA  = ' + vDadosIni.codEmpresa +
       ' and BOLETAS.ATIVO = 1');
 
+end;
+
+function TBoleto.abreFormAlterarBoleto: boolean;
+var
+  formulario: TfrmPadrao;
+begin
+  try
+    formulario := TfrmPadrao.Create(Application);
+    formulario.Width := 620;
+    formulario.Height := 500;
+    formulario.Position := poScreenCenter;
+    formulario.Caption := 'Alterar Boleto';
+    frmCadBoletos.pnAlterarBoleto.Parent := formulario;
+    formulario.ShowHint := True;
+    formulario.AutoSize := True;
+    formulario.AutoScroll := False;
+    
+    frmCadBoletos.ckDataVenc2.Enabled := False;
+    frmCadBoletos.ckDiasAdcDataVenc2.Enabled := False;
+
+    frmCadBoletos.ckDataVenc2.Checked := False;
+    frmCadBoletos.ckDiasAdcDataVenc2.Checked := False;
+
+    frmCadBoletos.meAlterarDataVenc2.Enabled := False;
+    frmCadBoletos.EdDiasAdcDataVenc2.Enabled := False;
+
+    frmCadBoletos.meAlterarDataVenc2.Text := '';
+    frmCadBoletos.EdDiasAdcDataVenc2.AsValue := 0;
+
+    frmCadBoletos.ckDataVenc2.Enabled := True;
+    frmCadBoletos.ckDiasAdcDataVenc2.Enabled := True;
+
+    frmCadBoletos.PageControl1.ActivePage := frmCadBoletos.tsAlterarBoleto;
+
+    result := (formulario.ShowModal = IDOK);
+  finally
+    frmCadBoletos.pnAlterarBoleto.Parent := frmCadBoletos.tsAlterarBoleto;
+    formulario.Free;
+    formulario := nil;
+  end;
 end;
 
 function TBoleto.abreFormConfEmail(pArrayAplicativo: arrayaplicativo; var pArrayContato: arraycontato; var pEnviar: Boolean): Boolean;
@@ -1549,52 +1596,166 @@ begin
 end;
 
 function TBoleto.devolverBoleto: boolean;
+var
+  BoletoSelecionado: Integer;
+  BoletosCancelados: Integer;
+  BoletosDevolvidos: Integer;
+  BoletosQuitados: Integer;
 begin
-	try
-  	Result := False;
+  try
+    BoletosCancelados := 0;
+    BoletosDevolvidos := 0;
+    BoletosQuitados := 0;
+    BoletoSelecionado := 0;
     
+  	 Result := False;
+
     if dataSet.IsEmpty then
     	Exit;
 
-    if dataSet.FieldByName('STATUS').AsString = 'DEVOLVIDO' then
-    begin
-			Application.MessageBox('Boleto já se encontra Devolvido!', 'Informação', MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
-      Exit;
-    end;
-
-    if dataSet.FieldByName('STATUS').AsString = 'QUITADO' then
-    begin
-			Application.MessageBox('Não é possível devolver Boleto Quitado!', 'Informação', MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
-      Exit;
-    end;
-
-  	if not vDadosIni.PesqPros('BOL036', 'DEVOLVER', '', 'BOLETAS', dataSet.FieldByName('N_SEQ_BOL').AsString, buscas, True) then
+    if not vDadosIni.PesqPros('BOL036', 'DEVOLVER', '', 'BOLETAS', '', buscas, True) then
     	Exit;
 
-//    if not inherited Edit then
-//    	Exit;
-//
-//    dataSet.FieldByName('STATUS').AsString := 'DEVOLVIDO';
-//
-//    Result := inherited Post;
-//    Result := Apply;
-    buscas.Close;
-    buscas.SQL.Text := 'UPDATE BOLETAS SET STATUS = ''DEVOLVIDO'' ' +
-    	' WHERE N_SEQ_BOL = ' + IntToStr(dataSet.FieldByName('N_SEQ_BOL').AsInteger) +
-      ' AND COD_EMPRESA = ' + vDadosIni.codEmpresa +
-      ' AND TRIM(COALESCE(STATUS, '''')) = '''' ';
-    buscas.ExecSQL;
+    try
+      dataSet.DisableControls;
+      dataSet.Filter := 'SelecionaBoleto = ''S''';
+      dataSet.First;
+      while not dataSet.Eof do
+      begin
+        Application.ProcessMessages;
+        if (vAbortar) then
+        begin
 
-    if buscas.Transaction.InTransaction then
-    	buscas.Transaction.Commit;
-      
-  	Result := true;
-    if Result then
-    	CommitaTransacao
-    else
-    	RollBackTransacao;
-    Refresh;
-      
+          Application.MessageBox(pchar('Operação paralizada.' + #13 +
+            ''), 'Atenção', 0 + 64);
+          Result := false;
+          exit;
+        end;
+
+        if dataSet.FieldByName('SelecionaBoleto').Value = 'S' then
+        begin
+          if dataSet.FieldByName('STATUS').AsString = 'DEVOLVIDO' then
+          begin
+               Application.MessageBox('Boleto já se encontra Devolvido!', 'Informação', MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+            Exit;
+          end;
+
+          if dataSet.FieldByName('STATUS').AsString = 'QUITADO' then
+          begin
+               Application.MessageBox('Não é possível devolver Boleto Quitado!', 'Informação', MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+            Exit;
+          end;
+
+          BoletoSelecionado := 1;
+          if (trim(dataSet.FieldByName('STATUS').asstring) = 'CANCELADO') then
+            BoletosCancelados := 1;
+          if (trim(dataSet.FieldByName('STATUS').asstring) = 'DEVOLVIDO') then
+            BoletosDevolvidos := 1;
+          if (trim(dataSet.FieldByName('STATUS').asstring) = 'QUITADO') then
+            BoletosQuitados := 1;
+        end;
+
+        dataSet.Next;
+      end;
+    finally
+      dataSet.First;
+      dataSet.Filter := '';
+      dataSet.Filtered := False;
+      dataSet.EnableControls;
+    end;
+
+    if BoletoSelecionado = 0 then
+    begin
+      Result := false;
+      Application.MessageBox('Selecione um Boleto.', 'Informação',
+        MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      exit;
+    end;
+
+    if BoletosDevolvidos = 1 then
+    begin
+      Result := false;
+      Application.MessageBox('Existem boletos selecionados que já estão cancelados.', 'Informação',
+        MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      exit;
+    end;
+
+    if BoletosDevolvidos = 1 then
+    begin
+      Result := false;
+      Application.MessageBox('Existem boletos selecionados que estão devolvidos e não podem ser cancelados.', 'Informação',
+        MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      exit;
+    end;
+
+    if BoletosQuitados = 1 then
+    begin
+      Result := false;
+      Application.MessageBox('Existem boletos selecionados que estão quitados e não podem ser cancelados.', 'Informação',
+        MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      exit;
+    end;
+
+    try
+      dataSet.DisableControls;
+      dataSet.Filter := 'SelecionaBoleto = ''S''';
+      dataSet.Filtered := True;
+
+      dataSet.First;
+      {w - 1}while not dataSet.Eof do
+      begin
+        Application.ProcessMessages;
+        if (vAbortar) then
+        begin
+
+          Application.MessageBox(pchar('Operação paralizada.' + #13 +
+            ''), 'Atenção', 0 + 64);
+          Result := false;
+          exit;
+        end;
+
+        if (dataSet.FieldByName('SelecionaBoleto').AsString = 'S') then
+        begin
+          dataSet.Edit;
+          dataSet.FieldByName('STATUS').ASSTRING := 'CANCELADO';
+          dataSet.Post;
+
+          vDadosIni.GravaAuditoria(
+            'BOL020',
+            'CANCELAR',
+            dataSet.FieldByName('N_DOC_BOL').AsString + ' | ' +
+            vDadosIni.IfThen(trim(dataSet.FieldByName('NOSSO_NUMERO_BANCO').AsString) <> '',
+              trim(dataSet.FieldByName('NOSSO_NUMERO_BANCO').AsString),
+              trim(dataSet.FieldByName('API_NOSSONUMERO').AsString)),
+            'BOLETAS',
+            dataSet.FieldByName('N_SEQ_BOL').AsString, buscas);
+        end;
+
+        dataSet.Next;
+      end;
+
+      Result := Apply;
+
+      if Result then
+      begin
+        CommitaTransacao;
+        vDadosIni.GravaAuditoria('BOL020', 'CANCELAR', 'SUCESSO', 'BOLETAS', '', buscas);
+      end
+      else
+      begin
+        RollBackTransacao;
+        vDadosIni.GravaAuditoria('BOL020', 'CANCELAR', 'FALHA', 'BOLETO', '', buscas);
+      end;
+
+      if Result then
+        Application.MessageBox(PChar('Boleto(s) cancelado(s).'), 'Atenção', MB_ICONINFORMATION + MB_OK);
+    finally
+      dataSet.Filter := '';
+      dataSet.Filtered := False;
+      dataSet.EnableControls;
+      vDadosIni.fechaStatusProcessamento;
+    end;
+
   except on E: Exception do
     begin
       Result := False;
@@ -1935,7 +2096,7 @@ begin
         {2}if dataSet.FieldByName('SelecionaBoleto').Value = 'S' then
         begin
           BoletoSelectionado := 1;
-          {3}if vCodCBX = -1 then
+          {3}if (vCodCBX = -1) and (dataSet.FieldByName('COD_COBREBEM').AsInteger > 0) then
           begin
             vCodCBX := dataSet.FieldByName('COD_COBREBEM').AsInteger;
             {4}if not vCobreBem.abreCobreBem(dataSet.FieldByName('COD_COBREBEM').AsString) then
@@ -1957,18 +2118,6 @@ begin
             exit;
           end; {3}
 
-          {4}if dataSet.FieldByName('COD_COBREBEM').AsInteger > 0 then
-          begin
-            if vCodCBX <> dataSet.FieldByName('COD_COBREBEM').AsInteger then
-            begin
-              Result := false;
-              Application.MessageBox(pchar('Existem boletos que foram impressos em configurações de convênio diferentes.' + #13 +
-                'A remessa só poderá ser gerada para boletos de mesma configuração de conta.' + #13 +
-                'Favor verificar'), 'Atenção', 0 + 64);
-              exit;
-            end;
-        	 end; {4}
-
           {3}if trim(dataSet.FieldByName('NOSSO_NUMERO_BANCO').asString) = '' then
           begin
             vCobreBem.abreCobreBem(IntToStr(dataSet.FieldByName('COD_COBREBEM').AsInteger));
@@ -1981,6 +2130,18 @@ begin
               exit;
             end;
           end; {3}
+
+          {3}if dataSet.FieldByName('COD_COBREBEM').AsInteger > 0 then
+          begin
+            if vCodCBX <> dataSet.FieldByName('COD_COBREBEM').AsInteger then
+            begin
+              Result := false;
+              Application.MessageBox(pchar('Existem boletos que foram impressos em configurações de convênio diferentes.' + #13 +
+                'A remessa só poderá ser gerada para boletos de mesma configuração de conta.' + #13 +
+                'Favor verificar'), 'Atenção', 0 + 64);
+              exit;
+            end;
+        	 end; {3}
 
           {3}if dataSet.FieldByName('VIA_WS').asString = 'S' then
           begin
@@ -2191,7 +2352,7 @@ begin
               else if (trim(dataSet.FieldByName('VIA_WS').asString) = 'S') then
               begin
                 Result := false;
-                Application.MessageBox(pchar('Boleto(s) gerado(s) via WS.' + #13 +
+                Application.MessageBox(pchar('Boleto(s) gerado(s) instantaneamente via web service.' + #13 +
                   'Não pode gerar remessa de baixa.' + #13 +
                   'Favor verificar'), 'Atenção', 0 + 64);
                 exit;
@@ -2241,9 +2402,9 @@ begin
               dataSet.Next;
             end; {w - 1}
           finally
-            dataSet.EnableControls;
             dataSet.Filter := '';
             dataSet.Filtered := False;
+            dataSet.EnableControls;            
             vDadosIni.fechaStatusProcessamento;
           end;
 
@@ -2323,9 +2484,9 @@ begin
               end;
             end;
           finally
-            dataSet.EnableControls;
             dataSet.Filter := '';
             dataSet.Filtered := False;
+            dataSet.EnableControls;            
             vDadosIni.fechaStatusProcessamento;
           end;
         end;
@@ -2366,9 +2527,9 @@ begin
               dataSet.Next;
             end; {w - 1}
           finally
-            dataSet.EnableControls;
             dataSet.Filter := '';
             dataSet.Filtered := False;
+            dataSet.EnableControls;
             vDadosIni.fechaStatusProcessamento;
           end;
 
@@ -2450,9 +2611,9 @@ begin
               end;
             end;
           finally
-            dataSet.EnableControls;
             dataSet.Filter := '';
             dataSet.Filtered := False;
+            dataSet.EnableControls;
             vDadosIni.fechaStatusProcessamento;
           end;
         end;
@@ -2486,9 +2647,9 @@ begin
                 dataSet.Next;
               end; {w - 1}
             finally
-              dataSet.EnableControls;
               dataSet.Filter := '';
               dataSet.Filtered := False;
+              dataSet.EnableControls;
               vDadosIni.fechaStatusProcessamento;
             end;
 
@@ -3212,8 +3373,8 @@ begin
   if not dataSet.Active then
     result :=
       montaSelect('select ' + Fsql_campos + ' from BOLETAS ' +
-      	Fsql_inner +
-      	' where BOLETAS.COD_EMPRESA = ' + vDadosIni.codEmpresa +
+        Fsql_inner +
+        ' where BOLETAS.COD_EMPRESA = ' + vDadosIni.codEmpresa +
         ' and BOLETAS.N_SEQ_BOL = 0 ');
   if inherited Insert then
   begin
@@ -4015,7 +4176,7 @@ begin
 
     Aregistros := TBoletas_classList.Create;
     Aregistros.SetValuesFrom( SqlOpen(' select n_seq_bol, cod_empresa, data_em_bol, cod_cliente, ' +
-    																	' localpag, m_dia_bol, mult_atr_bol,' +
+    											  ' localpag, m_dia_bol, mult_atr_bol,' +
                                       ' dias_protesto, obs_bol, obs_bol1, mensagem_adc, mensagem_desc, data_lim_desc, ' +
                                       ' permite_protesto, permite_desconto, qtd_dias_lim_desc ' +
                                       ' from boletas ' +
@@ -4105,8 +4266,9 @@ end;
 function TBoleto.statuslixeira: boolean;
 begin
   Result :=
-    ExecutaComandosSql('Select first 1 n_seq_bol from BOLETAS where ativo = 0 and cod_empresa = ' +
-    vDadosIni.codEmpresa + '');
+    ExecutaComandosSql('select first 1 n_seq_bol from BOLETAS ' +
+    	' where ativo = 0 ' +
+      ' and cod_empresa = ' + vDadosIni.codEmpresa);
 end;
 
 function TBoleto.TestarBoletos: Boolean;
@@ -4553,9 +4715,10 @@ end;
 function TBoleto.VerificarNOSSONUMERO(NOSSONUMERO: string): boolean;
 begin
   try
-    if (ExecutaComandosSql('select * from boletas where NOSSO_NUMERO_BANCO LIKE' +
-      QuotedStr('%' + NOSSONUMERO + '%') +
-      ' AND COD_EMPRESA = ' + vDadosIni.codEmpresa + ' AND STATUS IS NULL')) then
+    if (ExecutaComandosSql(' select * from boletas ' +
+    	' where NOSSO_NUMERO_BANCO LIKE' + QuotedStr('%' + NOSSONUMERO + '%') +
+      ' AND COD_EMPRESA = ' + vDadosIni.codEmpresa +
+      ' AND STATUS IS NULL')) then
     begin
       Result := true;
     end
@@ -4840,7 +5003,8 @@ begin
 end;
 
 function TBoleto._AdicionarBoleto(
-	pNumeroNFVenda: integer = 0;
+  pCodCobrebem: Integer = 0;
+  pNumeroNFVenda: integer = 0;
   pSubSerieNF: integer = 0;
   pTipo_Emissao: string = '';
   pImprimir: boolean = false;
@@ -5010,14 +5174,17 @@ var
 
                 if (YearsBetween(StrToDateTime(retornaValor('SELECT FIRST 1 DATA_VEN_BOL AS VALOR FROM BOLETAS ' +
                     ' WHERE NOSSO_NUMERO_BANCO = ' + QuotedStr(CobreBemX.DocumentosCobranca[ContaBoletosDLLCobrebemX].NossoNumero) +
-                    ' AND COD_EMPRESA = ' + vDadosIni.codempresa + ' AND STATUS IS NULL ORDER BY DATA_VEN_BOL DESC')),
+                    ' AND COD_COBREBEM = ' + IntToStr(pCodCobrebem) +
+                    ' AND COD_EMPRESA = ' + vDadosIni.codempresa +
+                    ' AND STATUS IS NULL ' +
+                    ' ORDER BY DATA_VEN_BOL DESC ')),
                     vDadosIni.getDataHoraBanco(buscas)) >= 1) then
                   //confirir.Não é do boleto q eu selecionei, é dos outros que eu estou inativando
                 begin
-
                   ExecutaComandosSql(
-                    ' UPDATE BOLETAS SET STATUS = ''INATIVO'' WHERE NOSSO_NUMERO_BANCO = ' +
-                    QuotedStr(CobreBemX.DocumentosCobranca[ContaBoletosDLLCobrebemX].NossoNumero) +
+                    ' UPDATE BOLETAS SET STATUS = ''INATIVO'' ' +
+                    ' WHERE NOSSO_NUMERO_BANCO = ' + QuotedStr(CobreBemX.DocumentosCobranca[ContaBoletosDLLCobrebemX].NossoNumero) +
+                    ' AND COD_COBREBEM = ' + IntToStr(pCodCobrebem) +
                     ' AND COD_EMPRESA = ' + vDadosIni.codEmpresa);
 
                   break;
@@ -6573,7 +6740,7 @@ begin
           Result :=
                Boleto.montaSelect('select ' + Fsql_campos + ' FROM BOLETAS ' +
                 Fsql_inner +
-               	' WHERE BOLETAS.cod_empresa = ' + vDadosIni.codEmpresa +
+                ' WHERE BOLETAS.cod_empresa = ' + vDadosIni.codEmpresa +
                 ' and CLIENTES.COD_EMPRESA = ' + vDadosIni.codEmpresa +
                 ' and BOLETAS.ATIVO = 1 ' +
                 ' and BOLETAS.N_SEQ_BOL IN ' + vTemp);
@@ -7144,98 +7311,697 @@ begin
   Result := true;
 end;
 
-function TBoleto._CancelarBoleto: boolean;
+function TBoleto._AlterarBoleto: boolean;
 var
-  BoletoSelecionado: integer;
+  vCodCBX: Integer;
+  ids: array of Integer;
+  ids2: array of Integer;
+  BoletoSelecionado: Integer;
+  BoletosCancelados: Integer;
+  BoletosDevolvidos: Integer;
   BoletosQuitados: Integer;
 begin
-  BoletosQuitados := 0;
-  BoletoSelecionado := 0;
-  vAbortar := false;
   try
-  	dataSet.DisableControls;
-    dataSet.First;
-    while not dataSet.Eof do
-    begin
-      Application.ProcessMessages;
-      if (vAbortar) then
+    vCodCBX := -1;
+    BoletosCancelados := 0;
+    BoletosDevolvidos := 0;
+    BoletosQuitados := 0;
+    BoletoSelecionado := 0;
+    vAbortar := false;
+
+    Result := False;
+
+    if dataSet.IsEmpty then
+    	Exit;
+
+    if not vDadosIni.PesqPros('BOL043', 'ALTERAR', '', 'BOLETAS', '', ObBoleto.buscas, true) then
+      exit;
+
+    try
+      dataSet.DisableControls;
+      dataSet.Filter := 'SelecionaBoleto = ''S''';
+      dataSet.Filtered := True;
+
+      dataSet.First;
+      while not dataSet.Eof do
       begin
-
-        Application.MessageBox(pchar('Operação paralizada.' + #13 +
-          ''), 'Atenção', 0 + 64);
-        Result := false;
-        exit;
-      end;
-
-      if dataSet.FieldByName('SelecionaBoleto').Value = 'S' then
-      begin
-        BoletoSelecionado := 1;
-        if (trim(dataSet.FieldByName('STATUS').asstring) = 'QUITADO') then
-          BoletosQuitados := 1;
-      end;
-
-      dataSet.Next;
-    end;
-  finally
-    dataSet.First;
-    dataSet.EnableControls;
-  end;
-
-  //-------------------
-
-  if BoletoSelecionado = 0 then
-  begin
-    Result := false;
-    Application.MessageBox('Selecione um Boleto.', 'Informação',
-      MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
-    exit;
-  end;
-
-  if BoletosQuitados = 1 then
-  begin
-    Result := false;
-    Application.MessageBox('Existem boletos selecionados que estão quitados e não podem ser cancelados.', 'Informação',
-      MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
-    exit;
-  end;
-
-  //--------------------
-
-  try
-    dataSet.DisableControls;
-    dataSet.First;
-    while not dataSet.Eof do
-    begin
-      Application.ProcessMessages;
-      if (vAbortar) then
-      begin
-
-        Application.MessageBox(pchar('Operação paralizada.' + #13 +
-          ''), 'Atenção', 0 + 64);
-        Result := false;
-        exit;
-      end;
-
-      if dataSet.FieldByName('SelecionaBoleto').Value = 'S' then
-      begin
-        try
-          Edit;
-          dataSet.FieldByName('STATUS').ASSTRING := 'CANCELADO';
-          inherited Post;
-        except
+        Application.ProcessMessages;
+        if (vAbortar) then
+        begin
+        
+          Application.MessageBox(pchar('Operação paralizada.' + #13 +
+            ''), 'Atenção', 0 + 64);
           Result := false;
           exit;
         end;
+
+        if dataSet.FieldByName('SelecionaBoleto').Value = 'S' then
+        begin
+          {3}if (vCodCBX = -1) and (dataSet.FieldByName('COD_COBREBEM').AsInteger > 0) then
+          begin
+            vCodCBX := dataSet.FieldByName('COD_COBREBEM').AsInteger;
+            {4}if not vCobreBem.abreCobreBem(dataSet.FieldByName('COD_COBREBEM').AsString) then
+            begin
+              Result := false;
+              Application.MessageBox(pchar('Configuração de convênio não encontrada.' + #13 +
+                'Não é possível cancelar boleto, .' + #13 +
+                'Favor verificar'), 'Atenção', 0 + 64);
+              exit;
+            end; {4}
+          end; {3}
+
+          {3}if dataSet.FieldByName('COD_COBREBEM').AsInteger > 0 then
+          begin
+            if vCodCBX <> dataSet.FieldByName('COD_COBREBEM').AsInteger then
+            begin
+              Result := false;
+              Application.MessageBox(pchar('Existem boletos que foram impressos em configurações de convênio diferentes.' + #13 +
+                'Não é possível cancelar boleto.' + #13 +
+                'Favor verificar'), 'Atenção', 0 + 64);
+              exit;
+            end;
+          end; {3}
+
+          {3}if dataSet.FieldByName('COD_COBREBEM').AsInteger = 0 then
+          begin
+            Result := false;
+            Application.MessageBox(pchar('Existe(m) boleto(s) sem convênio definido.' + #13 +
+              'Para alterar boleto é necessário imprimir.' + #13 +
+              'Favor verificar'), 'Atenção', 0 + 64);
+            exit;
+          end; {3}
+
+          {3}if trim(dataSet.FieldByName('NOSSO_NUMERO_BANCO').asString) = '' then
+          begin
+            vCobreBem.abreCobreBem(IntToStr(dataSet.FieldByName('COD_COBREBEM').AsInteger));
+            if vCobreBem.dataSet.FieldByName('BANCOGERANOSSONUMERO').AsString <> 'S' then
+            begin
+              Result := false;
+              Application.MessageBox(pchar('Existe(m) boleto(s) sem nosso número.' + #13 +
+                'Para alterar boleto é necessário imprimir.' + #13 +
+                'Favor verificar'), 'Atenção', 0 + 64);
+              exit;
+            end;
+          end; {3}
+
+          {3}if (trim(dataSet.FieldByName('REMESSA_ENVIADA').asString) = 'S') then
+          begin
+            Result := false;
+            Application.MessageBox(pchar('Boleto(s) com remessa enviada.' + #13 +
+              'Boleto com remessa gerada, para alterar boleto é necessário gerar remessa de alteração.' + #13 +
+              'Favor verificar'), 'Atenção', 0 + 64);
+            exit;
+          end; {3}
+
+          {3}if (trim(dataSet.FieldByName('DATA_REMESSA').asString) <> '') then
+          begin
+            Result := false;
+            Application.MessageBox(pchar('Boleto(s) com remessa enviada.' + #13 +
+              'Boleto com remessa gerada, para alterar boleto é necessário gerar remessa de alteração.' + #13 +
+              'Favor verificar'), 'Atenção', 0 + 64);
+            exit;
+          end; {3}
+
+          {3}if (dataSet.FieldByName('VIA_WS').asString <> 'S') then
+          begin
+            Application.MessageBox(pchar('Boleto(s) não foi registrado(s) instantaneamente via web service.' + #13 +
+              'Para alterar boleto é necessário gerar remessa de alteração.' + #13 +
+              'Favor verificar'), 'Atenção', 0 + 64);
+            exit;
+          end; {3}
+
+          BoletoSelecionado := 1;
+          if (trim(dataSet.FieldByName('STATUS').asstring) = 'CANCELADO') then
+            BoletosCancelados := 1;
+          if (trim(dataSet.FieldByName('STATUS').asstring) = 'DEVOLVIDO') then
+            BoletosDevolvidos := 1;
+          if (trim(dataSet.FieldByName('STATUS').asstring) = 'QUITADO') then
+            BoletosQuitados := 1;
+        end;
+
+        dataSet.Next;
       end;
-      dataSet.Next;
+    finally
+      dataSet.First;
+      dataSet.Filter := '';
+      dataSet.Filtered := False;
+      dataSet.EnableControls;
     end;
-  finally
-    dataSet.First;
-    dataSet.EnableControls;
+
+    if BoletoSelecionado = 0 then
+    begin
+      Result := false;
+      Application.MessageBox('Selecione um Boleto.', 'Informação',
+        MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      exit;
+    end;
+
+    if BoletosDevolvidos = 1 then
+    begin
+      Result := false;
+      Application.MessageBox('Existem boletos selecionados que já estão cancelados.', 'Informação',
+        MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      exit;
+    end;
+
+    if BoletosDevolvidos = 1 then
+    begin
+      Result := false;
+      Application.MessageBox('Existem boletos selecionados que estão devolvidos e não podem ser cancelados.', 'Informação',
+        MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      exit;
+    end;
+
+    if BoletosQuitados = 1 then
+    begin
+      Result := false;
+      Application.MessageBox('Existem boletos selecionados que estão quitados e não podem ser cancelados.', 'Informação',
+        MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      exit;
+    end;
+
+    SetLength(ids, 0);
+    SetLength(ids2, 0);
+
+    if not dataSet.IsEmpty then
+    begin
+      try
+        dataSet.DisableControls;
+        dataSet.Filter := 'SelecionaBoleto = ''S''';
+        dataSet.Filtered := True;
+        
+        dataSet.First;
+        while not dataSet.Eof do
+        begin
+          Application.ProcessMessages;
+          if (vAbortar) then
+          begin
+
+            Application.MessageBox(pchar('Operação paralizada.' + #13 +
+              ''), 'Atenção', 0 + 64);
+            Result := false;
+            exit;
+          end;
+
+          if (dataSet.FieldByName('SelecionaBoleto').AsString = 'S')
+            and (dataSet.FieldByName('COD_COBREBEM').AsInteger > 0)
+            and (dataSet.FieldByName('TIPO_API').AsString = 'S')
+            and (trim(dataSet.FieldByName('API_IDINTEGRACAO').AsString) <> '') then
+          begin
+            SetLength(ids2, Length(ids2) + 1);
+            ids2[High(ids2)] := fint('n_seq_bol');
+          end;
+
+          dataSet.Next;
+        end;
+      finally
+        dataSet.First;
+        dataSet.Filter := '';
+        dataSet.Filtered := False;
+        dataSet.EnableControls;
+      end;
+
+      if Length(ids2) > 0 then
+      begin
+        try
+          Screen.Cursor := crHourGlass;
+          vDadosIni.abreStatusProcessamento('Consultando dados boleto API', 'Processando informações...');
+
+          vDadosIni.logsBoleto(Self.ClassName + '._AlterarBoleto - plugboleto_consultar', 'boleto');
+
+          plugboleto_consultar(
+                Format(';databaseName=%s;empresaid=%s;silent=true;userHW=HW;userLevel=10',
+                      [vDadosIni.vBancoHW, vDadosIni.codEmpresa]),
+                ids2);
+
+        finally
+          vDadosIni.fechaStatusProcessamento;
+          Screen.Cursor := crDefault;
+        end;
+      end;
+
+      try
+        dataSet.DisableControls;
+        dataSet.Filter := 'SelecionaBoleto = ''S''';
+        dataSet.Filtered := True;
+
+        dataSet.First;
+        {w - 1}while not dataSet.Eof do
+        begin
+          Application.ProcessMessages;
+          if (vAbortar) then
+          begin
+
+            Application.MessageBox(pchar('Operação paralizada.' + #13 +
+              ''), 'Atenção', 0 + 64);
+            Result := false;
+            exit;
+          end;
+
+          if (dataSet.FieldByName('SelecionaBoleto').AsString = 'S')
+            and (dataSet.FieldByName('COD_COBREBEM').AsInteger > 0)
+            and (dataSet.FieldByName('TIPO_API').AsString = 'S')
+            and (trim(dataSet.FieldByName('API_IDINTEGRACAO').AsString) <> '') then
+          begin
+            SetLength(ids, Length(ids) + 1);
+            ids[High(ids)] := fint('n_seq_bol');
+
+            vDadosIni.GravaAuditoria(
+              'BOL043',
+              'ALTERAR',
+              dataSet.FieldByName('N_DOC_BOL').AsString + ' | ' +
+              vDadosIni.IfThen(trim(dataSet.FieldByName('NOSSO_NUMERO_BANCO').AsString) <> '',
+                trim(dataSet.FieldByName('NOSSO_NUMERO_BANCO').AsString),
+                trim(dataSet.FieldByName('API_NOSSONUMERO').AsString)),
+              'BOLETAS',
+              dataSet.FieldByName('N_SEQ_BOL').AsString, buscas);
+          end;
+
+          dataSet.Next;
+        end; {w - 1}
+      finally
+        dataSet.Filter := '';
+        dataSet.Filtered := False;
+        dataSet.EnableControls;
+        vDadosIni.fechaStatusProcessamento;
+      end;
+
+      if Length(ids) > 0 then
+      begin
+        try
+          Screen.Cursor := crHourGlass;
+          vDadosIni.abreStatusProcessamento('Consultando dados boleto API', 'Processando informações...');
+
+          vDadosIni.logsBoleto(Self.ClassName + '._AlterarBoleto - plugboleto_alteracao_boleto', 'boleto');
+
+          if not plugboleto_alteracao_boleto(
+            Format(';databaseName=%s;empresaid=%s;silent=true;userHW=HW;userLevel=10',
+                  [vDadosIni.vBancoHW, vDadosIni.codEmpresa]),
+            ids,
+            vDadosIni.IfThen(frmCadBoletos.ckDiasAdcDataVenc2.Checked, Trunc(frmCadBoletos.EdDiasAdcDataVenc.AsValue), 0),
+            vDadosIni.IfThen(frmCadBoletos.ckDataVenc2.Checked, Trim(frmCadBoletos.meAlterarDataVenc.Text), ''),
+            vTemPath) then
+          begin
+            Result := False;
+            vDadosIni.GravaAuditoria('BOL043', 'ALTERAR', 'FALHA', 'BOLETO', '', buscas);
+            Exit;
+          end;
+
+          vDadosIni.GravaAuditoria('BOL043', 'ALTERAR', 'SUCESSO', 'BOLETAS', '', buscas);
+          Result := True;
+
+        finally
+          vDadosIni.fechaStatusProcessamento;
+          Screen.Cursor := crDefault;
+        end;
+      end;
+    end;
+
+  except on E: Exception do
+    begin
+      Result := False;
+      Application.MessageBox(PChar('Erro ao alterar boleto: ' + pchar(e.Message)), 'Atenção', MB_ICONERROR + MB_OK);
+      registraErro('Erro ao alterar boleto: ' + e.Message);
+    end;
   end;
+end;
 
-  Result := true;
+function TBoleto._CancelarBoleto: boolean;
+var
+  vCodCBX: Integer;
+  ids: array of Integer;
+  ids2: array of Integer;
+  BoletoSelecionado: Integer;
+  BoletosCancelados: Integer;
+  BoletosDevolvidos: Integer;
+  BoletosQuitados: Integer;
+begin
+  try
+    vCodCBX := -1;
+    BoletosCancelados := 0;
+    BoletosDevolvidos := 0;
+    BoletosQuitados := 0;
+    BoletoSelecionado := 0;
+    vAbortar := false;
 
+    Result := False;
+
+    if dataSet.IsEmpty then
+    	Exit;
+
+    if not vDadosIni.PesqPros('BOL020', 'CANCELAR', '', 'BOLETAS', '', ObBoleto.buscas, true) then
+      exit;
+
+    try
+      dataSet.DisableControls;
+      dataSet.Filter := 'SelecionaBoleto = ''S''';
+      dataSet.Filtered := True;
+      
+      dataSet.First;
+      while not dataSet.Eof do
+      begin
+        Application.ProcessMessages;
+        if (vAbortar) then
+        begin
+
+          Application.MessageBox(pchar('Operação paralizada.' + #13 +
+            ''), 'Atenção', 0 + 64);
+          Result := false;
+          exit;
+        end;
+
+        if dataSet.FieldByName('SelecionaBoleto').Value = 'S' then
+        begin
+          {3}if (vCodCBX = -1) and (dataSet.FieldByName('COD_COBREBEM').AsInteger > 0) then
+          begin
+            vCodCBX := dataSet.FieldByName('COD_COBREBEM').AsInteger;
+            {4}if not vCobreBem.abreCobreBem(dataSet.FieldByName('COD_COBREBEM').AsString) then
+            begin
+              Result := false;
+              Application.MessageBox(pchar('Configuração de convênio não encontrada.' + #13 +
+                'Não é possível cancelar boleto, .' + #13 +
+                'Favor verificar'), 'Atenção', 0 + 64);
+              exit;
+            end; {4}
+          end; {3}
+
+          {3}if dataSet.FieldByName('COD_COBREBEM').AsInteger > 0 then
+          begin
+            if vCodCBX <> dataSet.FieldByName('COD_COBREBEM').AsInteger then
+            begin
+              Result := false;
+              Application.MessageBox(pchar('Existem boletos que foram impressos em configurações de convênio diferentes.' + #13 +
+                'Não é possível cancelar boleto.' + #13 +
+                'Favor verificar'), 'Atenção', 0 + 64);
+              exit;
+            end;
+          end; {3}
+
+          {3}if dataSet.FieldByName('COD_COBREBEM').AsInteger = 0 then
+          begin
+            Result := false;
+            Application.MessageBox(pchar('Existe(m) boleto(s) sem convênio definido.' + #13 +
+              'Não é necessário cancelar boleto, o boleto não foi impresso é possível excluir.' + #13 +
+              'Favor verificar'), 'Atenção', 0 + 64);
+            exit;
+          end; {3}
+
+          {3}if trim(dataSet.FieldByName('NOSSO_NUMERO_BANCO').asString) = '' then
+          begin
+            vCobreBem.abreCobreBem(IntToStr(dataSet.FieldByName('COD_COBREBEM').AsInteger));
+            if vCobreBem.dataSet.FieldByName('BANCOGERANOSSONUMERO').AsString <> 'S' then
+            begin
+              Result := false;
+              Application.MessageBox(pchar('Existe(m) boleto(s) sem nosso número.' + #13 +
+                'Não é necessário cancelar boleto, o boleto não foi impresso é possível excluir.' + #13 +
+                'Favor verificar'), 'Atenção', 0 + 64);
+              exit;
+            end;
+          end; {3}
+
+          {3}if (trim(dataSet.FieldByName('REMESSA_ENVIADA').asString) = 'S') then
+          begin
+            Result := false;
+            Application.MessageBox(pchar('Boleto(s) com remessa enviada.' + #13 +
+              'Boleto com remessa gerada, para cancelar boleto é necessário gerar remessa de baixa.' + #13 +
+              'Favor verificar'), 'Atenção', 0 + 64);
+            exit;
+          end; {3}
+
+          {3}if (trim(dataSet.FieldByName('DATA_REMESSA').asString) <> '') then
+          begin
+            Result := false;
+            Application.MessageBox(pchar('Boleto(s) com remessa enviada.' + #13 +
+              'Boleto com remessa gerada, para cancelar boleto é necessário gerar remessa de baixa.' + #13 +
+              'Favor verificar'), 'Atenção', 0 + 64);
+            exit;
+          end; {3}
+
+          {3}if (vCobreBem.dataSet.FieldByName('TIPO_API').AsString = 'S') and (dataSet.FieldByName('VIA_WS').asString <> 'S') then
+          begin
+            Application.MessageBox(pchar('Boleto(s) não foi registrado(s) instantaneamente via web service.' + #13 +
+              'Para cancelar boleto é necessário gerar remessa de baixa.' + #13 +
+              'Favor verificar'), 'Atenção', 0 + 64);
+            exit;
+          end; {3}
+
+          BoletoSelecionado := 1;
+          if (trim(dataSet.FieldByName('STATUS').asstring) = 'CANCELADO') then
+            BoletosCancelados := 1;
+          if (trim(dataSet.FieldByName('STATUS').asstring) = 'DEVOLVIDO') then
+            BoletosDevolvidos := 1;
+          if (trim(dataSet.FieldByName('STATUS').asstring) = 'QUITADO') then
+            BoletosQuitados := 1;
+        end;
+
+        dataSet.Next;
+      end;
+    finally
+      dataSet.First;
+      dataSet.Filter := '';
+      dataSet.Filtered := False;
+      dataSet.EnableControls;
+    end;
+
+    if BoletoSelecionado = 0 then
+    begin
+      Result := false;
+      Application.MessageBox('Selecione um Boleto.', 'Informação',
+        MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      exit;
+    end;
+
+    if BoletosDevolvidos = 1 then
+    begin
+      Result := false;
+      Application.MessageBox('Existem boletos selecionados que já estão cancelados.', 'Informação',
+        MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      exit;
+    end;
+
+    if BoletosDevolvidos = 1 then
+    begin
+      Result := false;
+      Application.MessageBox('Existem boletos selecionados que estão devolvidos e não podem ser cancelados.', 'Informação',
+        MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      exit;
+    end;
+
+    if BoletosQuitados = 1 then
+    begin
+      Result := false;
+      Application.MessageBox('Existem boletos selecionados que estão quitados e não podem ser cancelados.', 'Informação',
+        MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      exit;
+    end;
+
+    SetLength(ids, 0);
+    SetLength(ids2, 0);
+
+    if not dataSet.IsEmpty then
+    begin
+      if vCobreBem.dataSet.FieldByName('TIPO_API').AsString = 'S' then
+      begin
+        try
+          dataSet.DisableControls;
+          dataSet.Filter := 'SelecionaBoleto = ''S''';
+          dataSet.Filtered := True;
+          
+          dataSet.First;
+          while not dataSet.Eof do
+          begin
+            Application.ProcessMessages;
+            if (vAbortar) then
+            begin
+
+              Application.MessageBox(pchar('Operação paralizada.' + #13 +
+                ''), 'Atenção', 0 + 64);
+              Result := false;
+              exit;
+            end;
+
+            if (dataSet.FieldByName('SelecionaBoleto').AsString = 'S')
+              and (dataSet.FieldByName('COD_COBREBEM').AsInteger > 0)
+              and (dataSet.FieldByName('TIPO_API').AsString = 'S')
+              and (trim(dataSet.FieldByName('API_IDINTEGRACAO').AsString) <> '') then
+            begin
+              SetLength(ids2, Length(ids2) + 1);
+              ids2[High(ids2)] := fint('n_seq_bol');
+            end;
+
+            dataSet.Next;
+          end;
+        finally
+          dataSet.First;
+          dataSet.Filter := '';
+          dataSet.Filtered := False;
+          dataSet.EnableControls;
+        end;
+
+        if Length(ids2) > 0 then
+        begin
+          try
+            Screen.Cursor := crHourGlass;
+            vDadosIni.abreStatusProcessamento('Consultando dados boleto API', 'Processando informações...');
+
+            vDadosIni.logsBoleto(Self.ClassName + '._CancelarBoleto - plugboleto_consultar', 'boleto');
+
+            plugboleto_consultar(
+                  Format(';databaseName=%s;empresaid=%s;silent=true;userHW=HW;userLevel=10',
+                        [vDadosIni.vBancoHW, vDadosIni.codEmpresa]),
+                  ids2);
+
+          finally
+            vDadosIni.fechaStatusProcessamento;
+            Screen.Cursor := crDefault;
+          end;
+        end;
+
+        try
+          dataSet.DisableControls;
+          dataSet.Filter := 'SelecionaBoleto = ''S''';
+          dataSet.Filtered := True;
+
+          dataSet.First;
+          {w - 1}while not dataSet.Eof do
+          begin
+            Application.ProcessMessages;
+            if (vAbortar) then
+            begin
+
+              Application.MessageBox(pchar('Operação paralizada.' + #13 +
+                ''), 'Atenção', 0 + 64);
+              Result := false;
+              exit;
+            end;
+
+            if (dataSet.FieldByName('SelecionaBoleto').AsString = 'S')
+              and (dataSet.FieldByName('COD_COBREBEM').AsInteger > 0)
+              and (dataSet.FieldByName('TIPO_API').AsString = 'S')
+              and (trim(dataSet.FieldByName('API_IDINTEGRACAO').AsString) <> '') then
+            begin
+              SetLength(ids, Length(ids) + 1);
+              ids[High(ids)] := fint('n_seq_bol');
+
+              vDadosIni.GravaAuditoria(
+                'BOL020',
+                'CANCELAR',
+                dataSet.FieldByName('N_DOC_BOL').AsString + ' | ' +
+                vDadosIni.IfThen(trim(dataSet.FieldByName('NOSSO_NUMERO_BANCO').AsString) <> '',
+                  trim(dataSet.FieldByName('NOSSO_NUMERO_BANCO').AsString),
+                  trim(dataSet.FieldByName('API_NOSSONUMERO').AsString)),
+                'BOLETAS',
+                dataSet.FieldByName('N_SEQ_BOL').AsString, buscas);
+            end;
+
+            dataSet.Next;
+          end; {w - 1}
+        finally
+          dataSet.Filter := '';
+          dataSet.Filtered := False;
+          dataSet.EnableControls;
+          vDadosIni.fechaStatusProcessamento;
+        end;
+
+        if Length(ids) > 0 then
+        begin
+          try
+            Screen.Cursor := crHourGlass;
+            vDadosIni.abreStatusProcessamento('Consultando dados boleto API', 'Processando informações...');
+
+            vDadosIni.logsBoleto(Self.ClassName + '._CancelarBoleto - plugboleto_cancelar_boleto', 'boleto');
+
+            if not plugboleto_cancelar_boleto(
+              Format(';databaseName=%s;empresaid=%s;silent=true;userHW=HW;userLevel=10',
+                    [vDadosIni.vBancoHW, vDadosIni.codEmpresa]),
+              ids,
+              vTemPath) then
+            begin
+              Result := False;
+              vDadosIni.GravaAuditoria('BOL020', 'CANCELAR', 'FALHA', 'BOLETO', '', buscas);
+              Exit;
+            end;
+
+            vDadosIni.GravaAuditoria('BOL020', 'CANCELAR', 'SUCESSO', 'BOLETAS', '', buscas);
+            Result := True;
+
+          finally
+            vDadosIni.fechaStatusProcessamento;
+            Screen.Cursor := crDefault;
+          end;
+        end;
+      end
+      else
+      begin
+        try
+          dataSet.DisableControls;
+          dataSet.Filter := 'SelecionaBoleto = ''S''';
+          dataSet.Filtered := True;
+
+          dataSet.First;
+          {w - 1}while not dataSet.Eof do
+          begin
+            Application.ProcessMessages;
+            if (vAbortar) then
+            begin
+
+              Application.MessageBox(pchar('Operação paralizada.' + #13 +
+                ''), 'Atenção', 0 + 64);
+              Result := false;
+              exit;
+            end;
+
+            if (dataSet.FieldByName('SelecionaBoleto').AsString = 'S') then
+            begin
+              dataSet.Edit;
+              dataSet.FieldByName('STATUS').ASSTRING := 'CANCELADO';
+              dataSet.Post;
+
+              vDadosIni.GravaAuditoria(
+                'BOL020',
+                'CANCELAR',
+                dataSet.FieldByName('N_DOC_BOL').AsString + ' | ' +
+                vDadosIni.IfThen(trim(dataSet.FieldByName('NOSSO_NUMERO_BANCO').AsString) <> '',
+                  trim(dataSet.FieldByName('NOSSO_NUMERO_BANCO').AsString),
+                  trim(dataSet.FieldByName('API_NOSSONUMERO').AsString)),
+                'BOLETAS',
+                dataSet.FieldByName('N_SEQ_BOL').AsString, buscas);
+            end;
+
+            dataSet.Next;
+          end;
+
+          Result := Apply;
+
+          if Result then
+          begin
+            CommitaTransacao;
+            vDadosIni.GravaAuditoria('BOL020', 'CANCELAR', 'SUCESSO', 'BOLETAS', '', buscas);
+          end
+          else
+          begin
+            RollBackTransacao;
+            vDadosIni.GravaAuditoria('BOL020', 'CANCELAR', 'FALHA', 'BOLETO', '', buscas);
+          end;
+
+          if Result then
+      		Application.MessageBox(PChar('Boleto(s) cancelado(s).'), 'Atenção', MB_ICONINFORMATION + MB_OK);
+
+        finally
+          dataSet.Filter := '';
+          dataSet.Filtered := False;
+          dataSet.EnableControls;
+          vDadosIni.fechaStatusProcessamento;
+        end;
+      end;
+    end;
+  except on E: Exception do
+    begin
+      Result := False;
+      Application.MessageBox(PChar('Erro ao cancelar boleto: ' + pchar(e.Message)), 'Atenção', MB_ICONERROR + MB_OK);
+      registraErro('Erro ao cancelar boleto: ' + e.Message);
+    end;
+  end;
 end;
 
 function TBoleto._CommitTransaction(PROCESSO, TABELA, CAMPO_CHAVE, ACAO: string; pGravarAud: boolean = true): boolean;
@@ -7274,6 +8040,7 @@ var
   formatodata: string;
   tempTipo: string;
   tempSql: string;
+  vStatusBol, vSitAPI: string;
 begin
   result := true;
   rBOL.vSqlAdicional := '';
@@ -7429,6 +8196,57 @@ begin
           Break;
         end;
       end;
+    end;
+  end;
+
+  vStatusBol := '';
+  vSitAPI := '';
+  if rBOL.vAvancado then
+  begin
+    if rBOL.vStatusSem then
+      vStatusBol := vDadosIni.IfThen(trim(vStatusBol) = '', '', trim(vStatusBol) + ',') + QuotedStr('');
+    if rBOL.vStatusDevolvido then
+      vStatusBol := vDadosIni.IfThen(trim(vStatusBol) = '', '', trim(vStatusBol) + ',') + QuotedStr('DEVOLVIDO');
+    if rBOL.vStatusQuitado then
+      vStatusBol := vDadosIni.IfThen(trim(vStatusBol) = '', '', trim(vStatusBol) + ',') + QuotedStr('QUITADO');
+	 if rBOL.vStatusInativo then
+      vStatusBol := vDadosIni.IfThen(trim(vStatusBol) = '', '', trim(vStatusBol) + ',') + QuotedStr('INATIVO');
+    if rBOL.vStatusCancelado then
+      vStatusBol := vDadosIni.IfThen(trim(vStatusBol) = '', '', trim(vStatusBol) + ',') + QuotedStr('CANCELADO');
+
+    if trim(vStatusBol) <> '' then
+    begin
+    	if trim(rBOL.vsqlAdicional) <> '' then
+    		rBOL.vsqlAdicional := rBOL.vsqlAdicional + ' and ';
+
+      rBOL.vsqlAdicional := rBOL.vsqlAdicional + ' trim(coalesce(STATUS, '''')) IN (' + vStatusBol + ')';
+    end;
+
+    if rBOL.vSitSemSituacao then
+      vSitAPI := vDadosIni.IfThen(trim(vSitAPI) = '', '', trim(vSitAPI) + ',') + QuotedStr('');
+    if rBOL.vSitSalvo then
+      vSitAPI := vDadosIni.IfThen(trim(vSitAPI) = '', '', trim(vSitAPI) + ',') + QuotedStr(ST_API_SALVO);
+    if rBOL.vSitFalha then
+      vSitAPI := vDadosIni.IfThen(trim(vSitAPI) = '', '', trim(vSitAPI) + ',') + QuotedStr(ST_API_FALHA);
+    if rBOL.vSitEmitido then
+      vSitAPI := vDadosIni.IfThen(trim(vSitAPI) = '', '', trim(vSitAPI) + ',') + QuotedStr(ST_API_EMITIDO);
+    if rBOL.vSitPendente then
+      vSitAPI := vDadosIni.IfThen(trim(vSitAPI) = '', '', trim(vSitAPI) + ',') + QuotedStr(ST_API_PENDENTE_RETENTATIVA);
+    if rBOL.vSitRegistrado then
+      vSitAPI := vDadosIni.IfThen(trim(vSitAPI) = '', '', trim(vSitAPI) + ',') + QuotedStr(ST_API_REGISTRADO);
+    if rBOL.vSitRejeitado then
+      vSitAPI := vDadosIni.IfThen(trim(vSitAPI) = '', '', trim(vSitAPI) + ',') + QuotedStr(ST_API_REJEITADO);
+    if rBOL.vSitLiquidado then
+      vSitAPI := vDadosIni.IfThen(trim(vSitAPI) = '', '', trim(vSitAPI) + ',') + QuotedStr(ST_API_LIQUIDADO);
+    if rBOL.vSitBaixado then
+      vSitAPI := vDadosIni.IfThen(trim(vSitAPI) = '', '', trim(vSitAPI) + ',') + QuotedStr(ST_API_BAIXADO);
+
+    if trim(vSitAPI) <> '' then
+    begin
+    	if trim(rBOL.vsqlAdicional) <> '' then
+    		rBOL.vsqlAdicional := rBOL.vsqlAdicional + ' and ';
+
+      rBOL.vsqlAdicional := rBOL.vsqlAdicional + ' trim(coalesce(API_SITUACAO, '''')) IN (' + vSitAPI + ')';
     end;
   end;
 
@@ -7704,10 +8522,10 @@ begin
 end;
 
 function TBoleto._GerarBoletosDLLCobrebem(
-	pNumeroNFVenda: integer = 0;
+  pNumeroNFVenda: integer = 0;
   pSubSerieNF: integer = 0;
   pTipo_Emissao: string = '';
-	pImprimir: boolean = True;
+  pImprimir: boolean = True;
   pEnviar: boolean = False;
   pArrayAplicativo: arrayaplicativo = [];
   pArrayContato: arraycontato = nil;
@@ -7862,7 +8680,8 @@ begin
       Result := _passarconfiguracao;
       if Result then
         Result := _adicionarboleto(
-        	pNumeroNFVenda,
+          vCobreBem.dataSet.FieldByName('COD_COBREBEM').AsInteger,
+        	 pNumeroNFVenda,
           pSubSerieNF,
           pTipo_Emissao,
           pImprimir,
@@ -7870,7 +8689,7 @@ begin
           pArrayAplicativo,
           pArrayContato,
           pOrigem,
-        	pConfEmailWhatsApp,
+        	 pConfEmailWhatsApp,
           pUnicoEmailWhatsApp,
           True,
           pExibirHint);
@@ -7903,10 +8722,11 @@ begin
           if (AtivarConfiguracoesImporRet = 'S') and (DesconsiderarDigVerImpBoletoR = 'S') then
           begin
             _adicionarboleto(
+              vCobreBem.dataSet.FieldByName('COD_COBREBEM').AsInteger,
               pNumeroNFVenda,
               pSubSerieNF,
               pTipo_Emissao,
-            	pImprimir,
+              pImprimir,
               pEnviar,
               pArrayAplicativo,
               pArrayContato,
@@ -9549,81 +10369,140 @@ var
   BoletoSelecionado: integer;
   BoletosNaoInativo: Integer;
 begin
-  BoletosNaoInativo := 0;
-  BoletoSelecionado := 0;
-  vAbortar := false;
-  dataSet.First;
-  while not dataSet.Eof do
-  begin
-    Application.ProcessMessages;
-    if (vAbortar) then
-    begin
+  try
+    Result := False;
 
-      Application.MessageBox(pchar('Operação paralizada.' + #13 +
-        ''), 'Atenção', 0 + 64);
-      Result := false;
+    if dataSet.IsEmpty then
+    	Exit;
+
+    if not vDadosIni.PesqPros('BOL018', 'RETIRAR INATIVO OU CANCELADO', '', 'BOLETAS', '', ObBoleto.buscas, true) then
       exit;
-    end;
 
-    if dataSet.FieldByName('SelecionaBoleto').Value = 'S' then
-    begin
-      BoletoSelecionado := 1;
-      if ((not (trim(dataSet.FieldByName('STATUS').asstring) = 'INATIVO')) and
-        (not (trim(dataSet.FieldByName('STATUS').asstring) = 'CANCELADO'))) then
-        BoletosNaoInativo := 1;
-    end;
+    BoletosNaoInativo := 0;
+    BoletoSelecionado := 0;
+    vAbortar := false;
 
-    dataSet.Next;
-  end;
+    try
+      dataSet.DisableControls;
+      dataSet.Filter := 'SelecionaBoleto = ''S''';
+      dataSet.Filtered := True;
+      
+      dataSet.First;
+      while not dataSet.Eof do
+      begin
+        Application.ProcessMessages;
+        if (vAbortar) then
+        begin
 
-  //-------------------
+          Application.MessageBox(pchar('Operação paralizada.' + #13 +
+            ''), 'Atenção', 0 + 64);
+          Result := false;
+          exit;
+        end;
 
-  if BoletoSelecionado = 0 then
-  begin
-    Result := false;
-    Application.MessageBox('Selecione um Boleto.', 'Informação',
-      MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
-    exit;
-  end;
+        if dataSet.FieldByName('SelecionaBoleto').Value = 'S' then
+        begin
+          BoletoSelecionado := 1;
+          if ((not (trim(dataSet.FieldByName('STATUS').asstring) = 'INATIVO')) and
+            (not (trim(dataSet.FieldByName('STATUS').asstring) = 'CANCELADO'))) then
+            BoletosNaoInativo := 1;
+        end;
 
-  if BoletosNaoInativo = 1 then
-  begin
-    Result := false;
-    Application.MessageBox('Existem boletos selecionados que não estão inativos.', 'Informação',
-      MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
-    exit;
-  end;
-
-  //--------------------
-
-  dataSet.First;
-  while not dataSet.Eof do
-  begin
-    Application.ProcessMessages;
-    if (vAbortar) then
-    begin
-
-      Application.MessageBox(pchar('Operação paralizada.' + #13 +
-        ''), 'Atenção', 0 + 64);
-      Result := false;
-      exit;
-    end;
-
-    if dataSet.FieldByName('SelecionaBoleto').Value = 'S' then
-    begin
-      try
-        Edit;
-        dataSet.FieldByName('STATUS').ASSTRING := '';
-        inherited Post;
-      except
-        Result := false;
-        exit;
+        dataSet.Next;
       end;
+    finally
+      dataSet.First;
+      dataSet.Filter := '';
+      dataSet.Filtered := False;
+      dataSet.EnableControls;
     end;
-    dataSet.Next;
-  end;
 
-  Result := true;
+    if BoletoSelecionado = 0 then
+    begin
+      Result := false;
+      Application.MessageBox('Selecione um Boleto.', 'Informação',
+        MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      exit;
+    end;
+
+    if BoletosNaoInativo = 1 then
+    begin
+      Result := false;
+      Application.MessageBox('Existem boletos selecionados que não estão inativos.', 'Informação',
+        MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      exit;
+    end;
+
+    try
+      dataSet.DisableControls;
+      dataSet.Filter := 'SelecionaBoleto = ''S''';
+      dataSet.Filtered := True;
+
+      dataSet.First;
+      {w - 1}while not dataSet.Eof do
+      begin
+        Application.ProcessMessages;
+        if (vAbortar) then
+        begin
+
+          Application.MessageBox(pchar('Operação paralizada.' + #13 +
+            ''), 'Atenção', 0 + 64);
+          Result := false;
+          exit;
+        end;
+
+        if dataSet.FieldByName('SelecionaBoleto').Value = 'S' then
+        begin
+          try
+            Edit;
+            dataSet.FieldByName('STATUS').ASSTRING := '';
+            inherited Post;
+
+            vDadosIni.GravaAuditoria(
+              'BOL018',
+              'RETIRAR INATIVO OU CANCELADO',
+              dataSet.FieldByName('N_DOC_BOL').AsString + ' | ' +
+              vDadosIni.IfThen(trim(dataSet.FieldByName('NOSSO_NUMERO_BANCO').AsString) <> '',
+                trim(dataSet.FieldByName('NOSSO_NUMERO_BANCO').AsString),
+                trim(dataSet.FieldByName('API_NOSSONUMERO').AsString)),
+              'BOLETAS',
+              dataSet.FieldByName('N_SEQ_BOL').AsString, buscas);
+          except
+            Result := false;
+            exit;
+          end;
+        end;
+        dataSet.Next;
+      end; {w - 1}
+    finally
+      dataSet.First;
+      dataSet.Filter := '';
+      dataSet.Filtered := False;
+      dataSet.EnableControls;
+    end;
+
+    Result := Apply;
+
+    if Result then
+    begin
+      CommitaTransacao;
+      vDadosIni.GravaAuditoria('BOL018', 'RETIRAR INATIVO OU CANCELADO', 'SUCESSO', 'BOLETAS', '', buscas);
+    end
+    else
+    begin
+      RollBackTransacao;
+      vDadosIni.GravaAuditoria('BOL018', 'RETIRAR INATIVO OU CANCELADO', 'FALHA', 'BOLETO', '', buscas);
+    end;
+
+    if Result then
+      Application.MessageBox(PChar('Boleto(s) reativado(s).'), 'Atenção', MB_ICONINFORMATION + MB_OK);
+  except on E: Exception do
+    begin
+      Result := False;
+      Application.MessageBox(PChar('Erro ao retirar inativo / cancelado do boleto: ' + pchar(e.Message)), 'Atenção', MB_ICONERROR + MB_OK);
+      registraErro('Erro ao retirar inativo / cancelado do boleto: ' + e.Message);
+    end;
+  end;
 end;
 
 procedure TBoleto._RetirarSelecoesBoleto;
@@ -9704,7 +10583,7 @@ begin
 
       Boleto.montaSelect('select ' + Fsql_campos + ' FROM BOLETAS ' +
         Fsql_inner +
-        ' WHERE BOLETAS.cod_empresa = ' + vDadosIni.codEmpresa +
+        ' WHERE BOLETAS.COD_EMPRESA = ' + vDadosIni.codEmpresa +
         ' and CLIENTES.COD_EMPRESA = ' + vDadosIni.codEmpresa +
         ' and BOLETAS.ATIVO = 1 ' +
         ' and BOLETAS.N_SEQ_BOL IN ' + vTemp);
@@ -12332,18 +13211,18 @@ end;
 function TBoletosProtesto.abreBoletosProtesto: boolean;
 begin
   Result := montaSelect(' select b.cod_cliente, c.nome_cliente, c.razao, c.cpfcgc, b.num_nf_vnd, b.data_em_bol, b.n_doc_bol, ' +
-	' b.data_ven_bol, b.vl_doc_bol, co.nome_ctrl, b.nosso_numero_banco, b.data_remessa, b.cod_carga, ' +
-	' (b.data_ven_bol + b.dias_protesto) data_protesto, b.n_seq_bol, ' +
-  ' case when (trim(cc.status_c) = ''QUITADO'') then ''QUITADO'' else trim(b.status) end status from boletas b '+
-	' left join clientes c on c.cod_cliente = b.cod_cliente and c.cod_empresa = b.cod_empresa ' +
-	' left join controles co on co.codigo_ctrl = b.cod_controle_cx and co.codigo_emp = b.cod_empresa ' +
-  ' left join controle_creditos cc on cc.nosso_numero_banco = b.nosso_numero_banco and cc.cod_emp_mult = b.cod_empresa ' +
-	' where b.cod_empresa = ' + vDadosIni.codEmpresa +
-  ' and b.remessa_enviada = ''S'' ' +
-  ' and (case when (trim(cc.status_c) = ''QUITADO'') then ''QUITADO'' else trim(upper((coalesce(b.status, '''')))) end) = '''' '+
-	' and coalesce(b.dias_protesto, 0) > 0 ' +
-  ' and b.data_ven_bol < current_date '+
-	' order by 12');
+	 ' b.data_ven_bol, b.vl_doc_bol, co.nome_ctrl, b.nosso_numero_banco, b.data_remessa, b.cod_carga, ' +
+	 ' (b.data_ven_bol + b.dias_protesto) data_protesto, b.n_seq_bol, ' +
+    ' case when (trim(cc.status_c) = ''QUITADO'') then ''QUITADO'' else trim(b.status) end status from boletas b '+
+	 ' left join clientes c on c.cod_cliente = b.cod_cliente and c.cod_empresa = b.cod_empresa ' +
+	 ' left join controles co on co.codigo_ctrl = b.cod_controle_cx and co.codigo_emp = b.cod_empresa ' +
+    ' left join controle_creditos cc on cc.nosso_numero_banco = b.nosso_numero_banco and cc.cod_emp_mult = b.cod_empresa ' +
+	 ' where b.cod_empresa = ' + vDadosIni.codEmpresa +
+    ' and b.remessa_enviada = ''S'' ' +
+    ' and (case when (trim(cc.status_c) = ''QUITADO'') then ''QUITADO'' else trim(upper((coalesce(b.status, '''')))) end) = '''' '+
+	 ' and coalesce(b.dias_protesto, 0) > 0 ' +
+    ' and b.data_ven_bol < current_date '+
+	 ' order by 12');
 end;
 
 procedure TBoletosProtesto.cadBoletosProtesto(pExibeCheckBox: boolean = True);
@@ -12381,10 +13260,11 @@ end;
 function TBoletosProtesto.existeBoletosProtesto: boolean;
 begin
 	try
-  	SqlOpen('select b.n_seq_bol from boletas b '+
-      'where b.cod_empresa = %d and b.remessa_enviada = ''S'' '+
-      'and trim(upper((coalesce(b.status, '''')))) = '''''+
-      ' and coalesce(b.dias_protesto, 0) > 0 and b.data_ven_bol < %s',
+  	SqlOpen('select b.n_seq_bol from boletas b ' +
+      ' where b.cod_empresa = %d and b.remessa_enviada = ''S'' ' +
+      ' and trim(upper((coalesce(b.status, '''')))) = ''''' +
+      ' and coalesce(b.dias_protesto, 0) > 0 ' +
+      ' and b.data_ven_bol < %s ',
       [vDadosIni.cod_empresa, vDadosIni.FusoSqlDate], buscas);
 
     Result := not buscas.IsEmpty;

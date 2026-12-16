@@ -647,7 +647,8 @@ begin
         DBComboBox13.Items.Add('O - OUTRAS ENTRADAS');
         DBComboBox13.Items.Add('R - RETORNO MERCADORIA EM DEMONSTRAÇÃO');
         DBComboBox13.Items.Add('T - ENTRADA TRANSFERÊNCIA DEPOSITO');
-        DBComboBox13.Items.Add('V - COMPRA PARA COMERCIALIZAÇÃO');
+        DBComboBox13.Items.Add('V - COMPRA MERCADORIA PARA COMERCIALIZAÇÃO');
+        DBComboBox13.Items.Add('U - COMPRA MERCADORIA EM VENDA A ORDEM');
         DBComboBox13.Items.Add('');
       end
       else if obNatOperacao.dataSet.FieldByName('CODIGO_NOP').AsInteger > 4999 then
@@ -660,6 +661,7 @@ begin
         DBComboBox13.Items.Add('R - RETORNO MERCADORIA EM DEMONSTRAÇÃO');
         DBComboBox13.Items.Add('T - SAIDA TRANSFERÊNCIA DEPOSITO');
         DBComboBox13.Items.Add('V - VENDA MERCADORIA ADQUIRIDA');
+        DBComboBox13.Items.Add('U - REMESSA MERCADORIA EM VENDA A ORDEM');
         DBComboBox13.Items.Add('');
       end;
     end

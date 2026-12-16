@@ -1,4 +1,4 @@
-P|BLOCO|
+|BLOCO|
 CREATE OR ALTER TRIGGER TI_DEVOLUCAO_DEBCRED FOR DEVOLUCAO
 ACTIVE AFTER INSERT OR DELETE POSITION 0
 AS
@@ -2172,7 +2172,7 @@ end;
 
 INSERT INTO TABELA_PROCESSOS (COD_PROCESSO, COD_EMPRESA, NOME_PROCESSO, NIVEL_PROCESSO, FORM, ATIVO, SENHA_GERENTE, GRAVAR_AUDITORIA, DATA_MOD_CAD) VALUES ('CFG063', :COD_EMPRESA, 'REDEFINIR SENHA USUARIO', 10, '.', 1, 'N', 'S', CURRENT_DATE);
 
-update RDB$FIELDS set RDB$FIELD_LENGTH = 255, RDB$CHARACTER_LENGTH = 255 where RDB$FIELD_NAME = (select rdb$field_source from rdb$relation_fields where rdb$relation_name = 'CONCILIACAO_FINANCEIRO' and rdb$field_name = 'ARQUIVO');|/BLOCO|
+update RDB$FIELDS set RDB$FIELD_LENGTH = 255, RDB$CHARACTER_LENGTH = 255 where RDB$FIELD_NAME = (select rdb$field_source from rdb$relation_fields where rdb$relation_name = 'CONCILIACAO_FINANCEIRO' and rdb$field_name = 'ARQUIVO');
 
 CMD:REPL|INSERT INTO TABELA_PROCESSOS (COD_PROCESSO, COD_EMPRESA, NOME_PROCESSO, NIVEL_PROCESSO, FORM, ATIVO, SENHA_GERENTE, GRAVAR_AUDITORIA, DATA_MOD_CAD) VALUES ('CLI294', :COD_EMPRESA, 'BT ADICIONAR CONTATO POR APLICATIVO CLIENTE', 2, 'FRMCADCLIENTE', 1, 'N', 'S', CURRENT_DATE);
 CMD:REPL|INSERT INTO TABELA_PROCESSOS (COD_PROCESSO, COD_EMPRESA, NOME_PROCESSO, NIVEL_PROCESSO, FORM, ATIVO, SENHA_GERENTE, GRAVAR_AUDITORIA, DATA_MOD_CAD) VALUES ('CLI295', :COD_EMPRESA, 'BT ALTERAR CONTATO POR APLICATIVO CLIENTE', 2, 'FRMCADCLIENTE', 1, 'N', 'S', CURRENT_DATE);
@@ -4912,3 +4912,92 @@ CMD:COMMIT|ALTER TABLE ARQ_BOLETO_BOL ADD CONSTRAINT FK_ARQ_BOLETO_BOL_BOL FOREI
 UPDATE ARQ_BOLETO SET TIPO_REM = 0 WHERE TIPO_REM IS NULL;
 
 ALTER TABLE ARQ_BOLETO ADD SEQUENCIA_REMESSA INTEGER;
+
+ALTER TABLE BOLETAS ADD DATA_VEN_BOL_NEW TIMESTAMP;
+
+update nat_op set alt_est = 'S', tipv_veiculo = 'V' where codigo_nop = 1118;
+update nat_op set alt_est = 'S', tipv_veiculo = 'V' where codigo_nop = 2118;
+
+update nat_op set alt_est = 'N', tipv_veiculo = 'U' where codigo_nop = 1923;
+update nat_op set alt_est = 'N', tipv_veiculo = 'U' where codigo_nop = 2923;
+update nat_op set alt_est = 'N', tipv_veiculo = 'U' where codigo_nop = 5923;
+update nat_op set alt_est = 'N', tipv_veiculo = 'U' where codigo_nop = 6923;
+
+CREATE INDEX IDX_CONCILIACAO_FINANCEIRO_DT ON CONCILIACAO_FINANCEIRO (DATE_,COD_EMPRESA);
+CREATE INDEX IX_CONCILIACAO_EVENTOS_DT ON CONCILIACAO_EVENTOS (DATE_,COD_EMPRESA);
+
+update RDB$FIELDS set RDB$FIELD_LENGTH = 20, RDB$CHARACTER_LENGTH = 20 where RDB$FIELD_NAME = (select rdb$field_source from rdb$relation_fields where rdb$relation_name = 'CONCILIACAO_FINANCEIRO' and rdb$field_name = 'API_SITUACAO');
+
+ALTER TABLE CONFIG_API ADD ATRIB_USER_TAREFA_AUT CHAR(1);
+
+ALTER TABLE MSG_CONTATO ADD REC_NOTIF_TAREFA CHAR(1);
+ALTER TABLE MSG_CONTATO ADD QTDE_MAX_NOTIF INTEGER;
+ALTER TABLE MSG_CONTATO ADD INTERV_TEMPO_REC_NOTIF INTEGER; 
+
+|BLOCO|
+CREATE OR ALTER TRIGGER ATINSERT_PEDVENDA FOR PEDVENDA_PROD
+ACTIVE BEFORE INSERT POSITION 0
+as
+  declare variable COD_EMPRESA integer;
+  declare variable NEC_AC integer;
+  declare variable NEC_ACPROD char(1);
+  declare variable DIAS_ACPROD integer;
+  declare variable ID_MOB integer;
+  declare variable ID_ECOMMERCE bigint;
+  declare variable NFAB varchar(20);
+begin
+
+  if (substring(user from 1 for 4) = 'REPL') then
+    exit;
+
+  if (new.DATA_INCLUSAO is null) then
+    select CURRENT_D
+    from SP_CURRENT_TS(new.COD_EMPRESA)
+      into new.DATA_INCLUSAO;
+
+  select PEDVENDA.COD_CLIENTE, PEDVENDA.IDMOBILE, PEDVENDA.ID_COMMERCE
+  from PEDVENDA
+  where PEDVENDA.NPED = new.NPED and
+        PEDVENDA.TIPO = new.TIPO and
+        PEDVENDA.COD_EMPRESA = new.COD_EMPRESA
+    into :NEC_AC, :ID_MOB, :ID_ECOMMERCE;
+  if (NEC_AC <> 0) then
+  /* se cliente no ped */
+  begin
+    NEC_ACPROD = '';
+    DIAS_ACPROD = 0;
+    select NEC_ACOMP, DIAS_ACOMP, COD_EMPRESA
+    from PRODUTOS
+    where PRODUTOS.GRUPO_PROD = new.GRUPO_PROD and
+          PRODUTOS.COD_EMPRESA = new.COD_EMPRESA and
+          PRODUTOS.COD_PROD = new.COD_PROD
+      into :NEC_ACPROD, :DIAS_ACPROD, :COD_EMPRESA;
+    if (NEC_ACPROD <> '') then
+    begin
+      /* altera acompanhamento do cliente */
+      update CLIENTES
+      set NEC_ACOMP = :NEC_ACPROD,
+          DIAS_ACOMP = :DIAS_ACPROD
+      where CLIENTES.COD_CLIENTE = :NEC_AC and
+            COD_EMPRESA = :COD_EMPRESA;
+    end
+  end
+
+  if ((new.COD_GRADE > 0) and
+      ((coalesce(ID_MOB, 0) > 0) or (coalesce(ID_ECOMMERCE, 0) > 0))) then
+  begin
+    select first 1 C.COD_BARRA
+    from COD_BARRA C
+    where C.GRUPO_PROD = new.GRUPO_PROD and
+          C.COD_PROD = new.COD_PROD and
+          C.COD_EMPRESA = new.COD_EMPRESA and
+          C.COD_GRADE = new.COD_GRADE
+      into :NFAB;
+
+    if (trim(coalesce(NFAB, '')) <> '') then
+      new.NUM_FAB_PROD = trim(NFAB);
+  end
+end;
+|/BLOCO|
+
+INSERT INTO TABELA_PROCESSOS (COD_PROCESSO, COD_EMPRESA, NOME_PROCESSO, NIVEL_PROCESSO, FORM, ATIVO, SENHA_GERENTE, GRAVAR_AUDITORIA, DATA_MOD_CAD) VALUES ('BOL043', :COD_EMPRESA, 'BT ALTERAR BOLETO', 5, 'FRMCADBOLETOS', 1, 'N', 'S', CURRENT_DATE);

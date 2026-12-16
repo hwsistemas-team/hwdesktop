@@ -76,7 +76,7 @@ type
     //Opçoes Avanças
     avancada, adicional: boolean;
     statusAv: string;
-    ctrCompra, ctrEntCons, cftVenda, ctrVnd, ctrVndCons, ctrResDom, ctrInterm, cftTransf, cftDemonst, cftAtivo, cftDevo, cftOutrasS: boolean;
+    ctrCompra, ctrEntCons, cftVenda, ctrVnd, ctrVndCons, ctrResDom, ctrInterm, cftTransf, cftDemonst, cftAtivo, cftDevo, cftVendaOrdem, cftOutrasS: boolean;
     campoAd, valorAd, dataIniAd, dataFimAd, condicaoAd: string;
 
     reserva, demonstracao, canc, usadotroca: string;
@@ -507,7 +507,7 @@ type
     function AbreEstMoto(pCod: Integer): boolean; overload;
     function AbreEstMoto(pCod: Integer; pChassi: string; pEditar: boolean = false): boolean; overload;
     function AbreEstMoto(pChassi: string): boolean; overload;
-    function BuscarEstMoto(pComfat: TComFat; valor: string; placaChassiCodigo: integer; pPlaca: string = ''; pChassi: string = ''): boolean;
+    function BuscarEstMoto(pComfat: TComFat; valor: string; placaChassiCodigo: integer; pPlaca: string = ''; pChassi: string = ''; pTipvVeiculo: string = ''): boolean;
     procedure CadVeiculosMov(TipoForm: integer);
     function AbrirModeloVeic: boolean;
     function AbrirCores: boolean;
@@ -5406,22 +5406,26 @@ begin
       if vtp = 1 then
       begin
           buscas.close;
-          buscas.sql.text:='select * from Est_Moto where chassi_c = ' + QuotedStr(dataSet.FieldByName('CHASSIV').AsString) +
-           ' and codigo = ' + InttoStr(dataSet.FieldByName('COD_ESTMOTO').AsInteger) +
-           ' and cod_empresa = '+vDadosIni.codEmpresa+' and ativo = 1';  
+          buscas.sql.text := ' select est_moto.*, com_fat.tipv_veiculo as tipv_veiculo_comfat from est_moto ' +
+           ' left join com_fat on com_fat.n_comando = est_moto.n_comandov and com_fat.cod_empresa = est_moto.cod_empresa ' +
+           ' where est_moto.chassi_c = ' + QuotedStr(dataSet.FieldByName('CHASSIV').AsString) +
+           ' and est_moto.codigo = ' + InttoStr(dataSet.FieldByName('COD_ESTMOTO').AsInteger) +
+           ' and est_moto.cod_empresa = ' + vDadosIni.codEmpresa +
+           ' and est_moto.ativo = 1 ';  
           buscas.open;
 
           if (buscas.FieldByName('N_COMANDOV').AsInteger > 0) and (trim(buscas.FieldByName('STATUS_ESTOQUE').AsString) <> 'S') then
             if buscas.FieldByName('N_COMANDOV').AsInteger <> dataSet.FieldByName('N_COMANDO').AsInteger then
-            begin
-              Application.MessageBox(PChar('Não é possível realizar baixa no Documento de venda!' + #13 +
-               'Veículo '  + QuotedStr(trim(dataSet.FieldByName('CHASSIV').AsString)) +
-               ' está reservado/vendido ao Documento de Venda Nº = ' +  vDadosIni.strzero(buscas.FieldByName('N_COMANDOV').AsInteger, 6) + #13 +
-               'Favor verificar para continuar!'), 'Erro', 0 + 64);
-              Result := False;
-              vSair := True;
-              exit;
-            end;
+              if (dataSet.FieldByName('TIPV_VEICULO').AsString <> 'U') and (buscas.FieldByName('TIPV_VEICULO_COMFAT').AsString <> 'U') then
+              begin
+                Application.MessageBox(PChar('Não é possível realizar baixa no Documento de venda!' + #13 +
+                 'Veículo '  + QuotedStr(trim(dataSet.FieldByName('CHASSIV').AsString)) +
+                 ' está reservado/vendido ao Documento de Venda Nº = ' +  vDadosIni.strzero(buscas.FieldByName('N_COMANDOV').AsInteger, 6) + #13 +
+                 'Favor verificar para continuar!'), 'Erro', 0 + 64);
+                Result := False;
+                vSair := True;
+                exit;
+              end;
 
           if trim(buscas.FieldByName('POSICAO').AsString) = 'MORTO' then
           begin
@@ -5433,7 +5437,7 @@ begin
             vEstMoto.dataSet.Edit;
           if (dataSet.FieldByName('ALTERA_ESTOQUE_CFOP').AsString = 'S') then
             vEstMoto.dataSet.FieldByName('STATUS_ESTOQUE').AsString := 'N';
-          if (dataSet.FieldByName('TIPV_VEICULO').AsString <> 'D') then
+          if (dataSet.FieldByName('TIPV_VEICULO').AsString <> 'D') and (dataSet.FieldByName('TIPV_VEICULO').AsString <> 'U') then
             vEstMoto.dataSet.FieldByName('POSICAO').AsString := 'MORTO';
           if (dataSet.FieldByName('TIPV_VEICULO').AsString = 'T') then
             vEstMoto.dataSet.FieldByName('STATUS_TRANSDEP').AsString := 'S';
@@ -5449,22 +5453,26 @@ begin
       else
       begin
           buscas.close;
-          buscas.sql.text:='select * from Est_Moto where chassi_c = ' + QuotedStr(dataSet.FieldByName('CHASSIV').AsString) +
-           ' and codigo = ' + InttoStr(dataSet.FieldByName('COD_ESTMOTO').AsInteger) +
-           ' and cod_empresa = '+vDadosIni.codEmpresa+' and ativo = 1'; 
+          buscas.sql.text := ' select est_moto.*, com_fat.tipv_veiculo as tipv_veiculo_comfat from est_moto ' +
+           ' left join com_fat on com_fat.n_comando = est_moto.n_comandov and com_fat.cod_empresa = est_moto.cod_empresa ' +
+           ' where est_moto.chassi_c = ' + QuotedStr(dataSet.FieldByName('CHASSIV').AsString) +
+           ' and est_moto.codigo = ' + InttoStr(dataSet.FieldByName('COD_ESTMOTO').AsInteger) +
+           ' and est_moto.cod_empresa = ' + vDadosIni.codEmpresa +
+           ' and est_moto.ativo = 1 ';
           buscas.open;
 
           if (buscas.FieldByName('N_COMANDOV').AsInteger > 0) and (trim(buscas.FieldByName('STATUS_ESTOQUE').AsString) <> 'S') then
             if buscas.FieldByName('N_COMANDOV').AsInteger <> dataSet.FieldByName('N_COMANDO').AsInteger then
-            begin
-              Application.MessageBox(PChar('Não é possível realizar baixa no Documento de venda!' + #13 +
-               'Veículo '  + QuotedStr(trim(dataSet.FieldByName('CHASSIV').AsString)) +
-               ' está reservado/vendido ao Documento de Venda Nº = ' +  vDadosIni.strzero(buscas.FieldByName('N_COMANDOV').AsInteger, 6) + #13 +
-               'Favor verificar para continuar!'), 'Erro', 0 + 64);
-              Result := False;
-              vSair := True;
-              exit;
-            end;
+              if (dataSet.FieldByName('TIPV_VEICULO').AsString <> 'U') and (buscas.FieldByName('TIPV_VEICULO_COMFAT').AsString <> 'U') then
+              begin
+                Application.MessageBox(PChar('Não é possível realizar baixa no Documento de venda!' + #13 +
+                 'Veículo '  + QuotedStr(trim(dataSet.FieldByName('CHASSIV').AsString)) +
+                 ' está reservado/vendido ao Documento de Venda Nº = ' +  vDadosIni.strzero(buscas.FieldByName('N_COMANDOV').AsInteger, 6) + #13 +
+                 'Favor verificar para continuar!'), 'Erro', 0 + 64);
+                Result := False;
+                vSair := True;
+                exit;
+              end;
           
           if trim(buscas.FieldByName('POSICAO').AsString) = 'MORTO' then
           begin
@@ -5480,7 +5488,7 @@ begin
             vEstMoto.dataSet.Edit;
           if (dataSet.FieldByName('ALTERA_ESTOQUE_CFOP').AsString = 'S') then
             vEstMoto.dataSet.FieldByName('STATUS_ESTOQUE').AsString := 'N';
-          if (dataSet.FieldByName('TIPV_VEICULO').AsString <> 'D') then
+          if (dataSet.FieldByName('TIPV_VEICULO').AsString <> 'D') and (dataSet.FieldByName('TIPV_VEICULO').AsString <> 'U') then
             vEstMoto.dataSet.FieldByName('POSICAO').AsString := 'MORTO';
            if (dataSet.FieldByName('TIPV_VEICULO').AsString = 'T') then
             vEstMoto.dataSet.FieldByName('STATUS_TRANSDEP').AsString := 'S';
@@ -5492,27 +5500,31 @@ begin
     else
     begin
        buscas.close;
-       buscas.sql.text:='select * from Est_Moto where chassi_c = ' + QuotedStr(dataSet.FieldByName('CHASSIV').AsString) +
-        ' and codigo = ' + InttoStr(dataSet.FieldByName('COD_ESTMOTO').AsInteger) +
-        ' and cod_empresa = '+vDadosIni.codEmpresa+' and ativo = 1'; //and status_uso = ''N''
+       buscas.sql.text := ' select est_moto.*, com_fat.tipv_veiculo as tipv_veiculo_comfat from est_moto ' +
+        ' left join com_fat on com_fat.n_comando = est_moto.n_comandov and com_fat.cod_empresa = est_moto.cod_empresa ' +
+        ' where est_moto.chassi_c = ' + QuotedStr(dataSet.FieldByName('CHASSIV').AsString) +
+        ' and est_moto.codigo = ' + InttoStr(dataSet.FieldByName('COD_ESTMOTO').AsInteger) +
+        ' and est_moto.cod_empresa = ' + vDadosIni.codEmpresa +
+        ' and ativo = 1';
        buscas.open;
 
        if (buscas.FieldByName('N_COMANDOV').AsInteger > 0) and (trim(buscas.FieldByName('STATUS_ESTOQUE').AsString) <> 'S') then
          if buscas.FieldByName('N_COMANDOV').AsInteger <> dataSet.FieldByName('N_COMANDO').AsInteger then
-         begin
-           Application.MessageBox(PChar('Não é possível realizar baixa no Documento de venda!' + #13 +
-            'Veículo '  + QuotedStr(trim(dataSet.FieldByName('CHASSIV').AsString)) +
-            ' está reservado/vendido ao Documento de Venda Nº = ' +  vDadosIni.strzero(buscas.FieldByName('N_COMANDOV').AsInteger, 6) + #13 +
-            'Favor verificar para continuar!'), 'Erro', 0 + 64);
-           Result := False;
-           vSair := True;
-           exit;
-         end;
+           if (dataSet.FieldByName('TIPV_VEICULO').AsString <> 'U') and (buscas.FieldByName('TIPV_VEICULO_COMFAT').AsString <> 'U') then
+           begin
+             Application.MessageBox(PChar('Não é possível realizar baixa no Documento de venda!' + #13 +
+              'Veículo '  + QuotedStr(trim(dataSet.FieldByName('CHASSIV').AsString)) +
+              ' está reservado/vendido ao Documento de Venda Nº = ' +  vDadosIni.strzero(buscas.FieldByName('N_COMANDOV').AsInteger, 6) + #13 +
+              'Favor verificar para continuar!'), 'Erro', 0 + 64);
+             Result := False;
+             vSair := True;
+             exit;
+           end;
 //      if vEstMoto.dataSet.State <> dsEdit then
 //          vEstMoto.dataSet.Edit;
 //      if (dataSet.FieldByName('ALTERA_ESTOQUE_CFOP').AsString = 'S') then
 //        vEstMoto.dataSet.FieldByName('STATUS_ESTOQUE').AsString := 'N';
-//     if (dataSet.FieldByName('TIPV_VEICULO').AsString <> 'D') then
+//     if (dataSet.FieldByName('TIPV_VEICULO').AsString <> 'D') and (dataSet.FieldByName('TIPV_VEICULO').AsString <> 'U') then
 //         vEstMoto.dataSet.FieldByName('POSICAO').AsString := 'MORTO';
 //      if (dataSet.FieldByName('TIPV_VEICULO').AsString = 'T') then
 //        vEstMoto.dataSet.FieldByName('STATUS_TRANSDEP').AsString := 'S';
@@ -6943,6 +6955,13 @@ begin
           if vcontCTR > 0 then
             tempTipo := tempTipo + ' OR ';
           tempTipo := tempTipo + ' (COALESCE(COM_FAT.MODELO, '''') = '+ QuotedStr('CFT') + ' AND COM_FAT.TIPV_VEICULO = ''E'')';
+          vcontCTR := vcontCTR + 1;
+        end;
+        if vCons.cftVendaOrdem then
+        begin
+          if vcontCTR > 0 then
+            tempTipo := tempTipo + ' OR ';
+          tempTipo := tempTipo + ' (COALESCE(COM_FAT.MODELO, '''') = '+ QuotedStr('CFT') + ' AND COM_FAT.TIPV_VEICULO = ''U'')';
           vcontCTR := vcontCTR + 1;
         end;
         if vCons.cftOutrasS then
@@ -9837,7 +9856,7 @@ begin
          ' and cf.natureza = ' + QuotedStr('E') +
          ' and cf.cod_estmoto = ' + IntToStr(dataset.FieldByName('COD_ESTMOTO').AsInteger) +
          ' and cf.cod_empresa = ' + vDadosIni.codEmpresa +
-         ' and cf.ativo=1 and cf.cod_empresa = vnd.cod_empresa ' +
+         ' and cf.ativo = 1 ' +
          ' order by cf.n_comando desc ';
         buscas.Open;
         buscas.First;
@@ -10098,13 +10117,13 @@ begin
        else
        begin
          vDadosIni.vInibeMensPesqPros := 'S';
-		     if not vDadosIni.PesqPros('VEI167', 'DESATIVAR', '', 'COM_FAT', dataSet.FieldByName('N_COMANDO').AsString, buscas, false) then
+		   if not vDadosIni.PesqPros('VEI167', 'DESATIVAR', '', 'COM_FAT', dataSet.FieldByName('N_COMANDO').AsString, buscas, false) then
          begin
-        	if vMensDemonst then
-         		if Application.MessageBox('Nota Fiscal de Retorno de Entrada em Demonstração não encontrada!' +
-         			 #13 + 'Deseja continuar mesmo assim?',
+        	  if vMensDemonst then
+         	 if Application.MessageBox('Nota Fiscal de Retorno de Entrada em Demonstração não encontrada!' + #13 +
+               'Deseja continuar mesmo assim?',
           		'Atenção', MB_YESNO + MB_ICONQUESTION + MB_DEFBUTTON2) <> idyes then
-          		 exit;
+          		  exit;
          end;
 
          Result := True;
@@ -10114,18 +10133,18 @@ begin
     end
     else
     begin
-        if buscas.FieldByName('N_COMANDO').asinteger = dataSet.FieldByName('N_COMANDO').asinteger then
-        begin
-          Result := true;
-          Exit;
-        end;
+      if buscas.FieldByName('N_COMANDO').asinteger = dataSet.FieldByName('N_COMANDO').asinteger then
+      begin
+        Result := true;
+        Exit;
+      end;
 
-        if (buscas.FieldByName('TIPO').AsString = 'CTR') then
-          pMensagem := 'Veículo pendente no Contrato: ' + vDadosIni.strzero(buscas.FieldByName('N_COMANDO').asinteger, 6) + #13 +
-            'Colaborador: ' + trim(buscas.FieldByName('NOME_VENDEDOR').AsString)
-        else
-           pMensagem := 'Veículo pendente no Comando: ' + vDadosIni.strzero(buscas.FieldByName('N_COMANDO').asinteger, 6) + #13 +
-                      'Colaborador: ' + trim(buscas.FieldByName('NOME_VENDEDOR').AsString);
+      if (buscas.FieldByName('TIPO').AsString = 'CTR') then
+        pMensagem := 'Veículo pendente no Contrato: ' + vDadosIni.strzero(buscas.FieldByName('N_COMANDO').asinteger, 6) + #13 +
+          'Colaborador: ' + trim(buscas.FieldByName('NOME_VENDEDOR').AsString)
+      else
+        pMensagem := 'Veículo pendente no Comando: ' + vDadosIni.strzero(buscas.FieldByName('N_COMANDO').asinteger, 6) + #13 +
+          'Colaborador: ' + trim(buscas.FieldByName('NOME_VENDEDOR').AsString);
     end;
   end;
 end;
@@ -10149,19 +10168,20 @@ begin
       DBEditChassi := 'DBEdit16';
 
     if (vSing.vTipoVenda = 'N') then
-     vSqlTmp := vSqlTmp + ' AND STATUS_USO = ''N'''
+      vSqlTmp := vSqlTmp + ' AND STATUS_USO = ''N'''
     else
-     vSqlTmp := vSqlTmp + ' AND STATUS_USO = ''U''';
+      vSqlTmp := vSqlTmp + ' AND STATUS_USO = ''U''';
 
     if (vSing.vTipoVendaCFOP = 'I') then
       vSqlTmp := vSqlTmp + ' AND (COALESCE(STATUS_ESTOQUE, ''N'') = ''N'') AND COALESCE(NUM_NOTA, 0) = 0 '
     else if (vSing.vNatureza = 'S') then
+    begin
       if (vSing.vTipoVendaCFOP = 'O') then
       begin
         if (dataSet.FieldByName('ALTERA_ESTOQUE_CFOP').AsString <> 'N') then
           vSqlTmp := vSqlTmp + ' AND STATUS_ESTOQUE = ''S'' AND COALESCE(NUM_NOTA, 0) > 0 '
         else
-          vSqlTmp := vSqlTmp + ' AND (COALESCE(STATUS_ESTOQUE, ''N'') = ''N'') '// AND COALESCE(NUM_NOTA, 0) = 0 '
+          vSqlTmp := vSqlTmp + ' AND (COALESCE(STATUS_ESTOQUE, ''N'') = ''N'') '
       end
       else if (vSing.vTipoVendaCFOP = 'E') then
       begin
@@ -10174,17 +10194,21 @@ begin
       begin
         if (vSing.vTipoVendaCFOP = 'D') or (dataSet.FieldByName('ALTERA_ESTOQUE_CFOP').AsString <> 'N') then
           vSqlTmp := vSqlTmp + ' AND STATUS_ESTOQUE = ''S'' AND COALESCE(NUM_NOTA, 0) > 0 '
+        else if (vSing.vTipoVendaCFOP = 'U') then
+          vSqlTmp := vSqlTmp + ' AND COALESCE(NUM_NOTA, 0) > 0 '
         else
           vSqlTmp := vSqlTmp + ' AND (COALESCE(STATUS_ESTOQUE, ''N'') = ''N'') AND COALESCE(NUM_NOTA, 0) > 0 ';
       end;
+    end;
 
-    vSqlTmp :=  vSqlTmp + ' AND (TRIM(COALESCE(POSICAO, ''VIVO'')) <> ''MORTO'')';
+    if (vSing.vTipoVendaCFOP <> 'U') then
+    	vSqlTmp := vSqlTmp + ' AND (TRIM(COALESCE(POSICAO, ''VIVO'')) <> ''MORTO'')';
 
     if (vSing.vNatureza = 'E') then
     begin
       if vSing.vTipoVendaCFOP = 'V' then
         vSqlTmp := vSqlTmp + ' AND (COALESCE(MODELO_CFT, '''') = '''') ' +
-         ' AND TIPV_VEICULO IN (' + QuotedStr('V') + ', ' + QuotedStr('D') + ', ' + QuotedStr('T') + ', ' + QuotedStr('A') + ', ' + QuotedStr('R') + ', ' + QuotedStr('E') + ')'
+         ' AND TIPV_VEICULO IN (' + QuotedStr('V') + ', ' + QuotedStr('D') + ', ' + QuotedStr('T') + ', ' + QuotedStr('A') + ', ' + QuotedStr('R') + ', ' + QuotedStr('E') + ', ' + QuotedStr('U') + ')'
       else if vSing.vTipoVendaCFOP = 'C' then
         vSqlTmp := vSqlTmp + ' AND (COALESCE(MODELO_CFT, '''') = '''') AND (TIPV_VEICULO = ' + QuotedStr('C') + ')'
     end
@@ -10192,7 +10216,7 @@ begin
     begin
       if (vSing.vTipoVendaCFOP = 'V') or (vSing.vTipoVendaCFOP = 'D') or (vSing.vTipoVendaCFOP = 'T') or (vSing.vTipoVendaCFOP = 'E') then
         vSqlTmp := vSqlTmp + ' AND ((COALESCE(MODELO_CFT, '''') = '''') OR (COALESCE(MODELO_CFT, '''') = ''CTRCOMPRA'') OR (COALESCE(MODELO_CFT, '''') = ''CTRENTCONS'')) ' +
-         ' AND TIPV_VEICULO IN (' + QuotedStr('V') + ', ' + QuotedStr('D') + ', ' + QuotedStr('T') + ', ' + QuotedStr('R') + ', ' + QuotedStr('E') + ', ' + QuotedStr('C') + ')'
+         ' AND TIPV_VEICULO IN (' + QuotedStr('V') + ', ' + QuotedStr('D') + ', ' + QuotedStr('T') + ', ' + QuotedStr('R') + ', ' + QuotedStr('E') + ', ' + QuotedStr('C') + ', ' + QuotedStr('U') + ')'
       else if vSing.vTipoVendaCFOP = 'C' then
         vSqlTmp := vSqlTmp + ' AND ((COALESCE(MODELO_CFT, '''') = '''') OR (COALESCE(MODELO_CFT, '''') = ''CTRENTCONS''))' + ' AND (TIPV_VEICULO = ' + QuotedStr('C') + ')'
       else if vSing.vTipoVendaCFOP = 'R' then
@@ -10205,6 +10229,9 @@ begin
       else if (vSing.vTipoVendaCFOP = 'E') then
         vSqlTmp := vSqlTmp + ' AND (COALESCE(MODELO_CFT, '''') = '''') ' +
          ' and (TIPV_VEICULO <> ' + QuotedStr('I') + ') and (TIPV_VEICULO <> ' + QuotedStr('A') + ')'
+      else if (vSing.vTipoVendaCFOP = 'U') then
+        vSqlTmp := vSqlTmp + ' AND ((COALESCE(MODELO_CFT, '''') = '''')  OR (COALESCE(MODELO_CFT, '''') = ''CTRCOMPRA'')) ' +
+         ' AND TIPV_VEICULO IN (' + QuotedStr('V') + ', ' + QuotedStr('R') + ', ' + QuotedStr('E') + ', ' + QuotedStr('U') + ')'
       else if (vSing.vTipoVendaCFOP = 'O') then
         vSqlTmp := vSqlTmp + ' AND (COALESCE(MODELO_CFT, '''') = '''') ' +
          ' and (TIPV_VEICULO <> ' + QuotedStr('D') + ') ' +
@@ -10226,7 +10253,7 @@ begin
         Result :=  vEstMoto.dataSet.FieldByName('N_COMANDOV').AsInteger = dataSet.FieldByName('N_COMANDO').AsInteger;
   end;
 
-if not Result then
+  if not Result then
    if pTp > 0 then
    begin
     try
@@ -10329,12 +10356,13 @@ begin
     if (vSing.vTipoVendaCFOP = 'I') then
       vSqlTmp := vSqlTmp + ' AND (COALESCE(STATUS_ESTOQUE, ''N'') = ''N'') AND COALESCE(NUM_NOTA, 0) = 0 '
     else if (vSing.vNatureza = 'S') then
+    begin
       if (vSing.vTipoVendaCFOP = 'O') then
       begin
         if (dataSet.FieldByName('ALTERA_ESTOQUE_CFOP').AsString <> 'N') then
           vSqlTmp := vSqlTmp + ' AND STATUS_ESTOQUE = ''S'' AND COALESCE(NUM_NOTA, 0) > 0 '
         else
-          vSqlTmp := vSqlTmp + ' AND (COALESCE(STATUS_ESTOQUE, ''N'') = ''N'') '//AND COALESCE(NUM_NOTA, 0) = 0 '
+          vSqlTmp := vSqlTmp + ' AND (COALESCE(STATUS_ESTOQUE, ''N'') = ''N'') '
       end
       else if (vSing.vTipoVendaCFOP = 'E') then
       begin
@@ -10347,18 +10375,21 @@ begin
       begin
         if (vSing.vTipoVendaCFOP = 'D') or (dataSet.FieldByName('ALTERA_ESTOQUE_CFOP').AsString <> 'N') then
           vSqlTmp := vSqlTmp + ' AND STATUS_ESTOQUE = ''S'' AND COALESCE(NUM_NOTA, 0) > 0 '
+        else if (vSing.vTipoVendaCFOP = 'U') then
+          vSqlTmp := vSqlTmp + ' AND COALESCE(NUM_NOTA, 0) > 0 '
         else
           vSqlTmp := vSqlTmp + ' AND (COALESCE(STATUS_ESTOQUE, ''N'') = ''N'') AND COALESCE(NUM_NOTA, 0) > 0 '
-
       end;
+    end;
 
-    vSqlTmp :=  vSqlTmp + ' AND (TRIM(COALESCE(POSICAO, ''VIVO'')) <> ''MORTO'')';
+    if (vSing.vTipoVendaCFOP <> 'U') then
+    	vSqlTmp := vSqlTmp + ' AND (TRIM(COALESCE(POSICAO, ''VIVO'')) <> ''MORTO'')';
 
     if (vSing.vNatureza = 'E') then
     begin
       if vSing.vTipoVendaCFOP = 'V' then
         vSqlTmp := vSqlTmp + ' AND (COALESCE(MODELO_CFT, '''') = '''') ' +
-         ' AND TIPV_VEICULO IN (' + QuotedStr('V') + ', ' + QuotedStr('D') + ', ' + QuotedStr('T') + ', ' + QuotedStr('A') + ', ' + QuotedStr('R') + ', ' + QuotedStr('E') + ')'
+         ' AND TIPV_VEICULO IN (' + QuotedStr('V') + ', ' + QuotedStr('D') + ', ' + QuotedStr('T') + ', ' + QuotedStr('A') + ', ' + QuotedStr('R') + ', ' + QuotedStr('E') + ', ' + QuotedStr('U') + ')'
       else if vSing.vTipoVendaCFOP = 'C' then
         vSqlTmp := vSqlTmp + ' AND (COALESCE(MODELO_CFT, '''') = '''') AND (TIPV_VEICULO = ' + QuotedStr('C') + ')'
     end
@@ -10366,7 +10397,7 @@ begin
     begin
       if (vSing.vTipoVendaCFOP = 'V') or (vSing.vTipoVendaCFOP = 'D') or (vSing.vTipoVendaCFOP = 'T') or (vSing.vTipoVendaCFOP = 'E') then
         vSqlTmp := vSqlTmp + ' AND ((COALESCE(MODELO_CFT, '''') = '''') OR (COALESCE(MODELO_CFT, '''') = ''CTRCOMPRA'') OR (COALESCE(MODELO_CFT, '''') = ''CTRENTCONS'')) ' +
-         ' AND TIPV_VEICULO IN (' + QuotedStr('V') + ', ' + QuotedStr('D') + ', ' + QuotedStr('T') + ', ' + QuotedStr('R') + ', ' + QuotedStr('E') + ', ' + QuotedStr('C') + ')'
+         ' AND TIPV_VEICULO IN (' + QuotedStr('V') + ', ' + QuotedStr('D') + ', ' + QuotedStr('T') + ', ' + QuotedStr('R') + ', ' + QuotedStr('E') + ', ' + QuotedStr('C') + ', ' + QuotedStr('U') + ')'
       else if vSing.vTipoVendaCFOP = 'C' then
         vSqlTmp := vSqlTmp + ' AND ((COALESCE(MODELO_CFT, '''') = '''') OR (COALESCE(MODELO_CFT, '''') = ''CTRENTCONS''))' + ' AND (TIPV_VEICULO = ' + QuotedStr('C') + ')'
       else if vSing.vTipoVendaCFOP = 'R' then
@@ -10376,9 +10407,12 @@ begin
         vSqlTmp := vSqlTmp + ' AND (COALESCE(MODELO_CFT, '''') = '''') and (TIPV_VEICULO = ' + QuotedStr('I') + ')'
       else if (vSing.vTipoVendaCFOP = 'A') then
         vSqlTmp := vSqlTmp + ' AND (COALESCE(MODELO_CFT, '''') = '''') and (TIPV_VEICULO = ' + QuotedStr('A') + ')'
-     else if (vSing.vTipoVendaCFOP = 'E') then
+      else if (vSing.vTipoVendaCFOP = 'E') then
         vSqlTmp := vSqlTmp + ' AND (COALESCE(MODELO_CFT, '''') = '''') ' +
          ' and (TIPV_VEICULO <> ' + QuotedStr('I') + ') and (TIPV_VEICULO <> ' + QuotedStr('A') + ')'
+      else if (vSing.vTipoVendaCFOP = 'U') then
+        vSqlTmp := vSqlTmp + ' AND ((COALESCE(MODELO_CFT, '''') = '''')  OR (COALESCE(MODELO_CFT, '''') = ''CTRCOMPRA'')) ' +
+         ' AND TIPV_VEICULO IN (' + QuotedStr('V') + ', ' + QuotedStr('R') + ', ' + QuotedStr('E') + ', ' + QuotedStr('U') + ')'
       else if (vSing.vTipoVendaCFOP = 'O') then
         vSqlTmp := vSqlTmp + ' AND (COALESCE(MODELO_CFT, '''') = '''') ' +
          ' and (TIPV_VEICULO <> ' + QuotedStr('D') + ') ' +
@@ -10437,8 +10471,10 @@ begin
        ' and cf.natureza = ' + QuotedStr(dataset.fieldbyname('NATUREZA').asstring) +
        ' and cf.cod_estmoto = ' + IntToStr(buscas2.FieldByName('CODIGO').AsInteger) +
        ' and cf.cod_empresa = ' + vDadosIni.codEmpresa +
+       ' and (upper(trim(coalesce(cf.status_v, ''''))) <> ''FECHADO'') ' +
        ' and (upper(trim(coalesce(cf.status_v, ''''))) <> ''CANCELADO'') ' +
-       ' and cf.ativo=1 order by cf.n_comando desc ';
+       ' and cf.ativo = 1 ' +
+       ' order by cf.n_comando desc ';
       buscas.Open;
       buscas.FetchAll;
       buscas.First;
@@ -10448,10 +10484,10 @@ begin
         while not buscas.Eof do
         begin
           if dataSet.FieldByName('NATUREZA').AsString = 'E' then
-            if (buscas.FieldByName('N_COMANDO').AsInteger <> dataSet.FieldByName('N_COMANDO').AsInteger) and
-              (buscas.FieldByName('NATUREZA').AsString = dataSet.FieldByName('NATUREZA').AsString) and
-  //            (buscas.FieldByName('TIPV_VEICULO').AsString = dataSet.FieldByName('TIPV_VEICULO').AsString) and
-              (UpperCase(Trim(buscas.FieldByName('STATUS_V').AsString)) <> 'CANCELADO') then
+            if (buscas.FieldByName('N_COMANDO').AsInteger <> dataSet.FieldByName('N_COMANDO').AsInteger)
+            	and (buscas.FieldByName('NATUREZA').AsString = dataSet.FieldByName('NATUREZA').AsString)
+               and (UpperCase(Trim(buscas.FieldByName('STATUS_V').AsString)) <> 'FECHADO')
+               and (UpperCase(Trim(buscas.FieldByName('STATUS_V').AsString)) <> 'CANCELADO') then
               begin
                 if (vSing.vMod = 'CTRCOMPRA') or (vSing.vMod = 'CTRENTCONS') then
                   frmMovVeiculosCCIA.TabSheet_ContratoCompra.Show;
@@ -10716,11 +10752,20 @@ begin
   if vEstMoto.dataSet.FieldByName('N_COMANDOV').AsInteger > 0 then  
     if vEstMoto.dataSet.FieldByName('N_COMANDOV').AsInteger <> pNComando then
     begin
-      Application.MessageBox(PChar('Não é possível realizar baixa no Documento de venda!' + #13 +
-       'Veículo '  + QuotedStr(trim(dataSet.FieldByName('CHASSIV').AsString)) +
-       ' está reservado/vendido ao Documento de Venda Nº = ' +  vDadosIni.strzero(vEstMoto.dataSet.FieldByName('N_COMANDOV').AsInteger, 6) + #13 +
-       'Favor verificar para continuar!'), 'Erro', 0 + 64);
-      result:=false;
+      buscas.close;
+      buscas.sql.text := ' select com_fat.tipv_veiculo from com_fat ' +
+       ' where com_fat.n_comando = ' + IntToStr(vEstMoto.dataSet.FieldByName('N_COMANDOV').AsInteger) +
+       ' and com_fat.cod_empresa = ' + vDadosIni.codEmpresa;
+      buscas.open;
+
+      if (dataSet.FieldByName('TIPV_VEICULO').AsString <> 'U') and (buscas.FieldByName('TIPV_VEICULO').AsString <> 'U') then
+      begin
+        Application.MessageBox(PChar('Não é possível realizar baixa no Documento de venda!' + #13 +
+         'Veículo '  + QuotedStr(trim(dataSet.FieldByName('CHASSIV').AsString)) +
+         ' está reservado/vendido ao Documento de Venda Nº = ' +  vDadosIni.strzero(vEstMoto.dataSet.FieldByName('N_COMANDOV').AsInteger, 6) + #13 +
+         'Favor verificar para continuar!'), 'Erro', 0 + 64);
+        Result := False;
+      end;
     end;
 end;
 
@@ -10872,7 +10917,9 @@ begin
    ' LEFT JOIN CLIENTES CL ON CL.COD_CLIENTE = EST_MOTO.COD_CLIENTE AND CL.COD_EMPRESA = EST_MOTO.COD_EMPRESA ' +
    ' LEFT JOIN CLIENTES F ON F.COD_CLIENTE = EST_MOTO.COD_FORNECEDOR AND F.COD_EMPRESA = EST_MOTO.COD_EMPRESA ' +
    ' LEFT JOIN COLABORADOR COL ON COL.COD_VENDEDOR = EST_MOTO.VENDEDOR_RES AND COL.COD_EMPRESA = EST_MOTO.COD_EMPRESA AND COL.ATIVO = 1 ' +
-   ' WHERE EST_MOTO.ATIVO = 1 AND EST_MOTO.CODIGO = 0 AND EST_MOTO.COD_EMPRESA =' + vDadosIni.codEmpresa);
+   ' WHERE EST_MOTO.ATIVO = 1 ' +
+   ' AND EST_MOTO.CODIGO = 0 ' +
+   ' AND EST_MOTO.COD_EMPRESA =' + vDadosIni.codEmpresa);
 end;
 
 function TEstMotoCCIA.consulta: boolean;
@@ -12403,17 +12450,24 @@ begin
         begin
           if trim(dataSet.FieldByName('STATUS_RES').AsString) <> 'S' then
             dataSet.FieldByName('COD_CLIENTE').AsInteger := pComfat.dataSet.FieldByName('CLIENTES_V').AsInteger;
-          dataSet.FieldByName('VALOR_VEN').AsFloat := pComfat.dataSet.FieldByName('VALOR_REAL').AsFloat;
-          dataSet.FieldByName('DATA_VEN').AsDateTime := vDadosIni.getDataBanco(buscas);
-          dataSet.FieldByName('N_COMANDOV').AsInteger := pComfat.dataSet.FieldByName('N_COMANDO').AsInteger;
-          dataSet.FieldByName('MODELO_CFTV').AsString := pComfat.dataSet.FieldByName('MODELO').AsString;
+
+          if trim(pComfat.dataSet.FieldByName('TIPV_VEICULO').AsString) <> 'U' then
+          begin
+            dataSet.FieldByName('VALOR_VEN').AsFloat := pComfat.dataSet.FieldByName('VALOR_REAL').AsFloat;
+            dataSet.FieldByName('DATA_VEN').AsDateTime := vDadosIni.getDataBanco(buscas);
+            dataSet.FieldByName('N_COMANDOV').AsInteger := pComfat.dataSet.FieldByName('N_COMANDO').AsInteger;
+            dataSet.FieldByName('MODELO_CFTV').AsString := pComfat.dataSet.FieldByName('MODELO').AsString;
+          end;          
         end
         else
         begin
-          dataSet.FieldByName('VL_COMPRA').AsFloat := pComfat.dataSet.FieldByName('VALOR_REAL').AsFloat;
-          dataSet.FieldByName('DATA_COMPRA').AsDateTime := vDadosIni.getDataBanco(buscas);
-          dataSet.FieldByName('N_COMANDO').AsInteger := pComfat.dataSet.FieldByName('N_COMANDO').AsInteger;
-          dataSet.FieldByName('MODELO_CFT').AsString := pComfat.dataSet.FieldByName('MODELO').AsString;
+          if trim(pComfat.dataSet.FieldByName('TIPV_VEICULO').AsString) <> 'U' then
+          begin
+            dataSet.FieldByName('VL_COMPRA').AsFloat := pComfat.dataSet.FieldByName('VALOR_REAL').AsFloat;
+            dataSet.FieldByName('DATA_COMPRA').AsDateTime := vDadosIni.getDataBanco(buscas);
+            dataSet.FieldByName('N_COMANDO').AsInteger := pComfat.dataSet.FieldByName('N_COMANDO').AsInteger;
+            dataSet.FieldByName('MODELO_CFT').AsString := pComfat.dataSet.FieldByName('MODELO').AsString;
+          end;
         end;
 
         dataSet.FieldByName('TIPV_VEICULO').AsString := pComfat.dataSet.FieldByName('TIPV_VEICULO').AsString;
@@ -12665,9 +12719,11 @@ begin
       pWhere := ' and codigo <> ' + IntToStr(dataSet.FieldByName('CODIGO').AsInteger);
 
     buscas.Close;
-    buscas.sql.text := 'select * from est_moto where chassi_c = ''' + dataSet.FieldByName('CHASSI_C').AsString +
-      ''' and codigo <> ' + inttostr(dataset.FieldByName('CODIGO').AsInteger) +
-      ' and (trim(coalesce(posicao, ''VIVO'')) <> ''MORTO'') and cod_empresa = ' + vDadosIni.codEmpresa + pWhere;
+    buscas.sql.text := 'select * from est_moto ' +
+    	' where chassi_c = ' + QuotedStr(dataSet.FieldByName('CHASSI_C').AsString) +
+      ' and codigo <> ' + inttostr(dataset.FieldByName('CODIGO').AsInteger) +
+      ' and (trim(coalesce(posicao, ''VIVO'')) <> ''MORTO'') ' +
+      ' and cod_empresa = ' + vDadosIni.codEmpresa + pWhere;
     buscas.open;
     if not buscas.isempty then
       result := false;
@@ -12703,7 +12759,6 @@ begin
       ' WHERE EST_MOTO.CODIGO = ' + inttostr(pCod) +
       ' AND EST_MOTO.CHASSI_C =' + QuotedStr(pChassi) +
       ' AND EST_MOTO.COD_EMPRESA =' + vDadosIni.codEmpresa +
-      ' AND (TRIM(COALESCE(EST_MOTO.POSICAO, ''VIVO'')) <> ''MORTO'')' +
       ' ORDER BY EST_MOTO.CODIGO DESC')
    else
      result := montaSelect(' SELECT EST_MOTO.*, CL.NOME_CLIENTE CLIENTE, F.NOME_CLIENTE FORNECEDOR, COL.NOME_VENDEDOR FROM EST_MOTO ' +
@@ -12711,8 +12766,8 @@ begin
       ' LEFT JOIN CLIENTES F ON F.COD_CLIENTE = EST_MOTO.COD_FORNECEDOR AND F.COD_EMPRESA = EST_MOTO.COD_EMPRESA ' +
       ' LEFT JOIN COLABORADOR COL ON COL.COD_VENDEDOR = EST_MOTO.VENDEDOR_RES AND COL.COD_EMPRESA = EST_MOTO.COD_EMPRESA AND COL.ATIVO = 1 ' +
       ' WHERE EST_MOTO.CODIGO = ' + inttostr(pCod) +
-      ' AND EST_MOTO.CHASSI_C =' + QuotedStr(pChassi) +
-      ' AND EST_MOTO.COD_EMPRESA =' + vDadosIni.codEmpresa);
+      ' AND EST_MOTO.CHASSI_C = ' + QuotedStr(pChassi) +
+      ' AND EST_MOTO.COD_EMPRESA = ' + vDadosIni.codEmpresa);
 
   if pEditar then
    Edit;
@@ -12726,7 +12781,7 @@ begin
     ' LEFT JOIN CLIENTES F ON F.COD_CLIENTE = EST_MOTO.COD_FORNECEDOR AND F.COD_EMPRESA = EST_MOTO.COD_EMPRESA ' +
     ' LEFT JOIN COLABORADOR COL ON COL.COD_VENDEDOR = EST_MOTO.VENDEDOR_RES AND COL.COD_EMPRESA = EST_MOTO.COD_EMPRESA AND COL.ATIVO = 1 ' +
     ' WHERE EST_MOTO.CHASSI_C = ' + QuotedStr(pChassi) +
-    ' AND (TRIM(COALESCE(EST_MOTO.POSICAO, ''VIVO'')) = ''MORTO'') AND EST_MOTO.COD_EMPRESA =' + vDadosIni.codEmpresa);
+    ' AND EST_MOTO.COD_EMPRESA = ' + vDadosIni.codEmpresa);
   Result := dataSet.IsEmpty;
 end;
 
@@ -12736,7 +12791,8 @@ begin
     ' LEFT JOIN CLIENTES CL ON CL.COD_CLIENTE = EST_MOTO.COD_CLIENTE AND CL.COD_EMPRESA = EST_MOTO.COD_EMPRESA ' +
     ' LEFT JOIN CLIENTES F ON F.COD_CLIENTE = EST_MOTO.COD_FORNECEDOR AND F.COD_EMPRESA = EST_MOTO.COD_EMPRESA ' +
     ' LEFT JOIN COLABORADOR COL ON COL.COD_VENDEDOR = EST_MOTO.VENDEDOR_RES AND COL.COD_EMPRESA = EST_MOTO.COD_EMPRESA AND COL.ATIVO = 1 ' +
-    ' WHERE EST_MOTO.CODIGO = ' + inttostr(pCod) + ' AND EST_MOTO.COD_EMPRESA =' + vDadosIni.codEmpresa);
+    ' WHERE EST_MOTO.CODIGO = ' + inttostr(pCod) +
+    ' AND EST_MOTO.COD_EMPRESA =' + vDadosIni.codEmpresa);
   Result := dataSet.IsEmpty;
 end;
 
@@ -12777,6 +12833,7 @@ begin
    frmEstMotosCCIA.DBComboBox13.Items.Add('R - RETORNO MERCADORIA EM DEMONSTRAÇÃO');
    frmEstMotosCCIA.DBComboBox13.Items.Add('T - TRANSFERÊNCIA DEPÓSITO');
    frmEstMotosCCIA.DBComboBox13.Items.Add('V - MERCADORIA ADQUIRIDA');
+   frmEstMotosCCIA.DBComboBox13.Items.Add('U - COMPRA / REMESSA EM VENDA A ORDEM');
    frmEstMotosCCIA.DBComboBox13.Items.Add('');
    frmEstMotosCCIA.DBComboBox13.Text := trim(dataSet.FieldByName('TIPV_VEICULO').AsString);
    vDadosIni.vInibeMensPesqPros := 'S';
@@ -13612,7 +13669,7 @@ begin
   end;
 end;
 
-function TEstMotoCCIA.BuscarEstMoto(pComfat: TComFat; valor: string; placaChassiCodigo: integer; pPlaca: string = ''; pChassi: string = ''): boolean;
+function TEstMotoCCIA.BuscarEstMoto(pComfat: TComFat; valor: string; placaChassiCodigo: integer; pPlaca: string = ''; pChassi: string = ''; pTipvVeiculo: string = ''): boolean;
 var
  pWhere: string;
  vcfop: string;
@@ -13657,7 +13714,8 @@ begin
     ' LEFT JOIN CLIENTES CL ON CL.COD_CLIENTE = EST_MOTO.COD_CLIENTE AND CL.COD_EMPRESA = EST_MOTO.COD_EMPRESA ' +
     ' LEFT JOIN CLIENTES F ON F.COD_CLIENTE = EST_MOTO.COD_FORNECEDOR AND F.COD_EMPRESA = EST_MOTO.COD_EMPRESA ' +
     ' LEFT JOIN COLABORADOR COL ON COL.COD_VENDEDOR = EST_MOTO.VENDEDOR_RES AND COL.COD_EMPRESA = EST_MOTO.COD_EMPRESA AND COL.ATIVO = 1 ' +
-    ' WHERE (TRIM(COALESCE(EST_MOTO.POSICAO, ''VIVO'')) <> ''MORTO'') AND EST_MOTO.COD_EMPRESA =' + vDadosIni.codEmpresa + pWhere +
+    ' WHERE EST_MOTO.COD_EMPRESA = ' + vDadosIni.codEmpresa + pWhere +
+    vDadosIni.IfThen(trim(pComFat.dataSet.Fieldbyname('TIPV_VEICULO').AsString) <> 'U', ' AND (TRIM(COALESCE(EST_MOTO.POSICAO, ''VIVO'')) <> ''MORTO'') ', '') +
     ' ORDER BY EST_MOTO.CODIGO DESC');
 
   Result := not dataSet.IsEmpty;
@@ -13715,7 +13773,7 @@ begin
       else if (pComFat.dataSet.FieldByName('NATOP_V').AsFloat > 0)
       	and	(vDadosIni.IfThen(trim(pComfat.vNaturezaOp.dataSet.FieldByName('ALT_EST').AsString) = 'N', 'N', 'S') <> trim(pComfat.dataSet.FieldByName('ALTERA_ESTOQUE_CFOP').AsString)) then
       begin
-      	vatualizarcfop := true;
+        vatualizarcfop := true;
         vstatusestoque := trim(pComfat.dataSet.FieldByName('ALTERA_ESTOQUE_CFOP').AsString);
       end;
 
@@ -16591,7 +16649,7 @@ begin
      ' - CAST(:DATA_ATUAL AS TIMESTAMP) < COALESCE(RES.MENSAGEM_VENC_DIAS, 0)) ' +
      ' AND (COALESCE(RES.MENSAGEM_VENC_DIAS, 0) > 0) AND EST_MOTO.VENDEDOR_RES = :COD_VENDEDOR ' +
      ' AND EST_MOTO.COD_EMPRESA = ' + vDadosIni.codEmpresa +
-     ' UNION '+
+     ' UNION ' +
      ' SELECT EST_MOTO.*, ' +
      ' CASE WHEN (CL.COD_CLIENTE > 0) THEN CL.NOME_CLIENTE ELSE EST_MOTO.NOME_RES END CLIENTE, ' +
      ' F.NOME_CLIENTE FORNECEDOR, COL.NOME_VENDEDOR FROM EST_MOTO ' +

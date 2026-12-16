@@ -14,6 +14,8 @@ Requerem PowerShell 7.5+. Abra `..\menu.bat` e escolha **Build / Deploy** ou exe
 | `deploy-next.ps1` | Copia apenas a DLL do Next para o destino indicado ou configurado. |
 | `build-nfe-dx.ps1` | Compila `hw.nfe.dx.dll` em Delphi Rio/Win32 com a revisão do ACBr selecionada. |
 | `deploy-nfe-dx.ps1` | Publica a DLL fiscal no destino configurado. |
+| `build-utils-dx.ps1` | Compila `hw.utils.dx.dll` em Delphi Rio/Win32. |
+| `deploy-utils-dx.ps1` | Publica `hw.utils.dx.dll` no destino configurado. |
 | `build-mirror.ps1` | Compila `MirrorPacote` em Delphi Rio/Win32 para conferir o Modern. |
 | `build-unit.ps1` | Compila um `.pas` com Delphi 2006 ou Rio a partir da linha de comando ou de uma task. |
 
@@ -99,6 +101,22 @@ Para mudar o diretório da DLL, configure `OutputDirectory` em
 destino de publicação usado pelo Next e pelas BPLs.
 `deploy-nfe-dx.ps1` também aceita `-Destination`, `-ConfigPath` e `-WhatIf`.
 
+## Compilar hw.utils.dx.dll
+
+Em **Build / Deploy → HW Utils DLL**, escolha **Compilar Debug**, **Compilar
+Release** ou **Publicar**. O build usa o projeto `Utilitario/HW.UTILS.DX/hw.utils.dx.dproj`
+e os caminhos de bibliotecas Win32 configurados no Delphi Rio. Os DCUs vão para
+`Utilitario/HW.UTILS.DX/Win32/<configuração>/`. A DLL vai para `bpl/hw.utils.dx.dll`,
+de onde a opção **Publicar** obtém o arquivo.
+
+```powershell
+.\_automation\build\build-utils-dx.ps1 -Configuration Debug
+.\_automation\build\build-utils-dx.ps1 -Configuration Release
+```
+
+O padrão da linha de comando é Release. Use `-DelphiBin` para indicar outra
+instalação do Rio e `-WhatIf` para conferir a operação.
+
 ## Compilar MirrorPacote
 
 **Build / Deploy → Compilar MirrorPacote** compila `Modern/package/MirrorPacote.dproj`
@@ -141,13 +159,76 @@ Os pontos de entrada de Pacotes DPK compartilham `..\core\Build.Automation.psm1`
 
 O formato de `package-list.txt` e `reestrutura-params.txt` permanece igual. Os caminhos do catálogo são resolvidos contra `_automation`, mantendo sua interpretação atual. As verificações de entrada falham antes da limpeza se não encontrarem a configuração, o núcleo ou um DPK esperado.
 
-O destino padrão fica em **`config/deploy.psd1`**, na chave `Destination`, inicialmente com o valor da automação antiga. Atualize esse arquivo para mudar o padrão ou use **`-Destination`** para uma execução específica. A publicação mostra origem e destino sem acrescentar uma pergunta no menu. Os scripts e o módulo não fixam o caminho de rede. A cópia continua substituindo arquivos existentes. Como no script atual, BPLs ausentes são contadas e avisadas; são as falhas de cópia que produzem erro. Essa etapa não publica dependências no Nextcloud.
+Em destinos Windows ou UNC, a configuração padrão fica em **`config/deploy.psd1`**, na chave `Destination`. Use **`config/deploy.local.psd1`** para definir um destino próprio ou **`-Destination`** para uma execução específica. A publicação mostra origem e destino e substitui os arquivos existentes. BPLs ausentes são contadas e avisadas, e falhas de cópia produzem erro.
 
 O núcleo BAT exige que os argumentos não contenham aspas, `%`, `!`, quebras de linha ou metacaracteres de comando; os novos chamadores recusam esses valores. Caminhos com espaços são suportados. Essa limitação pode ser removida numa futura substituição do núcleo.
 
 Compilação completa/reestruturação usa um único processo CMD para chamar o núcleo na ordem do catálogo, com um arquivo temporário removido ao final. Os caminhos são enviados por variáveis de ambiente do processo para preservar espaços e caracteres Unicode. A seleção mantém suas mensagens e o resultado por pacote. A limpeza mostra cada `[DCP]`/`[BPL]` removido na ordem do catálogo; os DCUs continuam restritos ao primeiro nível. A publicação mostra cada cópia e o resumo; o fluxo combinado conserva etapas, horários, confirmação e mensagens de falha. Os títulos da compilação geral usam a cor normal; as cores do build selecionado seguem o PS1 original.
 
+## Publicar arquivos e liberar a versão no Linux
+
+A configuração fica em **`_automation/config/deploy.local.psd1`**. Use
+[deploy.local.example.psd1](../config/deploy.local.example.psd1) como modelo.
+`Version` indica a versão em trabalho. Marque `Transport = 'Linux'` para usar
+SCP e SSH. A configuração de rede continua em `deploy.psd1`, e um
+`-Destination` explícito usa o caminho Windows ou UNC informado.
+
+No Linux, prepare uma pasta de trabalho para cada versão e uma pasta de
+publicação compartilhada.
+
+- `Linux.WorkPath` é a raiz `hw-services/hwupdate-files`. O script acrescenta
+  `Version` ao caminho. Com `Version = '0409_6_35'`, a pasta de trabalho é
+  `hw-services/hwupdate-files/0409_6_35/`. Coloque nela o conteúdo completo
+  descompactado dessa versão, com `versao.hw`, `crystalbin`,
+  `relfinanceiro`, `relretaguarda`, `schemas`, `software` e `system32`.
+- `hw-services/hwupdate` recebe os ZIPs servidos pelo Docker.
+
+Copie [release-hwupdate.sh](release-hwupdate.sh) para o caminho
+`Linux.ReleaseScript`. O modelo usa este comando a partir do Windows:
+
+```powershell
+scp .\_automation\build\release-hwupdate.sh dev@192.168.254.55:hw-services/release-hwupdate.sh
+```
+
+O Linux precisa de `7zz` ou `7z` com suporte a ZIP AES-256, de Python 3.11
+ou superior (`python3`) e das definições de locale do pacote `locales`.
+O script grava os nomes do ZIP em CP850 para o Hw Update instalado. A origem
+continua com os nomes em UTF-8. Guarde a senha
+que o Hw Update já usa em `~/.config/hwupdate/zip-password` do usuário
+`dev`, na primeira linha, com permissão `600`. O script também reconhece
+`HWUPDATE_ZIP_PASSWORD_FILE` para indicar outro arquivo privado.
+
+As opções **Publicar** de Pacotes DPK, Next DLL, ACBr DFe DLL e HW Utils DLL
+copiam seus arquivos para `software/` da versão configurada. A opção de
+HW Utils usa `bpl/hw.utils.dx.dll`, saída do projeto Rio. Quando a entrega é
+de uma DLL, use a opção dessa DLL. Se a cópia falhar, repita-a antes de
+liberar a versão.
+
+Depois que as cópias terminarem, use **Build / Deploy → Liberar versão Hw
+Update** ou execute:
+
+```powershell
+.\_automation\build\publish-hwupdate.ps1
+```
+
+O menu chama o script no Linux com a versão da configuração. A primeira
+linha de `versao.hw` deve coincidir com ela. O script monta o ZIP com AES-256,
+valida o pacote e o move para o diretório publicado, substituindo o ZIP da
+mesma versão. Use `-WhatIf` para conferir o destino da liberação sem SSH.
+
 ## Menu
+
+Em **Build / Deploy → Baixar binários publicados**, selecione todas as BPLs do
+catálogo de compilação e as DLLs desejadas. A janela mostra a versão definida em
+`deploy.local.psd1`. A operação baixa de `software/` dessa versão para `bpl/` do
+checkout atual e respeita `OutputDirectory` de `build.local.psd1` para a DLL ACBr
+DFe. Uma conexão SSH reúne e transfere os arquivos com a data de modificação
+original. O comando usa o `python3` do servidor. O resumo informa os arquivos
+ausentes, as colisões de nomes no Linux e as falhas de substituição local.
+
+```powershell
+.\_automation\build\download-binaries.ps1 -Items 'BPLs,hw.next.dll'
+```
 
 O menu principal chama os mesmos PS1 em processos PowerShell separados e mantém a seleção vazia ao voltar. Não pergunta se deve limpar, não solicita destino e não oferece V/E/cancelar. São aplicados os padrões dos originais e a configuração de destino. A seleção de pacotes continua usando a janela gráfica existente. Uma falha retorna ao menu após a mensagem, sem encadear outra operação automaticamente. A pausa final fica no retorno ao menu, mantendo a saída visível.
 

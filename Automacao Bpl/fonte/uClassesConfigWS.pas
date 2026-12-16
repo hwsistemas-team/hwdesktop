@@ -5013,6 +5013,10 @@ begin
         if trim(dataSet.FieldByName('NOME_BOT').AsString) = '' then
           raiseExceptionCreate('Nome do Bot não informado.', 'DBEditNomeBotHwCloudIA');
 
+      if trim(dataSet.FieldByName('USAR_API_COG').AsString) = 'S' then
+        if trim(dataSet.FieldByName('ATRIB_USER_TAREFA_AUT').AsString) = '' then
+          raiseExceptionCreate('Atribuir Usuários Tarefas Automaticamente não informado.', 'DBComboBoxAtribuirUserTarefaAut');
+
       if dataSet.FieldByName('DIA_MES_INI_FAT_META').AsInteger <= 0 then
       	raiseExceptionCreate('Dia do Mês Inicial para Faturamento Meta não informado.', 'DBEditDiaMesFatMetaHwCloudIA');
 

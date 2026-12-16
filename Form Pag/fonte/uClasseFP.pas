@@ -197,7 +197,7 @@ type
     FempDiasPrecoTabela: Integer;
     FprazoEntrada: Integer;
     FnumeroVenda: Integer;
-    FnumeroVendaEcommerce: Integer;
+    FnumeroVendaEcommerce: Int64;
     FprazoPrimeiraParcela: Integer;
     FcodigoCliente: Integer;
     FtipoDocVenda: string;
@@ -224,7 +224,7 @@ type
   public
     vDadosPlano: RDadosPlano;
     property numeroVenda: Integer read FnumeroVenda;
-    property numeroVendaEcommerce: Integer read FnumeroVendaEcommerce;
+    property numeroVendaEcommerce: Int64 read FnumeroVendaEcommerce;
     property codigoCliente: Integer read FcodigoCliente;
     property codigoVendedor: Integer read FcodigoVendedor;
     property valorVendaBruto: Currency read FvalorVendaBruto;
@@ -343,7 +343,7 @@ type
     FcreditoValorCreditoLiq: Currency;
     FchequeValorCheque: Currency;
     FnumeroVenda: Integer;
-    FnumeroVendaEcommerce: Integer;
+    FnumeroVendaEcommerce: Int64;
     FcodigoCondicaoPagamento: Integer;
     Fsub_Serie: Integer;
     FcodigoCliente: Integer;
@@ -526,7 +526,7 @@ type
     property condicoesCliente: string read FcondicoesCliente;
     property codigoVendedor: Integer read FcodigoVendedor;
     property numeroVenda: Integer read FnumeroVenda;
-    property numeroVendaEcommerce: Integer read FnumeroVendaEcommerce;
+    property numeroVendaEcommerce: Int64 read FnumeroVendaEcommerce;
     property tipoVenda: string read FtipoVenda;
     property valorVenda: Currency read FvalorVenda;
     property valorInformado: Currency read FvalorInformado;
@@ -3685,7 +3685,7 @@ begin
     if (FnumeroVendaEcommerce > 0)
      and (vDadosIni.StrToFloatFormat(FvalorVenda, 2) > vDadosIni.StrToFloatFormat(vvalorecommerce, 2)) then
     begin
-      	vEcommerce.dataSet.First;
+        vEcommerce.dataSet.First;
         while not vEcommerce.dataSet.Eof do
         begin
         	if (vDadosIni.vEcommerce.vLancarTaxaIntermPag = 'DINHEIRO')
@@ -3755,10 +3755,10 @@ begin
                   if vLancCxl.DataSet.FieldByName('COD_LANCXL').AsInteger > 0 then
                     DataSet.FieldByName('nrequisicao').AsInteger := vLancCxl.DataSet.FieldByName('COD_LANCXL').AsInteger
                   else
-                    DataSet.FieldByName('nrequisicao').AsInteger := FnumeroVendaEcommerce;
+                    DataSet.FieldByName('nrequisicao').AsInteger := FnumeroVenda; //FnumeroVendaEcommerce;
                 end
                 else
-                  DataSet.FieldByName('nrequisicao').AsInteger := FnumeroVendaEcommerce;
+                  DataSet.FieldByName('nrequisicao').AsInteger := FnumeroVenda; //FnumeroVendaEcommerce;
                   
                 Inc(vseqform);
                 if DataSet.State = dsInsert then
@@ -6899,7 +6899,7 @@ begin
       if (vDadosIni.vEcommerce.vHabilitarEcommerce) then
         if (FtipoVenda = 'REQ') or (FtipoVenda = 'OS') then
         begin
-          FnumeroVendaEcommerce := StrToInt(retornaValor('select coalesce(id_commerce, 0) as valor from pedvenda  ' +
+          FnumeroVendaEcommerce := StrToInt64(retornaValor('select coalesce(id_commerce, 0) as valor from pedvenda  ' +
              ' where nped = ' + IntToStr(numeroDaVenda) +
              ' and tipo = ' + QuotedStr(tipoDoc) +
              ' and cod_empresa = ' + vDadosIni.codEmpresa));
@@ -7247,7 +7247,7 @@ begin
   	on E: Exception do
     begin
       Result := false;
-      Application.MessageBox(pchar('Erro ao inciar atributos. Erro: ' + e.Message), 'Informação', MB_OK + MB_ICONINFORMATION);
+      Application.MessageBox(pchar('Erro ao iniciar atributos. Erro: ' + e.Message), 'Informação', MB_OK + MB_ICONINFORMATION);
       registraErro('TFormPag2.iniciaAtributos. %s', [e.Message]);
     end;
   end;
@@ -15710,7 +15710,7 @@ begin
 end;
 
 function TECommerce.somatorioEcommerce (
-	pNped: Integer;
+  pNped: Integer;
   pTipo: string): Currency;
 var
   valorTemp: Currency;

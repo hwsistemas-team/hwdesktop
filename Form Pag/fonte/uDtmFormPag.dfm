@@ -1,7 +1,7 @@
 object dtmFP: TdtmFP
   OldCreateOrder = False
   Height = 652
-  Width = 1155
+  Width = 1191
   object transacao: TIBTransaction
     DefaultDatabase = dtmAtivo.bancoHw
     Params.Strings = (
@@ -779,7 +779,7 @@ object dtmFP: TdtmFP
       FieldName = 'INTERMEDIADOR'
       Size = 80
     end
-    object cdsFormPagINTERM_NUMVEND: TIntegerField
+    object cdsFormPagINTERM_NUMVEND: TLargeintField
       FieldName = 'INTERM_NUMVEND'
     end
     object cdsFormPagCOD_UNIFICADA: TIntegerField

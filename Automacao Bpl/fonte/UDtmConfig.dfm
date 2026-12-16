@@ -2569,6 +2569,12 @@ object dtmConfig: TdtmConfig
       FieldName = 'NOME_BOT'
       Size = 30
     end
+    object cdsConfigAPIATRIB_USER_TAREFA_AUT: TStringField
+      Tag = 1
+      DisplayLabel = 'Atribuir Usuario Tarefa Aut'
+      FieldName = 'ATRIB_USER_TAREFA_AUT'
+      Size = 1
+    end
     object cdsConfigAPIAMBIENTE_API: TStringField
       Tag = 1
       DisplayLabel = 'Ambiente'

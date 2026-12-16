@@ -2,8 +2,8 @@ inherited frmEstMotosCCIA: TfrmEstMotosCCIA
   Caption = 'Estoque e Movimento Ve'#237'culos'
   ClientHeight = 590
   ClientWidth = 803
-  ExplicitWidth = 811
-  ExplicitHeight = 624
+  ExplicitWidth = 819
+  ExplicitHeight = 629
   PixelsPerInch = 96
   TextHeight = 13
   inherited PanelFundo: TPanel
@@ -6768,7 +6768,7 @@ inherited frmEstMotosCCIA: TfrmEstMotosCCIA
                 Width = 121
                 Height = 21
                 TabOrder = 0
-                Text = '                              0,00'
+                Text = '0,00'
                 Formato = fNumber
                 FormatSize = '0.2'
               end
@@ -6872,7 +6872,7 @@ inherited frmEstMotosCCIA: TfrmEstMotosCCIA
                   Width = 120
                   Height = 21
                   TabOrder = 2
-                  Text = '                              0,00'
+                  Text = '0,00'
                   Formato = fNumber
                   FormatSize = '0.2'
                 end
@@ -7128,7 +7128,7 @@ inherited frmEstMotosCCIA: TfrmEstMotosCCIA
                 Width = 120
                 Height = 21
                 TabOrder = 1
-                Text = '                              0,00'
+                Text = '0,00'
                 Formato = fNumber
                 FormatSize = '0.2'
               end
