@@ -11,18 +11,15 @@ uses
   CreateEntityUseCaseOutputUnit;
 
 type                                         
-  {$IFDEF INTF_ON}
+  // TODO contrato: converter para interface (ver handoff INTF_ON)
+  (*
   ISalvarOperacaoFiscalIbsCbsUseCase = interface
     ['{2A910E0B-C2C8-4E81-9169-A088283A8063}']
     function Executar(Input: OperacaoFiscalIbsCbsEtd): CreateEntityUseCaseOutPut;
   end;
-  {$ENDIF}
+  *)
 
-  {$IFDEF INTF_ON}
-  SalvarOperacaoFiscalIbsCbsUseCase = class(BaseUseCase, ISalvarOperacaoFiscalIbsCbsUseCase)
-  {$ELSE}
   SalvarOperacaoFiscalIbsCbsUseCase = class(BaseUseCase)
-  {$ENDIF}
   private
     FConnection: IDataBaseConnection;
     FOperacoesFiscaisIbsCbsRepo: IOperacoesFiscaisIbsCbsRepository;

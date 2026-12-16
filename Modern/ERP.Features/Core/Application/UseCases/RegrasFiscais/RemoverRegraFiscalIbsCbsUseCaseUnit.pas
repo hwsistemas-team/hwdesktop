@@ -9,18 +9,15 @@ uses
   CreateEntityUseCaseOutputUnit;
 
 type          
-  {$IFDEF INTF_ON}
+  // TODO contrato: converter para interface (ver handoff INTF_ON)
+  (*
   IRemoverRegraFiscalIbsCbsUseCase = interface
     ['{31E56300-CFEB-47CD-BEF9-F9D3D19E2BAC}']
     procedure Executar(const Id: string);
   end;
-  {$ENDIF}
+  *)
 
-  {$IFDEF INTF_ON}
-  RemoverRegraFiscalIbsCbsUseCase = class(BaseUseCase, IRemoverRegraFiscalIbsCbsUseCase)
-  {$ELSE}
   RemoverRegraFiscalIbsCbsUseCase = class(BaseUseCase)
-  {$ENDIF}
   private
     FRegrasFiscaisIbsCbsRepo: IRegrasFiscaisIbsCbsRepository;
   public

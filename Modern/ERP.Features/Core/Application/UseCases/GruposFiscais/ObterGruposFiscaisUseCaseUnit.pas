@@ -8,18 +8,15 @@ uses
   GrupoFiscalEtdUnit;
 
 type            
-  {$IFDEF INTF_ON}
+  // TODO contrato: converter para interface (ver handoff INTF_ON)
+  (*
   IObterGrupoFiscalPorIdUseCase = interface
     ['{A2F4A37A-9D22-4E29-9657-A57575CE2B0A}']
     function Executar(const Id: string): GrupoFiscalEtd;
   end;
-  {$ENDIF}
+  *)
           
-  {$IFDEF INTF_ON}             
-  ObterGrupoFiscalPorIdUseCase = class(BaseUseCase, IObterGrupoFiscalPorIdUseCase)
-  {$ELSE}
   ObterGrupoFiscalPorIdUseCase = class(BaseUseCase)
-  {$ENDIF}
   private
     FGruposFiscaisRepo: IGruposFiscaisRepository;
   public
