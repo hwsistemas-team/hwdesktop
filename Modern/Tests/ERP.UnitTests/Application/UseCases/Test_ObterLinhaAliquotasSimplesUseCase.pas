@@ -33,6 +33,8 @@ type
       ARegime: RegimeApuracaoSimples);
     procedure SemearAliquota(const AId: string; AEmpresaId: Integer; const APeriodo: string);
     function Obter(AEmpresaId: Integer; ADataFiscal: TDate): LinhaAliquotasSimplesModel;
+    function ObterComApuracao(AEmpresaId: Integer; ADataFiscal: TDate;
+      AApuracao: RegimeApuracaoSimples): LinhaAliquotasSimplesModel;
   public
     [Setup]
     procedure Setup;
@@ -84,6 +86,15 @@ type
 
     [Test]
     procedure DeveCopiarAliquotasComCincoCasasParaOModelo;
+
+    [Test]
+    procedure DeveBuscarLinhaComApuracaoResolvidaSemRegimeVigente;
+
+    [Test]
+    procedure DeveRetornarAusenteComApuracaoResolvida;
+
+    [Test]
+    procedure DeveGerarAvisoComApuracaoResolvida;
   end;
 
 implementation
@@ -159,6 +170,13 @@ function TTestObterLinhaAliquotasSimplesUseCase.Obter(AEmpresaId: Integer;
   ADataFiscal: TDate): LinhaAliquotasSimplesModel;
 begin
   Result := FUseCase.Executar(AEmpresaId, ADataFiscal);
+end;
+
+function TTestObterLinhaAliquotasSimplesUseCase.ObterComApuracao(
+  AEmpresaId: Integer; ADataFiscal: TDate;
+  AApuracao: RegimeApuracaoSimples): LinhaAliquotasSimplesModel;
+begin
+  Result := FUseCase.ExecutarComApuracao(AEmpresaId, ADataFiscal, AApuracao);
 end;
 
 procedure TTestObterLinhaAliquotasSimplesUseCase.DeveRetornarEncontradaComValoresExatos;
@@ -472,6 +490,58 @@ begin
     Assert.IsTrue(model.Situacao = slaEncontrada);
     Assert.IsTrue(model.AnexoI.PCBS.IsEqualTo(BcdNullableDe('1.23456')));
     Assert.IsTrue(model.AnexoI.PIBS.IsEqualTo(BcdNullableDe('0.00001')));
+  finally
+    model.Free();
+  end;
+end;
+
+procedure TTestObterLinhaAliquotasSimplesUseCase.DeveBuscarLinhaComApuracaoResolvidaSemRegimeVigente;
+var
+  model: LinhaAliquotasSimplesModel;
+begin
+  SemearAliquota('L1', EMPRESA_ALFA, '202701');
+
+  model := ObterComApuracao(EMPRESA_ALFA, DataDeTeste(2027, 1, 15),
+    rasIbsCbsNoDAS);
+  try
+    Assert.IsTrue(model.Situacao = slaEncontrada);
+    Assert.AreEqual('202701', model.Periodo);
+    Assert.AreEqual(Ord(rasIbsCbsNoDAS), Ord(model.Regime));
+  finally
+    model.Free();
+  end;
+end;
+
+procedure TTestObterLinhaAliquotasSimplesUseCase.DeveRetornarAusenteComApuracaoResolvida;
+var
+  model: LinhaAliquotasSimplesModel;
+begin
+  model := ObterComApuracao(EMPRESA_ALFA, DataDeTeste(2027, 3, 15),
+    rasCbsNoDASIbsRegular);
+  try
+    Assert.IsTrue(model.Situacao = slaAusente);
+    Assert.AreEqual('202703', model.Periodo);
+    Assert.AreEqual(Ord(rasCbsNoDASIbsRegular), Ord(model.Regime));
+  finally
+    model.Free();
+  end;
+end;
+
+procedure TTestObterLinhaAliquotasSimplesUseCase.DeveGerarAvisoComApuracaoResolvida;
+var
+  aliquotas: AliquotasEfetivasSimplesEtd;
+  model: LinhaAliquotasSimplesModel;
+begin
+  SemearAliquota('L1', EMPRESA_ALFA, '202701');
+  aliquotas := FAliquotasRepo.Armazenada('L1');
+  aliquotas.AnexoII := ParAliquotasSimples.Create(BcdNullable.NullInstance(),
+    BcdNullableDe('2'));
+
+  model := ObterComApuracao(EMPRESA_ALFA, DataDeTeste(2027, 1, 15),
+    rasCbsNoDASIbsRegular);
+  try
+    Assert.IsTrue(model.Situacao = slaEncontrada);
+    Assert.AreEqual(1, Length(model.Avisos));
   finally
     model.Free();
   end;

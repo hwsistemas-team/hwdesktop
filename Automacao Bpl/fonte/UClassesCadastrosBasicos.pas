@@ -4020,7 +4020,7 @@ begin
     if (vDadosIni.vRegistro.vSisVeiculos) then
     begin
       if (pTp <> 'A') and (pTp <> 'C') and (pTp <> 'D') and (pTp <> 'E')
-      and (pTp <> 'O') and (pTp <> 'R') and (pTp <> 'T') and (pTp <> 'V') and (pTp <> '') then
+      and (pTp <> 'O') and (pTp <> 'U') and (pTp <> 'R') and (pTp <> 'T') and (pTp <> 'V') and (pTp <> '') then
         raiseExceptionCreate('Tipo de Operação não existe: "' + pTp + '"', 'DBComboBox13');
     end
     else
@@ -17657,10 +17657,18 @@ begin
     begin
     	dataSet.FieldByName('DADOS_CARTA').AsString :=
       	vDadosIni._converterTagsImage(dataSet.FieldByName('DADOS_CARTA').AsString, buscas, true);
-
-    	if dataSet.FieldByName('ID_MSG_APLICATIVO').IsNull then
-      	dataSet.FieldByName('ID_MSG_APLICATIVO').AsInteger := 0;
     end;
+
+    if vSing.vTipoContrato = 'DOC' then
+    begin
+      if trim(dataSet.FieldByName('ID_CONSULTAS_SQL').AsString) = '' then
+        dataSet.FieldByName('ID_CONSULTAS_SQL').AsString := 'tags_Cliente.sql';
+      if trim(dataSet.FieldByName('DOC').AsString) = '' then
+        dataSet.FieldByName('DOC').AsString := 'Q';
+    end;
+
+    if dataSet.FieldByName('ID_MSG_APLICATIVO').IsNull then
+    	dataSet.FieldByName('ID_MSG_APLICATIVO').AsInteger := 0;
 
     obAplicativo.abreAplicativo;
 	 obCampoDig.abreModeloCartasCampoDig;
@@ -17700,6 +17708,14 @@ begin
 
     obAplicativo.abreAplicativo;
     obCampoDig.abreModeloCartasCampoDig;
+
+    if vSing.vTipoContrato = 'DOC' then
+    begin
+      if trim(dataSet.FieldByName('ID_CONSULTAS_SQL').AsString) = '' then
+        dataSet.FieldByName('ID_CONSULTAS_SQL').AsString := 'tags_Cliente.sql';
+      if trim(dataSet.FieldByName('DOC').AsString) = '' then
+        dataSet.FieldByName('DOC').AsString := 'Q';
+    end;
 
     if (vSing.vTipoContrato <> 'NOT') and  (vSing.vTipoContrato <> 'DOC') then
     	dataSet.FieldByName('ID_MSG_APLICATIVO').AsInteger := 0
@@ -17802,14 +17818,6 @@ begin
       	dataSet.FieldByName('USAR_SERVICO').AsString := 'N'
     else if (trim(dataSet.FieldByName('TIPO').AsString) <> 'DOC') then
       	dataSet.FieldByName('DOC').Value := Null;
-
-    if (dataSet.FieldByName('TIPO').AsString = 'NOT') or (dataSet.FieldByName('TIPO').AsString = 'DOC') then
-    begin
-      if trim(dataSet.FieldByName('ID_CONSULTAS_SQL').AsString) = '' then
-        dataSet.FieldByName('ID_CONSULTAS_SQL').AsString := 'tags_Cliente.sql';
-      if trim(dataSet.FieldByName('DOC').AsString) = '' then
-        dataSet.FieldByName('DOC').AsString := 'Q';
-    end;
 
 //    if trim(vSing.vTipoContrato) = 'MOT' then
 //      if trim(dataset.FieldByName('FORMULARIOS').AsString) = '' then

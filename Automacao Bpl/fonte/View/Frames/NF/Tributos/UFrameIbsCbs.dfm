@@ -440,6 +440,20 @@ object FrameIbsCbs: TFrameIbsCbs
         end
       end
     end
+    object tsGTribSN: TTabSheet
+      Caption = 'Simples Nacional (gTribSN)'
+      ImageIndex = 7
+      inline FrameGrupoTribSNIbsCbs1: TFrameGrupoTribSNIbsCbs
+        Left = 0
+        Top = 0
+        Width = 742
+        Height = 54
+        Align = alTop
+        TabOrder = 0
+        TabStop = True
+        ExplicitWidth = 742
+      end
+    end
   end
   object pn1: TPanel
     Left = 0
@@ -550,7 +564,7 @@ object FrameIbsCbs: TFrameIbsCbs
         Left = 0
         Top = 0
         Width = 394
-        Height = 27
+        Height = 25
         Align = alTop
         BevelOuter = bvNone
         TabOrder = 0
@@ -711,6 +725,38 @@ object FrameIbsCbs: TFrameIbsCbs
           end
         end
       end
+      object pnAtividadeSN: TPanel
+        Left = 284
+        Top = 25
+        Width = 110
+        Height = 21
+        Align = alRight
+        BevelOuter = bvNone
+        TabOrder = 1
+        object lbCAtivSN: TLabel
+          Left = 3
+          Top = 4
+          Width = 36
+          Height = 13
+          Caption = 'cAtivSN'
+        end
+        object edCAtivSN: TComboBox
+          Left = 58
+          Top = 0
+          Width = 49
+          Height = 21
+          Style = csDropDownList
+          ItemHeight = 13
+          TabOrder = 0
+          Items.Strings = (
+            ''
+            '01'
+            '02'
+            '03'
+            '04'
+            '90')
+        end
+      end
     end
   end
   object PopupMenu1: TPopupMenu
@@ -771,6 +817,10 @@ object FrameIbsCbs: TFrameIbsCbs
     object MenuCreditoPresumido1: TMenuItem
       Caption = 'Cr'#233'dito Presumido'
       OnClick = MenuCreditoPresumido1Click
+    end
+    object MenuGrupoSimplesNacional1: TMenuItem
+      Caption = 'Grupo do Simples Nacional (gTribSN)'
+      OnClick = MenuGrupoSimplesNacional1Click
     end
   end
 end

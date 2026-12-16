@@ -1256,7 +1256,8 @@ procedure verificarCTP_Pendentes_Unificacao(cQuery: TIBQuery; cCodEmpresa: Integ
 procedure verificarControleCreditos_Pendentes_Unificacao(cQuery: TIBQuery; cCodCred: Integer; cCodEmpresa: Integer; cCodLanc: Integer);
 procedure verificarControleCheque_Pendentes_Unificacao(cQuery: TIBQuery; cCodCheque: Integer; cCodEmpresa: Integer; cCodLanc: Integer);
 procedure apagarMensagensAntigas(cQuery: TIBQuery);
-function ffloat_fb(Adouble: Double): string; 
+procedure apagarDadosConcilicaoAntigos(cQuery: TIBQuery);
+function ffloat_fb(Adouble: Double): string;
 function Split(const Str: string; Delimiter: string = '|'; pRemoveFirstLineCaseEmpty: Boolean = True): TStringList;
 function SplitS(const Str: string; Delimiter: string = '|'; pRemoveFirstLineCaseEmpty: Boolean = True): TStrings; overload;
 function SplitS(const Str: string; Delimiter: array of string; pRemoveFirstLineCaseEmpty: Boolean = True): TStrings; overload;
@@ -27644,6 +27645,38 @@ begin
       Application.MessageBox(pchar('Erro ao verificar Mensagens. Erro: ' +
         e.message), 'Atenção', 0 + 64);
       registraErro('function TSingleton.VerificarMens Erro: ' + e.Message);
+    end;
+  end;
+end;
+
+procedure TSingleton.apagarDadosConcilicaoAntigos(cQuery: TIBQuery);
+begin
+  try
+    cQuery.Close;
+    cQuery.SQL.Text :=
+      ' delete from conciliacao_financeiro ' +
+      ' where cod_empresa = :cod_empresa ' +
+      ' and date_ < :date_ ';
+    cQuery.ParamByName('cod_empresa').AsInteger := StrToInt(codEmpresa);
+    cQuery.ParamByName('date_').AsDateTime := Date - 60;
+    cQuery.ExecSQL;
+
+    cQuery.Close;
+    cQuery.SQL.Text :=
+      ' delete from conciliacao_eventos ' +
+      ' where cod_empresa = :cod_empresa ' +
+      ' and date_ < :date_ ';
+    cQuery.ParamByName('cod_empresa').AsInteger := StrToInt(codEmpresa);
+    cQuery.ParamByName('date_').AsDateTime := Date - 60;
+    cQuery.ExecSQL;
+
+    if cQuery.Transaction.InTransaction then
+      cQuery.Transaction.Commit;
+  except
+    on e: exception do
+    begin
+      Application.MessageBox(pchar('Erro ao Apagar Mensagens Antigas. Erro: ' + e.message), 'Atenção', 0 + 64);
+      registraErro('function TSingleton.apagarMensagensAntigas Erro: ' + e.Message);
     end;
   end;
 end;

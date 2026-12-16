@@ -25,7 +25,7 @@ implementation
 procedure TfrmReestruturaVersao26.FormCreate(Sender: TObject);
 begin
   inherited;
-  FBuild := 340;
+  FBuild := 341;
 end;         
 
 initialization

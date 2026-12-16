@@ -61,6 +61,26 @@ begin
     Id := 5;
     TpRBSN := 6;
   end
+  else if AClassTrib = '000002' then
+  begin
+    Id := 6;
+    TpRBSN := 2;
+  end
+  else if AClassTrib = '000003' then
+  begin
+    Id := 7;
+    TpRBSN := 3;
+  end
+  else if AClassTrib = '000005' then
+  begin
+    Id := 8;
+    TpRBSN := 5;
+  end
+  else if AClassTrib = '000009' then
+  begin
+    Id := 9;
+    TpRBSN := 9;
+  end
   else
     Exit;
 

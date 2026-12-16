@@ -76,6 +76,7 @@ type
     Fmarca_tr                : string;
     Fnumero_tr               : string;
     Fcrt                     : string;
+    Ftpregimeibscbs          : Variant;
     Fresultado_envio         : string;
     Fdata_autorizacao        : Variant;
     Fsituacao_nfe            : string;
@@ -264,7 +265,6 @@ type
     Fvicmsmonoret            : Variant;
     Fret_fed                 : Variant;
     Fcod_cli_ped             : Variant;
-    Fdfe_trib_ignorar        : Variant;
   protected
     procedure InitializeObjects; override;
   public
@@ -329,6 +329,7 @@ type
     property marca_tr                : string   read Fmarca_tr                 write Fmarca_tr;
     property numero_tr               : string   read Fnumero_tr                write Fnumero_tr;
     property crt                     : string   read Fcrt                      write Fcrt;
+    property tpregimeibscbs          : Variant  read Ftpregimeibscbs           write Ftpregimeibscbs;
     property resultado_envio         : string   read Fresultado_envio          write Fresultado_envio;
     property data_autorizacao        : Variant  read Fdata_autorizacao         write Fdata_autorizacao;
     property situacao_nfe            : string   read Fsituacao_nfe             write Fsituacao_nfe;
@@ -517,7 +518,6 @@ type
     property vicmsmonoret            : Variant  read Fvicmsmonoret             write Fvicmsmonoret;
     property ret_fed                 : Variant  read Fret_fed                  write Fret_fed;
     property cod_cli_ped             : Variant  read Fcod_cli_ped              write Fcod_cli_ped;
-    property dfe_trib_ignorar        : Variant  read Fdfe_trib_ignorar         write Fdfe_trib_ignorar;
   end;
 
   TNFs_class = class(TBaseFbs_class)
@@ -604,6 +604,7 @@ begin
     AddField('MARCA_TR'                , fkString  , 15                            );
     AddField('NUMERO_TR'               , fkString  , 15                            );
     AddField('CRT'                     , fkString  , 1  , True , False, False, True);
+    AddField('TPREGIMEIBSCBS'          , fkInteger , 0  , True , False, False, True);
     AddField('RESULTADO_ENVIO'         , fkString  , 30                            );
     AddField('DATA_AUTORIZACAO'        , fkDateTime                                );
     AddField('SITUACAO_NFE'            , fkString  , 40                            );
@@ -792,7 +793,6 @@ begin
     AddField('VICMSMONORET'            , fkFloat   , 0  , True , False, False, True);
     AddField('RET_FED'                 , fkInteger                                 );
     AddField('COD_CLI_PED'             , fkInteger , 0  , True , False, True       );
-    AddField('DFE_TRIB_IGNORAR'        , fkInteger                                 );
   end;
   Fobs                     := TStringList.Create;
   Fdados_interesse_fisco   := TStringList.Create;

@@ -23,6 +23,18 @@ type
     procedure DeveDescreverCadaRegime;
 
     [Test]
+    procedure DeveConverterCodigosValidosParaTipoRegimeIbsCbs;
+
+    [Test]
+    procedure DeveConverterCodigoInvalidoParaTipoRegimeNaoInformado;
+
+    [Test]
+    procedure DeveRetornarCodigoNumericoDoTipoRegimeIbsCbs;
+
+    [Test]
+    procedure DeveDescreverCadaTipoRegimeIbsCbs;
+
+    [Test]
     procedure DeveCriarResultadoHabilitadoComRegimeEVigencia;
 
     [Test]
@@ -67,17 +79,52 @@ begin
   Assert.AreEqual('', RegimeApuracaoSimplesDescricao(rasNaoDefinido));
 end;
 
+procedure TTestRegimeSimplesTypes.DeveConverterCodigosValidosParaTipoRegimeIbsCbs;
+begin
+  Assert.IsTrue(TipoRegimeIbsCbsSimplesDeCodigo(1) = trisSnRegimeRegular);
+  Assert.IsTrue(TipoRegimeIbsCbsSimplesDeCodigo(2) = trisPendenteCrt1);
+  Assert.IsTrue(TipoRegimeIbsCbsSimplesDeCodigo(3) = trisPendenteCrt2);
+  Assert.IsTrue(TipoRegimeIbsCbsSimplesDeCodigo(4) = trisPendenteRegimeRegular);
+end;
+
+procedure TTestRegimeSimplesTypes.DeveConverterCodigoInvalidoParaTipoRegimeNaoInformado;
+begin
+  Assert.IsTrue(TipoRegimeIbsCbsSimplesDeCodigo(0) = trisNaoInformado);
+  Assert.IsTrue(TipoRegimeIbsCbsSimplesDeCodigo(5) = trisNaoInformado);
+  Assert.IsTrue(TipoRegimeIbsCbsSimplesDeCodigo(-1) = trisNaoInformado);
+end;
+
+procedure TTestRegimeSimplesTypes.DeveRetornarCodigoNumericoDoTipoRegimeIbsCbs;
+begin
+  Assert.AreEqual(0, TipoRegimeIbsCbsSimplesCodigo(trisNaoInformado));
+  Assert.AreEqual(1, TipoRegimeIbsCbsSimplesCodigo(trisSnRegimeRegular));
+  Assert.AreEqual(2, TipoRegimeIbsCbsSimplesCodigo(trisPendenteCrt1));
+  Assert.AreEqual(3, TipoRegimeIbsCbsSimplesCodigo(trisPendenteCrt2));
+  Assert.AreEqual(4, TipoRegimeIbsCbsSimplesCodigo(trisPendenteRegimeRegular));
+end;
+
+procedure TTestRegimeSimplesTypes.DeveDescreverCadaTipoRegimeIbsCbs;
+begin
+  Assert.AreEqual('', TipoRegimeIbsCbsSimplesDescricao(trisNaoInformado));
+  Assert.IsTrue(Pos('Contribuinte do Simples Nacional', TipoRegimeIbsCbsSimplesDescricao(trisSnRegimeRegular)) = 1);
+  Assert.IsTrue(Pos('opção pendente pelo CRT=1', TipoRegimeIbsCbsSimplesDescricao(trisPendenteCrt1)) > 0);
+  Assert.IsTrue(Pos('opção pendente pelo CRT=2', TipoRegimeIbsCbsSimplesDescricao(trisPendenteCrt2)) > 0);
+  Assert.IsTrue(Pos('opção pendente pelo Simples Nacional',
+    TipoRegimeIbsCbsSimplesDescricao(trisPendenteRegimeRegular)) > 0);
+end;
+
 procedure TTestRegimeSimplesTypes.DeveCriarResultadoHabilitadoComRegimeEVigencia;
 var
   resultado: ResultadoRegimeSimples;
 begin
   resultado := ResultadoRegimeSimples.CriarHabilitado(7, EncodeDate(2027, 3, 1), rasCbsNoDASIbsRegular,
-    EncodeDate(2027, 1, 1), DateNullable.NullInstance());
+    EncodeDate(2027, 1, 1), DateNullable.NullInstance(), trisPendenteCrt2);
 
   Assert.IsTrue(resultado.Habilitado);
   Assert.IsTrue(resultado.Situacao = srsHabilitado);
   Assert.AreEqual(7, resultado.EmpresaId);
   Assert.IsTrue(resultado.Regime = rasCbsNoDASIbsRegular);
+  Assert.IsTrue(resultado.TpRegimeIbsCbs = trisPendenteCrt2);
   Assert.IsTrue(resultado.FimVigencia.IsNull);
   Assert.AreEqual('', resultado.Mensagem);
 end;
@@ -93,9 +140,11 @@ begin
   Assert.IsFalse(desligado.Habilitado);
   Assert.IsTrue(desligado.Situacao = srsDesligado);
   Assert.IsTrue(desligado.Regime = rasNaoDefinido);
+  Assert.IsTrue(desligado.TpRegimeIbsCbs = trisNaoInformado);
   Assert.AreEqual('sem vigencia', desligado.Mensagem);
   Assert.IsFalse(erro.Habilitado);
   Assert.IsTrue(erro.Situacao = srsErro);
+  Assert.IsTrue(erro.TpRegimeIbsCbs = trisNaoInformado);
   Assert.AreEqual('vigencias conflitantes', erro.Mensagem);
 end;
 

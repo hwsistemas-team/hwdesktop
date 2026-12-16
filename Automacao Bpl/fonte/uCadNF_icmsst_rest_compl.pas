@@ -346,6 +346,8 @@ var
   Aid_tmp, AstrTipo, str: string;
   Acod_cliente: Integer;
   Anota: THw_notafiscal_class;
+  AopInternaDefault: string;
+  AconfOpInterna: TConfig_sistema_class;
   Aquant, Aloop: Integer;
   I, J: Integer;
   AsaveComErros: Boolean;
@@ -709,11 +711,20 @@ begin
   if not ffat.notas.conf_nf.inicializado then
     ffat.notas.conf_nf.ExecutarLeitura;
 
+  AconfOpInterna := TConfig_sistema_class.getConf('nf_restituicao_icmsst_op_interna_default', QrAux, vDadosIni.cod_empresa);
+  try
+    AopInternaDefault := AconfOpInterna.value1_vc;
+  finally
+    AconfOpInterna.Free;
+  end;
+
   Anota := Ffat.notas.New;
   Anota.conf_nf := ffat.notas.conf_nf;
   with Anota do
   begin
     THack_Hw_notafiscal_class(Anota).build_nf_campos;
+    if (AopInternaDefault <> '') and (AopInternaDefault <> '0') then
+      op_interna_id := AopInternaDefault;
     natureza_nf     := IfThen(ModeloEmiss.CFOP >= 5000, 'S', 'E');
     cod_cliente     := Acod_cliente;
     emissao_propria := IfThen(ModeloEmiss.EmissaoPropria, 'S', 'N');

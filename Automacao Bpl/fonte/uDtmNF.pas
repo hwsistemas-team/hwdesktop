@@ -1888,6 +1888,9 @@ type
     cdsNfTPIMP: TSmallintField;
     cdsProdCFOP_NFCE: TSmallintField;
     cdsNfCINDOP: TStringField;
+    cdsNfTPREGIMEIBSCBS: TSmallintField;
+    cdsNfVIBSSN: TBCDField;
+    cdsNfVCBSSN: TBCDField;
     procedure cdsNfIntegXMLGetText(Sender: TField; var Text: string;
       DisplayText: Boolean);
     procedure cdsManDestCSITNFEGetText(Sender: TField; var Text: string;

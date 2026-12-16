@@ -103,6 +103,7 @@ _automation/config/ai-models.local.json
 _automation/config/config-paths.bat
 _automation/config/segredos.md
 _automation/config/build.local.psd1
+_automation/config/deploy.local.psd1
 _automation/config/workflow.local.psd1
 _automation/config/database.local.psd1
 _automation/config/migracao-validacao.local.psd1

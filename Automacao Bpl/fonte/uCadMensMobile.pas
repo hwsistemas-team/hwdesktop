@@ -196,6 +196,7 @@ var
   vCondAdcional: string;
   vSqlAdcional: string;
   cod_mobile, cod_usuario_env: Integer;
+  vDataExclMens: string;
 
 implementation
 
@@ -221,7 +222,12 @@ begin
 
     Screen.Cursor := crHourGlass;
 
-    vDadosIni.apagarMensagensAntigas(CadMensMobile.buscas);
+    if (trim(vDataExclMens) <> FormatDateTime('dd/mm/yyyy', Date)) then
+    begin
+      vDadosIni.apagarMensagensAntigas(CadMensMobile.buscas);
+      vDataExclMens := FormatDateTime('dd/mm/yyyy', Date);
+    	_GravaConfiguracoesString('vDataExclConc', vDataExclMens);
+    end;
 
     vDataHoraBanco := vDadosIni.getDataHoraBanco(CadMensMobile.buscas);
 
@@ -483,10 +489,10 @@ end;
 procedure TfrmCadMensMob.CheckBox1Click(Sender: TObject);
 begin
   inherited;
-   if (CheckBox1.Checked) or (CheckBox3.Checked) then
-    GroupBox3.Height := 195
+  if (CheckBox1.Checked) or (CheckBox3.Checked) then
+    GroupBox3.Height := 201
   else
-    GroupBox3.Height := 90;
+    GroupBox3.Height := 73;
 
   groupAdicional.Visible := CheckBox1.Checked;
 
@@ -503,10 +509,10 @@ end;
 procedure TfrmCadMensMob.CheckBox3Click(Sender: TObject);
 begin
   inherited;
-  if CheckBox3.Checked then
-  	GroupBox3.Height := 195
+  if (CheckBox1.Checked) or (CheckBox3.Checked) then
+    GroupBox3.Height := 201
   else
-  	GroupBox3.Height := 90;
+    GroupBox3.Height := 73;
 
   GroupBoxAvancado.Visible := CheckBox3.Checked;
 
@@ -972,7 +978,13 @@ begin
     SpeedButton2.Hint := 'Enviar para Lixeira -  [MOB015]';
   end;
 
-  vDadosIni.apagarMensagensAntigas(CadMensMobile.buscas);
+  vDataExclMens := _LerConfiguracoesRegistroString('vDataExclMens', '');
+  if (trim(vDataExclMens) <> FormatDateTime('dd/mm/yyyy', Date)) then
+  begin
+    vDadosIni.apagarMensagensAntigas(CadMensMobile.buscas);
+    vDataExclMens := FormatDateTime('dd/mm/yyyy', Date);
+    _GravaConfiguracoesString('vDataExclConc', vDataExclMens);
+  end;
 
   if TelaCadastro = 1 then
     BitBtn3Click(Sender)

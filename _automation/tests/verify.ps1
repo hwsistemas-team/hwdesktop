@@ -102,6 +102,46 @@ exit /b 0
         $result = Invoke-TestCommand 'deploy-all.ps1'
         Assert-Check ($result.Code -eq 0 -and @(Get-ChildItem -LiteralPath $configuredTarget -File).Count -eq 3) 'Publicação usa o destino configurado quando não recebe -Destination'
 
+        $utilsDll = Join-Path $project 'bpl\hw.utils.dx.dll'
+        Set-Content -LiteralPath $utilsDll -Value 'DLL de teste'
+        $utilsTarget = Join-Path $fixture 'Publicacao Utils'
+        $result = Invoke-TestCommand 'deploy-utils-dx.ps1' @('-Destination', $utilsTarget)
+        Assert-Check ($result.Code -eq 0 -and ((Get-ChildItem -LiteralPath $utilsTarget -File).Name -join ',') -ceq 'hw.utils.dx.dll') 'Publicação de HW Utils copia apenas sua DLL'
+
+        $utilsProject = Join-Path $project 'Utilitario\HW.UTILS.DX'
+        [void][IO.Directory]::CreateDirectory($utilsProject)
+        Set-Content -LiteralPath (Join-Path $utilsProject 'hw.utils.dx.dproj') -Value '<Project />'
+        foreach ($configuration in 'Debug', 'Release') {
+            $result = Invoke-TestCommand 'build-utils-dx.ps1' @('-Configuration', $configuration, '-WhatIf')
+            Assert-Check ($result.Code -eq 0 -and $result.Output.Contains("$configuration/Win32") -and $result.Output.Contains($utilsDll)) "Build de HW Utils encaminha $configuration e usa a mesma saída da publicação"
+        }
+
+        $linuxConfig = @'
+@{
+    Transport = 'Linux'
+    Version = '0409_6_35'
+    Linux = @{
+        Host = 'release.example'
+        User = 'dev'
+        WorkPath = 'hw-services/hwupdate-files'
+        OutputPath = 'hw-services/hwupdate'
+        ReleaseScript = 'hw-services/release-hwupdate.sh'
+    }
+}
+'@
+        foreach ($version in '0409_6_35', '0409_6_36') {
+            Set-Content -LiteralPath (Join-Path $project '_automation\config\deploy.local.psd1') -Value $linuxConfig.Replace('0409_6_35', $version)
+            $workPath = "hw-services/hwupdate-files/$version"
+            $result = Invoke-TestCommand 'deploy-utils-dx.ps1' @('-WhatIf')
+            Assert-Check ($result.Code -eq 0 -and $result.Output.Contains("dev@release.example:$workPath/software/")) "Publicação usa a pasta de software da versão $version"
+            $result = Invoke-TestCommand 'publish-hwupdate.ps1' @('-WhatIf')
+            Assert-Check ($result.Code -eq 0 -and $result.Output.Contains($workPath) -and
+                $result.Output.Contains("dev@release.example:hw-services/hwupdate/$version.zip")) "Liberação usa a pasta da versão $version e o mesmo diretório de publicação"
+            $result = Invoke-TestCommand 'download-binaries.ps1' @('-Items','BPLs,hw.next.dll,hw.nfe.dx.dll,hw.utils.dx.dll','-WhatIf')
+            Assert-Check ($result.Code -eq 0 -and $result.Output.Contains("dev@release.example:$workPath/software/") -and
+                $result.Output.Contains('Baixar 6 binários') -and $result.Output.Contains($project)) "Download usa o catálogo, as três DLLs e a pasta da versão $version"
+        }
+
         Set-Content -LiteralPath (Join-Path $project 'dcu\temp.dcu') -Value 'teste'
         Set-Content -LiteralPath (Join-Path $project 'dcu\nested\keep.dcu') -Value 'preservar'
         Set-Content -LiteralPath (Join-Path $project 'dcp\pkAlpha.dcp') -Value 'teste'
@@ -793,11 +833,14 @@ exit $LASTEXITCODE
         $buildPreview = $preview -join [Environment]::NewLine
         Assert-Check ($LASTEXITCODE -eq 0 -and $buildPreview.Contains('Pacotes DPK') -and
             $buildPreview.Contains('Next DLL') -and $buildPreview.Contains('ACBr DFe DLL') -and
-            $buildPreview.Contains('Compilar MirrorPacote') -and -not $buildPreview.Contains('Compilar todos')) 'Build / Deploy apresenta os grupos e o MirrorPacote'
+            $buildPreview.Contains('HW Utils DLL') -and $buildPreview.Contains('Liberar versão Hw Update') -and
+            $buildPreview.Contains('Compilar MirrorPacote') -and $buildPreview.Contains('Baixar binários publicados') -and
+            -not $buildPreview.Contains('Compilar todos')) 'Build / Deploy apresenta grupos, download e liberação do Hw Update'
         $groups = @{
             Packages = @('Compilar todos', 'Compilar selecionados', 'Publicar BPLs')
             Next = @('Compilar Debug', 'Compilar Release', 'Publicar')
             AcbrDfe = @('Compilar Debug', 'Compilar Release', 'Publicar')
+            HwUtils = @('HW Utils DLL', 'Compilar Debug', 'Compilar Release', 'Publicar', 'hw.utils.dx.dll')
             SvnGit = @('Sincronizar integração', 'Iniciar demanda', 'Integrar demanda', 'Entregar ao SVN')
         }
         foreach ($section in $groups.Keys) {

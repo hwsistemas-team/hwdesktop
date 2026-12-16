@@ -18,6 +18,8 @@ type
     btnCFTDevol: TBitBtn;
     btnAvulsa: TBitBtn;
     btnCFTAtivo: TBitBtn;
+    btnCFTVendaOrdem: TBitBtn;
+    procedure btnCFTVendaOrdemClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure btnCFTAtivoClick(Sender: TObject);
     procedure btnCtrClick(Sender: TObject);
@@ -117,6 +119,28 @@ begin
       vDadosIni.vDtSetTmp.Post;
     end;
     ModalResult := mrOk;
+  finally
+    Screen.Cursor := crDefault;
+  end;
+end;
+
+procedure TfrmSaidaCCIA.btnCFTVendaOrdemClick(Sender: TObject);
+begin
+ try
+   Cursor := crHourGlass;
+   if not vDadosIni.vDtSetTmp.IsEmpty then
+   begin
+     if vDadosIni.vDtSetTmp.State <> dsEdit then
+      vDadosIni.vDtSetTmp.Edit;
+     vDadosIni.vDtSetTmp.FieldByName('TIPO').AsString := 'CFT';
+     vDadosIni.vDtSetTmp.FieldByName('NATUREZA').AsString := 'S';
+     vDadosIni.vDtSetTmp.FieldByName('MODELO').AsString := 'CFT';
+     vDadosIni.vDtSetTmp.FieldByName('TIPV_VEICULO').AsString := 'U';
+     vDadosIni.vDtSetTmp.FieldByName('NOME_CONTRATO').AsString := 'Comando Faturamento';
+     vDadosIni.vDtSetTmp.FieldByName('ALTERA_ESTOQUE_CFOP').AsString := 'N';
+     vDadosIni.vDtSetTmp.Post;
+   end;
+   ModalResult := mrOk;
   finally
     Screen.Cursor := crDefault;
   end;
@@ -251,6 +275,7 @@ begin
   btnCFTAtivo.Enabled := True;
   btnCFTOutras.Enabled := True;
   btnCFTDevol.Enabled := True;
+  btnCFTVendaOrdem.Enabled := True;
   btnAvulsa.Enabled := True;
 
   if not vComFat then
@@ -260,6 +285,8 @@ begin
        (((vNumNota > 0) and (vTipoVenda <> 'D') and (vTipoVenda <> 'A')) or (vTipoVenda = 'I'))
      or
        ((vEstoque) and (vTipoVenda = 'D'))
+     or
+       ((vEstoque) and (vTipoVenda = 'U'))
          );
 
     btnCtr.Enabled := (vTipoVenda <> '') and (not vMorto) and (vDadosIni.vEmp.vTipoEmpVeiculos = 'A')
@@ -267,6 +294,8 @@ begin
        (((vNumNota > 0) and (vTipoVenda <> 'D') and (vTipoVenda <> 'A')) or (vTipoVenda = 'I'))
      or
        ((vEstoque) and (vTipoVenda = 'D'))
+     or
+       ((vEstoque) and (vTipoVenda = 'U'))
          );
 
     btnCFTDemons.Enabled := (vTipoVenda <> '') and (not vMorto) and (vNumNota > 0)
@@ -275,16 +304,21 @@ begin
           or (vTipoVenda = 'R') or (vTipoVenda = 'E') or (vTipoVenda = 'D')))
      or
        ((not vEstoque) and (vTipoVenda = 'D'))
+     or
+       ((not vEstoque) and (vTipoVenda = 'U'))
          );
          
     btnCFTTransfDep.Enabled := (vTipoVenda <> '') and (not vMorto) and (vEstoque) and (vNumNota > 0)
-     and ((vTipoVenda = 'V') or (vTipoVenda = 'T') or (vTipoVenda = 'R') or (vTipoVenda = 'E') or (vTipoVenda = 'D'));
+     and ((vTipoVenda = 'V') or (vTipoVenda = 'T') or (vTipoVenda = 'R') or (vTipoVenda = 'E') or (vTipoVenda = 'D') or (vTipoVenda = 'C') or (vTipoVenda = 'U'));
 
     btnCFTAtivo.Enabled := (vTipoVenda <> '') and (not vMorto) and (not vEstoque) and (vNumNota > 0)
      and (vTipoVenda = 'A');
 
     btnCFTDevol.Enabled := (vTipoVenda <> '') and (not vMorto) and (vNumNota > 0)
-     and (vTipoVenda <> 'I') and (vTipoVenda <> 'A') ;
+     and (vTipoVenda <> 'I') and (vTipoVenda <> 'A');
+
+    btnCFTVendaOrdem.Enabled := (vTipoVenda <> '') { and (not vMorto) } and (vNumNota > 0)
+    	and ((vTipoVenda = 'V') or (vTipoVenda = 'R') or (vTipoVenda = 'E') or (vTipoVenda = 'U'));
 
     btnCFTOutras.Enabled := (not vMorto)
      and (
@@ -303,6 +337,7 @@ begin
       btnCFTTransfDep.Enabled := vTipoVenda = 'T';
       btnCFTAtivo.Enabled := vTipoVenda = 'A';
       btnCFTDevol.Enabled := vTipoVenda = 'E';
+      btnCFTVendaOrdem.Enabled := vTipoVenda = 'U';
       btnCFTOutras.Enabled := vTipoVenda = 'O';
       btnAvulsa.Enabled := False;
     end

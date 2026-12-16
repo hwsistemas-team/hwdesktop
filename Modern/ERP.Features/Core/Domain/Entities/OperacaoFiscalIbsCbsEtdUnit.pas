@@ -23,6 +23,7 @@ type
     FDataCadastro: TDateTime;
     FDataAlteracao: TDateTime;
     FAtivo: StatusRegistroEnum;
+    FCAtivSN: StringNullable;
     FEmpresasId: TArrayInteger;
     FCondicoes: OperacaoFiscalCondicaoEtdArray;
     FOperacaoInternaDescricao: string;
@@ -52,6 +53,7 @@ type
     property DataCadastro: TDateTime read FDataCadastro write FDataCadastro;
     property DataAlteracao: TDateTime read FDataAlteracao write FDataAlteracao;
     property Ativo: StatusRegistroEnum read FAtivo write FAtivo;
+    property CAtivSN: StringNullable read FCAtivSN write FCAtivSN;
     property EmpresasId: TArrayInteger read FEmpresasId write FEmpresasId;
     property Condicoes: OperacaoFiscalCondicaoEtdArray read FCondicoes write FCondicoes;
     property OperacaoInternaDescricao: string read FOperacaoInternaDescricao write FOperacaoInternaDescricao;

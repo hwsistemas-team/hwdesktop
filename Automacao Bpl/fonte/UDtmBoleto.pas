@@ -782,6 +782,8 @@ type
     cdsRemessasDATA_HORA: TDateTimeField;
     cdsRemessasTIPO_REM: TIntegerField;
     cdsRemessasTIPO_REMESSA: TStringField;
+    qrBoletosDATA_VEN_BOL_NEW: TDateTimeField;
+    cdsBoletosDATA_VEN_BOL_NEW: TDateTimeField;
     procedure cdsArquivosBoletoDOCGetText(Sender: TField; var Text: string;
       DisplayText: Boolean);
     procedure cdsCobreBemHTMLBOLETOEMAILGetText(Sender: TField;

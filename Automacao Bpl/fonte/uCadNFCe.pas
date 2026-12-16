@@ -869,7 +869,6 @@ type
     ComboBoxMunicipiosFrame2: TComboBoxMunicipiosFrame;
     N5: TMenuItem;
     Frete1: TMenuItem;
-    ckIgnorarTributosRTC: TDBCheckBox;
     ComboBoxOpInternasFrame1: TComboBoxOpInternasFrame;
     pnFreteCampos: TPanel;
     edMemoAlertasSefaz: TMemo;
@@ -2438,6 +2437,9 @@ end;
 
 procedure TfrmCadNFCe.ComboBoxOpInternasFrameChange(Sender: TObject;
   OpInterna: OperacaoInternaEtd);
+var
+  NovoId: string;
+  OpInternaAnterior: string;
 begin
   if Sender = ComboBoxOpInternasFrame1 then
   begin
@@ -2445,9 +2447,25 @@ begin
       Exit;
 
     if OpInterna = nil then
+      NovoId := ''
+    else
+      NovoId := OpInterna.Id;
+
+    OpInternaAnterior := Trim(NFCe.dataSet.FieldByName('op_interna_id').AsString);
+    if OpInternaAnterior = Trim(NovoId) then
+      Exit;
+
+    if not (NFCe.dataSet.State in [dsInsert, dsEdit]) then
+      if NFCe.dataSet.State = dsBrowse then
+        NFCe.dataSet.Edit;
+
+    if NovoId = '' then
       NFCe.dataSet.FieldByName('op_interna_id').Clear()
     else
-      NFCe.dataSet.FieldByName('op_interna_id').AsString := OpInterna.Id;
+      NFCe.dataSet.FieldByName('op_interna_id').AsString := NovoId;
+
+    if NFCe.Itens.dataSet.RecordCount > 0 then
+      NFCe.SalvarOperacaoInterna;
   end;
 end;
 
@@ -4721,12 +4739,7 @@ end;
 procedure TfrmCadNFCe.EventoNFCeFieldChange(Sender: TField);
 begin
   if Sender.FieldName = 'CMUNFGIBS' then
-    ComboBoxMunicipiosFrame2.SetCodigoIBGE( Sender.AsInteger )
-  else if Sender.FieldName = 'DFE_TRIB_IGNORAR' then
-  begin
-    if (YesNoEnum(NFCe.fint('dfe_trib_ignorar')) = ynNo) and NFCe.fempty('op_interna_id') then
-      ShowAtencao('Operação interna padrão não configurada. Por favor acesse o cadastro de Operações Internas e configure');
-  end;
+    ComboBoxMunicipiosFrame2.SetCodigoIBGE( Sender.AsInteger );
 end;
 
 procedure TfrmCadNFCe.FormClose(Sender: TObject; var Action: TCloseAction);
@@ -5144,6 +5157,9 @@ begin
       if NFCe.dataSet.FieldByName('COD_NFCE').AsInteger = DadosForm.CodNFCeAtiva then
         if DadosForm.EmCadastro then
         begin
+          if NFCe.dataSet.Active and (not NFCe.dataSet.IsEmpty) and
+            (NFCe.dataSet.FieldByName('cod_nfce').AsInteger > 0) then
+            NFCe.dataSet.RefreshRecord;
           NFCe.Edit;
           montarComponentes;
           PageControl1.ActivePage := TabSheet1;
@@ -5496,14 +5512,14 @@ begin
     EventoChangeStatusNFC;
     EventoAtualizarTotalPagamento;
 
-    ckIgnorarTributosRTC.Enabled := NFCe.Auditor.Habilitar.InibirMensagens.Processo('NFC046', 'NUM NF '+ NFCe.fstr('NUM_NF'), NFCe.fstr('COD_NFCE')).Permitido;
-
     ComboBoxMunicipiosFrame2.Setup( TSetupComboBoxMunicipiosFrame.Create(
       NFCe.fint('cmunfgibs'), False, True
     ));
 
-    ComboBoxOpInternasFrame1.Visible := not NFCe.fnull('dfe_trib_ignorar') and (YesNoEnum(NFCe.fint('dfe_trib_ignorar')) = ynNo);
-    edNaturezaOperacao.Visible := not ComboBoxOpInternasFrame1.Visible;
+    // NFC-e e sempre emissao propria e saida: a operacao interna e
+    // obrigatoria (S1-S7) ou facultativa (S0/S8), sempre visivel.
+    ComboBoxOpInternasFrame1.Visible := True;
+    edNaturezaOperacao.Visible := False;
     lbOperacao.Caption := IfThen(edNaturezaOperacao.Visible, 'Natureza de Operação', 'Operação Interna');
 
     if ComboBoxOpInternasFrame1.Visible then
@@ -5543,7 +5559,6 @@ begin
 
     NFCe.FieldChangeEvnt := EventoNFCeFieldChange;
     NFCe.RegisterNotificationToField('CMUNFGIBS');
-    NFCe.RegisterNotificationToField('DFE_TRIB_IGNORAR');
   end;
 end;
 
@@ -6869,6 +6884,10 @@ begin
 
   nfce_v2_change_imagem_prod(nil);
 
+  if NFCe.dataSet.Active and (not NFCe.dataSet.IsEmpty) and
+    (NFCe.dataSet.FieldByName('cod_nfce').AsInteger > 0) then
+    NFCe.dataSet.RefreshRecord;
+
   if not NFCe.Edit then
     exit;
 
@@ -7023,8 +7042,9 @@ begin
   inherited;
   if pageDadosNFCe.ActivePage.Name = tsCabecalho.Name then
   begin
-    ComboBoxOpInternasFrame1.Visible := not NFCe.fnull('dfe_trib_ignorar') and (YesNoEnum(NFCe.fint('dfe_trib_ignorar')) = ynNo);
-    edNaturezaOperacao.Visible := not ComboBoxOpInternasFrame1.Visible;
+    // Operacao interna obrigatoria (S1-S7) ou facultativa (S0/S8).
+    ComboBoxOpInternasFrame1.Visible := True;
+    edNaturezaOperacao.Visible := False;
     lbOperacao.Caption := IfThen(edNaturezaOperacao.Visible, 'Natureza de Operação', 'Operação Interna');
 
     if ComboBoxOpInternasFrame1.Visible then
@@ -7805,6 +7825,10 @@ begin
       Exit;
     end;
     
+    if NFCe.dataSet.Active and (not NFCe.dataSet.IsEmpty) and
+      (NFCe.dataSet.FieldByName('cod_nfce').AsInteger > 0) then
+      NFCe.dataSet.RefreshRecord;
+
     if not NFCe.Edit then
       exit;
 

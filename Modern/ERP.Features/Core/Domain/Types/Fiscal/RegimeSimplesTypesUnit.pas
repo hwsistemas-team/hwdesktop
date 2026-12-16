@@ -14,6 +14,14 @@ type
     rasAmbosRegulares = 3
   );
 
+  TipoRegimeIbsCbsSimples = (
+    trisNaoInformado = 0,
+    trisSnRegimeRegular = 1,
+    trisPendenteCrt1 = 2,
+    trisPendenteCrt2 = 3,
+    trisPendenteRegimeRegular = 4
+  );
+
   EstadoVigenciaSimples = (evsFutura, evsIniciadaAberta, evsIniciadaComFim);
 
   ImpactoSalvarRegime = (isrNenhum, isrEncerraVigenciaIniciada);
@@ -26,6 +34,7 @@ type
     FEmpresaId: Integer;
     FDataFiscal: TDate;
     FRegime: RegimeApuracaoSimples;
+    FTpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
     FInicioVigencia: TDate;
     FFimVigencia: DateNullable;
     FMensagem: string;
@@ -33,7 +42,8 @@ type
   public
     class function CriarHabilitado(AEmpresaId: Integer; ADataFiscal: TDate;
       ARegime: RegimeApuracaoSimples; AInicioVigencia: TDate;
-      const AFimVigencia: DateNullable): ResultadoRegimeSimples; static;
+      const AFimVigencia: DateNullable;
+      ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples): ResultadoRegimeSimples; static;
     class function CriarDesligado(AEmpresaId: Integer; ADataFiscal: TDate;
       const AMensagem: string): ResultadoRegimeSimples; static;
     class function CriarErro(AEmpresaId: Integer; ADataFiscal: TDate;
@@ -43,6 +53,7 @@ type
     property EmpresaId: Integer read FEmpresaId;
     property DataFiscal: TDate read FDataFiscal;
     property Regime: RegimeApuracaoSimples read FRegime;
+    property TpRegimeIbsCbs: TipoRegimeIbsCbsSimples read FTpRegimeIbsCbs;
     property InicioVigencia: TDate read FInicioVigencia;
     property FimVigencia: DateNullable read FFimVigencia;
     property Mensagem: string read FMensagem;
@@ -52,6 +63,9 @@ type
 function RegimeApuracaoSimplesDeCodigo(ACodigo: Integer): RegimeApuracaoSimples;
 function RegimeApuracaoSimplesCodigo(ARegime: RegimeApuracaoSimples): Integer;
 function RegimeApuracaoSimplesDescricao(ARegime: RegimeApuracaoSimples): string;
+function TipoRegimeIbsCbsSimplesDeCodigo(ACodigo: Integer): TipoRegimeIbsCbsSimples;
+function TipoRegimeIbsCbsSimplesCodigo(ATipo: TipoRegimeIbsCbsSimples): Integer;
+function TipoRegimeIbsCbsSimplesDescricao(ATipo: TipoRegimeIbsCbsSimples): string;
 
 implementation
 
@@ -82,16 +96,51 @@ begin
   end;
 end;
 
+function TipoRegimeIbsCbsSimplesDeCodigo(ACodigo: Integer): TipoRegimeIbsCbsSimples;
+begin
+  case ACodigo of
+    1: Result := trisSnRegimeRegular;
+    2: Result := trisPendenteCrt1;
+    3: Result := trisPendenteCrt2;
+    4: Result := trisPendenteRegimeRegular;
+  else
+    Result := trisNaoInformado;
+  end;
+end;
+
+function TipoRegimeIbsCbsSimplesCodigo(ATipo: TipoRegimeIbsCbsSimples): Integer;
+begin
+  Result := Ord(ATipo);
+end;
+
+function TipoRegimeIbsCbsSimplesDescricao(ATipo: TipoRegimeIbsCbsSimples): string;
+begin
+  case ATipo of
+    trisSnRegimeRegular:
+      Result := 'Contribuinte do Simples Nacional (CRT=1 ou 2) com opção pelo regime regular do IBS e da CBS';
+    trisPendenteCrt1:
+      Result := 'Contribuinte do Regime Normal (CRT=3) com opção pendente pelo CRT=1 - Simples Nacional sem regime regular do IBS e da CBS';
+    trisPendenteCrt2:
+      Result := 'Contribuinte do Regime Normal (CRT=3) com opção pendente pelo CRT=2 - Simples Nacional, excesso sublimite de receita bruta, sem regime regular do IBS e da CBS';
+    trisPendenteRegimeRegular:
+      Result := 'Contribuinte do Regime Normal (CRT=3) com opção pendente pelo Simples Nacional (CRT=1 ou 2), com regime regular do IBS e da CBS';
+  else
+    Result := '';
+  end;
+end;
+
 { ResultadoRegimeSimples }
 
 class function ResultadoRegimeSimples.CriarHabilitado(AEmpresaId: Integer;
   ADataFiscal: TDate; ARegime: RegimeApuracaoSimples; AInicioVigencia: TDate;
-  const AFimVigencia: DateNullable): ResultadoRegimeSimples;
+  const AFimVigencia: DateNullable;
+  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples): ResultadoRegimeSimples;
 begin
   Result.FSituacao := srsHabilitado;
   Result.FEmpresaId := AEmpresaId;
   Result.FDataFiscal := ADataFiscal;
   Result.FRegime := ARegime;
+  Result.FTpRegimeIbsCbs := ATpRegimeIbsCbs;
   Result.FInicioVigencia := AInicioVigencia;
   Result.FFimVigencia := AFimVigencia;
   Result.FMensagem := '';
@@ -104,6 +153,7 @@ begin
   Result.FEmpresaId := AEmpresaId;
   Result.FDataFiscal := ADataFiscal;
   Result.FRegime := rasNaoDefinido;
+  Result.FTpRegimeIbsCbs := trisNaoInformado;
   Result.FInicioVigencia := 0;
   Result.FFimVigencia := DateNullable.NullInstance();
   Result.FMensagem := AMensagem;
@@ -116,6 +166,7 @@ begin
   Result.FEmpresaId := AEmpresaId;
   Result.FDataFiscal := ADataFiscal;
   Result.FRegime := rasNaoDefinido;
+  Result.FTpRegimeIbsCbs := trisNaoInformado;
   Result.FInicioVigencia := 0;
   Result.FFimVigencia := DateNullable.NullInstance();
   Result.FMensagem := AMensagem;

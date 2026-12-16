@@ -473,7 +473,6 @@ type
     cdsEcommerceUTILIZADO: TStringField;
     cdsFormPagMETODO_PAG_ID: TIntegerField;
     cdsFormPagINTERMEDIADOR: TStringField;
-    cdsFormPagINTERM_NUMVEND: TIntegerField;
     cdsLancCxlTAXA_INTERMEDIADOR: TStringField;
     qrIntermediadorPag: TIBQuery;
     cdsIntermediadorPag: TClientDataSet;
@@ -589,6 +588,7 @@ type
     cdsValeCupomTIPO_DOC: TStringField;
     cdsValeCupomCOD_EMP_DOC: TIntegerField;
     cdsReciboSEL: TStringField;
+    cdsFormPagINTERM_NUMVEND: TLargeintField;
     procedure cdsBuscasBeforeOpen(DataSet: TDataSet);
   private
     { Private declarations }

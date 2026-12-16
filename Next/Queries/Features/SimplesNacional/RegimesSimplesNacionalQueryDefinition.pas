@@ -12,6 +12,7 @@ type
   TRegimeSimplesSelecionado = record
     Id: string;
     Regime: RegimeApuracaoSimples;
+    TpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
     InicioVigencia: TDate;
     FimVigencia: DateNullable;
   end;
@@ -57,20 +58,33 @@ begin
   Result := Result + ' end';
 end;
 
+function TpRegimeDisplaySql: string;
+var
+  TipoRegime: TipoRegimeIbsCbsSimples;
+begin
+  Result := 'case TP_REGIME_IBSCBS';
+  for TipoRegime := trisSnRegimeRegular to trisPendenteRegimeRegular do
+    Result := Result + ' when ' + IntToStr(TipoRegimeIbsCbsSimplesCodigo(TipoRegime)) + ' then ' +
+      QuotedStr(TipoRegimeIbsCbsSimplesDescricao(TipoRegime));
+  Result := Result + ' end';
+end;
+
 // A situação é só exibição; as decisões de edição e exclusão vêm do Service de domínio.
 function RegimesSql: string;
 begin
-  Result := 'select ID, DATA_INI_VIGENCIA, DATA_FIM_VIGENCIA, REGIME, REGIME_DESCRICAO, SITUACAO,' + sLineBreak +
+  Result := 'select ID, DATA_INI_VIGENCIA, DATA_FIM_VIGENCIA, REGIME, TP_REGIME_IBSCBS,' + sLineBreak +
+    '       REGIME_DESCRICAO, TP_REGIME_IBSCBS_DESCRICAO, SITUACAO,' + sLineBreak +
     '       DATA_CADASTRO, DATA_ALTERACAO' + sLineBreak +
     'from (' + sLineBreak +
-    '  select ID, DATA_INI_VIGENCIA, DATA_FIM_VIGENCIA, REGIME,' + sLineBreak +
+    '  select ID, DATA_INI_VIGENCIA, DATA_FIM_VIGENCIA, REGIME, TP_REGIME_IBSCBS,' + sLineBreak +
     '         ' + RegimeDisplaySql + ' as REGIME_DESCRICAO,' + sLineBreak +
+    '         ' + TpRegimeDisplaySql + ' as TP_REGIME_IBSCBS_DESCRICAO,' + sLineBreak +
     '         case when DATA_INI_VIGENCIA > HOJE then ''Futura''' + sLineBreak +
     '              when DATA_FIM_VIGENCIA < HOJE then ''Encerrada''' + sLineBreak +
     '              else ''Vigente'' end as SITUACAO,' + sLineBreak +
     '         DATA_CADASTRO, DATA_ALTERACAO' + sLineBreak +
     '  from (' + sLineBreak +
-    '    select r.ID, r.DATA_INI_VIGENCIA, r.DATA_FIM_VIGENCIA, r.REGIME,' + sLineBreak +
+    '    select r.ID, r.DATA_INI_VIGENCIA, r.DATA_FIM_VIGENCIA, r.REGIME, r.TP_REGIME_IBSCBS,' + sLineBreak +
     '           r.DATA_CADASTRO, r.DATA_ALTERACAO, cast(:' + HojeParameterName + ' as date) as HOJE' + sLineBreak +
     '    from REGIME_IBS_CBS_SIMPLES r' + sLineBreak +
     '    where r.COD_EMPRESA = :' + EmpresaParameterName + sLineBreak +
@@ -101,6 +115,9 @@ begin
     QueryColumn('DATA_INI_VIGENCIA', 'Início da vigência', fftDate, 120, qcaDefault, gcbAlwaysVisible),
     QueryColumn('DATA_FIM_VIGENCIA', 'Fim da vigência', fftDate, 120),
     QueryColumn('REGIME_DESCRICAO', 'Regime', fftString, 240, qcaDefault, gcbAlwaysVisible),
+    QueryColumn('TP_REGIME_IBSCBS_DESCRICAO', 'Tipo de regime do IBS/CBS', fftString, 240),
+    QueryColumn('TP_REGIME_IBSCBS', 'Código do tipo de regime IBS/CBS', fftInteger, 120, qcaDefault,
+      gcbConfigurableHidden, '', True, [foEquals]),
     QueryColumn('SITUACAO', 'Situação', fftString, 100),
     QueryColumn('REGIME', 'Código do regime', fftInteger, 110, qcaDefault, gcbConfigurableHidden, '', True,
       [foEquals]),
@@ -153,6 +170,7 @@ begin
   try
     ASelected.Id := Consulta.FieldAsString('ID');
     ASelected.Regime := RegimeApuracaoSimplesDeCodigo(Consulta.FieldAsInteger('REGIME'));
+    ASelected.TpRegimeIbsCbs := TipoRegimeIbsCbsSimplesDeCodigo(Consulta.FieldAsInteger('TP_REGIME_IBSCBS'));
     ASelected.InicioVigencia := Consulta.FieldAsDate('DATA_INI_VIGENCIA');
     ASelected.FimVigencia := Consulta.FieldAsDateNullable('DATA_FIM_VIGENCIA');
     Result := True;

@@ -27,7 +27,8 @@ type
     procedure CarregarEmpresas;
     procedure VerificarTabela;
     function Inserir(AEmpresaId: Integer; AInicio: TDate;
-      const AFim: DateNullable; ARegime: RegimeApuracaoSimples): RegimeSimplesEtd;
+      const AFim: DateNullable; ARegime: RegimeApuracaoSimples;
+      ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples = trisNaoInformado): RegimeSimplesEtd;
     function ViolacaoAoInserir(AEmpresaId: Integer; AInicio: TDate;
       const AFim: DateNullable; ARegime: RegimeApuracaoSimples; out ACodigo: Integer;
       out AMensagem: string): Boolean;
@@ -179,12 +180,13 @@ end;
 
 function TTestRegimesSimplesRepository.Inserir(AEmpresaId: Integer;
   AInicio: TDate; const AFim: DateNullable;
-  ARegime: RegimeApuracaoSimples): RegimeSimplesEtd;
+  ARegime: RegimeApuracaoSimples; ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples): RegimeSimplesEtd;
 var
   Base: RegimeSimplesEtd;
   Transacao: ITransaction;
 begin
   Base := RegimeSimplesEtd.Create('', AEmpresaId, AInicio, AFim, ARegime, 0, 0);
+  Base.TpRegimeIbsCbs := ATpRegimeIbsCbs;
   try
     Transacao := FConnection.BeginTransaction();
     try
@@ -266,7 +268,8 @@ var
   Criada: RegimeSimplesEtd;
   Lida: RegimeSimplesEtd;
 begin
-  Criada := Inserir(FEmpresaId, INICIO_A, DateNullable.NullInstance(), rasIbsCbsNoDAS);
+  Criada := Inserir(FEmpresaId, INICIO_A, DateNullable.NullInstance(), rasCbsNoDASIbsRegular,
+    trisPendenteCrt2);
   try
     Assert.AreEqual(36, Length(Criada.Id), 'o identificador deve ser um UUID de 36 caracteres');
 
@@ -276,7 +279,8 @@ begin
       Assert.AreEqual(FEmpresaId, Lida.CodEmpresa);
       Assert.IsTrue(Trunc(Lida.InicioVigencia) = INICIO_A, 'inicio da vigencia');
       Assert.IsTrue(Lida.FimVigencia.IsNull, 'vigencia aberta');
-      Assert.AreEqual(Integer(rasIbsCbsNoDAS), Integer(Lida.Regime));
+      Assert.AreEqual(Integer(rasCbsNoDASIbsRegular), Integer(Lida.Regime));
+      Assert.IsTrue(Lida.TpRegimeIbsCbs = trisPendenteCrt2, 'tipo de regime IBS/CBS');
       Assert.IsTrue(Lida.DataCadastro > 0, 'DATA_CADASTRO preenchida pelo banco');
     finally
       Lida.Free;

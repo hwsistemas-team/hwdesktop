@@ -1634,37 +1634,31 @@ inherited frmCadcolaborador: TfrmCadcolaborador
                       item
                         Expanded = False
                         FieldName = 'TIPO_PERFIL'
-                        Width = 64
                         Visible = True
                       end
                       item
                         Expanded = False
                         FieldName = 'ABRANG_PERFIL'
-                        Width = 64
                         Visible = True
                       end
                       item
                         Expanded = False
                         FieldName = 'EM_CIMA_PERFIL'
-                        Width = 64
                         Visible = True
                       end
                       item
                         Expanded = False
                         FieldName = 'TIPO_SERV_PROD'
-                        Width = 64
                         Visible = True
                       end
                       item
                         Expanded = False
                         FieldName = 'FLAG_SERV_PROD'
-                        Width = 64
                         Visible = True
                       end
                       item
                         Expanded = False
                         FieldName = 'CONTEUDO_FLAG'
-                        Width = 64
                         Visible = True
                       end
                       item
@@ -1675,7 +1669,6 @@ inherited frmCadcolaborador: TfrmCadcolaborador
                       item
                         Expanded = False
                         FieldName = 'DATA_CADASTRO'
-                        Width = 64
                         Visible = True
                       end
                       item
@@ -1727,13 +1720,11 @@ inherited frmCadcolaborador: TfrmCadcolaborador
                       item
                         Expanded = False
                         FieldName = 'COD_EMPRESA'
-                        Width = 64
                         Visible = True
                       end
                       item
                         Expanded = False
                         FieldName = 'DESCRICAO'
-                        Width = 64
                         Visible = True
                       end
                       item
@@ -1754,13 +1745,11 @@ inherited frmCadcolaborador: TfrmCadcolaborador
                       item
                         Expanded = False
                         FieldName = 'NATUREZA'
-                        Width = 64
                         Visible = True
                       end
                       item
                         Expanded = False
                         FieldName = 'COD_FUNCAO'
-                        Width = 64
                         Visible = True
                       end>
                   end
@@ -3494,22 +3483,22 @@ inherited frmCadcolaborador: TfrmCadcolaborador
             Left = 1
             Top = 24
             Width = 760
-            Height = 353
+            Height = 389
             TabOrder = 0
             OnEnter = pnContatoPlataformaEnter
             object GroupBoxContatoPlataforma: TGroupBox
               Left = 1
               Top = 1
               Width = 758
-              Height = 351
+              Height = 387
               Align = alClient
               Caption = 'Dados Pessoais - Contatos por Aplicativo'
               TabOrder = 0
               object pn_contatos_pla_cad: TPanel
                 Left = 2
-                Top = 240
+                Top = 256
                 Width = 754
-                Height = 68
+                Height = 88
                 Align = alBottom
                 BevelOuter = bvNone
                 TabOrder = 0
@@ -3604,11 +3593,32 @@ inherited frmCadcolaborador: TfrmCadcolaborador
                   ShowHint = True
                   OnClick = bt_contatos_pla_unsel_allClick
                 end
+                object lb_receb_pla_notif_tarefa: TLabel
+                  Left = 9
+                  Top = 46
+                  Width = 131
+                  Height = 13
+                  Caption = 'Receber Notifica'#231#227'o Tarefa'
+                end
+                object lb_qtde_max_notif_pla: TLabel
+                  Left = 160
+                  Top = 46
+                  Width = 139
+                  Height = 13
+                  Caption = 'Qtde M'#225'xima de Notifica'#231#245'es'
+                end
+                object lb_interv_tempo_notif_pla: TLabel
+                  Left = 304
+                  Top = 46
+                  Width = 184
+                  Height = 13
+                  Caption = 'Intervalo de Tempo Entre Notifica'#231#245'es'
+                end
                 object Panel95: TPanel
                   Left = 715
                   Top = 0
                   Width = 39
-                  Height = 68
+                  Height = 88
                   Align = alRight
                   BevelOuter = bvNone
                   TabOrder = 0
@@ -3725,6 +3735,33 @@ inherited frmCadcolaborador: TfrmCadcolaborador
                   Width = 218
                   Height = 44
                   ItemHeight = 13
+                  TabOrder = 7
+                end
+                object ed_qtde_max_notif_pla: TDBEdit
+                  Left = 160
+                  Top = 61
+                  Width = 137
+                  Height = 21
+                  CharCase = ecUpperCase
+                  DataField = 'QTDE_MAX_NOTIF'
+                  TabOrder = 5
+                end
+                object ed_interv_tempo_notif_pla: TDBEdit
+                  Left = 301
+                  Top = 61
+                  Width = 137
+                  Height = 21
+                  CharCase = ecUpperCase
+                  DataField = 'INTERV_TEMPO_REC_NOTIF'
+                  TabOrder = 6
+                end
+                object ed_receb_notif_tarefa_pla: TDBLookupComboBox
+                  Left = 9
+                  Top = 61
+                  Width = 145
+                  Height = 21
+                  DataField = 'REC_NOTIF_TAREFA'
+                  DropDownWidth = 300
                   TabOrder = 4
                 end
               end
@@ -3732,7 +3769,7 @@ inherited frmCadcolaborador: TfrmCadcolaborador
                 Left = 714
                 Top = 15
                 Width = 42
-                Height = 225
+                Height = 241
                 Align = alRight
                 BevelOuter = bvNone
                 TabOrder = 1
@@ -3897,7 +3934,7 @@ inherited frmCadcolaborador: TfrmCadcolaborador
                 Left = 2
                 Top = 15
                 Width = 712
-                Height = 225
+                Height = 241
                 Align = alClient
                 BevelOuter = bvNone
                 TabOrder = 2
@@ -3906,7 +3943,7 @@ inherited frmCadcolaborador: TfrmCadcolaborador
                   Left = 0
                   Top = 0
                   Width = 712
-                  Height = 225
+                  Height = 241
                   Align = alClient
                   Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgConfirmDelete, dgCancelOnExit]
                   TabOrder = 0
@@ -3936,12 +3973,33 @@ inherited frmCadcolaborador: TfrmCadcolaborador
                       Title.Caption = 'Identificador'
                       Width = 300
                       Visible = True
+                    end
+                    item
+                      Expanded = False
+                      FieldName = 'REC_NOTIF_TAREFA'
+                      Title.Caption = 'Receber Notif Tarefa'
+                      Width = 120
+                      Visible = True
+                    end
+                    item
+                      Expanded = False
+                      FieldName = 'QTDE_MAX_NOTIF'
+                      Title.Caption = 'Qtde Max Notif'
+                      Width = 100
+                      Visible = True
+                    end
+                    item
+                      Expanded = False
+                      FieldName = 'INTERV_TEMPO_REC_NOTIF'
+                      Title.Caption = 'Interv Tempo Receb Notif'
+                      Width = 140
+                      Visible = True
                     end>
                 end
               end
               object Panel97: TPanel
                 Left = 2
-                Top = 308
+                Top = 344
                 Width = 754
                 Height = 41
                 Align = alBottom

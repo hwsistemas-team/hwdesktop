@@ -484,14 +484,15 @@ var
 implementation
 
 uses
-  Windows, SysUtils, DB, pcnConversaoNFe, pcnConversao, ACBrNFeNotasFiscais,
+  Windows, SysUtils, DB, ACBrDFe.Conversao, pcnConversaoNFe, pcnConversao, ACBrNFeNotasFiscais,
   ACBrNFeWebServices, ACBrDFeWebService, ACBrDFeConfiguracoes,
   ACBrNFeConfiguracoes, {pcnEnvEventoNFe, pcnProcNFe, pcnEventoNFe, }DateUtils,
   pcnAuxiliar, IniFiles, ACBrDFeSSL, {pcnRetEnvEventoNFe, pcnRetConsSitNFe, }Variants,
   ACBrDANFCeFortesFr, ACBrDANFCeFortesFrA4, System.StrUtils, ACBrDFeUtil,
   ACBrNFeDANFEClass, System.Math, ACBrDFeDANFeReport, config_sistema_class, hw_utils,
   hw_win_utils, System.Hash, synacode, RLPrinters, doc_eletronico_class,
-  ACBrNFe.Classes, ACBrDFe.RTC.Classes, SetupDFeUnit, ContainerDFeUnit, TributosDFeFactoryUnit,
+  ACBrNFe.Conversao, ACBrNFe.Classes, ACBrDFe.RTC.Classes, SetupDFeUnit,
+  ContainerDFeUnit, TributosDFeFactoryUnit,
   ACBrNFe.EventoClass, RegistradorAlertasDFeUtils;
 
 function CompactarVariosArquivos_dx(ListaArquivos, Destino: WideString): Boolean; stdcall; external 'Compacta.dll';
@@ -1003,7 +1004,7 @@ begin
               with ICMS do
               begin
                 orig := StrToOrig(vOK, QrAux.FieldByName('ICM_ORIG').AsString);
-                if Trim(QrAux.FieldByName('ICM_CSOSN').AsString) <> '' then
+                if (Emit.CRT in [crtSimplesNacional, crtMEI]) and (Trim(QrAux.FieldByName('ICM_CSOSN').AsString) <> '') then
                 begin
                   CSOSN       := StrToCSOSNIcms(vOK, Trim(QrAux.FieldByName('ICM_CSOSN').AsString));
                   pCredSN     := QrAux.FieldByName('ICM_PCREDSN').AsFloat;
@@ -1078,7 +1079,7 @@ begin
       end;//while not QrAux.Eof do//itens da nfce
 
       Total.ICMSTot.vNF := Buscas.FieldByName('vnf').AsFloat;
-      
+
       QrAux.Close;
       QrAux.SQL.Text := 'select * from nfce_pagamento' +
         ' where cod_nfce = ' + IntToStr(CodigNFCe) +
@@ -1323,7 +1324,13 @@ begin
         //Emit.IEST              := '';
         //Emit.IM                := ConfNFCe.Emitente.IM; // Preencher no caso de existir serviços na nota
         //Emit.CNAE              := ConfNFCe.Emitente.CNAE; // Preencher no caso de existir serviços na nota
-        Emit.CRT               := StrToCRT(vOK, ConfNFCe.Emitente.CRT);
+        if VarIsNull(nfc.crt) or Trim(VarToStr(nfc.crt)).IsEmpty then
+          Emit.CRT             := StrToCRT(vOK, ConfNFCe.Emitente.CRT)
+        else
+          Emit.CRT             := StrToCRT(vOK, Trim(VarToStr(nfc.crt)));
+
+        if not VarIsNull(nfc.tpregimeibscbs) then
+          Emit.tpRegimeIBSCBS  := StrTotpRegimeIBSCBS(IntToStr(Integer(nfc.tpregimeibscbs)));
 
         Emit.EnderEmit.fone    := ConfNFCe.Emitente.Fone;
         Emit.EnderEmit.CEP     := StrToInt(ConfNFCe.Emitente.CEP);
@@ -1407,6 +1414,10 @@ begin
             Prod.indEscala := StrToIndEscala(vOK, IfThen(Aitem.esc_indescala.IsEmpty, 'S', Aitem.esc_indescala));
             Prod.CNPJFab   := Aitem.esc_cnpjfab;
 
+            if Assigned(Aitem.TributoRtc) and Assigned(Aitem.TributoRtc.IbsCbs) and
+              (not Aitem.TributoRtc.IbsCbs.CAtivSN.IsNull) then
+              Prod.cAtivSN := StrTocAtivSN(Aitem.TributoRtc.IbsCbs.CAtivSN.Value);
+
             if not Aitem.comb_cprodanp.IsEmpty then
               with Prod.comb do
               begin
@@ -1456,7 +1467,8 @@ begin
                 with ICMS do
                 begin
                   orig := StrToOrig(vOK, Aitem.icm_orig.Trim);
-                  if not Aitem.ICM_CSOSN.Trim.IsEmpty then
+                  // CSOSN somente para Simples Nacional/MEI; os demais CRTs usam o CST.
+                  if (Emit.CRT in [crtSimplesNacional, crtMEI]) and (not Aitem.ICM_CSOSN.Trim.IsEmpty) then
                   begin
                     CSOSN       := StrToCSOSNIcms(vOK, Aitem.icm_csosn.Trim);
                     pCredSN     := Aitem.icm_pcredsn;
@@ -1641,6 +1653,18 @@ begin
           begin
             vIBSEstCred := {vibsestcred} 0;
             vCBSEstCred := {vcbsestcred} 0;
+          end;
+
+          {$ENDREGION}
+
+          {$REGION 'gTribSN'}
+
+          with gTribSN do
+          begin
+            if not VarIsNull(nfc.vibssn) then
+              vIBSSN := nfc.vibssn;
+            if not VarIsNull(nfc.vcbssn) then
+              vCBSSN := nfc.vcbssn;
           end;
 
           {$ENDREGION}
@@ -1943,6 +1967,7 @@ begin
 
     Value.Configuracoes.Geral.ModeloDF                  := moNFCe;
     Value.Configuracoes.Geral.VersaoDF                  := ve400;
+    Value.Configuracoes.Geral.GerargIBSCBSEgTribSN      := fggPelasRegrasNT;
     Value.Configuracoes.Geral.AtualizarXMLCancelado     := True;
     Value.Configuracoes.Geral.IdCSC                     := ConfNFCe.Geral.IdCSC;
     Value.Configuracoes.Geral.CSC                       := ConfNFCe.Geral.CSC;
@@ -2113,7 +2138,7 @@ begin
         FResp.cStat      := ANFCe.WebServices.Consulta.cStat;
         FResp.xMotivo    := ANFCe.WebServices.Consulta.xMotivo;
         FResp.MsgRetorno := ANFCe.WebServices.Consulta.Msg;
-        
+
         if Trim(FResp.MsgRetorno) = '' then
           FResp.MsgRetorno := FResp.cStat.ToString + ' - ' + FUltimoLog
         else
@@ -2217,7 +2242,7 @@ begin
   NFCeCancelada   := False;
   FMetodoWS       := mwCancelamento;
   try
-    try    
+    try
       if FClientOrServer = pmUndefined then
         raise Exception.Create('ClientOrServer Undefined. Configure antes da chamada');
 
@@ -3391,7 +3416,7 @@ begin
 
       if Buscas.FieldByName('cod_nfce_conting').AsInteger > 0 then
         raise Exception.Create('NFCe codigo ' + IntToStr(FCodNFCe) + ' emp ' + IntToStr(FCodEmpresa) + ' ja possui NF de contingencia ' + Buscas.FieldByName('cod_nfce_conting').AsString);
-        
+
       if Trim(Buscas.FieldByName('tpemis').AsString) = '9' then
         raise Exception.Create('NFCe codigo ' + IntToStr(FCodNFCe) + ' emp ' + IntToStr(FCodEmpresa) + ' já está em Contingência');
 
@@ -5119,7 +5144,7 @@ begin
         ' from empresa' +
         ' where cod_empresa = ' + IntToStr(FCodmpresa);
       buscas.Open;
-      
+
       FCertificado.NumeroSerie    := Trim(buscas.FieldByName('nfe_numserie_cert').AsString);
       FCertificado.ArquivoPFX     := '';
       FCertificado.Senha          := '';
@@ -5199,10 +5224,10 @@ begin
     FEmitente.CNAE      := Trim(buscas.FieldByName('CNAE_FISCAL').AsString);
     if UpperCase(Trim(buscas.FieldByName('REGIME').AsString)) = 'SIMPLES' then
       FEmitente.CRT     := '1'
-    else if Pos('LUCRO', UpperCase(buscas.FieldByName('REGIME').AsString)) > 0 then
-      FEmitente.CRT     := '3'
+    else if Pos('SIMPLES / EXCESSO', UpperCase(Trim(buscas.FieldByName('REGIME').AsString))) > 0 then
+      FEmitente.CRT     := '2'
     else
-      FEmitente.CRT     := '2';
+      FEmitente.CRT     := '3';
 
     Aconfs := TConfig_sistema_classList.Create;
     Aconfs.AddKey('nfc_nfce_qrcode_versao').
@@ -5496,7 +5521,7 @@ begin
 
         Result := Buscas.RecordCount;
         Utils.SalvarLog('Total de ações ' + IntToStr(Result));
-      
+
         if Trim(Buscas.FieldByName('abortar').AsString) = 'S' then
         begin
           Utils.SalvarLog('Ação abortada');
@@ -5681,7 +5706,7 @@ begin
         Result := Buscas.RecordCount;
 
         Utils.SalvarLog('Total de ações ' + IntToStr(Result));
-      
+
         if Trim(Buscas.FieldByName('abortar').AsString) = 'S' then
         begin
           Utils.SalvarLog('Ação abortada');

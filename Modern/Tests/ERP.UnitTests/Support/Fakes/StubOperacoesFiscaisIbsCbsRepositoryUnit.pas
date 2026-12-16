@@ -84,6 +84,7 @@ begin
   Result.OperacaoInternaDescricao := Origem.OperacaoInternaDescricao;
   Result.GrupoFiscalDescricao := Origem.GrupoFiscalDescricao;
   Result.RegraFiscalDescricao := Origem.RegraFiscalDescricao;
+  Result.CAtivSN := Origem.CAtivSN;
 end;
 
 { TOperacoesFiscaisIbsCbsRepositoryStub }

@@ -3,8 +3,8 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
   Caption = 'Natureza de Opera'#231#227'o'
   ClientHeight = 592
   Scaled = False
-  ExplicitWidth = 806
-  ExplicitHeight = 626
+  ExplicitWidth = 814
+  ExplicitHeight = 631
   PixelsPerInch = 96
   TextHeight = 13
   inherited PanelFundo: TPanel
@@ -57,7 +57,6 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
             inherited PageControl3: TPageControl
               Width = 787
               Height = 494
-              ActivePage = tsCadastro
               ExplicitWidth = 787
               ExplicitHeight = 494
               inherited TabSheet3: TTabSheet
@@ -83,6 +82,10 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
               object TabSheet4: TTabSheet
                 Caption = 'Relat'#243'rios'
                 ImageIndex = 1
+                ExplicitLeft = 0
+                ExplicitTop = 0
+                ExplicitWidth = 0
+                ExplicitHeight = 0
                 object QuickRep1: TQuickRep
                   Left = 1
                   Top = 0
@@ -501,6 +504,10 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
               object tsCadastro: TTabSheet
                 Caption = 'tsCadastro'
                 ImageIndex = 2
+                ExplicitLeft = 0
+                ExplicitTop = 0
+                ExplicitWidth = 0
+                ExplicitHeight = 0
                 object PageControl2: TPageControl
                   Left = 0
                   Top = 0
@@ -512,6 +519,10 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                   TabOrder = 0
                   object TabSheet5: TTabSheet
                     Caption = 'Cadastro'
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object Label6: TLabel
                       Left = 100
                       Top = 20
@@ -557,6 +568,10 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                   object TabSheet6: TTabSheet
                     Caption = 'Configura'#231#245'es'
                     ImageIndex = 1
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object ScrollBox4: TScrollBox
                       Left = 0
                       Top = 0
@@ -640,7 +655,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                           CharCase = ecUpperCase
                           DataField = 'MOSTRAR_REL_COMPRAS'
                           DataSource = DtmCadBasicos.dsNatOperacao
-                          ItemHeight = 13
+                          ItemHeight = 0
                           Items.Strings = (
                             'SIM'
                             'N'#195'O')
@@ -655,7 +670,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                           CharCase = ecUpperCase
                           DataField = 'CALC_CUSTO'
                           DataSource = DtmCadBasicos.dsNatOperacao
-                          ItemHeight = 13
+                          ItemHeight = 0
                           Items.Strings = (
                             'SIM'
                             'N'#195'O')
@@ -669,7 +684,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                           CharCase = ecUpperCase
                           DataField = 'USA_BX_RETORNO_FIN'
                           DataSource = DtmCadBasicos.dsNatOperacao
-                          ItemHeight = 13
+                          ItemHeight = 0
                           Items.Strings = (
                             'SIM'
                             'NAO')
@@ -683,7 +698,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                           CharCase = ecUpperCase
                           DataField = 'COMPRA'
                           DataSource = DtmCadBasicos.dsNatOperacao
-                          ItemHeight = 13
+                          ItemHeight = 0
                           Items.Strings = (
                             'SIM'
                             'N'#195'O')
@@ -782,7 +797,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                           CharCase = ecUpperCase
                           DataField = 'PRECC'
                           DataSource = DtmCadBasicos.dsNatOperacao
-                          ItemHeight = 13
+                          ItemHeight = 0
                           Items.Strings = (
                             'SIM'
                             'N'#195'O')
@@ -797,7 +812,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                           CharCase = ecUpperCase
                           DataField = 'COMIMP'
                           DataSource = DtmCadBasicos.dsNatOperacao
-                          ItemHeight = 13
+                          ItemHeight = 0
                           Items.Strings = (
                             'SIM'
                             'N'#195'O')
@@ -812,7 +827,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                           CharCase = ecUpperCase
                           DataField = 'SEM_IMPOSTO'
                           DataSource = DtmCadBasicos.dsNatOperacao
-                          ItemHeight = 13
+                          ItemHeight = 0
                           Items.Strings = (
                             'SIM'
                             'N'#195'O')
@@ -837,7 +852,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                           CharCase = ecUpperCase
                           DataField = 'TIPV'
                           DataSource = DtmCadBasicos.dsNatOperacao
-                          ItemHeight = 13
+                          ItemHeight = 0
                           Items.Strings = (
                             'SIM'
                             'N'#195'O')
@@ -851,7 +866,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                           CharCase = ecUpperCase
                           DataField = 'FATURAMENTO'
                           DataSource = DtmCadBasicos.dsNatOperacao
-                          ItemHeight = 13
+                          ItemHeight = 0
                           Items.Strings = (
                             'SIM'
                             'N'#195'O')
@@ -894,7 +909,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                           CharCase = ecUpperCase
                           DataField = 'SEMVINCULO_VND'
                           DataSource = DtmCadBasicos.dsNatOperacao
-                          ItemHeight = 13
+                          ItemHeight = 0
                           Items.Strings = (
                             'SIM'
                             'N'#195'O')
@@ -1027,7 +1042,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                           CharCase = ecUpperCase
                           DataField = 'DEVOLUCAO'
                           DataSource = DtmCadBasicos.dsNatOperacao
-                          ItemHeight = 13
+                          ItemHeight = 0
                           Items.Strings = (
                             'SIM'
                             'N'#195'O')
@@ -1042,7 +1057,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                           CharCase = ecUpperCase
                           DataField = 'ALT_EST'
                           DataSource = DtmCadBasicos.dsNatOperacao
-                          ItemHeight = 13
+                          ItemHeight = 0
                           Items.Strings = (
                             'SIM'
                             'N'#195'O')
@@ -1056,7 +1071,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                           CharCase = ecUpperCase
                           DataField = 'TIPV_VEICULO'
                           DataSource = DtmCadBasicos.dsNatOperacao
-                          ItemHeight = 13
+                          ItemHeight = 0
                           TabOrder = 2
                         end
                       end
@@ -1092,7 +1107,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                           CharCase = ecUpperCase
                           DataField = 'TIPO_OPERACAO'
                           DataSource = DtmCadBasicos.dsNatOperacao
-                          ItemHeight = 13
+                          ItemHeight = 0
                           Items.Strings = (
                             ''
                             'N - NOVO'
@@ -1162,6 +1177,10 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                   object TabSheet7: TTabSheet
                     Caption = 'Fiscal'
                     ImageIndex = 2
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object GroupBox8: TGroupBox
                       Left = 0
                       Top = 0
@@ -1199,7 +1218,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                         Height = 21
                         DataField = 'CREDITO_PIS_COFINS'
                         DataSource = DtmCadBasicos.dsNatOperacao
-                        ItemHeight = 13
+                        ItemHeight = 0
                         Items.Strings = (
                           'SIM'
                           'NAO')
@@ -1212,7 +1231,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                         Height = 21
                         DataField = 'RECEITA_PIS_COFINS'
                         DataSource = DtmCadBasicos.dsNatOperacao
-                        ItemHeight = 13
+                        ItemHeight = 0
                         Items.Strings = (
                           'SIM'
                           'NAO')
@@ -1226,7 +1245,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                         CharCase = ecUpperCase
                         DataField = 'DEVOLUCAO_SPED'
                         DataSource = DtmCadBasicos.dsNatOperacao
-                        ItemHeight = 13
+                        ItemHeight = 0
                         Items.Strings = (
                           'SIM'
                           'N'#195'O')
@@ -1246,7 +1265,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                           Height = 21
                           DataField = 'NAT_BC_CRED'
                           DataSource = DtmCadBasicos.dsNatOperacao
-                          ItemHeight = 13
+                          ItemHeight = 0
                           Items.Strings = (
                             '01 - aquisi'#231#227'o de bens para revenda'
                             '02 - aquisi'#231#227'o de bens utilizados como insumo'
@@ -1666,6 +1685,10 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
         object tsRegrasCFOPCST: TTabSheet
           Caption = 'tsRegrasCFOPCST'
           ImageIndex = 2
+          ExplicitLeft = 0
+          ExplicitTop = 0
+          ExplicitWidth = 0
+          ExplicitHeight = 0
           object pnRegrasCFOPCST: TPanel
             Left = 3
             Top = 3
@@ -1970,7 +1993,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                 Height = 21
                 DataField = 'ICMS_OBRIGATORIO'
                 DataSource = DtmCadBasicos.dsRegCFOPCST
-                ItemHeight = 13
+                ItemHeight = 0
                 Items.Strings = (
                   'Sim'
                   'N'#227'o')
@@ -1984,7 +2007,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                 Height = 21
                 DataField = 'ICMSST_OBRIGATORIO'
                 DataSource = DtmCadBasicos.dsRegCFOPCST
-                ItemHeight = 13
+                ItemHeight = 0
                 Items.Strings = (
                   'Sim'
                   'N'#227'o')
@@ -2100,7 +2123,7 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
                 Style = csDropDownList
                 DataField = 'CST'
                 DataSource = DtmCadBasicos.dsRegCFOPCST
-                ItemHeight = 13
+                ItemHeight = 0
                 Items.Strings = (
                   '00'
                   '02 '
@@ -2126,6 +2149,10 @@ inherited frmCadNaturezaOperacao: TfrmCadNaturezaOperacao
         object tsDecricaoNatOp: TTabSheet
           Caption = 'tsDecricaoNatOp'
           ImageIndex = 4
+          ExplicitLeft = 0
+          ExplicitTop = 0
+          ExplicitWidth = 0
+          ExplicitHeight = 0
           object pnDescricaoNatOp: TPanel
             Left = 3
             Top = 3

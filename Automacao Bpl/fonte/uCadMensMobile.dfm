@@ -3,7 +3,6 @@ inherited frmCadMensMob: TfrmCadMensMob
   ClientWidth = 831
   Scaled = False
   ExplicitWidth = 847
-  ExplicitHeight = 603
   PixelsPerInch = 96
   TextHeight = 13
   inherited PanelFundo: TPanel
@@ -16,10 +15,7 @@ inherited frmCadMensMob: TfrmCadMensMob
         Width = 824
         ExplicitWidth = 824
         inherited TabSheet1: TTabSheet
-          ExplicitLeft = 4
-          ExplicitTop = 27
           ExplicitWidth = 816
-          ExplicitHeight = 510
           inherited ScrollBox1: TScrollBox
             Width = 816
             ExplicitWidth = 816
@@ -27,10 +23,7 @@ inherited frmCadMensMob: TfrmCadMensMob
               Width = 816
               ExplicitWidth = 816
               inherited TabSheet3: TTabSheet
-                ExplicitLeft = 4
-                ExplicitTop = 27
                 ExplicitWidth = 808
-                ExplicitHeight = 431
                 inherited ScrollBox3: TScrollBox
                   Width = 808
                   ExplicitWidth = 808
@@ -433,10 +426,7 @@ inherited frmCadMensMob: TfrmCadMensMob
           end
         end
         inherited TabSheet2: TTabSheet
-          ExplicitLeft = 4
-          ExplicitTop = 27
           ExplicitWidth = 816
-          ExplicitHeight = 510
           inherited GroupBox3: TGroupBox
             Width = 816
             Height = 195
@@ -1258,10 +1248,7 @@ inherited frmCadMensMob: TfrmCadMensMob
           end
         end
         inherited tsMemo: TTabSheet
-          ExplicitLeft = 4
-          ExplicitTop = 27
           ExplicitWidth = 816
-          ExplicitHeight = 510
         end
         object TabSheet4: TTabSheet
           Caption = 'TabSheet4'
@@ -2083,12 +2070,6 @@ inherited frmCadMensMob: TfrmCadMensMob
   inherited StatusBar1: TStatusBar
     Width = 831
     ExplicitWidth = 831
-  end
-  inherited pnStatusProcessamento: TPanel
-    inherited lbTextoProcessamento: TLabel
-      Width = 477
-      Height = 21
-    end
   end
   inherited PopupMenu1: TPopupMenu
     Left = 65532

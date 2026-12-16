@@ -468,6 +468,7 @@ type
     DBEdit67: TDBEdit;
     DBLookupComboBox15: TDBLookupComboBox;
     SpeedButton40: TSpeedButton;
+    ckCFTVendaOrdem: TCheckBox;
     procedure PageControl3Change(Sender: TObject);
     procedure SpeedButton40Click(Sender: TObject);
     procedure ComboBox12Enter(Sender: TObject);
@@ -705,6 +706,7 @@ begin
     ComFat.vCons.cftTransf := ckCFTTransf.Checked;
     ComFat.vCons.cftDemonst := ckCFTDemonst.Checked;
     ComFat.vCons.cftDevo := ckCFTDevolucao.Checked;
+    ComFat.vCons.cftVendaOrdem := ckCFTVendaOrdem.Checked;
     ComFat.vCons.cftOutrasS := ckCFTOutrasSaidas.Checked;
     ComFat.vCons.cftAtivo := ckCFTAtivo.Checked;
 
@@ -1864,7 +1866,13 @@ begin
 
     if ComFat.dataSet.FieldByName('COD_ESTMOTO').AsInteger > 0 then
     begin
-      if not ComFat.vEstMoto.BuscarEstMoto(ComFat, ComFat.dataSet.Fieldbyname('COD_ESTMOTO').AsString, 0, ComFat.dataSet.Fieldbyname('PLACAV').AsString, ComFat.dataSet.Fieldbyname('CHASSIV').AsString) then
+      if not ComFat.vEstMoto.BuscarEstMoto(
+        ComFat,
+        ComFat.dataSet.Fieldbyname('COD_ESTMOTO').AsString,
+        0,
+        ComFat.dataSet.Fieldbyname('PLACAV').AsString,
+        ComFat.dataSet.Fieldbyname('CHASSIV').AsString,
+        ComFat.dataSet.FieldByName('TIPV_VEICULO').AsString) then
       begin
         if (Self.Enabled) and (Self.Visible) and (TDBEdit(Sender).CanFocus) then
           TDBEdit(Sender).SetFocus;
@@ -1878,7 +1886,13 @@ begin
       else
         pTipo := 2;
 
-        if not ComFat.vEstMoto.BuscarEstMoto(ComFat, TDBEdit(sender).Text, pTipo) then
+        if not ComFat.vEstMoto.BuscarEstMoto(
+        	 ComFat,
+          TDBEdit(sender).Text,
+          pTipo,
+          '',
+          '',
+          ComFat.dataSet.FieldByName('TIPV_VEICULO').AsString) then
         begin
           if (Self.Enabled) and (Self.Visible) and (TDBEdit(Sender).CanFocus) then
           	TDBEdit(Sender).SetFocus;
@@ -2612,7 +2626,8 @@ begin
     'O - OUTRAS OPERAÇÕES' + #13 +
     'R - RETORNO DE DEMONSTRAÇÃO' + #13 +
     'T - TRANSFERÊNCIA' + #13 +
-    'V - MERCADORIA ADQUIRIDA';
+    'V - MERCADORIA ADQUIRIDA' + #13 +
+    'U - COMPRA / REMESSA EM VENDA A ORDEM';
 
   if (TelaCadastro <= 0) and (vDadosIni.vSistema <> 'Cxl') then
   	ComFat.verificarNotasFiscaisSuzuki;
@@ -3049,6 +3064,12 @@ begin
       GroupBox_Comando.Caption := 'Ativo Imobilizado';
       GroupBox_Venda.Caption := 'Comando de Faturamento';
       TabSheet_Venda.Caption := 'Ativo Imobilizado';
+    end
+    else if pTipoOP = 'U' then
+    begin
+      GroupBox_Comando.Caption := 'Remessa em venda à ordem';
+      GroupBox_Venda.Caption := 'Comando de Faturamento';
+      TabSheet_Venda.Caption := 'Remessa em venda à ordem';
     end
     else if pTipoOP = 'O' then
     begin

@@ -360,6 +360,9 @@ type
     tab_ci: TMenuItem;
     DBComboBoxUsarAPIPedidoHwCloudIA: TDBComboBox;
     Label100: TLabel;
+    Label102: TLabel;
+    DBComboBoxAtribuirUserTarefaAut: TDBComboBox;
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure SpeedButton11Click(Sender: TObject);
     procedure SpeedButton12Click(Sender: TObject);
     procedure DBComboBoxUsarAPIPedidoHwCloudIAExit(Sender: TObject);
@@ -772,6 +775,11 @@ begin
         else
         	 DBComboBoxUsarAPICogHwCloudIA.ItemIndex := 0;
 
+        if vConfigAPI.dataSet.FieldByName('ATRIB_USER_TAREFA_AUT').AsString = 'N' then
+        	 DBComboBoxAtribuirUserTarefaAut.ItemIndex := 1
+        else
+          DBComboBoxAtribuirUserTarefaAut.ItemIndex := 0;
+
         if vConfigAPI.dataSet.FieldByName('UTIL_RECOMENDACAO').AsString = 'N' then
         	 DBComboBoxUtilRecomendacaoHwCloudIA.ItemIndex := 1
         else
@@ -854,6 +862,8 @@ begin
 
         Label71.Visible := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
         DBEditNomeBotHwCloudIA.Visible := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
+        Label102.Visible := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
+        DBComboBoxAtribuirUserTarefaAut.Visible := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
 
         TabSheet5.TabVisible  := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
         TabSheet9.TabVisible  := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
@@ -1023,6 +1033,11 @@ begin
         else
         	 DBComboBoxUsarAPICogHwCloudIA.ItemIndex := 0;
 
+        if vConfigAPI.dataSet.FieldByName('ATRIB_USER_TAREFA_AUT').AsString = 'N' then
+        	 DBComboBoxAtribuirUserTarefaAut.ItemIndex := 1
+        else
+          DBComboBoxAtribuirUserTarefaAut.ItemIndex := 0;
+
         if vConfigAPI.dataSet.FieldByName('UTIL_RECOMENDACAO').AsString = 'N' then
         	 DBComboBoxUtilRecomendacaoHwCloudIA.ItemIndex := 1
         else
@@ -1105,6 +1120,8 @@ begin
 
         Label71.Visible := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
         DBEditNomeBotHwCloudIA.Visible := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
+        Label102.Visible := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
+        DBComboBoxAtribuirUserTarefaAut.Visible := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
 
         TabSheet5.TabVisible  := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
         TabSheet9.TabVisible  := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
@@ -1530,6 +1547,8 @@ begin
   inherited;
   Label71.Visible := DBComboBoxUsarAPICogHwCloudIA.ItemIndex = 0;
   DBEditNomeBotHwCloudIA.Visible := DBComboBoxUsarAPICogHwCloudIA.ItemIndex = 0;
+  Label102.Visible := DBComboBoxUsarAPICogHwCloudIA.ItemIndex = 0;
+  DBComboBoxAtribuirUserTarefaAut.Visible := DBComboBoxUsarAPICogHwCloudIA.ItemIndex = 0;
 
   vUsarAPICog := DBComboBoxUsarAPICogHwCloudIA.ItemIndex;
 
@@ -2051,6 +2070,25 @@ begin
   vDadosIni.vModalOuChild := 'C';
 end;
 
+procedure TfrmCadConfigAPI.FormKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  inherited;
+  if key = VK_INSERT then
+  begin
+    if PageControl1.ActivePage = TabSheet2 then
+      BitBtn3Click(Sender);
+  end
+  else if key = VK_ESCAPE then
+  begin
+    if (vConfigAPI.dataSet.State in [dsEdit, dsInsert]) then
+    begin
+      ActiveControl := BitBtn5;
+      BitBtn5Click(Sender);
+    end;
+  end;
+end;
+
 procedure TfrmCadConfigAPI.FormShow(Sender: TObject);
 begin
   if vShow <> 1 then
@@ -2407,6 +2445,11 @@ begin
         else
         	 DBComboBoxUsarAPICogHwCloudIA.ItemIndex := 0;
 
+        if vConfigAPI.dataSet.FieldByName('ATRIB_USER_TAREFA_AUT').AsString = 'N' then
+        	 DBComboBoxAtribuirUserTarefaAut.ItemIndex := 1
+        else
+          DBComboBoxAtribuirUserTarefaAut.ItemIndex := 0;
+
         if vConfigAPI.dataSet.FieldByName('UTIL_RECOMENDACAO').AsString = 'N' then
         	 DBComboBoxUtilRecomendacaoHwCloudIA.ItemIndex := 1
         else
@@ -2489,6 +2532,8 @@ begin
 
         Label71.Visible := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
         DBEditNomeBotHwCloudIA.Visible := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
+        Label102.Visible := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
+        DBComboBoxAtribuirUserTarefaAut.Visible := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
 
         TabSheet5.TabVisible  := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';
         TabSheet9.TabVisible  := vConfigAPI.dataSet.FieldByName('USAR_API_COG').AsString = 'S';

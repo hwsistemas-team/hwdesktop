@@ -204,7 +204,7 @@ inherited frmCadGrade: TfrmCadGrade
                           Style = csDropDownList
                           DataField = 'TIPO_EC'
                           DataSource = dtmProdutos.dsGrade
-                          ItemHeight = 13
+                          ItemHeight = 0
                           TabOrder = 0
                           OnExit = DBComboBox1Exit
                         end
@@ -227,7 +227,7 @@ inherited frmCadGrade: TfrmCadGrade
                           Style = csDropDownList
                           DataField = 'TIPO_EC1'
                           DataSource = dtmProdutos.dsGrade
-                          ItemHeight = 13
+                          ItemHeight = 0
                           TabOrder = 2
                           OnExit = DBComboBox2Exit
                         end
@@ -748,6 +748,10 @@ inherited frmCadGrade: TfrmCadGrade
         object tsAlterDadosProc: TTabSheet
           Caption = 'tsAlterDadosProc'
           ImageIndex = 3
+          ExplicitLeft = 0
+          ExplicitTop = 0
+          ExplicitWidth = 0
+          ExplicitHeight = 0
           object Panel52: TPanel
             Left = 0
             Top = 0
@@ -1651,6 +1655,10 @@ inherited frmCadGrade: TfrmCadGrade
         object tsAlterDadosLote: TTabSheet
           Caption = 'tsAlterDadosLote'
           ImageIndex = 4
+          ExplicitLeft = 0
+          ExplicitTop = 0
+          ExplicitWidth = 0
+          ExplicitHeight = 0
           object pnAlteracaoEmLote: TPanel
             Left = 0
             Top = 0
@@ -1704,7 +1712,7 @@ inherited frmCadGrade: TfrmCadGrade
                   Width = 467
                   Height = 21
                   Style = csDropDownList
-                  ItemHeight = 13
+                  ItemHeight = 0
                   TabOrder = 1
                 end
                 object ckTipo1: TCheckBox
@@ -1736,7 +1744,7 @@ inherited frmCadGrade: TfrmCadGrade
                   Width = 467
                   Height = 21
                   Style = csDropDownList
-                  ItemHeight = 13
+                  ItemHeight = 0
                   TabOrder = 1
                 end
                 object ckTipo2: TCheckBox

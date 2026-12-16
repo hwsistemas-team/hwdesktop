@@ -37,6 +37,7 @@ var
   notasDB: Conexao_OOP;
   vErros: TStringList;
   vNfEnv: Boolean;
+  vTempCodNF: string;
   I: Integer;
 begin
   Result := False;
@@ -59,6 +60,7 @@ begin
     try
       Config := TConfig_sistema_class.getConf('vei_codmarca', repo.QrAux, conf.empresaId);
       var marcas := Config.ReadString('SUZUKI', 'Codigo');
+      marcas := marcas + ',0';
 
       try
         vStringList := TStringList.Create;
@@ -76,12 +78,18 @@ begin
         FreeAndNil(Config);
     end;
 
+    vTempCodNF := '';
+    for I := 0 to Length(cod_nfs) - 1 do
+      vTempCodNF := vTempCodNF + IfThen(trim(vTempCodNF) <> '', ', ', '') + IntToStr(cod_nfs[I]);
+
     if (trim(codmarcas) = '') or (trim(codmarcas) = '0') then
       raise Exception.Create('Nenhuma marca (Suzuki) definida nas configurações (vei_codmarca)');
 
     notasDB := repo.GetNotasFiscais(cod_nfs, codmarcas);
     if notasDB.IsEmpty then
-      raise Exception.Create('Nenhuma nota fiscal (Suzuki) encontrada com os cod_nf(s) informados');
+      raise Exception.Create('Nenhuma nota fiscal (Suzuki) encontrada com os cod_nf(s) e marcas informadas' + #13 + #13 +
+        'Cod NFe: ' + vTempCodNF + #13 +
+        'Cod Marca: ' + codmarcas);
 
     while not notasDB.Eof do
     begin

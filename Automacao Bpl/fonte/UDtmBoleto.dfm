@@ -4,7 +4,6 @@ object DtmBoletos: TDtmBoletos
   Height = 727
   Width = 1102
   object IBTransBoletos: TIBTransaction
-    Active = True
     DefaultDatabase = dtmAtivo.bancoHw
     Params.Strings = (
       'read_committed'
@@ -407,7 +406,6 @@ object DtmBoletos: TDtmBoletos
     object cdsBoletosAPI_SITUACAO: TStringField
       DisplayLabel = 'Situa'#231#227'o na API'
       FieldName = 'API_SITUACAO'
-      Size = 16
     end
     object cdsBoletosLINHADIGITAVEL: TStringField
       DisplayLabel = 'Linha Digitavel'
@@ -464,6 +462,11 @@ object DtmBoletos: TDtmBoletos
       DisplayLabel = 'Registro Instantaneo'
       FieldName = 'VIA_WS'
       Size = 1
+    end
+    object cdsBoletosDATA_VEN_BOL_NEW: TDateTimeField
+      DisplayLabel = 'Data Vencimento (Nova)'
+      FieldName = 'DATA_VEN_BOL_NEW'
+      EditMask = '!99/99/0000;1;_'
     end
   end
   object dspBoletos: TDataSetProvider
@@ -841,6 +844,9 @@ object DtmBoletos: TDtmBoletos
       FieldName = 'VIA_WS'
       Origin = '"BOLETAS"."VIA_WS"'
       Size = 1
+    end
+    object qrBoletosDATA_VEN_BOL_NEW: TDateTimeField
+      FieldName = 'DATA_VEN_BOL_NEW'
     end
   end
   object qrBuscas: TIBQuery

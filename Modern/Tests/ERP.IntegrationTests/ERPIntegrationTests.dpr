@@ -27,7 +27,9 @@ uses
   Test_MarcoFiscalRepository in 'Fiscal\Test_MarcoFiscalRepository.pas',
   Test_SincronizarMarcosFiscaisTransacao in 'Fiscal\Test_SincronizarMarcosFiscaisTransacao.pas',
   Test_ClassificacaoTributariaSimplesRepository in 'Fiscal\Test_ClassificacaoTributariaSimplesRepository.pas',
-  Test_ParametrizacaoSimplesNacionalCarga in 'Fiscal\Test_ParametrizacaoSimplesNacionalCarga.pas';
+  Test_AtividadeSimplesRepository in 'Fiscal\Test_AtividadeSimplesRepository.pas',
+  Test_ParametrizacaoSimplesNacionalCarga in 'Fiscal\Test_ParametrizacaoSimplesNacionalCarga.pas',
+  Test_TributosDFeRepository in 'TributosDFe\Test_TributosDFeRepository.pas';
 
 { keep comment here to protect the following conditional from being removed by the IDE when adding a unit }
 {$IFNDEF TESTINSIGHT}

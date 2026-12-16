@@ -129,7 +129,9 @@
         <DCCReference Include="Fiscal\Test_MarcoFiscalRepository.pas"/>
         <DCCReference Include="Fiscal\Test_SincronizarMarcosFiscaisTransacao.pas"/>
         <DCCReference Include="Fiscal\Test_ClassificacaoTributariaSimplesRepository.pas"/>
+        <DCCReference Include="Fiscal\Test_AtividadeSimplesRepository.pas"/>
         <DCCReference Include="Fiscal\Test_ParametrizacaoSimplesNacionalCarga.pas"/>
+        <DCCReference Include="TributosDFe\Test_TributosDFeRepository.pas"/>
         <None Include="resources\test-config.json"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

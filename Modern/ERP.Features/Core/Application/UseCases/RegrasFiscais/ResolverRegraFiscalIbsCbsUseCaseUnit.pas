@@ -19,6 +19,7 @@ type
     FResolvedorRegras: IResolverRegraFiscalIbsCbsService;
   public
     constructor Create(ResolvedorRegras: IResolverRegraFiscalIbsCbsService);
+    destructor Destroy; override;
 
     function Executar(const Input: ResolverRegraFiscalIbsCbsInput): ResolverRegraFiscalIbsCbsResult; override;
     function Analisar(const Input: ResolverRegraFiscalIbsCbsInput): ResolverRegraFiscalIbsCbsAnalise; override;
@@ -33,6 +34,12 @@ constructor ResolverRegraFiscalIbsCbsUseCase.Create(
 );
 begin
   FResolvedorRegras := ResolvedorRegras;
+end;
+
+destructor ResolverRegraFiscalIbsCbsUseCase.Destroy;
+begin
+  FResolvedorRegras := nil;
+  inherited;
 end;
 
 function ResolverRegraFiscalIbsCbsUseCase.Executar(

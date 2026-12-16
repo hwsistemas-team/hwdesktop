@@ -52,7 +52,7 @@
         <GenDll>true</GenDll>
         <DCC_CodePage>1252</DCC_CodePage>
         <DCC_Namespace>System;Xml;Data;Datasnap;Web;Soap;Vcl;Vcl.Imaging;Vcl.Touch;Vcl.Samples;Vcl.Shell;$(DCC_Namespace)</DCC_Namespace>
-        <DCC_UnitSearchPath>..\Contracts\Shared\Views;..\Contracts\Shared\Cadastro;..\Contracts\Shared\Seletores;..\Contracts\Shared\Grid;..\Contracts\Shared\Authorization;..\Contracts\Features\GruposFiscais;..\Contracts\Features\OperacoesFiscaisIbsCbs;..\Contracts\Features\OperacoesFiscaisIs;..\Contracts\Features\RegrasFiscaisRtc;..\Contracts\Features\RegraFiscalIbsCbs;..\Contracts\Features\RegraFiscalIs;..\Interop\Contracts;..\Interop\Module;..\Infrastructure\Authorization;..\UI\Components;..\Queries\Shared;..\Queries\Shared\Filters;..\Queries\Features\EventosRtc;..\UI\Forms\Base;..\UI\Forms\Shared\Columns;..\UI\Forms\Validation;..\UI\Forms\Features\EventosRtc;..\Queries\Features\GruposFiscais;..\UI\Forms\Features\GruposFiscais;..\Queries\Features\OperacoesFiscaisIbsCbs;..\Queries\Features\RegrasFiscaisRtc;..\UI\Forms\Features\OperacoesFiscaisIbsCbs;..\UI\Forms\Features\RegrasFiscaisRtc;..\UI\Forms\Shared\Seletores;..\UI\Frames\Shared\Seletores;..\UI\Frames\Features\RegraFiscalIbsCbs;..\UI\Frames\Features\RegraFiscalIs;..\UI\Frames\Features\OperacoesFiscaisIbsCbs;..\UI\Frames\Features\OperacoesFiscaisIs;..\UI\Frames\Shared\Filters;..\UI\Frames\Shared\Grid;..\UI\Frames\Shared\Columns;..\UI\Frames\Shared\Validation;..\UI\Frames\Shared\Empresas;..\UI\Presenters\Shared;..\UI\Presenters\Features\GruposFiscais;..\UI\Presenters\Features\OperacoesFiscaisIbsCbs;..\UI\Presenters\Features\OperacoesFiscaisIs;..\UI\Presenters\Features\RegrasFiscaisRtc;..\UI\Presenters\Features\RegraFiscalIbsCbs;..\UI\Presenters\Features\RegraFiscalIs;..\Composition;..\Composition\Shared\Seletores;..\Composition\Processos;..\..\Modern\Adapters\Secondary\Database;..\..\Modern\Adapters\Secondary\Database\FireDAC;..\..\Modern\Adapters\Secondary\Preferences;..\..\Modern\Core\Infrastructure\Interfaces;..\..\Modern\Core\Infrastructure\Data;..\..\Modern\Core\Infrastructure\Services;..\..\Modern\Core\Domain\Services\Shared;..\..\Modern\Core\Domain\Types\Shared;..\..\Modern\Core\Domain\Ports\Shared;..\..\Modern\Core\Application\Contexts;..\..\Modern\Core\Infrastructure\Base;..\..\Modern\Core\Infrastructure\Exceptions;..\..\Modern\Core\Application\OutputPorts\Shared;..\..\Modern\ERP.Features\Core\Application\UseCases\GruposFiscais;..\..\Modern\ERP.Features\Core\Application\UseCases\OperacoesInternas;..\..\Modern\ERP.Features\Core\Application\UseCases\RegrasFiscais;..\..\Modern\ERP.Features\Core\Application\UseCases\OperacoesFiscais;..\..\Modern\ERP.Features\Core\Application\UseCases\EventosDFe;..\..\Modern\ERP.Features\Core\Application\UseCases\Processos;..\..\Modern\ERP.Features\Core\Application\OutputPorts;..\..\Modern\ERP.Features\Core\Domain\Ports;..\..\Modern\ERP.Features\Core\Domain\Entities;..\..\Modern\ERP.Features\Core\Domain\Models\Processos;..\..\Modern\ERP.Features\Core\Domain\ValueObjects\DFe;..\..\Modern\ERP.Features\Core\Domain\Metadata;..\..\Modern\ERP.Features\Adapters\Secondary\Repositories;..\..\Modern\Core\Infrastructure\Cache;..\..\Modern\Fiscal.Calculos\Core\Domain\Entities;..\..\Modern\Fiscal.Calculos\Core\Domain\ValueObjects;..\..\Modern\Fiscal.Calculos\Core\Domain\Ports;..\..\Modern\Fiscal.Calculos\Core\Application\UseCases\ClassificacoesTributarias;..\..\Modern\Fiscal.Calculos\Core\Application\UseCases\TratamentoClassificacoes;..\..\Modern\Fiscal.Calculos\Core\Application\UseCases\PercentuaisDeReducao;..\..\Modern\Fiscal.Calculos\Adapters\Secondary\Repositories;..\..\Modern\ERP.Features\Core\Application\UseCases\Empresas;..\..\Modern\Core\Domain\Constants\Shared;..\..\Modern\ERP.Features\Core\Domain\Types;..\..\Modern\ERP.Features\Core\Domain\ValueObjects\Configuracoes;..\..\Modern\Core\Domain\ValueObjects\Shared;..\Contracts\Features\EventosDFe;..\Queries\Features\EventosDFe;..\UI\Forms\Features\EventosDFe;..\UI\Frames\Features\EventosDFe;..\UI\Presenters\Features\EventosDFe;..\Composition\Features;..\..\Modern\ERP.Features\Core\Application\Services\EventosDFe;..\..\Modern\ERP.Features\Core\Domain\Services\Configuracao;..\..\Modern\Core\Infrastructure\Config;..\..\Modern\ERP.Features\Adapters\Secondary\Services;..\..\Modern\Adapters\Secondary\Services\HttpJsonClient;..\..\Modern\ERP.Features\Core\Domain\Entities\Fiscal;..\..\Modern\ERP.Features\Core\Domain\Constants\Fiscal;..\..\Modern\ERP.Features\Core\Domain\Types\Fiscal;..\..\Modern\ERP.Features\Core\Domain\Types\Sincronizacao;..\..\Modern\ERP.Features\Core\Domain\Services\Fiscal;..\..\Modern\ERP.Features\Core\Application\UseCases\NuvemHW\Fiscal;..\..\Modern\ERP.Features\Core\Application\Services\Sincronizacao;..\..\Modern\Core\Infrastructure\Logging;..\..\Modern\Core\Infrastructure\Security;..\..\Modern\ERP.Features\Infrastructure;..\Contracts\Features\SimplesNacional;..\Queries\Features\SimplesNacional;..\UI\Forms\Features\SimplesNacional;..\UI\Frames\Features\SimplesNacional;..\UI\Presenters\Features\SimplesNacional;..\..\Modern\ERP.Features\Core\Application\UseCases\SimplesNacional;D:\Hw\pac\hw.componentes.dx\Lib;D:\Hw\pac\LockBox3\output;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <DCC_UnitSearchPath>..\Contracts\Shared\Views;..\Contracts\Shared\Cadastro;..\Contracts\Shared\Seletores;..\Contracts\Shared\Grid;..\Contracts\Shared\Authorization;..\Contracts\Features\GruposFiscais;..\Contracts\Features\OperacoesFiscaisIbsCbs;..\Contracts\Features\OperacoesFiscaisIs;..\Contracts\Features\RegrasFiscaisRtc;..\Contracts\Features\RegraFiscalIbsCbs;..\Contracts\Features\RegraFiscalIs;..\Interop\Contracts;..\Interop\Module;..\Infrastructure\Authorization;..\UI\Components;..\Queries\Shared;..\Queries\Shared\Filters;..\Queries\Features\EventosRtc;..\UI\Forms\Base;..\UI\Forms\Shared\Columns;..\UI\Forms\Validation;..\UI\Forms\Features\EventosRtc;..\Queries\Features\GruposFiscais;..\UI\Forms\Features\GruposFiscais;..\Queries\Features\OperacoesFiscaisIbsCbs;..\Queries\Features\RegrasFiscaisRtc;..\UI\Forms\Features\OperacoesFiscaisIbsCbs;..\UI\Forms\Features\RegrasFiscaisRtc;..\UI\Forms\Shared\Seletores;..\UI\Frames\Shared\Seletores;..\UI\Frames\Features\RegraFiscalIbsCbs;..\UI\Frames\Features\RegraFiscalIs;..\UI\Frames\Features\OperacoesFiscaisIbsCbs;..\UI\Frames\Features\OperacoesFiscaisIs;..\UI\Frames\Shared\Filters;..\UI\Frames\Shared\Grid;..\UI\Frames\Shared\Columns;..\UI\Frames\Shared\Validation;..\UI\Frames\Shared\Empresas;..\UI\Presenters\Shared;..\UI\Presenters\Features\GruposFiscais;..\UI\Presenters\Features\OperacoesFiscaisIbsCbs;..\UI\Presenters\Features\OperacoesFiscaisIs;..\UI\Presenters\Features\RegrasFiscaisRtc;..\UI\Presenters\Features\RegraFiscalIbsCbs;..\UI\Presenters\Features\RegraFiscalIs;..\Composition;..\Composition\Shared\Seletores;..\Composition\Processos;..\..\Modern\Adapters\Secondary\Database;..\..\Modern\Adapters\Secondary\Database\FireDAC;..\..\Modern\Adapters\Secondary\Preferences;..\..\Modern\Core\Infrastructure\Interfaces;..\..\Modern\Core\Infrastructure\Data;..\..\Modern\Core\Infrastructure\Services;..\..\Modern\Core\Domain\Services\Shared;..\..\Modern\Core\Domain\Types\Shared;..\..\Modern\Core\Domain\Ports\Shared;..\..\Modern\Core\Application\Contexts;..\..\Modern\Core\Infrastructure\Base;..\..\Modern\Core\Infrastructure\Exceptions;..\..\Modern\Core\Application\OutputPorts\Shared;..\..\Modern\ERP.Features\Core\Application\UseCases\GruposFiscais;..\..\Modern\ERP.Features\Core\Application\UseCases\OperacoesInternas;..\..\Modern\ERP.Features\Core\Application\UseCases\RegrasFiscais;..\..\Modern\ERP.Features\Core\Application\UseCases\OperacoesFiscais;..\..\Modern\ERP.Features\Core\Application\UseCases\EventosDFe;..\..\Modern\ERP.Features\Core\Application\UseCases\Processos;..\..\Modern\ERP.Features\Core\Application\OutputPorts;..\..\Modern\ERP.Features\Core\Domain\Ports;..\..\Modern\ERP.Features\Core\Domain\Entities;..\..\Modern\ERP.Features\Core\Domain\Models\Processos;..\..\Modern\ERP.Features\Core\Domain\ValueObjects\DFe;..\..\Modern\ERP.Features\Core\Domain\Metadata;..\..\Modern\ERP.Features\Adapters\Secondary\Repositories;..\..\Modern\Core\Infrastructure\Cache;..\..\Modern\Fiscal.Calculos\Core\Domain\Entities;..\..\Modern\Fiscal.Calculos\Core\Domain\ValueObjects;..\..\Modern\Fiscal.Calculos\Core\Domain\Ports;..\..\Modern\Fiscal.Calculos\Core\Application\UseCases\ClassificacoesTributarias;..\..\Modern\Fiscal.Calculos\Core\Application\UseCases\TratamentoClassificacoes;..\..\Modern\Fiscal.Calculos\Core\Application\UseCases\PercentuaisDeReducao;..\..\Modern\Fiscal.Calculos\Adapters\Secondary\Repositories;..\..\Modern\ERP.Features\Core\Application\UseCases\Empresas;..\..\Modern\Core\Domain\Constants\Shared;..\..\Modern\ERP.Features\Core\Domain\Types;..\..\Modern\ERP.Features\Core\Domain\ValueObjects\Configuracoes;..\..\Modern\Core\Domain\ValueObjects\Shared;..\Contracts\Features\EventosDFe;..\Queries\Features\EventosDFe;..\UI\Forms\Features\EventosDFe;..\UI\Frames\Features\EventosDFe;..\UI\Presenters\Features\EventosDFe;..\Composition\Features;..\..\Modern\ERP.Features\Core\Application\Services\EventosDFe;..\..\Modern\ERP.Features\Core\Domain\Services\Configuracao;..\..\Modern\Core\Infrastructure\Config;..\..\Modern\ERP.Features\Adapters\Secondary\Services;..\..\Modern\Adapters\Secondary\Services\HttpJsonClient;..\..\Modern\ERP.Features\Core\Domain\Entities\Fiscal;..\..\Modern\ERP.Features\Core\Domain\Constants\Fiscal;..\..\Modern\ERP.Features\Core\Domain\Types\Fiscal;..\..\Modern\ERP.Features\Core\Domain\Types\Sincronizacao;..\..\Modern\ERP.Features\Core\Domain\Services\Fiscal;..\..\Modern\ERP.Features\Core\Application\UseCases\NuvemHW\Fiscal;..\..\Modern\ERP.Features\Core\Application\Services\Sincronizacao;..\..\Modern\Core\Infrastructure\Logging;..\..\Modern\Core\Infrastructure\Security;..\..\Modern\ERP.Features\Infrastructure;..\Contracts\Features\SimplesNacional;..\Queries\Features\SimplesNacional;..\UI\Forms\Features\SimplesNacional;..\UI\Frames\Features\SimplesNacional;..\UI\Presenters\Features\SimplesNacional;..\..\Modern\ERP.Features\Core\Application\UseCases\SimplesNacional;..\..\Modern\Fiscal.Calculos.SN\Core\Domain\Entities;..\..\Modern\Fiscal.Calculos.SN\Core\Domain\Ports;..\..\Modern\Fiscal.Calculos.SN\Core\Domain\Types;..\..\Modern\Fiscal.Calculos.SN\Core\Application\OutputPorts;..\..\Modern\Fiscal.Calculos.SN\Core\Application\Services;..\..\Modern\Fiscal.Calculos.SN\Adapters\Secondary\Repositories;D:\Hw\pac\hw.componentes.dx\Lib;D:\Hw\pac\LockBox3\output;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
         <SanitizedProjectName>hw_next</SanitizedProjectName>
         <DCC_DcpOutput>output</DCC_DcpOutput>
         <DCC_BplOutput>..\..\bpl</DCC_BplOutput>
@@ -81,6 +81,7 @@
         <DCC_RemoteDebug>false</DCC_RemoteDebug>
         <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
         <VerInfo_Locale>1033</VerInfo_Locale>
+        <DCC_DebugDCUs>false</DCC_DebugDCUs>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_2)'!=''">
         <DCC_LocalDebugSymbols>false</DCC_LocalDebugSymbols>
@@ -97,9 +98,6 @@
         <DelphiCompile Include="$(MainSource)">
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
-        <RcCompile Include="hw.next.rc">
-            <Form>hw.next.res</Form>
-        </RcCompile>
         <DCCReference Include="..\Interop\Contracts\HwNextViewApi.pas"/>
         <DCCReference Include="..\Interop\Contracts\HwNextCallApi.pas"/>
         <DCCReference Include="..\Interop\Contracts\HwNextCallFormat.pas"/>
@@ -154,24 +152,29 @@
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
+        <DCCReference Include="..\UI\Frames\Features\RegraFiscalIbsCbs\RegraFiscalIbsCbsCadastroFrame.pas">
+            <Form>frmRegraFiscalIbsCbsCadastroFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
         <DCCReference Include="..\UI\Frames\Features\RegraFiscalIs\RegraFiscalIsCadastroFrame.pas">
             <Form>frmRegraFiscalIsCadastroFrame</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
-        <DCCReference Include="..\UI\Frames\Features\RegraFiscalIbsCbs\RegraFiscalIbsCbsCadastroFrame.pas">
-            <Form>frmRegraFiscalIbsCbsCadastroFrame</Form>
+        <DCCReference Include="..\UI\Frames\Shared\Seletores\ClassificacaoTributariaSelecaoFrame.pas">
+            <Form>frmClassificacaoTributariaSelecaoFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\UI\Frames\Shared\Seletores\AtividadeSimplesSelecaoFrame.pas">
+            <Form>frmAtividadeSimplesSelecaoFrame</Form>
             <FormType>dfm</FormType>
             <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="..\UI\Forms\Shared\Seletores\SelecaoTributoFiscalForm.pas">
             <Form>frmSelecaoTributoFiscal</Form>
             <FormType>dfm</FormType>
-        </DCCReference>
-        <DCCReference Include="..\UI\Frames\Shared\Seletores\ClassificacaoTributariaSelecaoFrame.pas">
-            <Form>frmClassificacaoTributariaSelecaoFrame</Form>
-            <FormType>dfm</FormType>
-            <DesignClass>TFrame</DesignClass>
         </DCCReference>
         <DCCReference Include="..\UI\Frames\Features\OperacoesFiscaisIbsCbs\OperacaoFiscalIbsCbsCadastroFrame.pas">
             <Form>frmOperacaoFiscalIbsCbsCadastroFrame</Form>
@@ -233,6 +236,7 @@
         <DCCReference Include="..\UI\Presenters\Features\RegraFiscalIs\RegraFiscalIsCadastroPresenter.pas"/>
         <DCCReference Include="..\UI\Presenters\Features\OperacoesFiscaisIbsCbs\OperacoesFiscaisIbsCbsCadastroPresenter.pas"/>
         <DCCReference Include="..\UI\Presenters\Features\OperacoesFiscaisIs\OperacoesFiscaisIsCadastroPresenter.pas"/>
+        <DCCReference Include="..\Contracts\Features\OperacoesFiscaisIs\OperacoesFiscaisIsCadastroView.pas"/>
         <DCCReference Include="..\Composition\Shared\Seletores\OperacoesFiscaisSelecoesBuilder.pas"/>
         <DCCReference Include="..\Composition\Shared\Seletores\RegraFiscalDetalhesBuilder.pas"/>
         <DCCReference Include="..\UI\Presenters\Features\GruposFiscais\GruposFiscaisPresenter.pas"/>
@@ -265,13 +269,13 @@
         <DCCReference Include="..\Contracts\Shared\Cadastro\ChaveEditorTributo.pas"/>
         <DCCReference Include="..\Contracts\Shared\Seletores\SelecaoEntidadeOption.pas"/>
         <DCCReference Include="..\Contracts\Shared\Seletores\RegraFiscalSelecaoOption.pas"/>
-        <DCCReference Include="..\Contracts\Features\OperacoesFiscaisIbsCbs\OperacoesFiscaisRtcView.pas"/>
-        <DCCReference Include="..\Contracts\Features\RegrasFiscaisRtc\RegrasFiscaisRtcView.pas"/>
-        <DCCReference Include="..\Contracts\Shared\Seletores\ClassificacaoTributariaSelecaoOption.pas"/>
         <DCCReference Include="..\Contracts\Features\RegraFiscalIbsCbs\RegraFiscalIbsCbsCadastroView.pas"/>
         <DCCReference Include="..\Contracts\Features\RegraFiscalIs\RegraFiscalIsCadastroView.pas"/>
+        <DCCReference Include="..\Contracts\Shared\Seletores\ClassificacaoTributariaSelecaoOption.pas"/>
+        <DCCReference Include="..\Contracts\Shared\Seletores\AtividadeSimplesSelecaoOption.pas"/>
+        <DCCReference Include="..\Contracts\Features\OperacoesFiscaisIbsCbs\OperacoesFiscaisRtcView.pas"/>
+        <DCCReference Include="..\Contracts\Features\RegrasFiscaisRtc\RegrasFiscaisRtcView.pas"/>
         <DCCReference Include="..\Contracts\Features\OperacoesFiscaisIbsCbs\OperacoesFiscaisIbsCbsCadastroView.pas"/>
-        <DCCReference Include="..\Contracts\Features\OperacoesFiscaisIs\OperacoesFiscaisIsCadastroView.pas"/>
         <DCCReference Include="..\Contracts\Shared\Authorization\AuthorizationService.pas"/>
         <DCCReference Include="..\..\Modern\Core\Domain\Ports\Shared\ColumnLayoutPreferences.pas"/>
         <DCCReference Include="..\..\Modern\Adapters\Secondary\Preferences\ColumnLayoutPreferencesRepository.pas"/>
@@ -288,6 +292,7 @@
         <DCCReference Include="..\Composition\Features\GruposFiscaisComposition.pas"/>
         <DCCReference Include="..\Composition\Features\RegrasFiscaisRtcComposition.pas"/>
         <DCCReference Include="..\Composition\Shared\Seletores\ClassificacaoTributariaSelecoesBuilder.pas"/>
+        <DCCReference Include="..\Composition\Shared\Seletores\AtividadesSimplesSelecoesBuilder.pas"/>
         <DCCReference Include="..\Queries\Features\EventosDFe\EventosDFeQueryDefinition.pas"/>
         <DCCReference Include="..\Queries\Features\EventosDFe\EventoDFe211130ColecaoDefinition.pas"/>
         <DCCReference Include="..\Contracts\Features\EventosDFe\EventosDFeView.pas"/>
@@ -394,6 +399,9 @@
         <DCCReference Include="..\..\Modern\Core\Domain\Types\Shared\DateAndTimeNullableUnit.pas"/>
         <DCCReference Include="..\..\Modern\Core\Domain\Types\Shared\StringNullableUnit.pas"/>
         <DCCReference Include="..\..\Modern\Core\Infrastructure\Services\DateTimeServiceUnit.pas"/>
+        <RcCompile Include="hw.next.rc">
+            <Form>hw.next.res</Form>
+        </RcCompile>
         <BuildConfiguration Include="Release">
             <Key>Cfg_2</Key>
             <CfgParent>Base</CfgParent>

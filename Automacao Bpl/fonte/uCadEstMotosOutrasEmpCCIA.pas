@@ -669,7 +669,8 @@ begin
     'O - OUTRAS OPERAÇÕES' + #13 +
     'R - RETORNO DE DEMONSTRAÇÃO' + #13 +
     'T - TRANSFERÊNCIA' + #13 +
-    'V - MERCADORIA ADQUIRIDA';
+    'V - MERCADORIA ADQUIRIDA' + #13 +
+    'U - COMPRA / REMESSA EM VENDA A ORDEM';
   
   if vCriou = 0 then
   	DBGrid1.Refresh;

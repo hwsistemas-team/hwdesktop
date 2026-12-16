@@ -79,7 +79,7 @@ type
     function PostConta(pCodConvenio: Integer; pIdIntegracao: string): Boolean;
     function PostConvenio(pCodConvenio: Integer; pIdIntegracao: string): Boolean;
     function PostRemessa(payload: TPostRemessaResponseSucesso; cobrebem: Integer; diretorio: string): Boolean; overload;
-    function PostRemessaAlteracao(payload: TGetRemessaAlteracaoResponse; ids: array of Integer; cobrebem: Integer; diretorio: string): Boolean; overload;
+    function PostRemessaAlteracao(payload: TGetRemessaAlteracaoResponse; remessaalteracao: TGerarRemessaAlteracao; ids: array of Integer; cobrebem: Integer; diretorio: string): Boolean; overload;
     function PostRemessaBaixa(payload: TGetRemessaBaixaResponse; ids: array of Integer; cobrebem: Integer; diretorio: string): Boolean; overload;
     function PostDescartar(payload: TPostDescartarResponseSucesso): Boolean; overload;
     function PostRetorno(payload: TPostUploadRetornoResponseSucesso; pNomeArq: string; pDadosRet: string; pCodConvenio: Integer): Boolean; overload;
@@ -1175,6 +1175,7 @@ end;
 
 function TPlugBoletoRepo.PostRemessaAlteracao(
   payload: TGetRemessaAlteracaoResponse;
+  remessaalteracao: TGerarRemessaAlteracao;
   ids: array of Integer;
   cobrebem: Integer;
   diretorio: string): Boolean;
@@ -1233,6 +1234,20 @@ begin
                         QuotedStr('REMESSA'),
                         ids[I]]);
             end;
+
+            if remessaalteracao.Tipo = '0' then
+              if Assigned(remessaalteracao.Boletos) then
+              begin
+                for I := 0 to Length(remessaalteracao.Boletos) - 1 do
+                begin
+                  SqlExec(' update boletas set data_ven_bol_new = %s ' +
+                    ' where api_idintegracao = %s ' +
+                    ' and cod_empresa = %d ',
+                    [QuotedStr(StringReplace(remessaalteracao.Boletos[I].TituloDataVencimento, '/', '.', [rfReplaceAll])),
+                     QuotedStr(remessaalteracao.Boletos[I].IdIntegracao),
+                     CodEmpresa]);
+                end;
+            end;
           end
           else
           begin
@@ -1276,6 +1291,19 @@ begin
                         ids[I]]);
             end;
 
+            if remessaalteracao.Tipo = '0' then
+              if Assigned(remessaalteracao.Boletos) then
+              begin
+                for I := 0 to Length(remessaalteracao.Boletos) - 1 do
+                begin
+                  SqlExec(' update boletas set data_ven_bol_new = %s ' +
+                    ' where api_idintegracao = %s ' +
+                    ' and cod_empresa = %d ',
+                    [QuotedStr(StringReplace(remessaalteracao.Boletos[I].TituloDataVencimento, '/', '.', [rfReplaceAll])),
+                     QuotedStr(remessaalteracao.Boletos[I].IdIntegracao),
+                     CodEmpresa]);
+                end;
+            end;
 
             if trim(diretorio) <> '' then
             begin
@@ -1365,6 +1393,12 @@ begin
                         CodEmpresa,
                         QuotedStr('REMESSA'),
                         ids[I]]);
+
+               SqlExec(' update boletas set status = ''CANCELADO'' ' +
+                       ' where n_seq_bol = %d ' +
+                       ' and cod_empresa = %d ',
+                       [ids[I],
+                       CodEmpresa]);
             end;
           end
           else
@@ -1407,6 +1441,12 @@ begin
                         CodEmpresa,
                         QuotedStr('REMESSA'),
                         ids[I]]);
+
+               SqlExec(' update boletas set status = ''CANCELADO'' ' +
+                       ' where n_seq_bol = %d ' +
+                       ' and cod_empresa = %d ',
+                       [ids[I],
+                       CodEmpresa]);
             end;
 
 

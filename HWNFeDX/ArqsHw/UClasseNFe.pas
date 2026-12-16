@@ -1014,8 +1014,9 @@ uses
    BHISS.GravarXml,
   {$ENDIF}
   HelperDFe,
-  ACBrNFe.RetEnvEvento, TributosDFePersistentHandler, ContainerDFeUnit, TributoDFeContextEtdUnit,
-  TributosDFeFactoryUnit, TributoDFeOrigemEnumUnit, SetupDFeUnit;
+  ACBrNFe.RetEnvEvento, ACBrNFe.Conversao, StringNullableUnit, TributosDFePersistentHandler, ContainerDFeUnit, TributoDFeContextEtdUnit,
+  TributosDFeFactoryUnit, TributoDFeOrigemEnumUnit, SetupDFeUnit,
+  PresencaGruposXmlNFeServiceUnit;
 
 const
   TipoManifestacaoStr: array[TipoManifestacao] of string = (
@@ -4673,6 +4674,8 @@ var
   cnpjsNF, cnpjsCadProd: TStrings;
   tributoHandler: ITributosPersistentHandler;
   tribDFe: TributoDFeContextEtd;
+  presencaConclusiva: Boolean;
+  presencas: PresencaGruposDetArray;
 begin
   AList := TStringList.Create;
   AList.Delimiter := ',';
@@ -4740,6 +4743,9 @@ begin
       //ANFe.NotasFiscais.LoadFromFile(AFileName);
       if ANFe.NotasFiscais.Count = 0 then
         Exit('Erro|Não existem notas fiscais no arquivo XML informado: ' + AFileName);
+
+      presencaConclusiva := PresencaGruposXmlNFeService.PresencaPorDet(AxmlNfe,
+        ANFe.NotasFiscais.Items[0].NFe.Det.Count, presencas);
 
       with ANFe.NotasFiscais.Items[0].NFe do
       begin
@@ -5027,7 +5033,12 @@ begin
           ' aliq_icm = :aliq_icm, base_icm = :base_icm, valor_icm = :valor_icm, status = :status, xml_nfe = :xml_nfe,' +
           ' fcp_vfcp = :fcp_vfcp, fcp_vfcpst = :fcp_vfcpst, fcp_vfcpstret = :fcp_vfcpstret,' +
           ' ipi_vipidevol = :ipi_vipidevol, pag_vtroco = :pag_vtroco, fat_nfat = :fat_nfat,' +
-          ' fat_vorig = :fat_vorig, fat_vdesc = :fat_vdesc, fat_vliq = :fat_vliq, vicmdeson = :vicmdeson ' +
+          ' fat_vorig = :fat_vorig, fat_vdesc = :fat_vdesc, fat_vliq = :fat_vliq, vicmdeson = :vicmdeson, crt = :crt' +
+          StrUtils.IfThen(Ord(Emit.tpRegimeIBSCBS) > 0,
+            ', tpregimeibscbs = :tpregimeibscbs') +
+          StrUtils.IfThen((Total.IBSCBSTot.gTribSN.vIBSSN > 0) or
+            (Total.IBSCBSTot.gTribSN.vCBSSN > 0),
+            ', vibssn = :vibssn, vcbssn = :vcbssn') +
           StrUtils.IfThen(Transp.modFrete in [mfContaEmitente, mfContaDestinatario, mfContaTerceiros, mfSemFrete],
             ', freteconta_tr = :freteconta_tr') +
           StrUtils.IfThen(ACodTransporta > 0, ', codigo_tr = :codigo_tr') +
@@ -5098,6 +5109,16 @@ begin
         AExecSql.ParamByName('fat_vorig').AsFloat     := Cobr.Fat.vOrig;
         AExecSql.ParamByName('fat_vdesc').AsFloat     := Cobr.Fat.vDesc;
         AExecSql.ParamByName('fat_vliq').AsFloat      := Cobr.Fat.vLiq;
+        AExecSql.ParamByName('crt').AsString          := CRTToStr(Emit.CRT);
+
+        if Ord(Emit.tpRegimeIBSCBS) > 0 then
+          AExecSql.ParamByName('tpregimeibscbs').AsInteger := Ord(Emit.tpRegimeIBSCBS);
+
+        if (Total.IBSCBSTot.gTribSN.vIBSSN > 0) or (Total.IBSCBSTot.gTribSN.vCBSSN > 0) then
+        begin
+          AExecSql.ParamByName('vibssn').AsFloat := Total.IBSCBSTot.gTribSN.vIBSSN;
+          AExecSql.ParamByName('vcbssn').AsFloat := Total.IBSCBSTot.gTribSN.vCBSSN;
+        end;
 
         AList.Clear;
         AStrCondicao := '';
@@ -5496,6 +5517,12 @@ begin
 
             if tribDFe <> nil then
             begin
+              if (tribDFe.IbsCbs <> nil) and (Prod.cAtivSN <> caNenhum) then
+                tribDFe.IbsCbs.CAtivSN := StringNullable.Create(cAtivSNToStr(Prod.cAtivSN));
+
+              if presencaConclusiva then
+                PresencaGruposXmlNFeService.AplicarPresenca(tribDFe.IbsCbs, presencas[I]);
+
               AExecSql.ParamByName('dfe_trib_id').AsString := tribDFe.Id;
 
               tributoHandler.SetItem( tribDFe, tdfoNotaFiscal );
@@ -5649,6 +5676,7 @@ var
   iCondPag: Integer;
   tributoHandler: ITributosPersistentHandler;
   tribDFe: TributoDFeContextEtd;
+  temGIbsCbs: Boolean;
 begin
   AList := TStringList.Create;
   AList.Delimiter := ',';
@@ -5712,6 +5740,8 @@ begin
       //ANFe.NotasFiscais.LoadFromFile(AFileName);
       if ANFe.NotasFiscais.Count = 0 then
         Exit('Erro|Não existem notas fiscais no arquivo XML informado: ' + AFileName);
+
+      temGIbsCbs := PresencaGruposXmlNFeService.TemTagExata(AxmlNfe, '<gIBSCBS>');
 
       with ANFe.NotasFiscais.Items[0].NFe do
       begin
@@ -6059,7 +6089,12 @@ begin
           ' ipi_vipidevol = :ipi_vipidevol, pag_vtroco = :pag_vtroco, fat_nfat = :fat_nfat, codigo_nop = :codigo_nop, ' +
           ' fat_vorig = :fat_vorig, fat_vdesc = :fat_vdesc, fat_vliq = :fat_vliq, vfcpufdest = :vfcpufdest,' +
           ' vicmsufdest = :vicmsufdest, qbcmono = :qbcmono, vicmsmono = :vicmsmono, qBCMonoReten = :qBCMonoReten,' +
-          ' vICMSMonoReten = :vICMSMonoReten, qBCMonoRet = :qBCMonoRet, vICMSMonoRet = :vICMSMonoRet' +
+          ' vICMSMonoReten = :vICMSMonoReten, qBCMonoRet = :qBCMonoRet, vICMSMonoRet = :vICMSMonoRet, crt = :crt' +
+          StrUtils.IfThen(Ord(Emit.tpRegimeIBSCBS) > 0,
+            ', tpregimeibscbs = :tpregimeibscbs') +
+          StrUtils.IfThen((Total.IBSCBSTot.gTribSN.vIBSSN > 0) or
+            (Total.IBSCBSTot.gTribSN.vCBSSN > 0),
+            ', vibssn = :vibssn, vcbssn = :vcbssn') +
           StrUtils.IfThen(Transp.modFrete in [mfContaEmitente, mfContaDestinatario, mfContaTerceiros, mfSemFrete],
             ', freteconta_tr = :freteconta_tr') +
           StrUtils.IfThen(ACodTransporta > 0, ', codigo_tr = :codigo_tr') +
@@ -6143,6 +6178,16 @@ begin
         AExecSql.ParamByName('fat_vorig').AsFloat     := Cobr.Fat.vOrig;
         AExecSql.ParamByName('fat_vdesc').AsFloat     := Cobr.Fat.vDesc;
         AExecSql.ParamByName('fat_vliq').AsFloat      := Cobr.Fat.vLiq;
+        AExecSql.ParamByName('crt').AsString          := CRTToStr(Emit.CRT);
+
+        if Ord(Emit.tpRegimeIBSCBS) > 0 then
+          AExecSql.ParamByName('tpregimeibscbs').AsInteger := Ord(Emit.tpRegimeIBSCBS);
+
+        if (Total.IBSCBSTot.gTribSN.vIBSSN > 0) or (Total.IBSCBSTot.gTribSN.vCBSSN > 0) then
+        begin
+          AExecSql.ParamByName('vibssn').AsFloat := Total.IBSCBSTot.gTribSN.vIBSSN;
+          AExecSql.ParamByName('vcbssn').AsFloat := Total.IBSCBSTot.gTribSN.vCBSSN;
+        end;
 
         AList.Clear;
         AStrCondicao := '';
@@ -6490,6 +6535,15 @@ begin
 
             if tribDFe <> nil then
             begin
+              if (tribDFe.IbsCbs <> nil) and (Prod.cAtivSN <> caNenhum) then
+                tribDFe.IbsCbs.CAtivSN := StringNullable.Create(cAtivSNToStr(Prod.cAtivSN));
+
+              if (not temGIbsCbs) and (tribDFe.IbsCbs <> nil) then
+              begin
+                tribDFe.IbsCbs.GIbsCbs.Free();
+                tribDFe.IbsCbs.GIbsCbs := nil;
+              end;
+
               AExecSql.ParamByName('dfe_trib_id').AsString := tribDFe.Id;
 
               tributoHandler.SetItem( tribDFe, tdfoNotaFiscal );

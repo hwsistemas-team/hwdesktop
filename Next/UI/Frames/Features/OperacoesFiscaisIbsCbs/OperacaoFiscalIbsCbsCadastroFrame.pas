@@ -10,7 +10,7 @@ uses
   DateTimeServiceUnit, StringNullableUnit, DateAndTimeNullableUnit,
   OperacaoFiscalIbsCbsEtdUnit, OperacaoFiscalCondicaoEtdUnit,
   SeletorEntidadeFrame, RegraFiscalSelecaoFrame, EmpresaChecklistFrame,
-  ValidationPanelFrame;
+  AtividadeSimplesSelecaoFrame, ValidationPanelFrame, System.ImageList, Vcl.ImgList, Vcl.Forms, Vcl.ExtCtrls;
 
 type
   TfrmOperacaoFiscalIbsCbsCadastroFrame = class(TfrmCadastroEditor, IOperacoesFiscaisIbsCbsCadastroView)
@@ -29,6 +29,8 @@ type
     ckFimVigencia: TCheckBox;
     lblEmpresas: TLabel;
     fraEmpresas: TfrmEmpresaChecklistFrame;
+    lblAtividadeSimples: TLabel;
+    fraAtividadeSimples: TfrmAtividadeSimplesSelecaoFrame;
     tsCondicoes: TTabSheet;
     lblEscopo: TLabel;
     gbTipoEmissao: TGroupBox;
@@ -79,6 +81,9 @@ type
     procedure PreencherVigencias(const AOperacao: OperacaoFiscalIbsCbsEtd);
     procedure AtualizarEscopo;
     procedure GrupoFiscalAlterado(Sender: TObject);
+    procedure InicioVigenciaAlterada(Sender: TObject);
+    procedure RegraFiscalAlterada(Sender: TObject);
+    procedure CarregarAtividadeSimples(const ACodigoAtual: string);
 
     property Presenter: TOperacoesFiscaisIbsCbsCadastroPresenter read GetPresenter;
   public
@@ -122,12 +127,15 @@ begin
 
   // O rótulo de escopo acompanha apenas a escolha do usuário: a carga e a limpeza do seletor não notificam.
   fraGrupoFiscal.OnSelecaoAlterada := GrupoFiscalAlterado;
+  fraRegraFiscal.OnSelecaoAlterada := RegraFiscalAlterada;
+  edInicioVigencia.OnExit := InicioVigenciaAlterada;
 
   fraValidacao.Bind('OperacaoInternaId', fraOperacaoInterna.ControleEdicao, '');
   fraValidacao.Bind('GrupoFiscalId', fraGrupoFiscal.ControleEdicao, '');
   fraValidacao.Bind('RegraFiscalId', fraRegraFiscal.ControleEdicao, '');
   fraValidacao.Bind('InicioVigencia', edInicioVigencia, '');
   fraValidacao.Bind('FimVigencia', edFimVigencia, '');
+  fraValidacao.Bind('CAtivSN', fraAtividadeSimples.ControleEdicao, '');
 
   // O erro de Condicoes leva o foco ao primeiro checklist, que fica na sub-aba Condições.
   fraValidacao.Bind('Condicoes', clbTipoEmissao, '');
@@ -333,6 +341,7 @@ begin
   Result.OperacaoInternaDescricao := AOperacao.OperacaoInternaDescricao;
   Result.GrupoFiscalDescricao := AOperacao.GrupoFiscalDescricao;
   Result.RegraFiscalDescricao := AOperacao.RegraFiscalDescricao;
+  Result.CAtivSN := AOperacao.CAtivSN;
   Result.Condicoes := CopiarCondicoes(AOperacao.Condicoes);
 end;
 
@@ -398,6 +407,34 @@ begin
   AtualizarEscopo;
 end;
 
+procedure TfrmOperacaoFiscalIbsCbsCadastroFrame.InicioVigenciaAlterada(
+  Sender: TObject);
+begin
+  if FRascunho = nil then
+    Exit;
+
+  FRascunho.InicioVigencia := DateService.FromLocalToDateDef(
+    edInicioVigencia.Text, 0);
+  CarregarAtividadeSimples(fraAtividadeSimples.CodigoSelecionado);
+end;
+
+procedure TfrmOperacaoFiscalIbsCbsCadastroFrame.RegraFiscalAlterada(
+  Sender: TObject);
+begin
+  CarregarAtividadeSimples(fraAtividadeSimples.CodigoSelecionado);
+end;
+
+procedure TfrmOperacaoFiscalIbsCbsCadastroFrame.CarregarAtividadeSimples(
+  const ACodigoAtual: string);
+begin
+  if FRascunho = nil then
+    Exit;
+
+  // A preparação passa o código gravado; as recargas por data ou regra preservam a seleção atual, inclusive a vazia.
+  fraAtividadeSimples.Carregar(FRascunho.InicioVigencia,
+    fraRegraFiscal.IdSelecionado, ACodigoAtual);
+end;
+
 procedure TfrmOperacaoFiscalIbsCbsCadastroFrame.ckFimVigenciaClick(Sender: TObject);
 begin
   // Desmarcado significa fim de vigência nulo: a máscara não aceita edição enquanto a data não for informada.
@@ -444,6 +481,7 @@ begin
 
   FRascunho := OperacaoFiscalIbsCbsEtd.Create;
   edInicioVigencia.Text := DateService.ParseLocal(FRascunho.InicioVigencia);
+  CarregarAtividadeSimples(FRascunho.CAtivSN.ToText(''));
   Result := True;
 end;
 
@@ -472,6 +510,7 @@ begin
   PreencherVigencias(FRascunho);
   PreencherCondicoes(FRascunho.Condicoes);
   AtualizarEscopo;
+  CarregarAtividadeSimples(FRascunho.CAtivSN.ToText(''));
   Result := True;
 end;
 
@@ -519,6 +558,12 @@ begin
 
   FRascunho.EmpresasId := fraEmpresas.EmpresasSelecionadas;
 
+  if fraAtividadeSimples.CodigoSelecionado = '' then
+    FRascunho.CAtivSN := StringNullable.NullInstance()
+  else
+    FRascunho.CAtivSN := StringNullable.CreateOrNull(
+      fraAtividadeSimples.CodigoSelecionado);
+
   // A condição carregada fora do domínio é mantida até o usuário escolher valores válidos para o mesmo atributo, para o
   // domínio reportar a configuração inválida em vez de perdê-la.
   Condicoes := CondicoesDosCampos;
@@ -551,6 +596,7 @@ begin
   edFimVigencia.Clear;
 
   fraEmpresas.Limpar;
+  fraAtividadeSimples.Limpar;
   LimparCondicoes;
 
   // A limpeza não notifica o seletor de grupo: o rótulo é atualizado aqui.

@@ -304,6 +304,7 @@
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeIbsCbsCompraGovEtdUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeIbsCbsTribRegEtdUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeIbsCbsEtdUnit.pas"/>
+        <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeTribSNIbsCbsEtdUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeImpostoSeletivoEtdUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeMonofasiaIbsCbsEtdUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Ports\ITributosDFeRepositoryUnit.pas"/>
@@ -318,6 +319,7 @@
         <DCCReference Include="..\Modern\Core\Infrastructure\DI\ContainerDFeUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Infrastructure\ErpFeaturesFactoryDFeUnit.pas"/>
         <DCCReference Include="Modern\Services\TributosDFeFactoryUnit.pas"/>
+        <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Services\TributosDFe\PresencaGruposXmlNFeServiceUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Application\UseCases\TributosDFe\SalvarTributoDFeUseCaseUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Application\OutputPorts\CreateEntityUseCaseOutputUnit.pas"/>
         <DCCReference Include="..\Ativos\fonte\Fiscal\TributosDFe\TributosDFePersistentHandler.pas"/>

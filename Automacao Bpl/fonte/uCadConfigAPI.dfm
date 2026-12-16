@@ -60,17 +60,25 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
               object tsCadastro: TTabSheet
                 Caption = 'tsCadastro'
                 ImageIndex = 1
+                ExplicitLeft = 0
+                ExplicitTop = 0
+                ExplicitWidth = 0
+                ExplicitHeight = 0
                 object PageControl2: TPageControl
                   Left = 0
                   Top = 0
                   Width = 804
                   Height = 448
-                  ActivePage = TabSheetHwCloudIA
+                  ActivePage = TabSheetTrayEC
                   Align = alClient
                   Style = tsFlatButtons
                   TabOrder = 0
                   object TabSheetTrayEC: TTabSheet
                     Caption = 'API Tray (E-Commerce)'
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object GroupBox4: TGroupBox
                       Left = 0
                       Top = 0
@@ -407,6 +415,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetNuvemshopEC: TTabSheet
                     Caption = 'API Nuvemshop (E-Commerce)'
                     ImageIndex = 5
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object GroupBox11: TGroupBox
                       Left = 0
                       Top = 0
@@ -728,6 +740,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetCA: TTabSheet
                     Caption = 'API Com'#233'rcio Aberto (Vendas Internet)'
                     ImageIndex = 1
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object GroupBox7: TGroupBox
                       Left = 0
                       Top = 0
@@ -1136,6 +1152,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetSmartbis: TTabSheet
                     Caption = 'API Smartbis (Programa de Fidelidade)'
                     ImageIndex = 1
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object GroupBox5: TGroupBox
                       Left = 0
                       Top = 0
@@ -1204,6 +1224,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetNummus: TTabSheet
                     Caption = 'API Nummus (Cashback)'
                     ImageIndex = 7
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object GroupBox14: TGroupBox
                       Left = 0
                       Top = 0
@@ -1265,6 +1289,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetConcCartao: TTabSheet
                     Caption = 'API Confere (Concilia'#231#227'o de Cart'#245'es)'
                     ImageIndex = 3
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object GroupBox9: TGroupBox
                       Left = 0
                       Top = 0
@@ -1367,6 +1395,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetKentro: TTabSheet
                     Caption = 'API Kentro (Mensagens Via WhatsApp)'
                     ImageIndex = 4
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object GroupBox10: TGroupBox
                       Left = 0
                       Top = 0
@@ -1430,6 +1462,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetPlugBoleto: TTabSheet
                     Caption = 'API Plug Boleto (Emiss'#227'o de Boletos)'
                     ImageIndex = 6
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object GroupBox13: TGroupBox
                       Left = 0
                       Top = 0
@@ -1511,6 +1547,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetSuzuki: TTabSheet
                     Caption = 'API Suzuki (Conex'#227'o Suzuki)'
                     ImageIndex = 9
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object GroupBoxSuzuki: TGroupBox
                       Left = 0
                       Top = 0
@@ -1592,6 +1632,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetHwCloudIA: TTabSheet
                     Caption = 'Hw Cloud IA (Integrador)'
                     ImageIndex = 9
+                    ExplicitLeft = 0
+                    ExplicitTop = 0
+                    ExplicitWidth = 0
+                    ExplicitHeight = 0
                     object GroupBox15: TGroupBox
                       Left = 0
                       Top = 0
@@ -1703,7 +1747,7 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         end
                         object Label71: TLabel
                           Left = 61
-                          Top = 133
+                          Top = 134
                           Width = 65
                           Height = 13
                           Alignment = taRightJustify
@@ -1762,6 +1806,15 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                           Caption = 'Venda Online:'
                           FocusControl = DBComboBoxUsarAPICogHwCloudIA
                         end
+                        object Label102: TLabel
+                          Left = 390
+                          Top = 134
+                          Width = 228
+                          Height = 13
+                          Alignment = taRightJustify
+                          Caption = 'Atribuir Profissionais Tarefas Automaticamente:'
+                          FocusControl = DBComboBoxAtribuirUserTarefaAut
+                        end
                         object DBEditUrlHwCloudIA: TDBEdit
                           Left = 132
                           Top = 0
@@ -1797,7 +1850,7 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                           Height = 21
                           DataField = 'HORARIO_SEMANA_INI'
                           DataSource = dtmConfig.dsConfigAPI
-                          TabOrder = 10
+                          TabOrder = 11
                           OnEnter = DBEditSemanaIniHwCloudIAEnter
                           OnKeyDown = DBEditSemanaIniHwCloudIAKeyDown
                         end
@@ -1808,7 +1861,7 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                           Height = 21
                           DataField = 'HORARIO_SEMANA_FIM'
                           DataSource = dtmConfig.dsConfigAPI
-                          TabOrder = 11
+                          TabOrder = 12
                           OnEnter = DBEditSemanaFimHwCloudIAEnter
                           OnKeyDown = DBEditSemanaFimHwCloudIAKeyDown
                         end
@@ -1819,7 +1872,7 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                           Height = 21
                           DataField = 'HORARIO_SABADO_INI'
                           DataSource = dtmConfig.dsConfigAPI
-                          TabOrder = 12
+                          TabOrder = 13
                           OnEnter = DBEditSabadoIniHwCloudIAEnter
                           OnKeyDown = DBEditSabadoIniHwCloudIAKeyDown
                         end
@@ -1830,7 +1883,7 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                           Height = 21
                           DataField = 'HORARIO_SABADO_FIM'
                           DataSource = dtmConfig.dsConfigAPI
-                          TabOrder = 13
+                          TabOrder = 14
                           OnEnter = DBEditSabadoFimHwCloudIAEnter
                           OnKeyDown = DBEditSabadoFimHwCloudIAKeyDown
                         end
@@ -1890,7 +1943,7 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                           Height = 21
                           DataField = 'DIA_MES_INI_FAT_META'
                           DataSource = dtmConfig.dsConfigAPI
-                          TabOrder = 8
+                          TabOrder = 9
                         end
                         object DBEditLimiteGastosMetaHwCloudIA: TDBEdit
                           Left = 395
@@ -1899,7 +1952,7 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                           Height = 21
                           DataField = 'LIMITE_GASTOS_META'
                           DataSource = dtmConfig.dsConfigAPI
-                          TabOrder = 9
+                          TabOrder = 10
                         end
                         object DBComboBoxUsarAPIPedidoHwCloudIA: TDBComboBox
                           Left = 132
@@ -1917,6 +1970,22 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                           OnChange = DBComboBoxUsarAPIPedidoHwCloudIAExit
                           OnExit = DBComboBoxUsarAPIPedidoHwCloudIAExit
                         end
+                        object DBComboBoxAtribuirUserTarefaAut: TDBComboBox
+                          Left = 624
+                          Top = 131
+                          Width = 63
+                          Height = 21
+                          Style = csDropDownList
+                          DataField = 'ATRIB_USER_TAREFA_AUT'
+                          DataSource = dtmConfig.dsConfigAPI
+                          ItemHeight = 13
+                          Items.Strings = (
+                            'S - SIM'
+                            'N - N'#195'O')
+                          TabOrder = 8
+                          OnChange = DBComboBoxUsarAPIPedidoHwCloudIAExit
+                          OnExit = DBComboBoxUsarAPIPedidoHwCloudIAExit
+                        end
                       end
                       object PageControl4: TPageControl
                         Left = 2
@@ -1930,6 +1999,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         object TabSheet5: TTabSheet
                           Caption = 'Mensageria'
                           ImageIndex = 1
+                          ExplicitLeft = 0
+                          ExplicitTop = 0
+                          ExplicitWidth = 0
+                          ExplicitHeight = 0
                           object GroupBox17: TGroupBox
                             Left = 0
                             Top = 0
@@ -1975,6 +2048,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         end
                         object TabSheet6: TTabSheet
                           Caption = 'Gest'#227'o de Estoque'
+                          ExplicitLeft = 0
+                          ExplicitTop = 0
+                          ExplicitWidth = 0
+                          ExplicitHeight = 0
                           object GroupBox16: TGroupBox
                             Left = 0
                             Top = 0
@@ -2272,6 +2349,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         object TabSheet8: TTabSheet
                           Caption = 'Pedidos'
                           ImageIndex = 4
+                          ExplicitLeft = 0
+                          ExplicitTop = 0
+                          ExplicitWidth = 0
+                          ExplicitHeight = 0
                           object GroupBox20: TGroupBox
                             Left = 0
                             Top = 0
@@ -2418,6 +2499,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         object TabSheet7: TTabSheet
                           Caption = #205'cones'
                           ImageIndex = 3
+                          ExplicitLeft = 0
+                          ExplicitTop = 0
+                          ExplicitWidth = 0
+                          ExplicitHeight = 0
                           object GroupBox19: TGroupBox
                             Left = 0
                             Top = 0
@@ -2545,6 +2630,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         object TabSheet4: TTabSheet
                           Caption = 'White Label'
                           ImageIndex = 2
+                          ExplicitLeft = 0
+                          ExplicitTop = 0
+                          ExplicitWidth = 0
+                          ExplicitHeight = 0
                           object GroupBox18: TGroupBox
                             Left = 0
                             Top = 0
@@ -3350,6 +3439,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         object TabSheet10: TTabSheet
                           Caption = 'Tabelas de Pre'#231'o'
                           ImageIndex = 6
+                          ExplicitLeft = 0
+                          ExplicitTop = 0
+                          ExplicitWidth = 0
+                          ExplicitHeight = 0
                           object GroupBox22: TGroupBox
                             Left = 0
                             Top = 0
@@ -3488,6 +3581,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         object TabSheet9: TTabSheet
                           Caption = 'Drive'
                           ImageIndex = 5
+                          ExplicitLeft = 0
+                          ExplicitTop = 0
+                          ExplicitWidth = 0
+                          ExplicitHeight = 0
                           object GroupBox21: TGroupBox
                             Left = 0
                             Top = 0
@@ -3620,6 +3717,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         object TabSheet11: TTabSheet
                           Caption = 'Collections Rag'
                           ImageIndex = 7
+                          ExplicitLeft = 0
+                          ExplicitTop = 0
+                          ExplicitWidth = 0
+                          ExplicitHeight = 0
                           object GroupBox23: TGroupBox
                             Left = 0
                             Top = 0
@@ -3639,6 +3740,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                               TabOrder = 0
                               object TabSheet12: TTabSheet
                                 Caption = 'Consultar Collections Rag'
+                                ExplicitLeft = 0
+                                ExplicitTop = 0
+                                ExplicitWidth = 0
+                                ExplicitHeight = 0
                                 object Panel38: TPanel
                                   Left = 0
                                   Top = 0
@@ -3780,6 +3885,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                               object TabSheet13: TTabSheet
                                 Caption = 'Cadastrar Collections Rag'
                                 ImageIndex = 1
+                                ExplicitLeft = 0
+                                ExplicitTop = 0
+                                ExplicitWidth = 0
+                                ExplicitHeight = 0
                                 object Label101: TLabel
                                   Left = 81
                                   Top = 14
@@ -4393,6 +4502,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
         object tsOpcoes: TTabSheet
           Caption = 'tsOpcoes'
           ImageIndex = 3
+          ExplicitLeft = 0
+          ExplicitTop = 0
+          ExplicitWidth = 0
+          ExplicitHeight = 0
           object pnOpcoesAPI: TPanel
             Left = 3
             Top = 3
@@ -4524,12 +4637,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
     Width = 827
     ExplicitTop = 562
     ExplicitWidth = 827
-  end
-  inherited pnStatusProcessamento: TPanel
-    inherited lbTextoProcessamento: TLabel
-      Width = 477
-      Height = 21
-    end
   end
   inherited PopupMenu1: TPopupMenu
     Left = 364

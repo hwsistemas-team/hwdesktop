@@ -448,6 +448,40 @@ type
     Label46: TLabel;
     DBText4: TDBText;
     Label47: TLabel;
+    GroupBoxAvancado: TGroupBox;
+    GroupBox13: TGroupBox;
+    ckSituacaoFalha: TCheckBox;
+    ckSituacaoEmitido: TCheckBox;
+    ckSituacaoPedente: TCheckBox;
+    ckSituacaoRegistrado: TCheckBox;
+    ckSituacaoSalvo: TCheckBox;
+    ckSituacaoLiquidado: TCheckBox;
+    ckSituacaoBaixado: TCheckBox;
+    ckSituacaoRejeitado: TCheckBox;
+    GroupBox14: TGroupBox;
+    ckStatusQuitado: TCheckBox;
+    ckStatusInativo: TCheckBox;
+    ckStatusCancelado: TCheckBox;
+    ckStatusDevolvido: TCheckBox;
+    ckStatusSem: TCheckBox;
+    ckSituacaoSemSituacao: TCheckBox;
+    SpeedButton28: TSpeedButton;
+    tsAlterarBoleto: TTabSheet;
+    pnAlterarBoleto: TPanel;
+    GroupBox15: TGroupBox;
+    meAlterarDataVenc2: TMaskEdit;
+    EdDiasAdcDataVenc2: TEditHw;
+    ckDataVenc2: TCheckBox;
+    ckDiasAdcDataVenc2: TCheckBox;
+    Panel23: TPanel;
+    BitBtn22: TBitBtn;
+    BitBtn23: TBitBtn;
+    procedure SpeedButton28Click(Sender: TObject);
+    procedure BitBtn23Click(Sender: TObject);
+    procedure BitBtn22Click(Sender: TObject);
+    procedure ckDiasAdcDataVenc2Click(Sender: TObject);
+    procedure ckDataVenc2Click(Sender: TObject);
+    procedure CheckBox3Click(Sender: TObject);
     procedure BitBtn21Click(Sender: TObject);
     procedure BitBtn18Click(Sender: TObject);
     procedure BitBtn20Click(Sender: TObject);
@@ -726,8 +760,8 @@ begin
     if (not ckDataVenc.Checked) and (not ckDiasAdcDataVenc.Checked) then
     begin
       Application.MessageBox('Favor selecionar uma opção (Informar data / Informar dias adicionais de vencimento com base no dia atual).', 'Atenção', MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
-      if (Self.Enabled) and (Self.Visible) and (meAlterarDataVenc.CanFocus) then
-        meAlterarDataVenc.SetFocus;
+      if (Self.Enabled) and (Self.Visible) and (ckDataVenc.CanFocus) then
+        ckDataVenc.SetFocus;
       Exit;
     end;
 
@@ -1073,6 +1107,24 @@ begin
       ObBoleto.rBOL.vCondicaoAd := ComboBox12.Text;
       ObBoleto.rBOL.vPorDataAd := MaskEdit9.Visible;
       ObBoleto.rBOL.vAdicional := CheckBox1.Checked;
+
+      ObBoleto.rBOL.vStatusSem := ckStatusSem.Checked;
+      ObBoleto.rBOL.vStatusDevolvido := ckStatusDevolvido.Checked;
+      ObBoleto.rBOL.vStatusQuitado := ckStatusQuitado.Checked;
+      ObBoleto.rBOL.vStatusInativo := ckStatusInativo.Checked;
+      ObBoleto.rBOL.vStatusCancelado := ckStatusCancelado.Checked;
+
+      ObBoleto.rBOL.vSitSemSituacao := ckSituacaoSemSituacao.Checked;
+      ObBoleto.rBOL.vSitSalvo := ckSituacaoSalvo.Checked;
+      ObBoleto.rBOL.vSitFalha := ckSituacaoFalha.Checked;
+      ObBoleto.rBOL.vSitEmitido := ckSituacaoEmitido.Checked;
+      ObBoleto.rBOL.vSitPendente := ckSituacaoPedente.Checked;
+      ObBoleto.rBOL.vSitRegistrado := ckSituacaoRegistrado.Checked;
+      ObBoleto.rBOL.vSitRejeitado := ckSituacaoRejeitado.Checked;
+      ObBoleto.rBOL.vSitLiquidado := ckSituacaoLiquidado.Checked;
+      ObBoleto.rBOL.vSitBaixado := ckSituacaoBaixado.Checked;
+      ObBoleto.rBOL.vAvancado := CheckBox3.Checked;
+
       ObBoleto._defineSqlAdicional;
 
       if (MaskEdit2.Visible)
@@ -1155,6 +1207,7 @@ begin
         SpeedButton24.Visible := false;
         SpeedButton20.Visible := false;
         SpeedButton9.Visible := false;
+        SpeedButton28.Visible := false;
         SpeedButton10.Visible := false;
         SpeedButton21.Visible := false;
         SpeedButton13.Visible := false;
@@ -1185,6 +1238,7 @@ begin
         SpeedButton24.Visible := true;
         SpeedButton20.Visible := true;
         SpeedButton9.Visible := true;
+        SpeedButton28.Visible := true;
         SpeedButton10.Visible := true;
         SpeedButton21.Visible := true;
         SpeedButton13.Visible := true;
@@ -1274,6 +1328,68 @@ begin
       	saveDialog.Free;
     end;
   end;
+end;
+
+procedure TfrmCadBoletos.BitBtn22Click(Sender: TObject);
+begin
+  inherited;
+  if (not ckDataVenc2.Checked) and (not ckDiasAdcDataVenc2.Checked) then
+  begin
+    Application.MessageBox('Favor selecionar uma opção (Informar data / Informar dias adicionais de vencimento com base no dia atual).', 'Atenção', MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+    if (Self.Enabled) and (Self.Visible) and (ckDataVenc2.CanFocus) then
+      ckDataVenc2.SetFocus;
+    Exit;
+  end;
+
+  if ckDataVenc2.Checked then
+  begin
+    if (trim(meAlterarDataVenc2.Text) = '') or (meAlterarDataVenc2.Text = '  /  /    ') then
+    begin
+      Application.MessageBox('Data de vencimento não informada.', 'Atenção', MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      if (Self.Enabled) and (Self.Visible) and (meAlterarDataVenc2.CanFocus) then
+        meAlterarDataVenc2.SetFocus;
+      Exit;
+    end;
+
+    if (trim(meAlterarDataVenc2.Text) <> '') and (meAlterarDataVenc2.Text <> '  /  /    ') then
+    begin
+      try
+        StrToDate(meAlterarDataVenc2.Text);
+      except
+        Application.MessageBox('Data de vencimento incorreta.', 'Atenção', MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+        if (Self.Enabled) and (Self.Visible) and (meAlterarDataVenc2.CanFocus) then
+          meAlterarDataVenc2.SetFocus;
+        Exit;
+      end;
+
+      if vDadosIni.getDataBanco(ObBoleto.buscas) > StrToDate(meAlterarDataVenc2.Text) then
+      begin
+        Application.MessageBox('Data de vencimento menor que a data atual.', 'Atenção', MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+        if (Self.Enabled) and (Self.Visible) and (meAlterarDataVenc2.CanFocus) then
+          meAlterarDataVenc2.SetFocus;
+        Exit;
+      end;
+    end;
+  end;
+
+  if ckDiasAdcDataVenc2.Checked then
+  begin
+    if EdDiasAdcDataVenc.AsValue <= 0 then
+    begin
+      Application.MessageBox('Dias adicionais de vencimento com base no dia atual não informada.', 'Atenção', MB_ICONINFORMATION + MB_OK + MB_DEFBUTTON1);
+      if (Self.Enabled) and (Self.Visible) and (meAlterarDataVenc2.CanFocus) then
+        meAlterarDataVenc2.SetFocus;
+      Exit;
+    end;
+  end;
+
+  TForm(pnAlterarBoleto.Parent).ModalResult := IDOK;
+end;
+
+procedure TfrmCadBoletos.BitBtn23Click(Sender: TObject);
+begin
+  inherited;
+  TForm(pnAlterarBoleto.Parent).ModalResult := IDCANCEL;
 end;
 
 procedure TfrmCadBoletos.BitBtn2Click(Sender: TObject);
@@ -1755,20 +1871,37 @@ end;
 procedure TfrmCadBoletos.CheckBox1Click(Sender: TObject);
 begin
   inherited;
-  if CheckBox1.Checked then
-    groupAdicional.Visible := CheckBox1.Checked
+  if (CheckBox1.Checked) or (CheckBox3.Checked) then
+    GroupBox3.Height := 201
   else
-    groupAdicional.Visible := not CheckBox1.Checked;
+    GroupBox3.Height := 73;
+    
+  groupAdicional.Visible := CheckBox1.Checked;
 
   if ComboBox11.Items.Count = 0 then
   begin
     ComboBox11.Items := ComboBox1.Items;
     ComboBox11.ItemIndex := 0;
   end;
+
   if (Self.Enabled) and (Self.Visible) and (ComboBox11.CanFocus) then
-  	ComboBox11.SetFocus;
+  	 ComboBox11.SetFocus;
 end;
 
+
+procedure TfrmCadBoletos.CheckBox3Click(Sender: TObject);
+begin
+  inherited;
+  if (CheckBox1.Checked) or (CheckBox3.Checked) then
+    GroupBox3.Height := 201
+  else
+    GroupBox3.Height := 73;
+
+  GroupBoxAvancado.Visible := CheckBox3.Checked;
+
+  if (Self.Enabled) and (Self.Visible) and (GroupBoxAvancado.CanFocus) then
+    GroupBoxAvancado.SetFocus;
+end;
 
 procedure TfrmCadBoletos.CheckBox_NossoNumeroClick(Sender: TObject);
 begin
@@ -1828,7 +1961,8 @@ begin
 
   meAlterarDataVenc.Enabled := ckDataVenc.Checked;
 
-  ckDiasAdcDataVenc.Checked := not ckDataVenc.Checked;
+  if ckDataVenc.Checked then
+  	 ckDiasAdcDataVenc.Checked := not ckDataVenc.Checked;
 
   if (Self.Enabled) and (Self.Visible) and (meAlterarDataVenc.CanFocus) then
   	 meAlterarDataVenc.SetFocus;
@@ -1841,11 +1975,42 @@ begin
     Exit;
 
   EdDiasAdcDataVenc.Enabled := ckDiasAdcDataVenc.Checked;
-  
-  ckDataVenc.Checked := not ckDiasAdcDataVenc.Checked;
+
+  if ckDiasAdcDataVenc.Checked then
+    ckDataVenc.Checked := not ckDiasAdcDataVenc.Checked;
 
   if (Self.Enabled) and (Self.Visible) and (EdDiasAdcDataVenc.CanFocus) then
   	 EdDiasAdcDataVenc.SetFocus;
+end;
+
+procedure TfrmCadBoletos.ckDataVenc2Click(Sender: TObject);
+begin
+  inherited;
+  if not ckDataVenc2.Enabled then
+    Exit;
+
+  meAlterarDataVenc2.Enabled := ckDataVenc2.Checked;
+
+  if ckDataVenc2.Checked then
+  	 ckDiasAdcDataVenc2.Checked := not ckDataVenc2.Checked;
+
+  if (Self.Enabled) and (Self.Visible) and (meAlterarDataVenc2.CanFocus) then
+  	 meAlterarDataVenc2.SetFocus;
+end;
+
+procedure TfrmCadBoletos.ckDiasAdcDataVenc2Click(Sender: TObject);
+begin
+  inherited;
+  if not ckDiasAdcDataVenc2.Enabled then
+    Exit;
+
+  EdDiasAdcDataVenc2.Enabled := ckDiasAdcDataVenc2.Checked;
+
+  if ckDiasAdcDataVenc2.Checked then
+    ckDataVenc2.Checked := not ckDiasAdcDataVenc2.Checked;
+
+  if (Self.Enabled) and (Self.Visible) and (EdDiasAdcDataVenc2.CanFocus) then
+  	 EdDiasAdcDataVenc2.SetFocus;
 end;
 
 procedure TfrmCadBoletos.ckImprimirBoletoClick(Sender: TObject);
@@ -2481,6 +2646,7 @@ begin
   SpeedButton23.Visible := not VerdadeiroFalso;
   SpeedButton12.Visible := not VerdadeiroFalso;
   SpeedButton9.Visible := not VerdadeiroFalso;
+  SpeedButton28.Visible := not VerdadeiroFalso;
 
   SpeedButton7.Enabled := vDadosIni.vBoletos.ExisteConvenio;
   SpeedButton8.Enabled := vDadosIni.vBoletos.ExisteConvenio;
@@ -2573,7 +2739,20 @@ procedure TfrmCadBoletos.FormKeyDown(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
   inherited;
-	if (key = VK_F6) then
+  if key = VK_INSERT then
+  begin
+    if PageControl1.ActivePage = TabSheet2 then
+      BitBtn3Click(Sender);
+  end
+  else if key = VK_ESCAPE then
+  begin
+    if (ObBoleto.dataSet.State in [dsEdit, dsInsert]) then
+    begin
+      ActiveControl := BitBtn5;
+      BitBtn5Click(Sender);
+    end;
+  end
+  else if (key = VK_F6) then
   begin
   	if (ckLixeira.visible) and (PageControl1.ActivePage = TabSheet2) then
       ckLixeira.Checked := not ckLixeira.Checked;
@@ -2601,6 +2780,7 @@ begin
   tsRemessa.TabVisible := false;
   TabSheet_EnvBol.TabVisible := false;
   tsRemessaBoleto.TabVisible := false;
+  tsAlterarBoleto.TabVisible := false;
   ts_outros.TabVisible := False;
   
   if (vCriou = 0) then
@@ -2704,7 +2884,27 @@ end;
 
 procedure TfrmCadBoletos.gravaConfiguracoesFormRegistro;
 begin
-	if (not SalvarValoresConsultaAdicional.Checked) and (CheckBox1.Checked) then
+  if (not SalvarValoresConsultaAvancada.Checked) and (CheckBox3.Checked) then
+    CheckBox3.Checked := false
+  else if (TelaCadastro <= 0) and (SalvarValoresConsultaAvancada.Checked) and (CheckBox3.Checked) then
+  begin
+    _GravaConfiguracoesBoolean(ckStatusSem.Name, ckStatusSem.Checked);
+    _GravaConfiguracoesBoolean(ckStatusDevolvido.Name, ckStatusDevolvido.Checked);
+    _GravaConfiguracoesBoolean(ckStatusQuitado.Name, ckStatusQuitado.Checked);
+    _GravaConfiguracoesBoolean(ckStatusInativo.Name, ckStatusInativo.Checked);
+    _GravaConfiguracoesBoolean(ckStatusCancelado.Name, ckStatusCancelado.Checked);
+
+    _GravaConfiguracoesBoolean(ckSituacaoSalvo.Name, ckSituacaoSalvo.Checked);
+    _GravaConfiguracoesBoolean(ckSituacaoFalha.Name, ckSituacaoFalha.Checked);
+    _GravaConfiguracoesBoolean(ckSituacaoEmitido.Name, ckSituacaoEmitido.Checked);
+    _GravaConfiguracoesBoolean(ckSituacaoPedente.Name, ckSituacaoPedente.Checked);
+    _GravaConfiguracoesBoolean(ckSituacaoRegistrado.Name, ckSituacaoRegistrado.Checked);
+    _GravaConfiguracoesBoolean(ckSituacaoRejeitado.Name, ckSituacaoRejeitado.Checked);
+    _GravaConfiguracoesBoolean(ckSituacaoLiquidado.Name, ckSituacaoLiquidado.Checked);
+    _GravaConfiguracoesBoolean(ckSituacaoBaixado.Name, ckSituacaoBaixado.Checked);
+  end;
+
+  if (not SalvarValoresConsultaAdicional.Checked) and (CheckBox1.Checked) then
     CheckBox1.Checked := false
   else if (TelaCadastro <= 0) and (SalvarValoresConsultaAdicional.Checked) and (CheckBox1.Checked) then
   begin
@@ -2997,7 +3197,25 @@ procedure TfrmCadBoletos.leConfiguracoesFormRegistro;
 var
 	I: Integer;
 begin
-	if (TelaCadastro <= 0) and (CheckBox1.Checked) then
+  if (TelaCadastro <= 0) and (CheckBox3.Checked) then
+  begin
+    ckStatusSem.Checked := _LerConfiguracoesRegistroBoolean(ckStatusSem.Name);
+    ckStatusDevolvido.Checked := _LerConfiguracoesRegistroBoolean(ckStatusDevolvido.Name);
+    ckStatusQuitado.Checked := _LerConfiguracoesRegistroBoolean(ckStatusQuitado.Name);
+    ckStatusInativo.Checked := _LerConfiguracoesRegistroBoolean(ckStatusInativo.Name);
+    ckStatusCancelado.Checked := _LerConfiguracoesRegistroBoolean(ckStatusCancelado.Name);
+
+    ckSituacaoSalvo.Checked := _LerConfiguracoesRegistroBoolean(ckSituacaoSalvo.Name);
+    ckSituacaoFalha.Checked := _LerConfiguracoesRegistroBoolean(ckSituacaoFalha.Name);
+    ckSituacaoEmitido.Checked := _LerConfiguracoesRegistroBoolean(ckSituacaoEmitido.Name);
+    ckSituacaoPedente.Checked := _LerConfiguracoesRegistroBoolean(ckSituacaoPedente.Name);
+    ckSituacaoRegistrado.Checked := _LerConfiguracoesRegistroBoolean(ckSituacaoRegistrado.Name);
+    ckSituacaoRejeitado.Checked := _LerConfiguracoesRegistroBoolean(ckSituacaoRejeitado.Name);
+    ckSituacaoLiquidado.Checked := _LerConfiguracoesRegistroBoolean(ckSituacaoLiquidado.Name);
+    ckSituacaoBaixado.Checked := _LerConfiguracoesRegistroBoolean(ckSituacaoBaixado.Name);
+  end;
+
+  if (TelaCadastro <= 0) and (CheckBox1.Checked) then
   begin
  	  CheckBox1Click(Self);
     if Trim(_LerConfiguracoesRegistroString(ComboBox11.Name)) <> '' then
@@ -3313,45 +3531,20 @@ begin
   if not vDadosIni.validarAcessoCadastrosEmpresas('BOLETOS', 'A', ObBoleto.buscas) then
     Exit;
   try
-    vDadosIni.abreStatusProcessamento('Reativando boletos', 'Processando informações...');
-    if vDadosIni.PesqPros('BOL018', 'RETIRAR INATIVO OU CANCELADO', '', 'BOLETAS', '',
-      ObBoleto.buscas, true)
-      then
-    begin
-      try
-        inherited;
+    try
+      inherited;
 
-        ObBoleto.vAbortar := false;
+      ObBoleto.vAbortar := false;
 
-        DesabilitarHabilitarCampos(false);
+      DesabilitarHabilitarCampos(false);
 
-        if ObBoleto._RetirarInativo then
-        begin
-
-          if not ObBoleto._CommitTransaction('BOL018', 'BOLETAS',
-            ObBoleto.DataSet.FieldByName('N_SEQ_BOL').AsString, 'INSERIR') then
-          begin
-            if (ObBoleto <> nil) then
-              ObBoleto.Cancel;
-            Application.MessageBox('Erro ao gravar registro. Se o erro persistir contacte o administrador da rede.', 'Erro',
-              MB_OK + MB_ICONERROR + MB_DEFBUTTON1);
-          end
-          else
-          begin
-            ShowMessage('Boleto(s) reativado(s).');
-            ObBoleto.dataSet.Refresh;
-          end;
-        end
-        else
-        begin
-          ObBoleto.Cancel;
-        end;
-      except
-        Application.MessageBox('Erro inesperado. Se o erro persistir contacte o administrador da rede.', 'Erro',
-          MB_OK + MB_ICONERROR + MB_DEFBUTTON1);
-        ObBoleto.Cancel;
-        DesabilitarHabilitarCampos(true);
-      end;
+      if not ObBoleto._RetirarInativo then
+        Exit;
+    except
+      Application.MessageBox('Erro inesperado. Se o erro persistir contacte o administrador da rede.', 'Erro',
+        MB_OK + MB_ICONERROR + MB_DEFBUTTON1);
+      ObBoleto.Cancel;
+      DesabilitarHabilitarCampos(true);
     end;
   finally
     vDadosIni.fechaStatusProcessamento;
@@ -3561,10 +3754,26 @@ begin
       if ObBoleto.dataSet.FieldByName('ATIVO').AsInteger <> 1 then
         exit;
 
-      if ObBoleto.dataSet.FieldByName('REMESSA_ENVIADA').AsString = 'S' then
+      if (trim(ObBoleto.dataSet.FieldByName('NOSSO_NUMERO_BANCO').AsString) <> '') and (ObBoleto.dataSet.FieldByName('REMESSA_ENVIADA').AsString = 'S') then
       begin
       	Application.MessageBox('Boleto com remessa enviada.' + #13 + #13 +
         	'Para alterar é necessário limpar/remover os dados da remessa.', 'Erro',
+          MB_OK + MB_ICONERROR + MB_DEFBUTTON1);
+        exit;
+      end;
+
+      if (trim(ObBoleto.dataSet.FieldByName('NOSSO_NUMERO_BANCO').AsString) <> '') and (trim(ObBoleto.dataSet.FieldByName('DATA_REMESSA').asString) <> '') then
+      begin
+      	Application.MessageBox('Boleto com remessa enviada.' + #13 + #13 +
+        	'Para alterar é necessário limpar/remover os dados da remessa.', 'Erro',
+          MB_OK + MB_ICONERROR + MB_DEFBUTTON1);
+        exit;
+      end;
+
+      if (trim(ObBoleto.dataSet.FieldByName('NOSSO_NUMERO_BANCO').AsString) <> '') and (trim(ObBoleto.dataSet.FieldByName('VIA_WS').asString) = 'S') then
+      begin
+      	Application.MessageBox('Boleto gerado instantaneamente via web service.' + #13 + #13 +
+        	'Para alterar é necessário cancelar boleto.', 'Erro',
           MB_OK + MB_ICONERROR + MB_DEFBUTTON1);
         exit;
       end;
@@ -3775,6 +3984,7 @@ begin
       SpeedButton24.Visible := false;
       SpeedButton20.Visible := false;
       SpeedButton9.Visible := false;
+      SpeedButton28.Visible := false;
       SpeedButton10.Visible := false;
       SpeedButton21.Visible := false;
       SpeedButton13.Visible := false;
@@ -3804,6 +4014,7 @@ begin
       SpeedButton24.Visible := true;
       SpeedButton20.Visible := true;
       SpeedButton9.Visible := true;
+      SpeedButton28.Visible := true;
       SpeedButton10.Visible := true;
       SpeedButton21.Visible := true;
       SpeedButton13.Visible := true;
@@ -3846,6 +4057,36 @@ begin
     Exit;
 
   ObBoleto._abreFormVisualizarRemessa;
+end;
+
+procedure TfrmCadBoletos.SpeedButton28Click(Sender: TObject);
+begin
+  inherited;
+  if not vDadosIni.validarAcessoCadastrosEmpresas('BOLETOS', 'A', ObBoleto.buscas) then
+    Exit;
+  try
+    vDadosIni.abreStatusProcessamento('Alterando boeltos', 'Processando informações...');
+
+    try
+      inherited;
+
+      ObBoleto.vAbortar := false;
+
+      DesabilitarHabilitarCampos(false);
+
+      if not ObBoleto._AlterarBoleto then
+        Exit;
+    except
+      Application.MessageBox('Erro inesperado. Se o erro persistir contacte o administrador da rede.', 'Erro',
+        MB_OK + MB_ICONERROR + MB_DEFBUTTON1);
+      ObBoleto.Cancel;
+      DesabilitarHabilitarCampos(true);
+    end;
+  finally
+    DesabilitarHabilitarCampos(true);
+    DBGrid1.SelectedIndex := 2;
+    vDadosIni.fechaStatusProcessamento;
+  end;
 end;
 
 procedure TfrmCadBoletos.SpeedButtonAdcWhatsAppClick(Sender: TObject);
@@ -4039,43 +4280,20 @@ begin
   try
     vDadosIni.abreStatusProcessamento('Cancelando boeltos', 'Processando informações...');
 
-    if vDadosIni.PesqPros('BOL020', 'CANCELAR BOLETO', '', 'BOLETAS', '', ObBoleto.buscas, true)
-      then
-    begin
-      try
-        inherited;
+    try
+      inherited;
 
-        ObBoleto.vAbortar := false;
+      ObBoleto.vAbortar := false;
 
-        DesabilitarHabilitarCampos(false);
+      DesabilitarHabilitarCampos(false);
 
-        if ObBoleto._CancelarBoleto then
-        begin
-
-          if not ObBoleto._CommitTransaction('BOL020', 'BOLETAS',
-            ObBoleto.DataSet.FieldByName('N_SEQ_BOL').AsString, 'INSERIR') then
-          begin
-            if (ObBoleto <> nil) then
-              ObBoleto.Cancel;
-            Application.MessageBox('Erro ao gravar registro. Se o erro persistir contacte o administrador da rede.', 'Erro',
-              MB_OK + MB_ICONERROR + MB_DEFBUTTON1);
-          end
-          else
-          begin
-            ShowMessage('Boleto(s) cancelado(s).');
-            ObBoleto.dataSet.Refresh;
-          end;
-        end
-        else
-        begin
-          ObBoleto.Cancel;
-        end;
-      except
-        Application.MessageBox('Erro inesperado. Se o erro persistir contacte o administrador da rede.', 'Erro',
-          MB_OK + MB_ICONERROR + MB_DEFBUTTON1);
-        ObBoleto.Cancel;
-        DesabilitarHabilitarCampos(true);
-      end;
+      if not ObBoleto._CancelarBoleto then
+        Exit;	
+    except
+      Application.MessageBox('Erro inesperado. Se o erro persistir contacte o administrador da rede.', 'Erro',
+        MB_OK + MB_ICONERROR + MB_DEFBUTTON1);
+      ObBoleto.Cancel;
+      DesabilitarHabilitarCampos(true);
     end;
   finally
     DesabilitarHabilitarCampos(true);

@@ -5,7 +5,9 @@ interface
 uses
   uDataSet_OOP, DB, DBClient, StdCtrls, IBQuery, Classes, uClassesMigRegistros, PedVendaOrc_Model,
   config_Sistema_class, uClassesNFConsumidor_ProdutoInput, hw_undconv_utils,
-  ConfigGlobalNF_RTC, TributosDFePersistentHandler, DFeTypesUnit;
+  TributosDFePersistentHandler, DFeTypesUnit,
+  RegimeSimplesTypesUnit, ResolverRegimeDocumentoUseCaseUnit,
+  ValidarIcmsItensEmissaoNFCeServiceUnit;
 
 const
   strVerVazio = '';
@@ -212,6 +214,7 @@ type
   RNFCe_Config = record
     tpemis: Smallint;
     UsarMensageriaAI: Boolean;
+    EmProducao: Boolean;
   end;
 
   RNFCe_MovOperador = record
@@ -263,8 +266,8 @@ type
     MovimentoOperador: RNFCe_MovOperador;
     CstsIndefidos: TConfig_Sistema_class;
     NT: RNFCe_NotasTecnicas;
-    Conf_RTC: TConfigGlobalNF_RTC;
     OpInternaPadrao: string;
+    OpInternaComplementar: string;
   public
     function AgentValid: Boolean;
     function IsLocalAgent: Boolean;
@@ -460,23 +463,23 @@ type
 
   EspelhoValores = record
   private
-    FDescontoPorIntem, FIgnorarTributosDFe: Boolean;
+    FDescontoPorIntem: Boolean;
     FValorProdutos, FDesconto, FFrete, FSeguro, FOutros: Currency;
   public
     class function Create(
-      DescontoPorIntem, IgnorarTributosDFe: Boolean;
+      DescontoPorIntem: Boolean;
       ValorProdutos, Desconto, Frete, Seguro, Outros: Currency
     ): EspelhoValores; static;
 
     // Testa difenca de valores, o que resulta no recalculo dos tributos
     function RecalcularIbsCbs(
-      DescontoPorIntem, IgnorarTributosDFe: Boolean;
+      DescontoPorIntem: Boolean;
       ValorProdutos, Desconto, Frete, Seguro, Outros: Currency
     ): Boolean; overload;
 
     // Testa difenca de valores, o que resulta no recalculo dos tributos, exceto vprod
     function RecalcularIbsCbs(
-      DescontoPorIntem, IgnorarTributosDFe: Boolean;
+      DescontoPorIntem: Boolean;
       Desconto, Frete, Seguro, Outros: Currency
     ): Boolean; overload;
   end;
@@ -509,6 +512,9 @@ type
     // commitado; ao carregar um documento finalizado e descartado, pois nao
     // ha reavaliacao.
     FTipoEnteGovConsumidorAlterado: Boolean;
+    // Montagem do lote de rejeitadas: SetLastMessage guarda o motivo sem abrir
+    // janela, para o resumo unico das reprovacoes.
+    FMontandoLoteRejeitadas: Boolean;
     FEmissaoRapida: Boolean;
     FConsultaCliente: TNFC_Clientes;
     FEspelho: EspelhoValores;
@@ -544,9 +550,27 @@ type
     procedure dataSetNFCeTransportaChange(Sender: TField);
     procedure dataSetNFCeChange(Sender: TField);
     procedure ClearProcessamento;
+    function EhComplementar: Boolean;
     procedure RecalcularTributosRTC(ForcarRecalculo: Boolean);
+    function ExecutarResolverRegimeDocumento(
+      ATpRegimeDocumento: TipoRegimeIbsCbsSimples;
+      AValidarTpGravado: Boolean): ResultadoRegimeDocumento;
+    function ResolverRegimeSimplesCabecalho(
+      out AResultado: ResultadoRegimeDocumento): Boolean;
+    function AplicarRegimeSimplesCabecalho(
+      const AResultado: ResultadoRegimeDocumento): Boolean;
+    function ValidarRegimeSimplesEmissao: Boolean;
+    function ValidarTributosSimplesEmissao(
+      const AResultado: ResultadoRegimeDocumento): Boolean;
+    function CrtDocumentoNFCe: Integer;
+    function TpRegimeDocumentoNFCe: TipoRegimeIbsCbsSimples;
+    function ValidarIcmsItensEmissao(const ACrt: Integer;
+      const AItens: IcmsDocumentoNFCeItens; out AMensagem: string): Boolean;
+    function ValidarIcmsItensDocumentoEmissao(out AMensagem: string): Boolean;
+    function DocumentoJaEmitido: Boolean;
+    function ReaproveitaXmlAssinado: Boolean;
     procedure SomarTotaisTributosRTC();
-    procedure CertificarPreenchimentoCamposCorretamente();
+    procedure CertificarPreenchimentoCamposCorretamente(APostar: Boolean = True);
 
     function ValidarFecharNFC: Boolean;
     function CancelamentoVerificar(CodNFCe: Integer): Boolean;
@@ -607,11 +631,12 @@ type
     procedure LerConfigNFCe; override;
     procedure SetDataEmissao(var Data, Hora: string);
     procedure SetNaturezaDeOperacao;
-    procedure SetCliente(LocalizarCliente: Boolean; var ClienteConsumidor: Boolean);
+    function SetCliente(LocalizarCliente: Boolean; var ClienteConsumidor: Boolean): Boolean;
     procedure SetTransportador(LocalizarTransporta: Boolean);
     procedure SetSeqPreco(IncPosition: Integer = 1; Value: string = '');
     procedure SetDescontoNoCabecalho(Value: Boolean);
-    procedure AtualizarInformacoesFiscaisItens(Silent: Boolean = False);
+    function AtualizarInformacoesFiscaisItens(Silent: Boolean = False): Boolean;
+    function SalvarOperacaoInterna: Boolean;
     procedure ReabrirNFC;
     procedure AtualizarInfFrete(AModFreteOld: string);
     procedure VisualizaXML(AOperacao: TOperacaoNFCe);
@@ -927,7 +952,20 @@ uses uDtmNFConsumidor, uDtmAtivo, IBDatabase, Forms, Windows, SysUtils,
   StringNullableUnit, TipoRegraTributoDFeEnumUnit,
   IRegistrarAjusteRedBenefPcUseCaseUnit, LegacyDFeDLLAdapterUnit,
   hw_sped_inf_compl, sped_inf_compl, CriadorCompraGovernamentalUtilsUnit,
-  uEnviarMensagem;
+  uEnviarMensagem,
+  CurrencyNullableUnit,
+  IntegerNullableUnit,
+  ValidacaoOutputUnit,
+  MarcoFiscalTypesUnit,
+  SituacaoSimplesDocumentoTypesUnit,
+  ResolverTributosRtcItemInputUnit,
+  ResolverTributosRtcItemResultUnit,
+  ResolverTributosRtcItemUseCaseUnit,
+  DoubleNullableUnit,
+  ValidarTotaisTributacaoSimplesServiceUnit,
+  ValidarIbsSimplesRegimeEmissaoServiceUnit;
+
+function CrtDaEmpresaNFCe: Integer; forward;
 
 const
   SQL_DEVOLUCAO =
@@ -954,6 +992,14 @@ type
     TipoEmissao: TipoEmissaoOcorrencia;
     NaturezaEmissao: NaturezaEmissaoOcorrencia;
     TipoOrgaoPublico: TipoEnteGovEnum;
+    Crt: Integer;
+    TpRegime: TipoRegimeIbsCbsSimples;
+    TipoEmissaoDocumento: TipoEmissaoRtc;
+    TipoRegra: TipoRegraTributoDFeEnum;
+    RegraFiscalId: StringNullable;
+    CAtivSN: StringNullable;
+    IndDoacao: Boolean;
+    EmProducao: Boolean;
   public
     class function Create(
       OpInternaId: string;
@@ -966,7 +1012,14 @@ type
       Quantidade: Double;
       const TipoEmissao: TipoEmissaoOcorrencia;
       const NaturezaEmissao: NaturezaEmissaoOcorrencia;
-      TipoOrgaoPublico: TipoEnteGovEnum
+      TipoOrgaoPublico: TipoEnteGovEnum;
+      ACrt: Integer;
+      ATpRegime: TipoRegimeIbsCbsSimples;
+      ATipoEmissaoDocumento: TipoEmissaoRtc;
+      ATipoRegra: TipoRegraTributoDFeEnum;
+      const ARegraFiscalId, ACAtivSN: StringNullable;
+      AIndDoacao: Boolean;
+      AEmProducao: Boolean
     ): TributoDFeOrquestradorInput; static;
   end;
 
@@ -1317,10 +1370,12 @@ var
   ARescueNFCe, ARescueForm: Boolean;
   ARescueConfNFCe, ANewConfNFCe: RNFCe;
   ARemoverItensDevolvidos: Boolean;
+  ARemontagemPendente: Boolean;
   AStatus, ASituacao: string;
 begin
 
   Result := False;
+  ARemontagemPendente := False;
 
   {$REGION 'Verificando estado do fomulario e objeto NFCe se instanciados'}
 
@@ -1463,6 +1518,7 @@ begin
 
     if NFCe.dataSet.FieldByName('cod_nfce').AsInteger > 0 then
     begin
+      ARemontagemPendente := True;
       NFCe.SqlExec('delete from nfce_item' +
         ' where cod_nfce = ' + IntToStr(ACodNFCe) +
         ' and cod_empresa = ' + vDadosIni.codEmpresa);
@@ -1505,6 +1561,7 @@ begin
 
       if NFCe.PedVenda_SetNFCeFromPedVenda(APedVenda, ARemoverItensDevolvidos) then
       begin
+        ARemontagemPendente := False;
         with frmCadNFCe do
         begin
           Form_PreparaTela;
@@ -1522,6 +1579,9 @@ begin
   finally
 
     {$REGION 'Voltando estado do formulário'}
+    if ARemontagemPendente then
+      NFCe.RollBackTransacao;
+
     NFCe.EmEmissaoEx := False;
 
     if not ARescueNFCe then
@@ -1561,182 +1621,88 @@ class function TributoDFeOrquestrador.Create(
   const Input: TributoDFeOrquestradorInput
 ): TributoDFeContextEtd;
 var
-  resultado    : ResolverRegraFiscalIbsCbsResult;
-  rfTribRegular: RegraFiscalIbsCbsEtd;
-  rocResult    : ROCDomain;
-  calcInput    : ItemCalculoInput;
-  itensInput   : ItensCalculoInput;
-  impSelInput  : ImpostoSeletivoInput;
-  tribRegInput : TributacaoRegularInput;
-
-  bcImpSeletivo, bcCbsIbs     : Currency;
-  grupoFiscalId, regraFiscalId: string;
-  I: Integer;
+  resultado: ResolverTributosRtcItemResult;
+  documento: ResolverTributosRtcDocumentoInput;
+  item: ResolverTributosRtcItemDadosInput;
+  baseCalculo: BaseCalculoIbsCbsModel;
   erros: TArrayString;
+  I: Integer;
 begin
-  Result := nil;
-  regraFiscalId := '';
-  resultado := nil;
-  rocResult := nil;
+  baseCalculo := BaseCalculoIbsCbsModel.Create(
+    {AnoFatoGerador} YearOf(Input.DhFatoGerador),
+    {ValorBem} Input.ValorLiquido,
+    {AjusteAcrescimos} Input.Acrescimos,
+    {Juros} 0,
+    {Multas} 0,
+    {Encargos} 0,
+    {FreteCobrado} Input.Frete,
+    {OutrosTributos} 0,
+    {ImpostoSeletivo} 0,
+    {DemaisImportancias} 0,
+    {ICMS}   Input.ICMS,
+    {ISS}    Input.ISS,
+    {PIS}    Input.PIS,
+    {COFINS} Input.COFINS,
+    {IPI} 0,
+    {DescontoIncondicional} 0);
+
+  documento := ResolverTributosRtcDocumentoInput.Create(
+    65,
+    tdfoNFCe,
+    vDadosIni.cod_empresa,
+    Input.Crt,
+    Input.TpRegime,
+    Input.DhFatoGerador,
+    AmbienteExecucao.DeProducao(Input.EmProducao),
+    Input.TipoEmissaoDocumento,
+    Input.TipoEmissao,
+    Input.NaturezaEmissao,
+    Input.TipoOrgaoPublico,
+    Input.CMunFBIbs,
+    EstadosService.MunicipioIbgeToUF(Input.CMunFBIbs),
+    CriadorCompraGovernamentalUtils.CriarCompraGovernamentalInput(
+      tgvNenhum, togNenhum));
+
+  item := ResolverTributosRtcItemDadosInput.Create(
+    Input.nItem,
+    Input.NCMouNBS,
+    Input.GrupoFiscalId,
+    baseCalculo,
+    CurrencyNullable.Create(Input.Quantidade),
+    Input.Unidade,
+    Input.TipoRegra,
+    Input.RegraFiscalId,
+    Input.CAtivSN,
+    Input.IndDoacao,
+    Input.TributoDFeId,
+    nil);
+
+  resultado := Container.GetInstance().ErpFeaturesFactory
+    .CreateResolverTributosRtcItemUseCase().Executar(
+      ResolverTributosRtcItemInput.Create(documento, Input.OpInternaId, item));
 
   try
-    // 1: Encontrando a regra fiscal
-    with Container.GetInstance().ErpFeaturesFactory.CreateResolverRegraFiscalIbsCbsUseCase() do
-    try
-      resultado := Executar(
-        ResolverRegraFiscalIbsCbsInput.Create(
-          Input.OpInternaId,
-          Input.GrupoFiscalId,
-          vDadosIni.cod_empresa, Input.DhFatoGerador,
-          Input.TipoEmissao,
-          Input.NaturezaEmissao,
-          Input.TipoOrgaoPublico
-        )
-      );
-    finally
-      FreeSafe();
-    end;
-
-    if resultado = nil then
-      raise Exception.Create('Regra fiscal do IBS e CBS não encontrada')
-    else if resultado.Status <> rrDeterminado then
-      raise Exception.Create(resultado.Mensagem)
-    else if resultado.RegraFiscal = nil then
-      raise Exception.Create('Regra fiscal do IBS e CBS não encontrada');
-
-    // 2: Criando inputs e Calculando Base de calculo ImpostoSeletivo, CBS e IBS
-    // Falta implentar como configura o Imposto Seletivo, é pra 2027 ainda
-    if True then 
-    begin
-      impSelInput := ImpostoSeletivoInput.NullInstance();
-      bcImpSeletivo := 0;
-    end
+    case resultado.Situacao of
+      rtrTributos:
+        begin
+          Result := resultado.Tributos;
+          resultado.Tributos := nil;
+        end;
+      rtrValidacoes:
+        begin
+          SetLength(erros, Length(resultado.Validacoes.Validacoes));
+          for I := Low(resultado.Validacoes.Validacoes) to
+            High(resultado.Validacoes.Validacoes) do
+            erros[I] := resultado.Validacoes.Validacoes[I].Detalhe;
+          raise Exception.Create(StringService.Join(sLineBreak, erros));
+        end;
     else
-    begin      
-      bcImpSeletivo := Container.GetInstance().FiscalCalculosFactory.CreateCalcularBCImpostoSeletivoUseCase()
-        .Executar(
-            BaseCalculoISMercadoriasModel.Create(
-              {AnoFatoGerador} YearOf(Input.DhFatoGerador),
-              {ValorBem} Input.ValorLiquido,
-              {AjusteAcrescimos} Input.Acrescimos,
-              {Juros} 0,
-              {Multas} 0,
-              {Encargos} 0,
-              {FreteCobrado} Input.Frete,
-              {OutrosTributos} 0,
-              {DemaisImportancias} 0,
-              {ICMS}   Input.ICMS,
-              {ISS}    Input.ISS,
-              {IPI} 0,
-              {DescontoIncondicional} 0,
-              {Bonificacao} 0,
-              {DevolucaoVendas} 0
-          ));
-      
-      impSelInput := ImpostoSeletivoInput.Create( 
-        {Cst} '', 
-        {CClassTrib} '', 
-        {BaseCalculo} bcImpSeletivo, 
-        {Quantidade} 0, 
-        {Unidade} '' ,
-        {ImpostoInformado} 0  // É necessario verificar se esse valor Digitado ou é calculado ou ret
-      );
+      Result := nil;
     end;
-
-    rfTribRegular := nil;
-    if not resultado.RegraFiscal.RegraFiscalTribRegularId.IsNull then
-      with Container.GetInstance().ErpFeaturesFactory.CreateObterRegraFiscalIbsCbsPorIdUseCase() do
-      try
-        rfTribRegular := Executar( resultado.RegraFiscal.RegraFiscalTribRegularId.Value );
-      finally
-        FreeSafe();
-      end;
-
-    if rfTribRegular = nil then
-      tribRegInput := TributacaoRegularInput.NullInstance()
-    else
-    begin
-      try
-        tribRegInput := TributacaoRegularInput.Create(
-          Copy(rfTribRegular.CClassTrib, 1, 3),
-          rfTribRegular.CClassTrib
-        );
-      finally
-        rfTribRegular.Free();
-      end;
-    end;
-
-    bcCbsIbs := Container.GetInstance().FiscalCalculosFactory.CreateCalcularBCIbsCbsUseCase()
-      .Executar(
-          BaseCalculoIbsCbsModel.Create(    
-              {AnoFatoGerador} YearOf(Input.DhFatoGerador),
-              {ValorBem} Input.ValorLiquido,
-              {AjusteAcrescimos} Input.Acrescimos,
-              {Juros} 0,
-              {Multas} 0,
-              {Encargos} 0,
-              {FreteCobrado} Input.Frete,
-              {OutrosTributos} 0,
-              {ImpostoSeletivo} 0,
-              {DemaisImportancias} 0,
-              {ICMS}   Input.ICMS,
-              {ISS}    Input.ISS,
-              {PIS}    Input.PIS,
-              {COFINS} Input.COFINS,
-              {IPI} 0,
-              {DescontoIncondicional} 0
-        ));
-
-    calcInput := ItemCalculoInput.Create(
-      Input.nItem,
-      Input.NCMouNBS,
-      resultado.RegraFiscal.CClassTrib,
-      Copy(resultado.RegraFiscal.CClassTrib, 1, 3),
-      impSelInput,
-      tribRegInput,
-      bcCbsIbs,
-      Input.Quantidade,
-      Input.Unidade
-    );
-    SetLength(itensInput, 1);
-    itensInput[0] := calcInput;
-
-    // 3: Chamada do calculo dos tributos
-    with Container.GetInstance().FiscalCalculosFactory.CreateCalculaTributoUseCase() do
-    try
-      rocResult := Executar(
-        CalcularTributoInput.Create(
-          Input.DhFatoGerador,
-          Input.CMunFBIbs,
-          EstadosService.MunicipioIbgeToUF(Input.CMunFBIbs),
-          itensInput,
-          CriadorCompraGovernamentalUtils.CriarCompraGovernamentalInput(tgvNenhum, togNenhum)
-        )
-      );
-    finally
-      FreeSafe();
-    end;
-
-    if not rocResult.Validacoes.IsValid() then
-    begin
-      SetLength(erros, Length(rocResult.Validacoes.Validacoes) );
-      for I := Low(rocResult.Validacoes.Validacoes) to High(rocResult.Validacoes.Validacoes) do
-        erros[I] := rocResult.Validacoes.Validacoes[I].Detalhe;
-
-      raise Exception.Create( StringService.Join( sLineBreak, erros ) );
-    end
-    else
-      Result := TributosDFeSerivce.Create(
-        TributoDFeContextInput.Create( Input.TributoDFeId, StringNullable.Create(resultado.RegraFiscal.Id), tctAutomatica, False, tdfoNFCe ),
-        rocResult.Objetos[0]
-      );
-
   finally
-    rocResult.Free();
-    resultado.Free();
+    resultado.Tributos.Free;
   end;
 end;
-
 { TNFC_Emissor }
 
 constructor TNFC_Emissor.create;
@@ -2095,10 +2061,12 @@ var
   Aconf: TConfig_sistema_class;
   I, J: Integer;
 begin
-  SqlOpen('select tpemis from nfce_config where cod_empresa = %d', [vDadosIni.cod_empresa]);
+  FConfigNFCe.Config.EmProducao := False;
+  SqlOpen('select tpemis, ws_tbamb from nfce_config where cod_empresa = %d', [vDadosIni.cod_empresa]);
 
   FConfigNFCe.Config.tpemis := buscas.FieldByName('tpemis').AsInteger;
   FConfigNFCe.Config.tpemis := IfThen(FConfigNFCe.Config.tpemis = 9, 9, 1);
+  FConfigNFCe.Config.EmProducao := Trim(buscas.FieldByName('ws_tbamb').AsString) = '1';
 
   FConfigNFCe.CodigoClientePadrao := vDadosIni.getConfSisInt('cl_conf_codigo_cliente_padrao', buscas);
   FConfigNFCe.ConsultaIBPT        := vDadosIni.getConfSisBool('nf_ibpt_consulta_tributos', buscas);
@@ -2207,6 +2175,7 @@ begin
   //FConfigNFCe.NT.sinief_11_2025 := EncodeDate(2026, 01, 05);
   FConfigNFCe.ICM.CalcularICM_Efetivo := False;
   FConfigNFCe.OpInternaPadrao := '';
+  FConfigNFCe.OpInternaComplementar := '';
   AconfList := TConfig_sistema_classList.Create
     .AddKey('nf_s_conf_fcp')
     .AddKey('nf_s_icms_efetivo')
@@ -2217,6 +2186,7 @@ begin
     .AddKey('pos_virtual_conf')
     .AddKey('rtc_config')
     .AddKey('nfc_op_internad_default')
+    .AddKey('nfc_complementar_op_interna_default')
     .AddKey('hw_cloud_ia_conf')
     .MakeAll(buscas, vDadosIni.cod_empresa);
   try
@@ -2259,17 +2229,14 @@ begin
       end
       else if (Aconf.chave = 'nfc_nfce_correlacao_cst_indevido') and Assigned(FConfUtils) then
         FConfUtils.CstsIndevidos := TCfgNFCeCstsIndevidos(Aconf.Clone)
-      else if Aconf.chave = 'rtc_config' then
-        FConfigNFCe.Conf_RTC := TConfigGlobalNF_RTC.Create(
-          StrToDateDef(Aconf.ReadString('Config', 'ExigirNovosCamposAPartirDe'), Now + 30),
-          UpperCase(Copy(Trim(Aconf.ReadString('Config', 'SimplesNacionalOptanteRegimeRegular')), 1, 1)) = 'S'
-        )
       else if Aconf.chave = 'hw_cloud_ia_conf' then
         FConfigNFCe.Config.UsarMensageriaAI := UpperCase(Trim(
         Copy(Aconf.ReadString('Configuracao', 'UsarServicoMensageria', 'N'), 1, 1)
       )) = 'S'
       else if Aconf.chave = 'nfc_op_internad_default' then
-        FConfigNFCe.OpInternaPadrao := Aconf.value1_vc;
+        FConfigNFCe.OpInternaPadrao := Aconf.value1_vc
+      else if Aconf.chave = 'nfc_complementar_op_interna_default' then
+        FConfigNFCe.OpInternaComplementar := Aconf.value1_vc;
       //else if Aconf.chave = 'nfc_emissao_vedada_cnpj' then
         //FConfigNFCe.NT.sinief_11_2025 := StrToDateDef(Aconf.value1_vc, FConfigNFCe.NT.sinief_11_2025);
     end;
@@ -2369,11 +2336,12 @@ begin
   end;
 end;
 
-procedure TNFCe.AtualizarInformacoesFiscaisItens(Silent: Boolean);
+function TNFCe.AtualizarInformacoesFiscaisItens(Silent: Boolean): Boolean;
 var
   RecNo: Integer;
   ClienteConsumidor: Boolean;
 begin
+  Result := True;
   RecNo := Itens.dataSet.RecNo;
   try
 //    vDadosIni.abreStatusProcessamento('Aguarde', 'Atualizando...', True);
@@ -2393,8 +2361,9 @@ begin
       if vDadosIni.strIn( Trim(buscas.FieldByName('situacao_nfce').AsString),
         [sitAutorizada, sitCancelada, sitDenegada, sitInutilizada, sitAInutilizar, sitEmProcessamento, sitEnviando]) then
       begin
-        if not Silent then        
+        if not Silent then
           ShowAtencao('NFC não permite mais alterações. Situação NFC-e: %s', [buscas.FieldByName('situacao_nfce').AsString]);
+        Result := False;
         Exit;
       end;
 
@@ -2402,11 +2371,15 @@ begin
         dataSet.Edit;
 
       if fint('COD_CLIENTE') > 0 then
-        SetCliente(False, ClienteConsumidor);
+      begin
+        if (not SetCliente(False, ClienteConsumidor)) and FMontandoLoteRejeitadas then
+        begin
+          Result := False;
+          Exit;
+        end;
+      end;
 
-      if fempty('dfe_trib_ignorar') then
-        dataSet.FieldByName('dfe_trib_ignorar').AsInteger := IfThen( not FConfigNFCe.Conf_RTC.EmVigencia(vDadosIni.vEmp.vRegime), 1);
-      if (YesNoEnum(fint('dfe_trib_ignorar')) = ynNo) and fempty('op_interna_id') then
+      if fempty('op_interna_id') then
         dataSet.FieldByName('op_interna_id').AsString := FConfigNFCe.OpInternaPadrao;
       if not fnull('op_interna_id') and fempty('op_interna_id') then
         dataSet.FieldByName('op_interna_id').Clear();
@@ -2418,15 +2391,27 @@ begin
         Itens.dataSet.Next;
       end;
 
-      Itens.Apply;
+      if FMontandoLoteRejeitadas then
+      begin
+        if (Itens.dataSet.ChangeCount > 0) and (not Itens.Apply) then
+        begin
+          SetLastMessage('Falha ao salvar os itens da NFC-e' +
+            IfThen(Trim(Itens.ultimoErro) <> '', ': ' + Itens.ultimoErro));
+          Result := False;
+          Exit;
+        end;
+      end
+      else
+        Itens.Apply;
 
       MontarDadosAdicionaisInteresseFisco;
 
       dataSet.Post;
-      SalvarECalcular(True, True);
+      Result := SalvarECalcular(True, True);
 
     except on E: Exception do
       begin
+        Result := False;
         if not Silent then
           ShowAtencao('Erro ao Atualizar Informações Fiscais dos Itens. Erro: %s', [e.Message]);
         registraErro('TNFCe.AtualizarInformacoesFiscaisItens Erro: ' + e.Message);
@@ -2688,6 +2673,7 @@ var
   AOrigemNFCe: TOrigemNFCe;
   ASituacao, AStatus: string;
 begin
+  CodNFCeOriginal := 0;
   try
     try
       if (not Inutilizacao) and (not ProcessandoLote) then
@@ -3096,7 +3082,7 @@ begin
   end;
 end;
 
-procedure TNFCe.CertificarPreenchimentoCamposCorretamente;
+procedure TNFCe.CertificarPreenchimentoCamposCorretamente(APostar: Boolean);
 begin
   if not (dataSet.State in [dsInsert, dsEdit]) then
     Exit;
@@ -3104,12 +3090,14 @@ begin
   if fstrin('indpres', ['2','3','4','9']) and fempty('indintermed') then
   begin
     dataSet.FieldByName('indintermed').AsString := '0';
-    dataSet.Post;
+    if APostar then
+      dataSet.Post;
   end
   else if not fstrin('indpres', ['2','3','4','9']) and not fempty('indintermed') then
   begin
     dataSet.FieldByName('indintermed').Clear();
-    dataSet.Post;
+    if APostar then
+      dataSet.Post;
   end;
 
   if not fempty('cmunfgibs') and fdif('indpres', '5') then
@@ -3117,6 +3105,21 @@ begin
   else if fempty('cmunfgibs') and fequals('indpres', '5') then
     dataSet.FieldByName('cmunfgibs').AsInteger := vDadosIni.vEmp.vNfe.ibgeCodCidade;
 
+end;
+
+function TNFCe.SalvarOperacaoInterna: Boolean;
+begin
+  if dataSet.State = dsBrowse then
+    dataSet.Edit;
+
+  // O Post interno de Certificar... altera cmunfgibs fora de edicao; aqui os
+  // campos sao ajustados e postados uma unica vez pelo chamador.
+  CertificarPreenchimentoCamposCorretamente(False);
+
+  if dataSet.State in [dsInsert, dsEdit] then
+    dataSet.Post;
+
+  Result := SalvarECalcular(False, True);
 end;
 
 procedure TNFCe.ClearProcessamento;
@@ -3269,6 +3272,7 @@ begin
 
   FEmissaoRapida := FConfigNFCe.Regras.ModoSimplificadoAtivo;
   ProcessandoLote := False;
+  FMontandoLoteRejeitadas := False;
 
   FCampos :=
     ' nfce.cod_nfce, nfce.cod_empresa, nfce.cod_cliente, nfce.serie, nfce.num_nf, nfce.modelo, nfce.dhemi, nfce.data_lanc,' +
@@ -3283,7 +3287,8 @@ begin
     ' nfce.infintermed_idcadinttran, nfce.cod_nfce_complementada, nfce.cmunfgibs, nfce.dfe_trib_ignorar, nfce.vnftot, ' +
     ' nfce.vbcibscbs, nfce.ibsuf_vdif, nfce.ibsuf_vdevtrib, nfce.vibsuf, nfce.ibsmun_vdif, nfce.ibsmun_vdevtrib, ' +
     ' nfce.vibsmun, nfce.vibs, nfce.cbs_vdif, nfce.cbs_vdevtrib, nfce.vcbs, nfce.vibsmono, nfce.vcbsmono, nfce.vibsmonoreten,' +
-    ' nfce.vcbsmonoreten, nfce.vibsmonoret, nfce.vcbsmonoret, nfce.vis, nfce.op_interna_id ';
+    ' nfce.vcbsmonoreten, nfce.vibsmonoret, nfce.vcbsmonoret, nfce.vis, nfce.op_interna_id, ' +
+    ' nfce.crt, nfce.tpregimeibscbs, nfce.vibssn, nfce.vcbssn ';
   FCodNFCeMemorizada := 0;
   FTipoEnteGovConsumidorAlterado := False;
   InicializarTipoEnteGovConsumidorAplicado;
@@ -3303,6 +3308,10 @@ var
   ArrayNFCe: ArrayInts;
   erros: TStrings;
   iCountNfsNaogeradas, iCountSelecionadas: Integer;
+  ItensIcms: IcmsDocumentoNFCeItens;
+  MotivoIcms: string;
+  resultadoRegime: ResultadoRegimeDocumento;
+  gravouPadrao: Boolean;
   utilsInfCompl: TSpedInfComplUtils;
   infCompl: TInfComplementarModel;
   txtInfCpl: string;
@@ -3413,7 +3422,6 @@ begin
         nfcDest.data_cad := Date;
         nfcDest.data_mod := Date;
         nfcDest.dhemi := Now;
-        nfcDest.dfe_trib_ignorar := Ord(ynYes); // Complemento somente de ICMS, IBS e CBS é via NF
 
         queryCons.Table('nfce_item', '*')
           .Equals('cod_nfce', nfcOrig.cod_nfce)
@@ -3446,6 +3454,39 @@ begin
 
         if fint('cod_nfce') <> nfcDest.cod_nfce then
           raise Exception.Create('NFC-e gerada não localizada');
+
+        // Carimba o regime vigente do emitente antes de numerar e enviar,
+        // como nas demais NFC-e; em erro de cadastro a complementar nao e
+        // numerada nem enviada e o rascunho e descartado.
+        resultadoRegime := ExecutarResolverRegimeDocumento(trisNaoInformado, False);
+        if not resultadoRegime.Validacoes.IsValid then
+        begin
+          if nfcDest.cod_nfce < 0 then
+            SqlExec(nfcDest.SQLMotor().SQLDelete);
+          erros.Add(Format('NFC-e %s: %s',
+            [VarToStr(nfcOrig.num_nf), resultadoRegime.Mensagem]));
+          iCountNfsNaogeradas := iCountNfsNaogeradas + 1;
+          Continue;
+        end;
+
+        gravouPadrao := False;
+        if resultadoRegime.LevaRtc and
+          (Trim(FConfigNFCe.OpInternaComplementar) <> '') then
+        begin
+          if not (dataSet.State in [dsInsert, dsEdit]) then
+            dataSet.Edit;
+          dataSet.FieldByName('op_interna_id').AsString :=
+            FConfigNFCe.OpInternaComplementar;
+          gravouPadrao := True;
+        end;
+
+        if AplicarRegimeSimplesCabecalho(resultadoRegime) or gravouPadrao then
+        begin
+          dataSet.Post;
+          if not ApplyChanges(False) then
+            raise Exception.Create(
+              'Falha ao gravar o regime do emitente da NFC-e complementar');
+        end;
 
         if not Self.Edit() then
           raise Exception.Create('NFC-e não ficou em modo de edição');
@@ -3567,6 +3608,24 @@ begin
           Itens.dataSet.Next;
         end;
 
+        SetLength(ItensIcms, nfcItList.Count);
+        for iItCod := 0 to nfcItList.Count - 1 do
+          ItensIcms[iItCod] := IcmsDocumentoNFCeItem.Create(
+            VarToInt(nfcItList.Items[iItCod].nitem),
+            nfcItList.Items[iItCod].xprod,
+            nfcItList.Items[iItCod].tipo_item,
+            nfcItList.Items[iItCod].icm_cst,
+            nfcItList.Items[iItCod].icm_csosn);
+
+        if not ValidarIcmsItensEmissao(CrtDocumentoNFCe, ItensIcms, MotivoIcms) then
+        begin
+          if nfcDest.cod_nfce < 0 then
+            SqlExec(nfcDest.SQLMotor().SQLDelete);
+          erros.Add(Format('NFC-e %s: %s', [VarToStr(nfcOrig.num_nf), MotivoIcms]));
+          iCountNfsNaogeradas := iCountNfsNaogeradas + 1;
+          Continue;
+        end;
+
         // Caso nao tenha itens com imposto a nota será excluida
         if nfcItList.Count = 0 then
         begin
@@ -3577,6 +3636,19 @@ begin
         end
         else
         begin
+          if resultadoRegime.LevaRtc and
+            (Trim(FConfigNFCe.OpInternaComplementar) = '') then
+          begin
+            if nfcDest.cod_nfce < 0 then
+              SqlExec(nfcDest.SQLMotor().SQLDelete);
+            erros.Add(Format('NFC-e %s: %s',
+              [VarToStr(nfcOrig.num_nf),
+               'Não foi possível gerar: não há operação interna padrão para NFC-e complementar. ' +
+               'Defina-a em Cadastro de Operações Internas, no botão de operação padrão, opção NFC-e complementar.']));
+            iCountNfsNaogeradas := iCountNfsNaogeradas + 1;
+            Continue;
+          end;
+
           // Aqui a trigger NFCE_ITEM_CALC_IMP vai desconsiderar essa nfce e não calcular o imposto novamente
           SqlOpen('select RDB$SET_CONTEXT(''USER_SESSION'', ''COD_NFCE_COMPL'', ''%d'') from RDB$DATABASE', [nfcDest.cod_nfce]);
 
@@ -3587,6 +3659,25 @@ begin
 
             SqlExec(nfcItList.Items[iItCod].SQLMotor().SQLUpdate);
 
+          end;
+
+          if resultadoRegime.LevaRtc then
+          begin
+            try
+              RecalcularTributosRTC(True);
+              SomarTotaisTributosRTC();
+            except
+              on E: Exception do
+              begin
+                if nfcDest.cod_nfce < 0 then
+                  SqlExec(nfcDest.SQLMotor().SQLDelete);
+                erros.Add(Format('NFC-e %s: %s',
+                  [VarToStr(nfcOrig.num_nf),
+                   'Não foi possível gerar a NFC-e complementar: ' + E.Message]));
+                iCountNfsNaogeradas := iCountNfsNaogeradas + 1;
+                Continue;
+              end;
+            end;
           end;
 
           iTemp := nfcDest.cod_nfce;
@@ -3667,7 +3758,12 @@ begin
     if Length(ArrayNFCe) > 0 then
       EmitirArray(ArrayNFCe, False);
 
-    ShowAtencao('Notas selecionadas: %d ' + sLineBreak + 'Notas "não" geradas: %d', [iCountSelecionadas, iCountNfsNaogeradas]);
+    if erros.Count > 0 then
+      ShowAtencao('Notas selecionadas: %d ' + sLineBreak + 'Notas "não" geradas: %d' +
+        sLineBreak + sLineBreak + '%s', [iCountSelecionadas, iCountNfsNaogeradas, erros.Text])
+    else
+      ShowAtencao('Notas selecionadas: %d ' + sLineBreak + 'Notas "não" geradas: %d',
+        [iCountSelecionadas, iCountNfsNaogeradas]);
 
     dataSet.Refresh;
 
@@ -3684,12 +3780,6 @@ end;
 
 procedure TNFCe.dataSetNFCeChange(Sender: TField);
 begin
-  if Sender.FieldName = 'DFE_TRIB_IGNORAR' then
-  begin
-    if (YesNoEnum(fint('dfe_trib_ignorar')) = ynNo) and fempty('op_interna_id') then
-      dataSet.FieldByName('op_interna_id').AsString := FConfigNFCe.OpInternaPadrao;
-  end;
-
   if Sender.FieldName = 'VNF' then
   begin
     if Assigned(Pagamento.PagamentoChange) then
@@ -3894,6 +3984,8 @@ function TNFCe.edit: boolean;
 var
   I: Integer;
   SeqPrecoPadrao, Str: string;
+  resultadoRegime: ResultadoRegimeDocumento;
+  PodeAlterarItens: Boolean;
 begin
   Result := False;
 
@@ -3932,11 +4024,16 @@ begin
       Exit;      
     end;
 
-  if PermiteAlteracaoItens or PermiteAlteracaoPagamento then
+  PodeAlterarItens := PermiteAlteracaoItens;
+  if PodeAlterarItens or PermiteAlteracaoPagamento then
   begin
     if not vDadosIni.PesqPros('NFC010', 'ALTERAR', Audit_Dados ,
       'NFCE', Audit_Codigo) then
       exit;
+
+    if PodeAlterarItens then
+      if not ResolverRegimeSimplesCabecalho(resultadoRegime) then
+        Exit;
 
     result := inherited edit;
     FKeyBeforeEdit := '';
@@ -3962,17 +4059,28 @@ begin
       if PedVenda_VerificarVinculo(True) then
         dataSet.RefreshRecord;
 
+      if PodeAlterarItens then
+        PodeAlterarItens := PermiteAlteracaoItens;
+
       FEspelho := EspelhoValores.Create(
         fequals('DESC_POR_ITEM', 'S'),
-        YesNoEnum(fint('dfe_trib_ignorar')) = ynYes,
         ffloat('vprod'), ffloat('vdesc'), ffloat('vfrete'), ffloat('vseg'), ffloat('voutro')
       );
-      if fempty('dfe_trib_ignorar') then
-        dataSet.FieldByName('dfe_trib_ignorar').AsInteger := IfThen( not FConfigNFCe.Conf_RTC.EmVigencia(vDadosIni.vEmp.vRegime), 1);
-      if (YesNoEnum(fint('dfe_trib_ignorar')) = ynNo) and fempty('op_interna_id') then
+      if fempty('op_interna_id') then
         dataSet.FieldByName('op_interna_id').AsString := FConfigNFCe.OpInternaPadrao;
       if not fnull('op_interna_id') and fempty('op_interna_id') then
         dataSet.FieldByName('op_interna_id').Clear();
+
+      if PodeAlterarItens then
+      begin
+        if AplicarRegimeSimplesCabecalho(resultadoRegime) or
+          ((fint('cod_nfce') > 0) and Itens.dataSet.Active and
+          (Itens.dataSet.RecordCount > 0)) then
+        begin
+          dataSet.Post;
+          SalvarECalcular(False, True);
+        end;
+      end;
     end;
   end
   else
@@ -4010,6 +4118,7 @@ var
   ContingEm2Vias, OkImprimir: Boolean;
 begin
   FLastMessage := '';
+  CodNFCeOriginal := 0;
   try
     vDadosIni.abreStatusProcessamento('Emitindo NFC', 'Validando dados', True);
     try
@@ -4046,6 +4155,12 @@ begin
           Exit;
         end;
       end;
+
+      // Antes de emitir, revalida o cabecalho do regime para a data e o
+      // ambiente atuais. Divergencia ou validacao nao atendida bloqueia a
+      // emissao sem alterar os valores fiscais gravados.
+      if not ValidarRegimeSimplesEmissao then
+        Exit;
 
       if not PermiteEmissao(Astatus, Asituacao) then
       begin
@@ -4353,7 +4468,11 @@ function TNFCe.EmitirRejeitadas: Integer;
 var
   I                  : Integer;
   ArrayNFCe          : ArrayInts;// array of Integer;
-  ArrayNFCe_Cont     : array of Integer;
+  NotasFora          : TStringList;
+  resultadoRegime    : ResultadoRegimeDocumento;
+  Motivo             : string;
+  MotivoFatal        : string;
+  NotaIncluida       : Boolean;
   Tentativas         : Smallint;//aqui o sistema salva as tentativas, maximo 30
   CountSelecionadas  : Integer;
   CountAutorizada    : Integer;
@@ -4364,8 +4483,74 @@ var
   MsgRetornoDLL      : string;
   Sql, Msg           : string;
 
+  function IdentificacaoNota: string;
+  begin
+    // A posicao pode ter sido perdida por uma falha na propria tentativa;
+    // nesse caso o codigo selecionado continua disponivel no array.
+    if dataSet.Active and not dataSet.IsEmpty then
+    begin
+      if fint('num_nf') > 0 then
+        Result := 'NFC-e ' + fstr('num_nf')
+      else
+        Result := 'NFC-e cod. ' + IntToStr(fint('cod_nfce'));
+    end
+    else
+      Result := 'NFC-e cod. ' + IntToStr(Processamento.ArrayNFCE[I]);
+  end;
+
+  procedure DescartarAlteracoesNota;
+  begin
+    Cancel;
+    Itens.Cancel;
+    Dest.Cancel;
+    CancelUpdates;
+    Itens.CancelUpdates;
+    Dest.CancelUpdates;
+    RollBackTransacao;
+  end;
+
+  procedure RegistrarErroDoLote(const AMensagem: string);
+  begin
+    try
+      registraErro(AMensagem);
+    except
+      on E: Exception do
+      begin
+        // O log nao pode interromper o lote.
+      end;
+    end;
+  end;
+
+  function HaAlteracoesPendentes: Boolean;
+  begin
+    Result := emTransacao;
+    if dataSet.Active then
+      Result := Result or (dataSet.State in [dsInsert, dsEdit]) or
+        (dataSet.ChangeCount > 0);
+    if Itens.dataSet.Active then
+      Result := Result or (Itens.dataSet.State in [dsInsert, dsEdit]) or
+        (Itens.dataSet.ChangeCount > 0);
+    if Dest.dataSet.Active then
+      Result := Result or (Dest.dataSet.State in [dsInsert, dsEdit]) or
+        (Dest.dataSet.ChangeCount > 0);
+  end;
+
+  procedure RetirarNotaDoLote(const AMotivo: string);
+  var
+    Identificacao: string;
+  begin
+    Identificacao := IdentificacaoNota;
+    DescartarAlteracoesNota;
+    // DescartarAlteracoesNota engole falhas de Cancel/CancelUpdates; confere
+    // o estado para nao seguir o lote com datasets possivelmente sujos.
+    if HaAlteracoesPendentes then
+      raiseExceptionCreate('Alteracoes pendentes permaneceram apos o descarte da nota');
+    NotasFora.Add(Identificacao + ': ' + AMotivo);
+  end;
+
 begin
   FLastMessage := '';
+  MotivoFatal := '';
 
   if not vDadosIni.PesqPros('NFC011', 'EMITIR', 'LOTE' ,
     'NFCE', '') then
@@ -4379,8 +4564,7 @@ begin
     Processamento.CodNFC := fint('cod_nfce');
     CountSelecionadas    := SetArrayOfcod_nfce;
 
-    SetLength(ArrayNFCe     , 0);
-    SetLength(ArrayNFCe_Cont, 0);
+    SetLength(ArrayNFCe, 0);
 
     dataSet.Refresh;
     prepare_loop();
@@ -4399,54 +4583,164 @@ begin
 
     {$ENDREGION}
 
-
     {$REGION 'selecionando notas passiveis de autorizacao e atualizando dados fiscais'}
 
-    for I := Low(Processamento.ArrayNFCE) to High(Processamento.ArrayNFCE) do
-    begin
-      filterStr('cod_nfce = %d', [Processamento.ArrayNFCE[I]]);
-      if not dataSet.IsEmpty then
+    NotasFora := TStringList.Create;
+    try
+      FMontandoLoteRejeitadas := True;
+      for I := Low(Processamento.ArrayNFCE) to High(Processamento.ArrayNFCE) do
       begin
+        NotaIncluida := False;
+        try
+          filterStr('cod_nfce = %d', [Processamento.ArrayNFCE[I]]);
+          if dataSet.IsEmpty then
+            Continue;
 
-        if fstrin('situacao_nfce', [sitVazio, sitRejeitada]) and fequals('status', stsFechada) and
-          (fint('cod_nfce_conting') = 0) then
-        begin
-          Itens.AbreRegistros;
-          AtualizarInformacoesFiscaisItens;
-          SetLength(ArrayNFCe, Length(ArrayNFCe) + 1);
-          ArrayNFCe[High(ArrayNFCe)] := Processamento.ArrayNFCE[I];
-          vDadosIni.GravaAuditoria('NFC011', 'EMITIR',  Audit_Dados, 'NFCE', Audit_Codigo, buscas);
-        end
-        else if fint('cod_nfce_conting') > 0 then
-        begin
-          SetLength(ArrayNFCe_Cont, Length(ArrayNFCe_Cont) + 1);
-          ArrayNFCe_Cont[High(ArrayNFCe_Cont)] := Processamento.ArrayNFCe[I];
-          //desmarcar e mensagem
-        end
-        else if fstrin('situacao_nfce',[sitEnviando, sitEmProcessamento]) then
-        begin
-          SetLength(ArrayNFCe, Length(ArrayNFCe) + 1);
-          ArrayNFCe[High(ArrayNFCe)] := Processamento.ArrayNFCE[I];
-          //desmarcar e mensagem
+          if fstrin('situacao_nfce', [sitVazio, sitRejeitada]) and fequals('status', stsFechada) and
+            (fint('cod_nfce_conting') = 0) then
+          begin
+            FLastMessage := '';
+            if not ResolverRegimeSimplesCabecalho(resultadoRegime) then
+            begin
+              if Trim(FLastMessage) <> '' then
+                Motivo := FLastMessage
+              else
+                Motivo := 'Regime do Simples Nacional invalido para a data da emissao';
+              RetirarNotaDoLote(Motivo);
+              Continue;
+            end;
+
+            Motivo := '';
+            // Carrega os itens e o destinatario da propria nota antes de decidir
+            // se o cabecalho precisa ser gravado sozinho (nota sem itens).
+            Itens.AbreRegistros;
+            Dest.AbreRegistros;
+            if not Itens.dataSet.Active then
+              Motivo := 'Falha ao carregar os itens da NFC-e'
+            else if not Dest.dataSet.Active then
+              Motivo := 'Falha ao carregar o destinatario da NFC-e';
+            if Motivo <> '' then
+            begin
+              RetirarNotaDoLote(Motivo);
+              Continue;
+            end;
+
+            if AplicarRegimeSimplesCabecalho(resultadoRegime) then
+            begin
+              try
+                dataSet.Post;
+                if Itens.dataSet.IsEmpty then
+                begin
+                  if not ApplyChanges(False) then
+                    Motivo := 'Falha ao salvar o cabecalho da NFC-e'
+                  else if emTransacao and (not CommitaTransacao) then
+                    Motivo := 'Falha ao gravar o cabecalho da NFC-e';
+                end;
+              except
+                on E: Exception do
+                  Motivo := 'Falha ao salvar o cabecalho da NFC-e: ' + e.Message;
+              end;
+            end;
+
+            if Motivo = '' then
+            begin
+              if not AtualizarInformacoesFiscaisItens(True) then
+              begin
+                if Trim(FLastMessage) <> '' then
+                  Motivo := FLastMessage
+                else
+                  Motivo := 'Falha ao atualizar as informacoes fiscais dos itens';
+              end
+              else if not ValidarRegimeSimplesEmissao then
+              begin
+                if Trim(FLastMessage) <> '' then
+                  Motivo := FLastMessage
+                else
+                  Motivo := 'Falha na validacao fiscal da NFC-e';
+              end;
+            end;
+
+            if Motivo <> '' then
+            begin
+              RetirarNotaDoLote(Motivo);
+              Continue;
+            end;
+
+            SetLength(ArrayNFCe, Length(ArrayNFCe) + 1);
+            ArrayNFCe[High(ArrayNFCe)] := Processamento.ArrayNFCE[I];
+            NotaIncluida := True;
+            vDadosIni.GravaAuditoria('NFC011', 'EMITIR',  Audit_Dados, 'NFCE', Audit_Codigo, buscas);
+          end
+          else if fint('cod_nfce_conting') > 0 then
+            RetirarNotaDoLote('originou NFC-e em contingencia; utilize o cancelamento')
+          else if fstrin('situacao_nfce',[sitEnviando, sitEmProcessamento]) then
+          begin
+            SetLength(ArrayNFCe, Length(ArrayNFCe) + 1);
+            ArrayNFCe[High(ArrayNFCe)] := Processamento.ArrayNFCE[I];
+            NotaIncluida := True;
+          end
+          else
+            RetirarNotaDoLote('status ou situacao nao permite o reenvio');
+        except
+          on E: Exception do
+          begin
+            // RV13-01: limite da tentativa de cada nota. A falha retira
+            // somente esta nota do lote, com o motivo real no resumo unico.
+            if NotaIncluida and (Length(ArrayNFCe) > 0) then
+              SetLength(ArrayNFCe, Length(ArrayNFCe) - 1);
+            try
+              RetirarNotaDoLote('Falha ao preparar a nota para o lote: ' + E.Message);
+            except
+              on EDescarte: Exception do
+              begin
+                // Sem descarte confiavel nao da para continuar o lote com
+                // datasets possivelmente sujos: interrompe e reporta.
+                MotivoFatal := 'NFC-e cod. ' + IntToStr(Processamento.ArrayNFCE[I]) + ': ' +
+                  E.Message + sLineBreak +
+                  'Falha ao descartar as alteracoes pendentes: ' + EDescarte.Message;
+                RegistrarErroDoLote('TNFCe.EmitirRejeitadas Erro ao descartar alteracoes: ' +
+                  EDescarte.Message + ' | Falha original: ' + E.Message);
+                Break;
+              end;
+            end;
+            RegistrarErroDoLote('TNFCe.EmitirRejeitadas Erro: ' + E.Message);
+          end;
         end;
       end;
+
+      FMontandoLoteRejeitadas := False;
+
+      if MotivoFatal <> '' then
+      begin
+        Msg := 'A autorizacao em lote foi interrompida.' + sLineBreak + sLineBreak + MotivoFatal;
+        if NotasFora.Count > 0 then
+          Msg := Msg + sLineBreak + sLineBreak + 'Notas ja retiradas do lote:' +
+            sLineBreak + NotasFora.Text;
+        ShowErro(Msg);
+        Exit;
+      end;
+
+      {$ENDREGION}
+
+      if Length(ArrayNFCe) = 0 then
+      begin
+        if NotasFora.Count > 0 then
+          ShowErro('Nenhuma das notas selecionadas pode ser autorizada' + sLineBreak + sLineBreak + NotasFora.Text)
+        else
+          ShowErro('Nenhuma das notas selecionadas pode ser autorizadas' + sLineBreak + sLineBreak +
+                   'Condicoes para usar a autorizacao em lote das rejeicoes:' + sLineBreak + sLineBreak +
+                   'A nota de estar com status "Fechada" e situacao "Rejeitada" e nao existir uma contingencia referenciada');
+        Exit;
+      end;
+
+      if NotasFora.Count > 0 then
+        ShowAtencao('As notas abaixo foram retiradas do lote:' + sLineBreak + sLineBreak + NotasFora.Text);
+
+      Result := EmitirArray(ArrayNFCe, True);
+    finally
+      FMontandoLoteRejeitadas := False;
+      NotasFora.Free;
     end;
-
-    {$ENDREGION}
-    
-    if Length(ArrayNFCe) = 0 then
-    begin
-      ShowErro('Nenhuma das notas selecionadas pode ser autorizadas' + sLineBreak + sLineBreak +
-               'Condições para usar a autorização em lote das rejeições:' + sLineBreak + sLineBreak +
-               'A nota de estar com status "Fechada" e situação "Rejeitada" e não existir uma contigência referenciada');
-      Exit;
-    end
-    else if Length(ArrayNFCe_Cont) > 0 then
-      ShowErro('Existem notas que originaram outras em Contingência. Utilize o cancelamento para elas' + sLineBreak + sLineBreak +
-               'Condições para usar a autorização em lote:' + sLineBreak + sLineBreak +
-               'A nota de estar com status "Fechada" e situação "", "Enviando", "Em Processamento" ou "Rejeitada" e não existir uma contigência referenciada');
-
-    Result := EmitirArray(ArrayNFCe, True);
 
     (*
     try
@@ -5861,6 +6155,7 @@ end;
 function TNFCe.insert: boolean;
 var
   SeqPrecoPadrao: string;
+  resultadoRegime: ResultadoRegimeDocumento;
 begin
   Result := False;
 
@@ -5922,6 +6217,15 @@ begin
     dataSet.FieldByName('MODELO').AsString := '65';
     dataSet.FieldByName('DHEMI').AsDateTime := vDadosIni.getDataHoraBanco(buscas);
     dataSet.FieldByName('DATA_LANC').AsDateTime := DateOf(dataSet.FieldByName('DHEMI').AsDateTime);
+    // Cabecalho do regime do Simples Nacional resolvido na inclusao; o
+    // documento novo ja nasce com o regime vigente e os itens o reutilizam.
+    if not ResolverRegimeSimplesCabecalho(resultadoRegime) then
+    begin
+      Result := False;
+      dataSet.Cancel;
+      Exit;
+    end;
+    AplicarRegimeSimplesCabecalho(resultadoRegime);
     dataSet.FieldByName('COD_VENDEDOR').AsInteger := vDadosIni.vCodUsuario;
     dataSet.FieldByName('COD_EMISSOR').AsInteger  := vDadosIni.vNFConsumidor.CodEmissor;
     dataSet.FieldByName('OPERADOR').AsInteger     := vDadosIni.vCodUsuario;
@@ -5939,19 +6243,12 @@ begin
     if ConfigNFCe.MovimentoOperador.Ativo then
       if MovOperador.dataSet.Active then
         fdata('mov_id').Put(MovOperador.fint('id'));
-    try
-      dataSet.FieldByName('dfe_trib_ignorar').AsInteger := IfThen( not FConfigNFCe.Conf_RTC.EmVigencia(vDadosIni.vEmp.vRegime), 1); 
-    except on E: Exception do
-      registraErro('TNFCe.insert set dfe_trib_ignorar');
-    end;
-
     dataSet.FieldByName('op_interna_id').AsString := FConfigNFCe.OpInternaPadrao; 
     if not fnull('op_interna_id') and fempty('op_interna_id') then
       dataSet.FieldByName('op_interna_id').Clear();
 
     FEspelho := EspelhoValores.Create(
       fequals('DESC_POR_ITEM', 'S'),
-      YesNoEnum(fint('dfe_trib_ignorar')) = ynYes,
       0, 0, 0, 0, 0
     );
 
@@ -6917,9 +7214,7 @@ begin
 
     if SetStatusAberta then
     begin
-      if fempty('dfe_trib_ignorar') then
-        dataSet.FieldByName('dfe_trib_ignorar').AsInteger := IfThen( not FConfigNFCe.Conf_RTC.EmVigencia(vDadosIni.vEmp.vRegime), 1);
-      if (YesNoEnum(fint('dfe_trib_ignorar')) = ynNo) and fempty('op_interna_id') then
+      if fempty('op_interna_id') then
         dataSet.FieldByName('op_interna_id').AsString := FConfigNFCe.OpInternaPadrao;
       if not fnull('op_interna_id') and fempty('op_interna_id') then
         dataSet.FieldByName('op_interna_id').Clear();
@@ -6933,6 +7228,11 @@ begin
   end;
 end;
 
+function TNFCe.EhComplementar: Boolean;
+begin
+  Result := (fint('cod_nfce') < 0) or (fint('cod_nfce_complementada') > 0);
+end;
+
 procedure TNFCe.RecalcularTributosRTC(ForcarRecalculo: Boolean);
 var
   tributosRTC  : TributoDFeContextEtd;
@@ -6941,6 +7241,9 @@ var
   OpInternaId: string;
   TributoDFeId: string;
   TipoOrgaoPublico: TipoEnteGovEnum;
+  crt: Integer;
+  tipoRegime: TipoRegimeIbsCbsSimples;
+  tipoEmissao: TipoEmissaoRtc;
 begin
   // Persiste a pendencia de reavaliacao antes de recalcular/commitar. Quando
   // a mudanca e vista apenas pela comparacao da chave aplicada (por exemplo,
@@ -6954,7 +7257,6 @@ begin
     and not FTipoEnteGovConsumidorAlterado
     and not FEspelho.RecalcularIbsCbs(
       fequals('DESC_POR_ITEM', 'S'),
-      YesNoEnum(fint('dfe_trib_ignorar')) = ynYes,
       ffloat('vdesc'),
       ffloat('vfrete'),
       ffloat('vseg'),
@@ -6963,134 +7265,136 @@ begin
   then
     Exit;
 
-  if (YesNoEnum(fint('dfe_trib_ignorar')) = ynYes) then
-  begin
-    queryCons.SQL(
-      'select ni.dfe_trib_id ' +
-      ' from nfce_item ni ' +
-      ' inner join DFE_TRIB_CONTEXTO c on c.id = ni.dfe_trib_id ' +
-      ' where ni.cod_nfce = :cod_nfce and ni.cod_empresa = :cod_empresa')
-      .ParamValue('cod_nfce', fint('cod_nfce'))
-      .ParamValue('cod_empresa', fint('cod_empresa'))
-      .Open();
-    while not queryCons.Eof do
-    begin
-      Itens.FTributos.Delete( queryCons.fstr('dfe_trib_id'), tdfoNFCe );
-      queryCons.Next();
-    end;
-
-    queryCons.SQL(
-      'update nfce_item set dfe_trib_id = null, vitem = 0' +
-      ' where cod_nfce = :cod_nfce and cod_empresa = :cod_empresa')
-      .ParamValue('cod_nfce', fint('cod_nfce'))
-      .ParamValue('cod_empresa', fint('cod_empresa'))
-      .ExecSQL();
-  end
-  else
-  begin
-    queryCons.SQL(
-      'update nfce_item set ' +
-      ' dfe_trib_id = (select guid from spdb_guid)' +
-      ' where (cod_nfce = :cod_nfce) and (cod_empresa = :cod_empresa) and (coalesce(dfe_trib_id, '''') = '''' )')
-      .ParamValue('cod_nfce', fint('cod_nfce'))
-      .ParamValue('cod_empresa', fint('cod_empresa'))
-      .ExecSQL();
-                                   
-    OpInternaId := fstr('op_interna_id');
-    data        := fdate('dhemi');
-    CMunFGIbs   := fint('cmunfgibs');
-    if CMunFGIbs = 0 then
-      CMunFGIbs := vDadosIni.vEmp.vNfe.ibgeCodCidade;
-
-    // NFC-e e sempre propria e saida. O tipo de orgao publico vem do
-    // consumidor efetivo do documento e e consultado uma unica vez antes do
-    // loop; os itens reutilizam o valor, sem consulta por item.
-    TipoOrgaoPublico := ObterTipoEnteGovConsumidor;
-
-    queryCons.SQL(
-      'select ' +
-      '   ni.nitem, ni.ucom, ni.qcom, ni.vprod, ni.vdesc, ni.vseg, ni.voutro, ni.vfrete, ' +
-      '   ni.ncm, ni.icm_vicms, ni.iss_vissqn, ni.pis_vpis, ni.cofins_vcofins, ' +
-      '   ni.dfe_trib_id, p.grupo_fiscal_ibscbs ' +
-      ' from nfce_item ni ' +
-      ' inner join produtos p on ni.tipo_item = ''P''' +
-      '   and p.grupo_prod = ni.grupo_prod ' +
-      '   and p.cod_prod = ni.cod_prod ' +
-      '   and p.cod_empresa = ni.cod_empresa ' +
-      ' where ni.cod_nfce = :cod_nfce and ni.cod_empresa = :cod_empresa')
-      .ParamValue('cod_nfce', fint('cod_nfce'))
-      .ParamValue('cod_empresa', fint('cod_empresa'))
-      .Open();
-    while not queryCons.Eof do
-    begin
-      TributoDFeId := queryCons.fstr('dfe_trib_id');
-
-      tributosRTC := TributoDFeOrquestrador.Create( TributoDFeOrquestradorInput.Create(
-        opInternaId,
-        TributoDFeId,
-        queryCons.fstr('grupo_fiscal_ibscbs'),
-        queryCons.fstr('ncm'),
-        queryCons.fstr('ucom'),
-        data,
-        CMunFGIbs,
-        queryCons.fint('nitem'),
-        {ValorLiquido} queryCons.ffloat('vprod') - queryCons.ffloat('vdesc'),
-        {Acrescimos}   queryCons.ffloat('vseg') + queryCons.ffloat('voutro'),
-        {Frete}        queryCons.ffloat('vfrete'),
-        {ICMS}         queryCons.ffloat('icm_vicms'),
-        {ISS}          queryCons.ffloat('iss_vissqn'),
-        {PIS}          queryCons.ffloat('pis_vpis'),
-        {COFINS}       queryCons.ffloat('cofins_vcofins'),
-        {Quantidade}   queryCons.ffloat('qcom'),
-        {TipoEmissao}  OperacaoFiscalCondicoes.TipoEmissaoDePropria(True),
-        {NaturezaEmissao} OperacaoFiscalCondicoes.NaturezaDeSaida(True),
-        {TipoOrgaoPublico} TipoOrgaoPublico
-      ));
-      try
-        Itens.FTributos.SetItem( tributosRTC, tdfoNFCe );
-      finally
-        tributosRTC.Free()
-      end;
-
-      queryCons.Next();
-    end;
-
-    queryCons.SQL(
-      'merge into nfce_item n ' +
-      'using ' +
-      '( ' +
-      '  select ' +
-      '    ni.cod_nfce, ni.cod_empresa, ni.seqid, ' +
-      '    ( coalesce(ni.vprod, 0) ' +
-      '      - coalesce(ni.vdesc, 0) ' +
-      '      + coalesce(ni.vfrete, 0) ' +
-      '      + coalesce(ni.voutro, 0) ' +
-      '      + coalesce(ni.vseg, 0) ' +
-      IfThen(fdate('dhemi') >= EncodeDate(2027, 01, 01),
-        '      + coalesce(g.vibs, 0)  ' +
-        '      + coalesce(g.vcbs, 0)  ' +
-        '      + coalesce(s.vis, 0) ' +
-        '      + coalesce(m.vtotibsmonoitem, 0) ' +
-        '      + coalesce(m.vtotcbsmonoitem, 0) '
-      ) +
-      '     ) vitem ' + 
-      '  from nfce_item ni ' + 
-      '    inner join dfe_trib_contexto c on c.id = ni.dfe_trib_id and c.origem = 1 ' +
-      '    left join dfe_trib_gibscbs g on g.id = c.id ' + 
-      '    left join dfe_trib_monofasia m on m.id = c.id ' + 
-      '    left join dfe_trib_is s on s.id = c.id ' + 
-      '  where cod_nfce = :cod_nfce and cod_empresa = :cod_empresa ' +
-      ') as ni ' +
-      'on ' +
-      '  (n.cod_nfce = ni.cod_nfce) and (n.cod_empresa = ni.cod_empresa) and (n.seqid = ni.seqid) ' +
-      'when matched then ' +
-      '  update set ' +
-      '    vitem = ni.vitem '
-    )
+  queryCons.SQL(
+    'update nfce_item set ' +
+    ' dfe_trib_id = (select guid from spdb_guid)' +
+    ' where (cod_nfce = :cod_nfce) and (cod_empresa = :cod_empresa) and (coalesce(dfe_trib_id, '''') = '''' )')
     .ParamValue('cod_nfce', fint('cod_nfce'))
     .ParamValue('cod_empresa', fint('cod_empresa'))
     .ExecSQL();
+
+  OpInternaId := fstr('op_interna_id');
+  data        := fdate('dhemi');
+  CMunFGIbs   := fint('cmunfgibs');
+  if CMunFGIbs = 0 then
+    CMunFGIbs := vDadosIni.vEmp.vNfe.ibgeCodCidade;
+
+  // NFC-e e sempre propria e saida. O tipo de orgao publico vem do
+  // consumidor efetivo do documento e e consultado uma unica vez antes do
+  // loop; os itens reutilizam o valor, sem consulta por item.
+  TipoOrgaoPublico := ObterTipoEnteGovConsumidor;
+
+  if dataSet.FieldByName('CRT').IsNull then
+    crt := CrtDaEmpresaNFCe
+  else
+    crt := dataSet.FieldByName('CRT').AsInteger;
+
+  if dataSet.FieldByName('TPREGIMEIBSCBS').IsNull then
+    tipoRegime := trisNaoInformado
+  else
+    tipoRegime := TipoRegimeIbsCbsSimplesDeCodigo(
+      dataSet.FieldByName('TPREGIMEIBSCBS').AsInteger);
+
+  if EhComplementar then
+    tipoEmissao := terNfceComplementar
+  else
+    tipoEmissao := terNormal;
+
+  queryCons.SQL(
+    'select ' +
+    '   ni.nitem, ni.ucom, ni.qcom, ni.vprod, ni.vdesc, ni.vseg, ni.voutro, ni.vfrete, ' +
+    '   ni.ncm, ni.icm_vicms, ni.iss_vissqn, ni.pis_vpis, ni.cofins_vcofins, ' +
+    '   ni.dfe_trib_id, p.grupo_fiscal_ibscbs ' +
+    ' from nfce_item ni ' +
+    ' inner join produtos p on ni.tipo_item = ''P''' +
+    '   and p.grupo_prod = ni.grupo_prod ' +
+    '   and p.cod_prod = ni.cod_prod ' +
+    '   and p.cod_empresa = ni.cod_empresa ' +
+    ' where ni.cod_nfce = :cod_nfce and ni.cod_empresa = :cod_empresa')
+    .ParamValue('cod_nfce', fint('cod_nfce'))
+    .ParamValue('cod_empresa', fint('cod_empresa'))
+    .Open();
+  while not queryCons.Eof do
+  begin
+    TributoDFeId := queryCons.fstr('dfe_trib_id');
+
+    tributosRTC := TributoDFeOrquestrador.Create( TributoDFeOrquestradorInput.Create(
+      opInternaId,
+      TributoDFeId,
+      queryCons.fstr('grupo_fiscal_ibscbs'),
+      queryCons.fstr('ncm'),
+      queryCons.fstr('ucom'),
+      data,
+      CMunFGIbs,
+      queryCons.fint('nitem'),
+      {ValorLiquido} queryCons.ffloat('vprod') - queryCons.ffloat('vdesc'),
+      {Acrescimos}   queryCons.ffloat('vseg') + queryCons.ffloat('voutro'),
+      {Frete}        queryCons.ffloat('vfrete'),
+      {ICMS}         queryCons.ffloat('icm_vicms'),
+      {ISS}          queryCons.ffloat('iss_vissqn'),
+      {PIS}          queryCons.ffloat('pis_vpis'),
+      {COFINS}       queryCons.ffloat('cofins_vcofins'),
+      {Quantidade}   queryCons.ffloat('qcom'),
+      {TipoEmissao}  OperacaoFiscalCondicoes.TipoEmissaoDePropria(True),
+      {NaturezaEmissao} OperacaoFiscalCondicoes.NaturezaDeSaida(True),
+      {TipoOrgaoPublico} TipoOrgaoPublico,
+      crt,
+      tipoRegime,
+      tipoEmissao,
+      tctAutomatica,
+      StringNullable.NullInstance,
+      StringNullable.NullInstance,
+      False,
+      FConfigNFCe.Config.EmProducao
+    ));
+    try
+      if tributosRTC <> nil then
+        Itens.FTributos.SetItem( tributosRTC, tdfoNFCe )
+      else
+        Itens.FTributos.Delete( TributoDFeId, tdfoNFCe );
+    finally
+      tributosRTC.Free()
+    end;
+
+    queryCons.Next();
   end;
+
+  queryCons.SQL(
+    'merge into nfce_item n ' +
+    'using ' +
+    '( ' +
+    '  select ' +
+    '    ni.cod_nfce, ni.cod_empresa, ni.seqid, ' +
+    '    case when c.id is null then 0 else ' +
+    '    ( coalesce(ni.vprod, 0) ' +
+    '      - coalesce(ni.vdesc, 0) ' +
+    '      + coalesce(ni.vfrete, 0) ' +
+    '      + coalesce(ni.voutro, 0) ' +
+    '      + coalesce(ni.vseg, 0) ' +
+    IfThen(fdate('dhemi') >= EncodeDate(2027, 01, 01),
+      '      + coalesce(g.vibs, 0)  ' +
+      '      + coalesce(g.vcbs, 0)  ' +
+      '      + coalesce(s.vis, 0) ' +
+      '      + coalesce(m.vtotibsmonoitem, 0) ' +
+      '      + coalesce(m.vtotcbsmonoitem, 0) '
+    ) +
+    '     ) end vitem ' + 
+    '  from nfce_item ni ' +
+    '    left join dfe_trib_contexto c on c.id = ni.dfe_trib_id and c.origem = 1 ' +
+    '    left join dfe_trib_gibscbs g on g.id = c.id ' +
+    '    left join dfe_trib_monofasia m on m.id = c.id ' +
+    '    left join dfe_trib_is s on s.id = c.id ' +
+    '  where ni.cod_nfce = :cod_nfce and ni.cod_empresa = :cod_empresa ' +
+    ') as ni ' +
+    'on ' +
+    '  (n.cod_nfce = ni.cod_nfce) and (n.cod_empresa = ni.cod_empresa) and (n.seqid = ni.seqid) ' +
+    'when matched then ' +
+    '  update set ' +
+    '    vitem = ni.vitem '
+  )
+  .ParamValue('cod_nfce', fint('cod_nfce'))
+  .ParamValue('cod_empresa', fint('cod_empresa'))
+  .ExecSQL();
 end;
 
 procedure TNFCe.RegisterNotificationToField(const FieldName: string);
@@ -7102,6 +7406,365 @@ begin
   begin
     dataSet.FieldByName(S).OnChange := dataSetNFCeChange;
     FFieldsWithNotificationChange.Add(S);
+  end;
+end;
+
+function TNFCe.ExecutarResolverRegimeDocumento(
+  ATpRegimeDocumento: TipoRegimeIbsCbsSimples;
+  AValidarTpGravado: Boolean): ResultadoRegimeDocumento;
+var
+  resultado: ResultadoRegimeDocumento;
+begin
+  // NFC-e complementar tambem carimba os dados do emitente; o calculo RTC
+  // segue o TipoEmissao informado ao UC-01.
+  resultado := Container.GetInstance().ErpFeaturesFactory
+    .CreateResolverRegimeDocumentoUseCase().Executar(
+      StrToIntDef(vDadosIni.codEmpresa, 0), CrtDaEmpresaNFCe, fdate('dhemi'),
+      AmbienteExecucao.DeProducao(FConfigNFCe.Config.EmProducao),
+      True, ATpRegimeDocumento, AValidarTpGravado);
+
+  Result := resultado;
+end;
+
+function TNFCe.ResolverRegimeSimplesCabecalho(
+  out AResultado: ResultadoRegimeDocumento): Boolean;
+begin
+  AResultado := ExecutarResolverRegimeDocumento(trisNaoInformado, False);
+  Result := AResultado.Validacoes.IsValid;
+  if not Result then
+    SetLastMessage(AResultado.Mensagem);
+end;
+
+function TNFCe.AplicarRegimeSimplesCabecalho(
+  const AResultado: ResultadoRegimeDocumento): Boolean;
+var
+  crt: Integer;
+begin
+  Result := False;
+  crt := CrtDaEmpresaNFCe;
+
+  Result := dataSet.FieldByName('CRT').IsNull or
+    (StrToIntDef(dataSet.FieldByName('CRT').AsString, 0) <> crt);
+
+  if AResultado.TpRegimeIbsCbs = trisNaoInformado then
+    Result := Result or not dataSet.FieldByName('TPREGIMEIBSCBS').IsNull
+  else
+    Result := Result or dataSet.FieldByName('TPREGIMEIBSCBS').IsNull or
+      (dataSet.FieldByName('TPREGIMEIBSCBS').AsInteger <>
+        TipoRegimeIbsCbsSimplesCodigo(AResultado.TpRegimeIbsCbs));
+
+  if not Result then
+    Exit;
+
+  if not (dataSet.State in [dsInsert, dsEdit]) then
+    dataSet.Edit;
+
+  dataSet.FieldByName('CRT').AsString := IntToStr(crt);
+
+  if AResultado.TpRegimeIbsCbs = trisNaoInformado then
+    dataSet.FieldByName('TPREGIMEIBSCBS').Clear
+  else
+    dataSet.FieldByName('TPREGIMEIBSCBS').AsInteger :=
+      TipoRegimeIbsCbsSimplesCodigo(AResultado.TpRegimeIbsCbs);
+end;
+
+function TNFCe.CrtDocumentoNFCe: Integer;
+begin
+  if dataSet.FieldByName('CRT').IsNull or
+    (Trim(dataSet.FieldByName('CRT').AsString) = '') then
+    Result := CrtDaEmpresaNFCe
+  else
+    Result := dataSet.FieldByName('CRT').AsInteger;
+end;
+
+function TNFCe.TpRegimeDocumentoNFCe: TipoRegimeIbsCbsSimples;
+begin
+  if dataSet.FieldByName('TPREGIMEIBSCBS').IsNull then
+    Result := trisNaoInformado
+  else
+    Result := TipoRegimeIbsCbsSimplesDeCodigo(
+      dataSet.FieldByName('TPREGIMEIBSCBS').AsInteger);
+end;
+
+function TNFCe.ValidarIcmsItensEmissao(const ACrt: Integer;
+  const AItens: IcmsDocumentoNFCeItens; out AMensagem: string): Boolean;
+var
+  Validacoes: ValidacaoOutput;
+  I: Integer;
+begin
+  Result := True;
+  AMensagem := '';
+
+  Validacoes := Container.GetInstance().ErpFeaturesFactory
+    .CreateValidarIcmsItensEmissaoNFCeService.Executar(
+      ValidarIcmsItensEmissaoNFCeInput.Create(ACrt, AItens));
+
+  if Validacoes.IsValid then
+    Exit;
+
+  Result := False;
+  for I := Low(Validacoes.Validacoes) to High(Validacoes.Validacoes) do
+    AMensagem := AMensagem + IfThen(AMensagem <> '', sLineBreak) +
+      Validacoes.Validacoes[I].Detalhe;
+end;
+
+function TNFCe.DocumentoJaEmitido: Boolean;
+begin
+  Result := vDadosIni.strIn(Trim(fstr('situacao_nfce')),
+    [sitAutorizada, sitCancelada, sitDenegada, sitInutilizada, sitAInutilizar]);
+end;
+
+function TNFCe.ReaproveitaXmlAssinado: Boolean;
+begin
+  // A DLL so reutiliza o XML salvo fora de Rejeitada e com digval; caso
+  // contrario ela remonta e assina um novo XML e as regras RV15 se aplicam.
+  Result := (Trim(fstr('digval')) <> '') and
+    not fequals('situacao_nfce', sitRejeitada);
+end;
+
+function TNFCe.ValidarIcmsItensDocumentoEmissao(out AMensagem: string): Boolean;
+var
+  ItensIcms: IcmsDocumentoNFCeItens;
+  Crt: Integer;
+begin
+  Result := True;
+  AMensagem := '';
+
+  if DocumentoJaEmitido or ReaproveitaXmlAssinado then
+    Exit;
+
+  Crt := CrtDocumentoNFCe;
+  if not (Crt in [2, 3]) then
+    Exit;
+
+  queryCons.SQL(
+    'select ni.nitem, ni.xprod, ni.tipo_item, ni.icm_cst, ni.icm_csosn ' +
+    'from nfce_item ni ' +
+    'where ni.cod_nfce = :cod_nfce and ni.cod_empresa = :cod_empresa ' +
+    'order by ni.nitem')
+    .ParamValue('cod_nfce', fint('cod_nfce'))
+    .ParamValue('cod_empresa', fint('cod_empresa'))
+    .Open();
+
+  SetLength(ItensIcms, 0);
+  while not queryCons.Eof do
+  begin
+    SetLength(ItensIcms, Length(ItensIcms) + 1);
+    ItensIcms[High(ItensIcms)] := IcmsDocumentoNFCeItem.Create(
+      queryCons.fint('nitem'), queryCons.fstr('xprod'),
+      queryCons.fstr('tipo_item'), queryCons.fstr('icm_cst'),
+      queryCons.fstr('icm_csosn'));
+    queryCons.Next();
+  end;
+
+  Result := ValidarIcmsItensEmissao(Crt, ItensIcms, AMensagem);
+end;
+
+function TNFCe.ValidarRegimeSimplesEmissao: Boolean;
+var
+  resultado: ResultadoRegimeDocumento;
+  tipoRegimeGravado: TipoRegimeIbsCbsSimples;
+  crtGravado, tpGravado: string;
+  tpGravadoCodigo: Integer;
+  regimeConsistente: Boolean;
+  reenvioEmLote: Boolean;
+  mensagemIcms: string;
+begin
+  Result := False;
+
+  if dataSet.FieldByName('TPREGIMEIBSCBS').IsNull then
+    tipoRegimeGravado := trisNaoInformado
+  else
+    tipoRegimeGravado := TipoRegimeIbsCbsSimplesDeCodigo(
+      dataSet.FieldByName('TPREGIMEIBSCBS').AsInteger);
+
+  // Recheca o regime com o tipo gravado, como na confirmacao da NF-e:
+  // divergencia de tipo gera a mensagem padrao do resolvedor.
+  resultado := ExecutarResolverRegimeDocumento(tipoRegimeGravado, True);
+
+  if not resultado.Validacoes.IsValid then
+  begin
+    SetLastMessage(resultado.Mensagem);
+    Exit;
+  end;
+
+  if dataSet.FieldByName('CRT').IsNull then
+    crtGravado := 'nulo'
+  else
+    crtGravado := Trim(dataSet.FieldByName('CRT').AsString);
+
+  if dataSet.FieldByName('TPREGIMEIBSCBS').IsNull then
+  begin
+    tpGravado := 'nulo';
+    tpGravadoCodigo := 0;
+  end
+  else
+  begin
+    tpGravado := Trim(dataSet.FieldByName('TPREGIMEIBSCBS').AsString);
+    tpGravadoCodigo := dataSet.FieldByName('TPREGIMEIBSCBS').AsInteger;
+  end;
+
+  regimeConsistente :=
+    (not dataSet.FieldByName('CRT').IsNull) and
+    (dataSet.FieldByName('CRT').AsInteger = CrtDaEmpresaNFCe) and
+    (tpGravadoCodigo = TipoRegimeIbsCbsSimplesCodigo(resultado.TpRegimeIbsCbs));
+
+  if not regimeConsistente then
+  begin
+    reenvioEmLote :=
+      (not FMontandoLoteRejeitadas) and
+      fstrin('situacao_nfce', [sitVazio, sitRejeitada]) and
+      fequals('status', stsFechada) and
+      (fint('cod_nfce_conting') = 0) and
+      ((fequals('tpemis', '9') and (fstr('digval') <> '')) or
+       (fint('cod_nfce_complementada') > 0));
+    SetLastMessage(
+      'O regime do Simples Nacional gravado na NFC-e não corresponde ao regime ' +
+      'vigente na data e no ambiente da emissão.' + sLineBreak +
+      Format('CRT gravado: %s; CRT vigente: %d', [crtGravado, CrtDaEmpresaNFCe]) + sLineBreak +
+      Format('Tipo de regime IBS/CBS gravado: %s; tipo vigente: %d',
+        [tpGravado, TipoRegimeIbsCbsSimplesCodigo(resultado.TpRegimeIbsCbs)]) + sLineBreak +
+      IfThen(reenvioEmLote,
+        'Utilize o botão "Enviar NFCes" da barra de ferramentas para atualizar o regime e reenviar as notas rejeitadas em lote.',
+        'Reabra a NFC-e para atualizar o regime antes de emitir.'));
+    Exit;
+  end;
+
+  if not ValidarTributosSimplesEmissao(resultado) then
+    Exit;
+
+  if not ValidarIcmsItensDocumentoEmissao(mensagemIcms) then
+  begin
+    SetLastMessage(mensagemIcms);
+    Exit;
+  end;
+
+  Result := True;
+end;
+
+function TNFCe.ValidarTributosSimplesEmissao(
+  const AResultado: ResultadoRegimeDocumento): Boolean;
+var
+  ItensTotais: TotaisTributacaoSimplesItens;
+  ItensIbsSimples: IbsSimplesDocumentoItens;
+  VIbsSN, VCbsSN: DoubleNullable;
+  Validacoes, ValidacoesIbsSimples: ValidacaoOutput;
+  Mensagens: TStringList;
+  ContextoOk: Boolean;
+  CrtDocumento: Integer;
+  TpRegimeDocumento: TipoRegimeIbsCbsSimples;
+  I: Integer;
+begin
+  Result := False;
+
+  // A complementar nao passa por esta validacao; o RTC e garantido na criacao.
+  if EhComplementar then
+  begin
+    Result := True;
+    Exit;
+  end;
+
+  if AResultado.LevaRtc and fempty('op_interna_id') then
+  begin
+    SetLastMessage('Operação interna precisa ser informada para realização automática dos cálculos!');
+    Exit;
+  end;
+
+  CrtDocumento := CrtDocumentoNFCe;
+  TpRegimeDocumento := TpRegimeDocumentoNFCe;
+
+  Mensagens := TStringList.Create;
+  try
+    queryCons.SQL(
+      'select ni.nitem, ni.xprod, ni.dfe_trib_id, ' +
+      '  ic.id contexto_id, ic.cativsn, ' +
+      '  tsn.id tsn_id, tsn.pibssn, tsn.vibssn, tsn.pcbssn, tsn.vcbssn ' +
+      'from nfce_item ni ' +
+      '  left join dfe_trib_contexto c on c.id = ni.dfe_trib_id and c.origem = 1 ' +
+      '  left join dfe_trib_ibscbs ic on ic.id = c.id ' +
+      '  left join dfe_trib_gtribsn tsn on tsn.id = c.id ' +
+      'where ni.cod_nfce = :cod_nfce and ni.cod_empresa = :cod_empresa ' +
+      'order by ni.seqid')
+      .ParamValue('cod_nfce', fint('cod_nfce'))
+      .ParamValue('cod_empresa', fint('cod_empresa'))
+      .Open();
+
+    SetLength(ItensTotais, 0);
+    while not queryCons.Eof do
+    begin
+      ContextoOk := not queryCons.fnull('contexto_id');
+      if AResultado.LevaRtc then
+      begin
+        if not ContextoOk then
+          Mensagens.Add(Format('Tributos RTC nao calculados: %d - %s',
+            [queryCons.fint('nitem'), queryCons.fstr('xprod')]))
+        else if AResultado.ExigeAtividadeSimples and
+          (queryCons.fnull('cativsn') or (Trim(queryCons.fstr('cativsn')) = '')) then
+          Mensagens.Add(Format(
+            'Atividade do Simples Nacional (cAtivSN) nao informada: %d - %s',
+            [queryCons.fint('nitem'), queryCons.fstr('xprod')]));
+      end;
+
+      if not queryCons.fnull('tsn_id') then
+      begin
+        SetLength(ItensTotais, Length(ItensTotais) + 1);
+        if queryCons.fnull('pibssn') then
+          ItensTotais[High(ItensTotais)] := TotaisTributacaoSimplesItem.Create(
+            DoubleNullable.NullInstance, DoubleNullable.NullInstance,
+            queryCons.ffloat('pcbssn'), queryCons.ffloat('vcbssn'))
+        else
+          ItensTotais[High(ItensTotais)] := TotaisTributacaoSimplesItem.Create(
+            DoubleNullable.Create(queryCons.ffloat('pibssn')),
+            DoubleNullable.Create(queryCons.ffloat('vibssn')),
+            queryCons.ffloat('pcbssn'), queryCons.ffloat('vcbssn'));
+
+        SetLength(ItensIbsSimples, Length(ItensIbsSimples) + 1);
+        ItensIbsSimples[High(ItensIbsSimples)] := IbsSimplesDocumentoItem.Create(
+          queryCons.fint('nitem'), queryCons.fstr('xprod'),
+          ItensTotais[High(ItensTotais)].PIbsSN,
+          ItensTotais[High(ItensTotais)].VIbsSN);
+      end;
+      queryCons.Next();
+    end;
+
+    if dataSet.FieldByName('VIBSSN').IsNull then
+      VIbsSN := DoubleNullable.NullInstance
+    else
+      VIbsSN := DoubleNullable.Create(dataSet.FieldByName('VIBSSN').AsFloat);
+
+    if dataSet.FieldByName('VCBSSN').IsNull then
+      VCbsSN := DoubleNullable.NullInstance
+    else
+      VCbsSN := DoubleNullable.Create(dataSet.FieldByName('VCBSSN').AsFloat);
+
+    Validacoes := Container.GetInstance().ErpFeaturesFactory
+      .CreateValidarTotaisTributacaoSimplesService.Executar(
+        TotaisTributacaoSimplesInput.Create(ItensTotais, VIbsSN, VCbsSN));
+
+    for I := Low(Validacoes.Validacoes) to High(Validacoes.Validacoes) do
+      Mensagens.Add(Validacoes.Validacoes[I].Detalhe);
+
+    if not (DocumentoJaEmitido or ReaproveitaXmlAssinado) then
+    begin
+      ValidacoesIbsSimples := Container.GetInstance().ErpFeaturesFactory
+        .CreateValidarIbsSimplesRegimeEmissaoService.Executar(
+          ValidarIbsSimplesRegimeEmissaoInput.Create(CrtDocumento,
+            TpRegimeDocumento, ItensIbsSimples, VIbsSN));
+
+      for I := Low(ValidacoesIbsSimples.Validacoes) to
+        High(ValidacoesIbsSimples.Validacoes) do
+        Mensagens.Add(ValidacoesIbsSimples.Validacoes[I].Detalhe);
+    end;
+
+    if Mensagens.Count > 0 then
+    begin
+      SetLastMessage(Mensagens.Text);
+      Exit;
+    end;
+
+    Result := True;
+  finally
+    Mensagens.Free;
   end;
 end;
 
@@ -7182,7 +7845,6 @@ begin
 
           FEspelho := EspelhoValores.Create(
             fequals('DESC_POR_ITEM', 'S'),
-            YesNoEnum(fint('dfe_trib_ignorar')) = ynYes,
             ffloat('vprod'),
             ffloat('vdesc'),
             ffloat('vfrete'),
@@ -7252,12 +7914,13 @@ begin
   end;
 end;
 
-procedure TNFCe.SetCliente(LocalizarCliente: Boolean; var ClienteConsumidor: Boolean);
+function TNFCe.SetCliente(LocalizarCliente: Boolean; var ClienteConsumidor: Boolean): Boolean;
 var
   CodigoCliente: Integer;
   CodigoClienteAnterior: Integer;
   Aiss_retido: string;
 begin
+  Result := True;
   if not (dataSet.State in [dsInsert, dsEdit]) then
     Exit;
 
@@ -7355,7 +8018,17 @@ begin
             if CodigoClienteAnterior <> 0 then
               MarcarTipoEnteGovConsumidorAlterado;
 
-            Dest.Delete;
+            if FMontandoLoteRejeitadas then
+            begin
+              if (not Dest.IsEmpty) and (not Dest.Delete) then
+              begin
+                SetLastMessage('Falha ao excluir o destinatario da NFC-e');
+                Result := False;
+                Exit;
+              end;
+            end
+            else
+              Dest.Delete;
             Dest.Apply;
             SalvarECalcular(False);
 
@@ -7390,7 +8063,17 @@ begin
         FieldByName('cep').AsString     := buscas.FieldByName('cep').AsString;
         FieldByName('fone').AsString    := buscas.FieldByName('fone_cliente').AsString;
       end;
-      Dest.Post;
+      if FMontandoLoteRejeitadas then
+      begin
+        if not Dest.Post then
+        begin
+          SetLastMessage('Falha ao salvar o destinatario da NFC-e');
+          Result := False;
+          Exit;
+        end;
+      end
+      else
+        Dest.Post;
       Dest.Apply;
 
       SalvarECalcular(False);
@@ -7403,6 +8086,7 @@ begin
     begin
       Application.MessageBox(pchar('Erro ao pesquisar/definir cliente destinatário. Erro: ' + e.Message), 'Atenção', 0 + 64);
       registraErro('TNFCe.SetCliente Erro: ' + e.Message);
+      Result := False;
     end;
   end;
 end;
@@ -7586,6 +8270,11 @@ begin
   if Assigned(FLogMessage) then
     FLogMessage(Self);
 
+
+  // Durante a montagem do lote o motivo fica guardado para o resumo unico;
+  // as mesmas mensagens continuam disponiveis para o log acima.
+  if FMontandoLoteRejeitadas then
+    Exit;
 
   if not EmissaoRapida then
     if Error then
@@ -8097,12 +8786,15 @@ begin
     '    sum(coalesce(m.vcbsmonoreten, 0)) vcbsmonoreten, ' + 
     '    sum(coalesce(m.vibsmonoret, 0)) vibsmonoret, ' + 
     '    sum(coalesce(m.vcbsmonoret, 0)) vcbsmonoret, ' + 
-    '    sum(coalesce(s.vis, 0)) vis ' + 
+    '    sum(coalesce(s.vis, 0)) vis, ' +
+    '    case when count(tsn.id) > 0 then sum(coalesce(tsn.vibssn, 0)) end vibssn, ' +
+    '    case when count(tsn.id) > 0 then sum(coalesce(tsn.vcbssn, 0)) end vcbssn ' +
     '  from nfce_item ni ' + 
     '    left join dfe_trib_contexto c on c.id = ni.dfe_trib_id and c.origem = 1 ' + 
     '    left join dfe_trib_gibscbs g on g.id = c.id ' + 
     '    left join dfe_trib_monofasia m on m.id = c.id ' + 
     '    left join dfe_trib_is s on s.id = c.id ' + 
+    '    left join dfe_trib_gtribsn tsn on tsn.id = c.id ' +
     '  where cod_nfce = :cod_nfce and cod_empresa = :cod_empresa ' +
     '  group by cod_nfce, cod_empresa ' + 
     ') as ni ' + 
@@ -8128,7 +8820,41 @@ begin
     '    vcbsmonoreten = ni.vcbsmonoreten, ' + 
     '    vibsmonoret = ni.vibsmonoret, ' + 
     '    vcbsmonoret = ni.vcbsmonoret, ' + 
-    '    vis = ni.vis '
+    '    vis = ni.vis, ' +
+    '    vibssn = ni.vibssn, ' +
+    '    vcbssn = ni.vcbssn '
+  )
+  .ParamValue('cod_nfce', fint('cod_nfce'))
+  .ParamValue('cod_empresa', fint('cod_empresa'))
+  .ExecSQL();
+  queryCons.SQL(
+    'update nfce set ' +
+    '  vnftot = 0, ' +
+    '  vbcibscbs = 0, ' +
+    '  ibsuf_vdif = 0, ' +
+    '  ibsuf_vdevtrib = 0, ' +
+    '  vibsuf = 0, ' +
+    '  ibsmun_vdif = 0, ' +
+    '  ibsmun_vdevtrib = 0, ' +
+    '  vibsmun = 0, ' +
+    '  vibs = 0, ' +
+    '  cbs_vdif = 0, ' +
+    '  cbs_vdevtrib = 0, ' +
+    '  vcbs = 0, ' +
+    '  vibsmono = 0, ' +
+    '  vcbsmono = 0, ' +
+    '  vibsmonoreten = 0, ' +
+    '  vcbsmonoreten = 0, ' +
+    '  vibsmonoret = 0, ' +
+    '  vcbsmonoret = 0, ' +
+    '  vis = 0, ' +
+    '  vibssn = null, ' +
+    '  vcbssn = null ' +
+    'where cod_nfce = :cod_nfce and cod_empresa = :cod_empresa ' +
+    '  and not exists ( ' +
+    '    select 1 from nfce_item ni ' +
+    '    where ni.cod_nfce = nfce.cod_nfce and ni.cod_empresa = nfce.cod_empresa ' +
+    '  )'
   )
   .ParamValue('cod_nfce', fint('cod_nfce'))
   .ParamValue('cod_empresa', fint('cod_empresa'))
@@ -9470,11 +10196,8 @@ begin
        IndexOf(IfThen(not fempty('icm_csosn'), fstr('icm_csosn'), fstr('icm_cst'))) >= 0 then
          NFCeAOwer.LastRejeicao := Format('Item %d - %s: Sem CEST e CST de Substituição tributária',  [fint('nitem'), fstr('num_fab_prod')]);
 
-  if (YesNoEnum(NFCeAOwer.fint('dfe_trib_ignorar')) = ynNo ) and fempty('dfe_trib_id') then // Com RTC e Id vazio
-    dataSet.FieldByName('dfe_trib_id').AsString := NewGuid()
-  else
-  if (YesNoEnum(NFCeAOwer.fint('dfe_trib_ignorar')) = ynYes) and not fempty('dfe_trib_id') then // Sem RTC e Id preenchido
-    dataSet.FieldByName('dfe_trib_id').Clear();
+  if fempty('dfe_trib_id') then
+    dataSet.FieldByName('dfe_trib_id').AsString := NewGuid();
 
   SetValorAproximadosDosTributos();
 end;
@@ -9665,7 +10388,6 @@ begin
 
       rateioNecessario := NFCeAOwer.FEspelho.RecalcularIbsCbs(
         NFCeAOwer.fequals('DESC_POR_ITEM', 'S'),
-        YesNoEnum(NFCeAOwer.fint('dfe_trib_ignorar')) = ynYes,
         NFCeAOwer.ffloat('vprod') + input.ValorTot,
         NFCeAOwer.ffloat('vdesc'),
         NFCeAOwer.ffloat('vfrete'),
@@ -9700,7 +10422,6 @@ begin
 
       rateioNecessario := NFCeAOwer.FEspelho.RecalcularIbsCbs(
         NFCeAOwer.fequals('DESC_POR_ITEM', 'S'),
-        YesNoEnum(NFCeAOwer.fint('dfe_trib_ignorar')) = ynYes,
         NFCeAOwer.ffloat('vprod') + input.ValorTot, // o metodo AtualizarTotaisNFCe(True) subttraiu seu proprio valor do total, e agora somase o novo valor
         NFCeAOwer.ffloat('vdesc'),
         NFCeAOwer.ffloat('vfrete'),
@@ -9815,33 +10536,15 @@ begin
     if not NFCeAOwer.PermiteAlteracaoItens then
       Exit;
 
+    if not Alteracao then
+    begin
+      Application.MessageBox(PChar('A NFC-e não aceita item de serviço. Para vender serviço, emita a NFS-e (nota fiscal de serviço).'), 'Atenção', 0 + 64);
+      Exit;
+    end;
+
     if not NFCeAOwer.SetCodigoInterno then
       raiseExceptionCreate('Item não pode ser incluído por problemas ao gerar código interno da NFC-e: TNFCe_Itens.SetProduto', '');
 
-    if not Alteracao then
-    begin
-      Processo := 'NFC020';
-      Acao := 'INCLUIR';
-      if not vDadosIni.PesqPros(Processo, Acao, Trim(NFCeAOwer.dataSet.FieldByName('cod_nfce').AsString) +
-        ' S:' + Trim(FServ.dataSet.FieldByName('cod_servico').AsString),
-        'NFCE_ITEM', Trim(NFCeAOwer.dataSet.FieldByName('cod_nfce').AsString)) then
-        exit;
-
-      if not Insert then
-        Exit;
-
-      if not (dataSet.State in [dsInsert, dsEdit]) then
-        Exit;
-
-      if FServ.dataSet.RecordCount = 0 then
-        raiseExceptionCreate('Nenhum produto encontrado', '');
-
-      dataSet.FieldByName('tipo_item').AsString := 'S';
-      dataSet.FieldByName('cod_servico').AsInteger := FServ.dataSet.FieldByName('cod_servico').AsInteger;
-      dataSet.FieldByName('cod_grade').AsInteger := 0;
-    end
-    else
-    begin
       Processo := 'NFC021';
       Acao := 'ALTERAR';
       if not vDadosIni.PesqPros(Processo, Acao, Audit_Dados,
@@ -9851,7 +10554,6 @@ begin
       AtualizarTotaisNFCe(True);
       dataSet.Edit;
       FServ.buscaServico(dataSet.FieldByName('cod_servico').AsInteger);
-    end;
 
     dataSet.FieldByName('num_fab_prod').AsString := Codigo;
     dataSet.FieldByName('xprod').AsString := Descricao;
@@ -9891,39 +10593,19 @@ end;
 procedure TNFCe_Itens.SetTributosRTC();
 var
   tributosRTC  : TributoDFeContextEtd;
-  regraFiscal  : RegraFiscalIbsCbsEtd;
-  rfTribRegular: RegraFiscalIbsCbsEtd;
-  rocResult    : ROCDomain;
-  calcInput    : ItemCalculoInput;
-  itensInput   : ItensCalculoInput;
-  impSelInput  : ImpostoSeletivoInput;
-  tribRegInput : TributacaoRegularInput;
-
-  bcImpSeletivo, bcCbsIbs     : Currency;
-  ValorLiquido , Frete, Acrescimos, ICMS, ISS, PIS, COFINS: Double;
-  grupoFiscalId, regraFiscalId, dfe_trib_id, tipo_item, ncm_nbs: string;
+  grupoFiscalId, dfe_trib_id, tipo_item, ncm_nbs: string;
   data: TDate;
-  I, cmunfgibs: Integer;
-  erros: TArrayString;
+  cmunfgibs, crt: Integer;
+  tipoRegime: TipoRegimeIbsCbsSimples;
+  tipoEmissao: TipoEmissaoRtc;
 begin
   dfe_trib_id := fstr('DFE_TRIB_ID');
-
-  if (YesNoEnum(NFCeAOwer.fint('dfe_trib_ignorar')) = ynYes)
-    and ( dfe_trib_id = '' )
-  then
-    Exit;
-
-  if (YesNoEnum(NFCeAOwer.fint('dfe_trib_ignorar')) = ynYes)
-    and ( dfe_trib_id <>  '' )
-  then
+  if dfe_trib_id = '' then
   begin
-    FTributos.Delete( dfe_trib_id, tdfoNFCe );
-    Exit;
-  end
-  else if dfe_trib_id = '' then
-    raise Exception.Create('SetTributosRTC dfe_trib_id empty');
+    dfe_trib_id := NewGuid();
+    dataSet.FieldByName('DFE_TRIB_ID').AsString := dfe_trib_id;
+  end;
 
-  regraFiscalId := '';
   tipo_item := fstr('tipo_item');
 
   if tipo_item = 'P' then
@@ -9941,6 +10623,22 @@ begin
   cmunfgibs := NFCeAOwer.fint('cmunfgibs');
   if cmunfgibs = 0 then
     cmunfgibs := vDadosIni.vEmp.vNfe.ibgeCodCidade;
+
+  if NFCeAOwer.dataSet.FieldByName('CRT').IsNull then
+    crt := CrtDaEmpresaNFCe
+  else
+    crt := NFCeAOwer.dataSet.FieldByName('CRT').AsInteger;
+
+  if NFCeAOwer.dataSet.FieldByName('TPREGIMEIBSCBS').IsNull then
+    tipoRegime := trisNaoInformado
+  else
+    tipoRegime := TipoRegimeIbsCbsSimplesDeCodigo(
+      NFCeAOwer.dataSet.FieldByName('TPREGIMEIBSCBS').AsInteger);
+
+  if NFCeAOwer.EhComplementar then
+    tipoEmissao := terNfceComplementar
+  else
+    tipoEmissao := terNormal;
 
   tributosRTC := TributoDFeOrquestrador.Create( TributoDFeOrquestradorInput.Create(
     NFCeAOwer.fstr('op_interna_id'),
@@ -9963,10 +10661,21 @@ begin
     // lidos de campos do documento.
     {TipoEmissao}  OperacaoFiscalCondicoes.TipoEmissaoDePropria(True),
     {NaturezaEmissao} OperacaoFiscalCondicoes.NaturezaDeSaida(True),
-    {TipoOrgaoPublico} NFCeAOwer.ObterTipoEnteGovConsumidor()
+    {TipoOrgaoPublico} NFCeAOwer.ObterTipoEnteGovConsumidor(),
+    crt,
+    tipoRegime,
+    tipoEmissao,
+    tctAutomatica,
+    StringNullable.NullInstance,
+    StringNullable.NullInstance,
+    False,
+    NFCeAOwer.ConfigNFCe.Config.EmProducao
   ));
   try
-    FTributos.SetItem( tributosRTC, tdfoNFCe );
+    if tributosRTC <> nil then
+      FTributos.SetItem( tributosRTC, tdfoNFCe )
+    else
+      FTributos.Delete( dfe_trib_id, tdfoNFCe );
   finally
     tributosRTC.Free()
   end;
@@ -9977,6 +10686,7 @@ begin
       '( ' +
       '  select ' +
       '    ni.cod_nfce, ni.cod_empresa, ni.seqid, ' +
+      '    case when c.id is null then 0 else ' +
       '    ( coalesce(ni.vprod, 0) ' +
       '      - coalesce(ni.vdesc, 0) ' +
       '      + coalesce(ni.vfrete, 0) ' +
@@ -9989,9 +10699,9 @@ begin
         '      + coalesce(m.vtotibsmonoitem, 0) ' +
         '      + coalesce(m.vtotcbsmonoitem, 0) '
       ) +
-      '     ) vitem ' + 
+      '     ) end vitem ' + 
       '  from nfce_item ni ' +
-      '    inner join dfe_trib_contexto c on c.id = ni.dfe_trib_id and c.origem = 1 ' +
+      '    left join dfe_trib_contexto c on c.id = ni.dfe_trib_id and c.origem = 1 ' +
       '    left join dfe_trib_gibscbs g on g.id = c.id ' +
       '    left join dfe_trib_monofasia m on m.id = c.id ' +
       '    left join dfe_trib_is s on s.id = c.id ' +
@@ -12746,25 +13456,24 @@ end;
 
 { EspelhoValores }
 
-class function EspelhoValores.Create(DescontoPorIntem, IgnorarTributosDFe: Boolean;
+class function EspelhoValores.Create(DescontoPorIntem: Boolean;
   ValorProdutos, Desconto, Frete, Seguro, Outros: Currency): EspelhoValores;
 begin
   Result.FValorProdutos := ValorProdutos;
   Result.FDescontoPorIntem := DescontoPorIntem;
-  Result.FIgnorarTributosDFe := IgnorarTributosDFe;
   Result.FDesconto := Desconto;
   Result.FSeguro := Seguro;
   Result.FOutros := Outros;
   Result.FFrete := Frete;
 end;
 
-function EspelhoValores.RecalcularIbsCbs(DescontoPorIntem, IgnorarTributosDFe: Boolean;
+function EspelhoValores.RecalcularIbsCbs(DescontoPorIntem: Boolean;
   ValorProdutos, Desconto, Frete, Seguro, Outros: Currency): Boolean;
 begin
   Result := True;
 
   // Teste dos campos de rateio
-  if Self.RecalcularIbsCbs( DescontoPorIntem, IgnorarTributosDFe, Desconto, Frete, Seguro, Outros ) then
+  if Self.RecalcularIbsCbs( DescontoPorIntem, Desconto, Frete, Seguro, Outros ) then
    Exit;
 
   // Alteracao no valor de produtos e algum campo de rateio preenchido
@@ -12776,17 +13485,12 @@ begin
   Result := False;
 end;
 
-function EspelhoValores.RecalcularIbsCbs(DescontoPorIntem,
-  IgnorarTributosDFe: Boolean; Desconto, Frete, Seguro,
-  Outros: Currency): Boolean;
+function EspelhoValores.RecalcularIbsCbs(DescontoPorIntem: Boolean;
+  Desconto, Frete, Seguro, Outros: Currency): Boolean;
 var
   rateadosMudaram: Boolean;
 begin
   Result := True;
-
-  // Alteracao no campo indicador de calculo
-  if (FIgnorarTributosDFe <> IgnorarTributosDFe) then
-    Exit;
 
   // Qualquer alteracao nos campos que sao de rateio
   if (not DescontoPorIntem and (FDesconto <> Desconto)) // Desconto por item e o valor mudou
@@ -12803,6 +13507,16 @@ begin
   Result := False;
 end;
 
+function CrtDaEmpresaNFCe: Integer;
+begin
+  if UpperCase(Trim(vDadosIni.vEmp.vRegime)) = 'SIMPLES' then
+    Result := 1
+  else if Pos('SIMPLES / EXCESSO', UpperCase(Trim(vDadosIni.vEmp.vRegime))) > 0 then
+    Result := 2
+  else
+    Result := 3;
+end;
+
 { TributoDFeOrquestradorInput }
 
 class function TributoDFeOrquestradorInput.Create(OpInternaId, TributoDFeId,
@@ -12811,7 +13525,13 @@ class function TributoDFeOrquestradorInput.Create(OpInternaId, TributoDFeId,
   COFINS: Currency; Quantidade: Double;
   const TipoEmissao: TipoEmissaoOcorrencia;
   const NaturezaEmissao: NaturezaEmissaoOcorrencia;
-  TipoOrgaoPublico: TipoEnteGovEnum): TributoDFeOrquestradorInput;
+  TipoOrgaoPublico: TipoEnteGovEnum;
+  ACrt: Integer; ATpRegime: TipoRegimeIbsCbsSimples;
+  ATipoEmissaoDocumento: TipoEmissaoRtc;
+  ATipoRegra: TipoRegraTributoDFeEnum;
+  const ARegraFiscalId, ACAtivSN: StringNullable;
+  AIndDoacao: Boolean;
+  AEmProducao: Boolean): TributoDFeOrquestradorInput;
 begin
   Result.OpInternaId := OpInternaId;
   Result.TributoDFeId := TributoDFeId;
@@ -12832,6 +13552,14 @@ begin
   Result.TipoEmissao := TipoEmissao;
   Result.NaturezaEmissao := NaturezaEmissao;
   Result.TipoOrgaoPublico := TipoOrgaoPublico;
+  Result.Crt := ACrt;
+  Result.TpRegime := ATpRegime;
+  Result.TipoEmissaoDocumento := ATipoEmissaoDocumento;
+  Result.TipoRegra := ATipoRegra;
+  Result.RegraFiscalId := ARegraFiscalId;
+  Result.CAtivSN := ACAtivSN;
+  Result.IndDoacao := AIndDoacao;
+  Result.EmProducao := AEmProducao;
 end;
 
 end.

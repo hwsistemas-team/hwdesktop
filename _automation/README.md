@@ -26,7 +26,7 @@ O Windows PowerShell 5.1 (`powershell.exe`) não atende ao requisito. O lançado
 
 | Item | Operação | Resultado |
 | --- | --- | --- |
-| 1 | Build / Deploy | Abrir Pacotes DPK, Next DLL, ACBr DFe DLL ou compilar MirrorPacote. |
+| 1 | Build / Deploy | Abrir Pacotes DPK, Next DLL, ACBr DFe DLL e HW Utils DLL, compilar MirrorPacote ou liberar versão Hw Update. |
 | 2 | SVN <> GIT | Sincronizar integração, iniciar e integrar demandas, preparar a entrega ao SVN. |
 | 3 | Preparar dependências | Obter os pacotes Nextcloud e aplicar build em dcp e runtime em bpl. |
 | 4 | Informações do ambiente | Consultar os caminhos locais e a versão do PowerShell. |
@@ -40,6 +40,8 @@ Em **SVN <> GIT**, **Integrar demanda** atualiza a main do clone com pull por fa
 **Iniciar demanda** abre uma janela para informar o nome completo da nova branch, atualiza a main e cria a branch no próprio clone Git. Não exige `IntegrationPath` ou `WorkPath` na configuração do clone. Pelo menu da integração SVN, abre primeiro uma janela para selecionar o clone daquela execução; não mantém lista de clones na configuração. Cancelar a seleção, cancelar a entrada ou deixar o nome vazio encerra antes de qualquer operação Git. O menu inicia essa ação em modo STA para as janelas, evitando depender da digitação no terminal integrado do VS Code ou Antigravity. A chamada direta com `-WorkPath` e `-Branch` continua disponível, sem janelas. A sincronização SVN anterior permanece separada; este comando não publica a branch nem obtém binários. Instruções em [workflow/README.md](workflow/README.md#iniciar-demanda).
 
 Em **Build / Deploy**, **Pacotes DPK** concentra as opções de compilação, limpeza e publicação de BPLs. **Next DLL** e **ACBr DFe DLL** oferecem **Compilar Debug**, **Compilar Release** e **Publicar**. **Compilar MirrorPacote** executa a verificação do Modern no Rio em Debug. Para compilar apenas a unit ativa, use as tasks do VS Code ou chame o script diretamente. [Build e parâmetros](build/README.md).
+
+**HW Utils DLL** oferece **Compilar Debug**, **Compilar Release** e **Publicar**. Com o destino Linux configurado, as opções **Publicar** atualizam a pasta de trabalho via SCP. **Liberar versão Hw Update** gera o ZIP no Linux após as cópias. [Configuração e liberação](build/README.md#publicar-arquivos-e-liberar-a-versão-no-linux).
 
 Os scripts antigos foram movidos pelo responsável para `legados`. Os comandos de compilação compartilham `core/Build.Automation.psm1`, e a compilação de cada pacote ainda usa `core/build-package.bat`, preservando a lógica especial `SQL_RES`. **Preparar dependências** baixa do Nextcloud os pacotes necessários e aplica build em `dcp` e runtime em `bpl`, sobrescrevendo arquivos diferentes sem confirmação. Usa a configuração individual `config/dependencies.local.psd1` e as chaves NEXTCLOUD_USER/NEXTCLOUD_PASS do arquivo de segredos. Instruções em [workflow/README.md](workflow/README.md#preparar-dependências). A proteção do menu não altera o comportamento dos BATs antigos abertos diretamente.
 

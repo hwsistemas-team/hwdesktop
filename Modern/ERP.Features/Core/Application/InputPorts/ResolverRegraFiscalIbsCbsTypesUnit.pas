@@ -4,6 +4,7 @@ interface
 
 uses
   TipoComunsUnit,
+  StringNullableUnit,
   DFeTypesUnit,
   OperacaoFiscalCondicaoEtdUnit,
   OperacaoFiscalIbsCbsEtdUnit,
@@ -81,13 +82,19 @@ type
     FMensagem: string;
     FAtributosPendentes: OperacaoFiscalCondicaoAtributoArray;
     FRedundante: Boolean;
+    FCAtivSN: StringNullable;
+    FOperacaoFiscalDescricao: string;
+    FOperacaoFiscalInicioVigencia: TDate;
   public
     constructor Create(
       Status: ResolverRegraFiscalIbsCbsResultado;
       RegraFiscal: RegraFiscalIbsCbsEtd;
       const Mensagem: string;
       const AtributosPendentes: OperacaoFiscalCondicaoAtributoArray;
-      Redundante: Boolean);
+      Redundante: Boolean;
+      const ACAtivSN: StringNullable;
+      const AOperacaoFiscalDescricao: string;
+      AOperacaoFiscalInicioVigencia: TDate);
     destructor Destroy; override;
 
     property Status: ResolverRegraFiscalIbsCbsResultado read FStatus;
@@ -95,6 +102,9 @@ type
     property Mensagem: string read FMensagem;
     property AtributosPendentes: OperacaoFiscalCondicaoAtributoArray read FAtributosPendentes;
     property Redundante: Boolean read FRedundante;
+    property CAtivSN: StringNullable read FCAtivSN;
+    property OperacaoFiscalDescricao: string read FOperacaoFiscalDescricao;
+    property OperacaoFiscalInicioVigencia: TDate read FOperacaoFiscalInicioVigencia;
   end;
 
   ResolverRegraFiscalIbsCbsApontamentoTipo = (
@@ -188,7 +198,10 @@ constructor ResolverRegraFiscalIbsCbsResult.Create(
   RegraFiscal: RegraFiscalIbsCbsEtd;
   const Mensagem: string;
   const AtributosPendentes: OperacaoFiscalCondicaoAtributoArray;
-  Redundante: Boolean);
+  Redundante: Boolean;
+  const ACAtivSN: StringNullable;
+  const AOperacaoFiscalDescricao: string;
+  AOperacaoFiscalInicioVigencia: TDate);
 begin
   inherited Create;
   FStatus := Status;
@@ -196,6 +209,9 @@ begin
   FMensagem := Mensagem;
   FAtributosPendentes := AtributosPendentes;
   FRedundante := Redundante;
+  FCAtivSN := ACAtivSN;
+  FOperacaoFiscalDescricao := AOperacaoFiscalDescricao;
+  FOperacaoFiscalInicioVigencia := AOperacaoFiscalInicioVigencia;
 end;
 
 destructor ResolverRegraFiscalIbsCbsResult.Destroy;

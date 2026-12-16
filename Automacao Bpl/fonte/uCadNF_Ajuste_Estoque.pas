@@ -335,6 +335,8 @@ var
   Aid_tmp: string;
   Acod_cliente: Integer;
   Anota: THw_notafiscal_class;
+  AopInternaDefault: string;
+  AconfOpInterna: TConfig_sistema_class;
   Aquant, Aloop: Integer;
   I, J: Integer;
   AsaveComErros: Boolean;
@@ -361,6 +363,13 @@ begin
       Exit;
     end;
 
+    AconfOpInterna := TConfig_sistema_class.getConf('nf_ajuste_estoque_op_interna_default', buscas, vDadosIni.cod_empresa);
+    try
+      AopInternaDefault := AconfOpInterna.value1_vc;
+    finally
+      AconfOpInterna.Free;
+    end;
+
     Aquant := 990;
     Aloop := 0;
 
@@ -380,6 +389,8 @@ begin
       with Anota do
       begin
         THack_Hw_notafiscal_class(Anota).build_nf_campos;
+        if (AopInternaDefault <> '') and (AopInternaDefault <> '0') then
+          op_interna_id := AopInternaDefault;
         id_ajuste       := FOwner.id_ajuste;
         natureza_nf     := Fe_s;
         codigo_nop      := Acfop;
