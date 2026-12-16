@@ -4799,6 +4799,10 @@ begin
   TFloatField(CadNf.vItem.dataSet.FieldByName('valor_unitario')).DisplayFormat := '#,##0.000000';
 
   CadNf.vItem.Cancel;
+  CadNf.vItem.SetStateTributoRTC( nil );
+  SetupDocumentoFrameIbsCbs(FrameIbsCbsDesp1, CadNf.vItem.dataSet.State = dsInsert);
+  FrameIbsCbsDesp1.Setup( nil );
+  FrameIbsCbsDesp1.Reset();
   pnConsultaItensDespesa.Visible := True;
   pnCadastroItensDespesa.Visible := False;
 end;
@@ -6003,6 +6007,9 @@ begin
     pnConsultaItensDespesa.Visible := False;
 
     {$REGION 'Tributos da RTC'}
+
+    if IsAlteracao then
+      CadNf.alterarItensNfDespesa;
 
     tributosRTC := CadNf.vItem.GetStateTributoRTC();
     try

@@ -695,6 +695,7 @@ type
     function existeNotaFiscalComplementar(vNum_nf: integer; vSerie: string): boolean; overload;
     function calculaICMSCabecalho: boolean;
     function alterarItensNfVeiculoEntrada: Boolean;
+    procedure alterarItensNfDespesa;
     function incluirItemNFVeiculoEntrada: Boolean;
     function incluirItemOutrasNf: Boolean;
     function incluirItemDespesaNf: Boolean;
@@ -9711,6 +9712,12 @@ begin
 //          dataSet.FieldByName('valor_icmsub').AsFloat;
       end;
   end;
+end;
+
+procedure TNFCab.alterarItensNfDespesa;
+begin
+  if not notaFechada then
+    vItem.SetStateTributoRTC( vItem.FTributos.GetItem( vItem.fstr('dfe_trib_id') ));
 end;
 
 function TNFCab.alterarNotaFechadaParaSPED: Boolean;
@@ -23437,6 +23444,7 @@ begin
       vItem.dataSet.fieldbyname('base_icm').AsFloat := dataSet.fieldbyname('base_icm').AsFloat;
       vItem.dataSet.fieldbyname('valor_icm').AsFloat := dataSet.fieldbyname('valor_icm').AsFloat;
     end;
+    vItem.SetStateTributoRTC( nil );
     Result := True;
   end;
 end;
