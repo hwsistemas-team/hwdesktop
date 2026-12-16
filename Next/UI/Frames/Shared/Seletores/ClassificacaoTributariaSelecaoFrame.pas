@@ -114,7 +114,7 @@ begin
       cbDescricao.Items.EndUpdate;
     end;
 
-    edCodigo.EditText := Trim(ACodigoAtual);
+    edCodigo.Text := Trim(ACodigoAtual);
     FCodigoNotificado := Trim(ACodigoAtual);
     FCodigoCarregado := Trim(ACodigoAtual);
 
@@ -248,7 +248,7 @@ begin
     Exit;
 
   if (cbDescricao.ItemIndex >= 0) and (cbDescricao.ItemIndex <= High(FOpcoes)) then
-    edCodigo.EditText := FOpcoes[cbDescricao.ItemIndex].Codigo;
+    edCodigo.Text := FOpcoes[cbDescricao.ItemIndex].Codigo;
 
   AtualizarVigencia;
   NotificarSelecao;

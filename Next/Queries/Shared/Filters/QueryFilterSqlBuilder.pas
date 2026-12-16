@@ -17,7 +17,7 @@ type
 implementation
 
 uses
-  System.SysUtils, System.DateUtils, DateAndTimeNullableUnit;
+  System.SysUtils, System.Classes, System.DateUtils, DateAndTimeNullableUnit;
 
 const
   DuplicatedParameterNameMessage = 'O nome do parametro da consulta esta repetido.';
@@ -54,15 +54,12 @@ begin
   end;
 end;
 
-function ParameterNameExists(const AParameters: ParametersValues; const AName: string): Boolean;
-var
-  I: Integer;
+procedure EnsureParameterNameAvailable(const AUsedNames: TStringList; const AName: string);
 begin
-  for I := 0 to High(AParameters) do
-    if SameText(AParameters[I].Name, AName) then
-      Exit(True);
+  if AUsedNames.IndexOf(AName) >= 0 then
+    raise Exception.Create(DuplicatedParameterNameMessage);
 
-  Result := False;
+  AUsedNames.Add(AName);
 end;
 
 procedure ValidateMandatoryParameters(const AParameters: ParametersValues);
@@ -82,12 +79,13 @@ begin
 end;
 
 function ComposeConditions(const ADefinition: TFilterDefinition;
-  const ACriteria: TFilterCriteria; const AParameters: ParametersValues; const ABuilder: IParametersBuilder): string;
+  const ACriteria: TFilterCriteria; const AUsedNames: TStringList; const ABuilder: IParametersBuilder): string;
 var
   Criterion: TFilterCriterion;
   Field: TFilterFieldDefinition;
   Value: TFilterValue;
   I: Integer;
+  J: Integer;
   ParameterIndex: Integer;
   Condition: string;
   OperatorText: string;
@@ -123,8 +121,7 @@ begin
             raise Exception.Create(UnsupportedFilterMessage);
 
           ParameterName := Field.Id + '_' + IntToStr(ParameterIndex);
-          if ParameterNameExists(AParameters, ParameterName) then
-            raise Exception.Create(DuplicatedParameterNameMessage);
+          EnsureParameterNameAvailable(AUsedNames, ParameterName);
 
           case Criterion.Operator of
             foEquals:
@@ -160,8 +157,7 @@ begin
             raise Exception.Create(UnsupportedFilterMessage);
 
           ParameterName := Field.Id + '_' + IntToStr(ParameterIndex);
-          if ParameterNameExists(AParameters, ParameterName) then
-            raise Exception.Create(DuplicatedParameterNameMessage);
+          EnsureParameterNameAvailable(AUsedNames, ParameterName);
 
           case Criterion.Operator of
             foStartsWith:
@@ -188,8 +184,8 @@ begin
 
           InitialName := Field.Id + '_INI_' + IntToStr(ParameterIndex);
           FinalName := Field.Id + '_FIM_' + IntToStr(ParameterIndex);
-          if ParameterNameExists(AParameters, InitialName) or ParameterNameExists(AParameters, FinalName) then
-            raise Exception.Create(DuplicatedParameterNameMessage);
+          EnsureParameterNameAvailable(AUsedNames, InitialName);
+          EnsureParameterNameAvailable(AUsedNames, FinalName);
 
           if Field.ValueType in [fftDate, fftDateTime] then
           begin
@@ -223,6 +219,34 @@ begin
               raise Exception.Create(UnsupportedFilterMessage);
             end;
           end;
+        end;
+      foIn:
+        begin
+          if Length(Criterion.Values) = 0 then
+            raise Exception.Create(UnsupportedFilterMessage);
+
+          for J := 0 to High(Criterion.Values) do
+          begin
+            if not FilterValueMatchesFieldType(Criterion.Values[J], Field.ValueType) then
+              raise Exception.Create(UnsupportedFilterMessage);
+
+            ParameterName := Field.Id + '_IN_' + IntToStr(ParameterIndex) + '_' + IntToStr(J + 1);
+            EnsureParameterNameAvailable(AUsedNames, ParameterName);
+          end;
+
+          Condition := '';
+          for J := 0 to High(Criterion.Values) do
+          begin
+            ParameterName := Field.Id + '_IN_' + IntToStr(ParameterIndex) + '_' + IntToStr(J + 1);
+            if not AddSingleValueParameter(ABuilder, Field, ParameterName, Criterion.Values[J]) then
+              raise Exception.Create(UnsupportedFilterMessage);
+
+            if Condition <> '' then
+              Condition := Condition + ', ';
+            Condition := Condition + ':' + ParameterName;
+          end;
+
+          Condition := Field.Id + ' in (' + Condition + ')';
         end;
       foIsEmpty:
         begin
@@ -276,6 +300,7 @@ var
   Builder: IParametersBuilder;
   Conditions: string;
   Generated: ParametersValues;
+  UsedNames: TStringList;
   I: Integer;
 begin
   if Trim(AInsertionPoint) = '' then
@@ -286,8 +311,17 @@ begin
 
   ValidateMandatoryParameters(AParameters);
 
-  Builder := ParametersBuilder.Create(Length(ACriteria) * 2);
-  Conditions := ComposeConditions(ADefinition, ACriteria, AParameters, Builder);
+  UsedNames := TStringList.Create;
+  try
+    UsedNames.CaseSensitive := False;
+    for I := 0 to High(AParameters) do
+      UsedNames.Add(AParameters[I].Name);
+
+    Builder := ParametersBuilder.Create(Length(ACriteria) * 2);
+    Conditions := ComposeConditions(ADefinition, ACriteria, UsedNames, Builder);
+  finally
+    UsedNames.Free;
+  end;
 
   // O marcador sucede a condicao obrigatoria do SQL base; por isso a primeira condicao do filtro tambem entra com a
   // conjuncao.

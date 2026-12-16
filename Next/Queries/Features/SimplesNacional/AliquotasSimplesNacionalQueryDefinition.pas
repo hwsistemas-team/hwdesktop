@@ -43,7 +43,7 @@ const
 
 function PeriodoDisplaySql: string;
 begin
-  Result := 'substr(PERIODO, 5, 2) || ''/'' || substr(PERIODO, 1, 4)';
+  Result := 'substring(PERIODO from 1 for 4) || ''-'' || substring(PERIODO from 5 for 2)';
 end;
 
 function FatorRDisplaySql: string;
@@ -104,7 +104,9 @@ end;
 function TAliquotasSimplesNacionalQueryDefinition.BuildColumns: TDatasetColumnDefinitions;
 begin
   Result := QueryColumns([
-    QueryColumn('PERIODO_EXIBICAO', 'Período', fftString, 90, qcaDefault, gcbAlwaysVisible),
+    // O filtro compara o texto AAAA-MM de PERIODO_EXIBICAO; a máscara completa mantém o hífen no valor.
+    WithFilterMask(QueryColumn('PERIODO_EXIBICAO', 'Período', fftString, 90, qcaDefault, gcbAlwaysVisible),
+      TFilterMaskPolicy.FromMasks('', '!9999-99;0;_', '')),
     QueryColumn('FATOR_R_DESCRICAO', 'Fator r', fftString, 90, qcaDefault, gcbAlwaysVisible),
     QueryColumn('DATA_CADASTRO', 'Data de cadastro', fftDateTime, 130, qcaDefault, gcbConfigurableVisible),
     QueryColumn('DATA_ALTERACAO', 'Data de alteração', fftDateTime, 130, qcaDefault, gcbConfigurableVisible),
