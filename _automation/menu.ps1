@@ -14,7 +14,7 @@
 param(
     [switch] $Preview,
     [switch] $NoColor,
-    [ValidateSet('Main', 'Build', 'SvnGit', 'Packages', 'Next', 'AcbrDfe', 'Database', 'AI')] [string] $Section = 'Main'
+    [ValidateSet('Main', 'Build', 'SvnGit', 'Packages', 'Next', 'AcbrDfe', 'HwUtils', 'Database', 'AI')] [string] $Section = 'Main'
 )
 
 Set-StrictMode -Version Latest
@@ -134,11 +134,26 @@ function Write-MenuScreen {
 }
 
 function Invoke-MenuScript {
-    param([string] $Engine, [string] $ScriptPath, [string[]] $Arguments = @(), [switch] $Plain, [switch] $Sta)
+    param([string] $Engine, [string] $ScriptPath, [string[]] $Arguments = @(), [switch] $Plain, [switch] $Sta, [switch] $DirectConsole)
     $hasDiagnostic = $false
     $engineArguments = @('-NoLogo', '-NoProfile')
     if ($Sta) { $engineArguments += '-STA' }
     $engineArguments += @('-File', $ScriptPath)
+    if ($DirectConsole) {
+        # O SSH precisa do console para exibir progresso na mesma linha.
+        $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
+        $startInfo.FileName = $Engine
+        $startInfo.UseShellExecute = $false
+        foreach ($argument in ($engineArguments + $Arguments)) {
+            $startInfo.ArgumentList.Add($argument)
+        }
+        $process = [System.Diagnostics.Process]::Start($startInfo)
+        try {
+            $process.WaitForExit()
+            return $process.ExitCode
+        }
+        finally { $process.Dispose() }
+    }
     & $Engine @engineArguments @Arguments 2>&1 | ForEach-Object {
         if ($_ -is [System.Management.Automation.ErrorRecord]) {
             if (-not $hasDiagnostic) {
@@ -220,7 +235,7 @@ function Invoke-MenuCommand {
         }
         $engine = (Get-Process -Id $PID).Path
         $PSNativeCommandUseErrorActionPreference = $false
-        $operationExitCode = Invoke-MenuScript -Engine $engine -ScriptPath $scriptPath -Arguments $commandArguments -Plain:$Plain -Sta:($Item.Id -eq 'start')
+        $operationExitCode = Invoke-MenuScript -Engine $engine -ScriptPath $scriptPath -Arguments $commandArguments -Plain:$Plain -Sta:($Item.Id -eq 'start') -DirectConsole:($Item.Id -in @('deploy', 'combined', 'hwupdate', 'download-binaries'))
         if ($operationExitCode -ne 0) { Write-Host "`nA operação terminou com erro (código $operationExitCode)." -ForegroundColor Red }
     }
     catch { Write-Host "`n$($_.Exception.Message)" -ForegroundColor Red }
@@ -255,6 +270,9 @@ function Invoke-AutomationMenu {
         [pscustomobject]@{ Label = 'Next DLL'; Description = 'Compilar e publicar hw.next.dll.'; Status = 'Disponível'; Id = 'next' }
         [pscustomobject]@{ Label = 'ACBr DFe DLL'; Description = 'Compilar e publicar hw.nfe.dx.dll.'; Status = 'Disponível'; Id = 'acbrDfe' }
         [pscustomobject]@{ Label = 'Compilar MirrorPacote'; Description = 'Verificar a compilação do Modern em Delphi Rio/Win32.'; Status = 'Disponível'; Id = 'mirror-build'; ScriptName = 'build-mirror.ps1' }
+        [pscustomobject]@{ Label = 'HW Utils DLL'; Description = 'Compilar e publicar hw.utils.dx.dll.'; Status = 'Disponível'; Id = 'hwUtils' }
+        [pscustomobject]@{ Label = 'Baixar binários publicados'; Description = 'Copiar BPLs e DLLs da versão no Linux para este checkout.'; Status = 'Disponível'; Id = 'download-binaries'; ScriptName = 'download-binaries.ps1' }
+        [pscustomobject]@{ Label = 'Liberar versão Hw Update'; Description = 'Gerar e publicar o ZIP da versão no Linux.'; Status = 'Disponível'; Id = 'hwupdate'; ScriptName = 'publish-hwupdate.ps1' }
     )
     $packageItems = @(
         [pscustomobject]@{ Label = 'Compilar todos'; Description = 'Limpeza geral e compilação do catálogo completo.'; Status = 'Disponível'; Id = 'all'; ScriptName = 'build-all.ps1' }
@@ -274,6 +292,11 @@ function Invoke-AutomationMenu {
         [pscustomobject]@{ Label = 'Compilar Release'; Description = 'Compilar hw.nfe.dx.dll em Release.'; Status = 'Disponível'; Id = 'nfe-dx-build'; ScriptName = 'build-nfe-dx.ps1'; Configuration = 'Release' }
         [pscustomobject]@{ Label = 'Publicar'; Description = 'Copiar hw.nfe.dx.dll para o destino configurado.'; Status = 'Disponível'; Id = 'nfe-dx-deploy'; ScriptName = 'deploy-nfe-dx.ps1' }
     )
+    $hwUtilsItems = @(
+        [pscustomobject]@{ Label = 'Compilar Debug'; Description = 'Compilar hw.utils.dx.dll para depuração.'; Status = 'Disponível'; Id = 'utils-dx-build'; ScriptName = 'build-utils-dx.ps1'; Configuration = 'Debug' }
+        [pscustomobject]@{ Label = 'Compilar Release'; Description = 'Compilar hw.utils.dx.dll em Release.'; Status = 'Disponível'; Id = 'utils-dx-build'; ScriptName = 'build-utils-dx.ps1'; Configuration = 'Release' }
+        [pscustomobject]@{ Label = 'Publicar'; Description = 'Copiar hw.utils.dx.dll para o destino configurado.'; Status = 'Disponível'; Id = 'utils-dx-deploy'; ScriptName = 'deploy-utils-dx.ps1' }
+    )
     $databaseItems = @(
         [pscustomobject]@{ Label = 'Atualizar schema'; Description = 'Extrair metadados da base configurada, sem aplicar migrações.'; Status = 'Disponível'; Id = 'schema' }
     )
@@ -292,6 +315,7 @@ function Invoke-AutomationMenu {
         Packages = @{ Items = $packageItems; Title = 'Pacotes DPK'; Parent = 'Build' }
         Next = @{ Items = $nextItems; Title = 'Next DLL'; Parent = 'Build' }
         AcbrDfe = @{ Items = $acbrDfeItems; Title = 'ACBr DFe DLL'; Parent = 'Build' }
+        HwUtils = @{ Items = $hwUtilsItems; Title = 'HW Utils DLL'; Parent = 'Build' }
         Database = @{ Items = $databaseItems; Title = 'Banco de dados'; Parent = 'Main' }
         AI = @{ Items = $aiItems; Title = 'Ferramentas de IA'; Parent = 'Main' }
     }

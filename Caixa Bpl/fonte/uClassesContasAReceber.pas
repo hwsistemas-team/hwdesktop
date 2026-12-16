@@ -10763,14 +10763,20 @@ begin
               'Data Vencimento ' + FormatDateTime('dd/mm/yyyy', dataSet.FieldByName('data_venc_c').AsDateTime) + #13 +
               'Cliente ' + IntToStr(dataSet.FieldByName('cod_cliente').AsInteger) + ' - ' + dataSet.FieldByName('nome_c').AsString + #13 + #13 +
               'Favor verificar!'), 'Atenção', MB_OK + MB_ICONWARNING + MB_DEFBUTTON1);
+            Result := false;
+            exit;
           end
           else if buscas.FieldByName('ativo').AsInteger <> 1 then
+          begin
             Application.MessageBox(PChar('Boleto selecionado esta na lixeira: ' + #13 +
               'Num Seq Boleto ' + IntToStr(buscas.FieldByName('n_seq_bol').AsInteger) + #13 +
               'Nosso Número ' + buscas.FieldByName('nosso_numero_banco').AsString + #13 +
               'Data Vencimento ' + FormatDateTime('dd/mm/yyyy', buscas.FieldByName('data_ven_bol').AsDateTime) + #13 +
               'Cliente ' + IntToStr(buscas.FieldByName('cod_cliente').AsInteger) + ' - ' + buscas.FieldByName('nome_cliente').AsString + #13 + #13 +
-              'Favor verificar!'), 'Aviso', MB_OK + MB_ICONWARNING + MB_DEFBUTTON1)
+              'Favor verificar!'), 'Aviso', MB_OK + MB_ICONWARNING + MB_DEFBUTTON1);
+            Result := false;
+            exit;
+          end
           else
           begin
             try
@@ -10868,7 +10874,7 @@ begin
     end
     else if pGerarCarne then
     begin
-			vCodClienteTemp := 0;
+		vCodClienteTemp := 0;
       vCodControleTemp := 0;
 
       try
@@ -13911,7 +13917,7 @@ var
  vCodCliente: Integer;
 begin
 	try
-  	Result := true;
+  	 Result := true;
     vGerarBoletos := false;
     vSemCliente := false;
     vDifCliente := false;
@@ -13959,18 +13965,26 @@ begin
     buscasCred.First;
     while not buscasCred.Eof do
     begin
-       if vCodCliente <= 0 then
-         vCodCliente := buscasCred.FieldByName('COD_CLIENTE').AsInteger;
+      if vCodCliente <= 0 then
+        vCodCliente := buscasCred.FieldByName('COD_CLIENTE').AsInteger;
 
-       if buscasCred.FieldByName('COD_CLIENTE').AsInteger <= 0 then
-       	 vSemCliente := true
-       else
-       	 vGerarBoletos := true;
+      if buscasCred.FieldByName('COD_CLIENTE').AsInteger <= 0 then
+         vSemCliente := true
+      else
+         vGerarBoletos := true;
 
-       if (vCodCliente <> 0) and (vCodCliente <> buscasCred.FieldByName('COD_CLIENTE').AsInteger) then
-       	 vDifCliente := true;
+      if (vCodCliente <> 0) and (vCodCliente <> buscasCred.FieldByName('COD_CLIENTE').AsInteger) then
+         vDifCliente := true;
 
-       buscasCred.Next;
+       buscas2.Close;
+       buscas2.SQL.Text := 'select USAR_BOLETO from controles ' +
+         ' where codigo_ctrl = ' + IntToStr(buscasCred.FieldByName('CODIGO_CTRL').AsInteger) +
+         ' and codigo_emp = ' + IntToStr(buscasCred.FieldByName('COD_EMP_MULT').AsInteger);
+       buscas2.Open;
+       if buscas2.FieldByName('USAR_BOLETO').AsString <> 'S' then
+         raiseExceptionCreate('Foram selecionados registros que não correspondem a um controle definido como boleto bancário', '');
+
+      buscasCred.Next;
     end;
 
     if vSemCliente then
@@ -13978,7 +13992,11 @@ begin
       Application.MessageBox(PChar(IfThen(not vGerarBoletos, 'Os ', 'Alguns ') +
       	' créditos gerados estão sem o código do cliente, os boletos para os mesmos não serão gerados' + #13 + #13 +
       	'Favor verificar.'), 'Atenção', MB_OK + MB_ICONWARNING + MB_DEFBUTTON1);
+      Result := false;
+      exit;
     end;
+
+
 
     if not vGerarBoletos then // Todos créditos sem cliente
     	exit;
@@ -14134,7 +14152,7 @@ begin
       vdatabanco := vDadosIni.getDataBanco(buscas);
 
       try
-      	dataSet.DisableControls;
+        dataSet.DisableControls;
         dataSet.First;
         while not dataSet.Eof do
         begin
@@ -14172,6 +14190,14 @@ begin
                 if Application.MessageBox(pchar('Registro selecionado já foi enviado para o carnê número: ' + IntToStr(dataSet.FieldByName('IDCARNE').AsInteger) + #13 +
                    'Deseja continuar mesmo assim?'), 'Confirmação', MB_ICONQUESTION + MB_YESNO) <> IDYES then
                     raiseExceptionCreate('Operação cancelada', '');
+
+             FBuscas2.Close;
+             FBuscas2.SQL.Text := 'select USAR_BOLETO from controles ' +
+               ' where codigo_ctrl = ' + IntToStr(dataSet.FieldByName('codigo_ctrl').AsInteger) +
+               ' and codigo_emp = ' + IntToStr(dataSet.FieldByName('cod_emp_mult').AsInteger);
+             FBuscas2.Open;
+             if FBuscas2.FieldByName('USAR_BOLETO').AsString <> 'S' then
+               raiseExceptionCreate('Foram selecionados registros que não correspondem a um controle definido como boleto bancário', '');
 
             if not vboletosVenc then
               if vdatabanco > dataSet.FieldByName('data_venc_c').AsDateTime then
@@ -14211,6 +14237,7 @@ begin
                   'CNPJ/CPF: ' + trim(buscas2.FieldByName('cgc_emp').AsString);
 
                 Application.MessageBox(PChar(vtemp), 'Atenção', MB_OK + MB_ICONWARNING);
+                Result := false;
                 exit;
               end;
             end;
@@ -14228,14 +14255,6 @@ begin
 
      if pGerarCarne then
      begin
-        buscas.Close;
-        buscas.SQL.Text := 'select USAR_BOLETO from controles' +
-          ' where codigo_ctrl = ' + IntToStr(vCodControleTemp) +
-          ' and codigo_emp = ' + IntToStr(dataSet.FieldByName('COD_EMP_MULT').AsInteger);
-        buscas.Open;
-        if buscas.FieldByName('USAR_BOLETO').AsString <> 'S' then
-          raiseExceptionCreate('Registro selecionado não corresponde a um controle definido como boleto bancário', '');
-
         vIDCarne := Gencodigo('CARNE', dtmContasAReceber.SpIncCodigo, IntToStr(dataSet.FieldByName('COD_EMP_MULT').AsInteger));
         vNDocCarne := vDadosIni.StrZero(vIDCarne, 6);
         CommitaTransacao;
@@ -14264,7 +14283,7 @@ begin
       vContTemp := 0;
 
       try
-      	dataSet.DisableControls;
+        dataSet.DisableControls;
         dataSet.First;
         while not dataSet.Eof do
         begin
@@ -14295,12 +14314,16 @@ begin
                 vtempIdCarne := buscas.FieldByName('IDCARNE').AsInteger;
 
                 if buscas.FieldByName('ativo').AsInteger <> 1 then
+                begin
                   Application.MessageBox(PChar('Boleto selecionado esta na lixeira: ' + #13 +
                     'Num Seq Boleto ' + IntToStr(buscas.FieldByName('n_seq_bol').AsInteger) + #13 +
                     'Nosso Número ' + buscas.FieldByName('nosso_numero_banco').AsString + #13 +
                     'Data Vencimento ' + FormatDateTime('dd/mm/yyyy', buscas.FieldByName('data_ven_bol').AsDateTime) + #13 +
                     'Cliente ' + IntToStr(buscas.FieldByName('cod_cliente').AsInteger) + ' - ' + buscas.FieldByName('nome_cliente').AsString + #13 + #13 +
                     'Favor verificar!'), 'Aviso', MB_OK + MB_ICONWARNING + MB_DEFBUTTON1);
+                  Result := false;
+                  exit;
+                end;
 
                 buscas.Close;
                 buscas.SQL.Text := ' UPDATE BOLETAS SET N_DOC_BOL = :N_DOC_BOL, ' +

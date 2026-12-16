@@ -5620,14 +5620,17 @@ begin
  Result := False;
  if (vDadosIni.vEmp.vVersaoVeiculos = '4') and (dataSet.FieldByName('tipo_item').AsString = 'V') then
  begin
-     if (trim(dataSet.FieldByName('TIPV_VEICULO').AsString) <> 'R') then
+     if (trim(dataSet.FieldByName('TIPV_VEICULO').AsString) <> 'R') and (trim(dataSet.FieldByName('TIPV_VEICULO').AsString) <> 'U') then
      begin
         if (dataSet.FieldByName('codigo_nop').AsFloat <= 4000) then
           if ExecutaComandosSql('select codigo from EST_MOTO ' +
            ' where chassi_c = ' + QuotedStr(dataSet.FieldByName('chassi').AsString) +
            ' and (trim(coalesce(POSICAO, ''VIVO'')) <> ''MORTO'')  ' +
            ' and (trim(coalesce(POSICAO, ''VIVO'')) <> ''TRANSITO'')  ' +
-           ' and num_nota > 0 and cod_empresa = ' + vDadosIni.CodEmpresa + ' and ativo = 1 ') then
+           ' and num_nota > 0 ' +
+           ' and cod_empresa = ' + vDadosIni.CodEmpresa +
+           ' and ativo = 1 ' +
+           vDadosIni.IfThen(trim(dataSet.FieldByName('TIPV_VEICULO').AsString) = 'V', ' and tipv_veiculo <> ''U'' ', '')) then
              raise exception.create('Chassi já existe em estoque (VIVO), Verifique o problema!');
      end;
  end
@@ -8784,6 +8787,13 @@ begin
     //    Result := False;
     //    exit;
     //  end;
+
+    if (vPedVNf.fint('ncupom') > 0) or (vPedVNf.fint('cod_nfce') > 0) then
+      if DFeNTManager.RegraEmVigor(regRefDocConsumidor, fequals('nfe_tpamb', 1)) then
+        raise Exception.Create(
+          'NF-e com lançamento relativo a Cupom Fiscal referencia uma NFC-e.' + sLineBreak + sLineBreak +
+          'Isso não é permitido mais de acordo a Nota Técnica 2026.002');
+
     if (fstr('natureza_nf') = 'E') then
     begin
       if not SqlOpen('select nf.cod_nf, nf.num_nf, nf.serie, nf.data_lanc, nf.status, nf.situacao_nfe' +
@@ -10141,7 +10151,7 @@ begin
                end
                else
                begin
-                 if trim(vItem.dataSet.FieldByName('tipv_veiculo').AsString) <> 'R' then
+                 if (trim(vItem.dataSet.FieldByName('tipv_veiculo').AsString) <> 'R') and (trim(vItem.dataSet.FieldByName('tipv_veiculo').AsString) <> 'U')  then
                  begin
                    buscas.Close;
                    if trim(vItem.dataSet.FieldByName('altera_estoque_cfop').AsString) <> 'N' then
@@ -11980,9 +11990,14 @@ begin
       if not buscas.IsEmpty then
       begin
          if ((trim(buscas.FieldByName('STATUS_USO').AsString) = Trim(vItem.vDetVeic.dataSet.FieldByName('tipo_venda').AsString)) and (buscas.FieldByName('NUM_NOTA').AsInteger <= 0))
-         or ((buscas.FieldByName('NUM_NOTA').AsInteger > 0) and (trim(buscas.FieldByName('POSICAO').AsString) = 'TRANSITO'))
-         or ((trim(buscas.FieldByName('STATUS_USO').AsString) = Trim(vItem.vDetVeic.dataSet.FieldByName('tipo_venda').AsString)) and
-           (vItem.vDetVeic.dataSet.FieldByName('TIPV_VEICULO').AsString = 'R')) then// and (trim(vStatusDemonst) = 'S')) then
+           or ((buscas.FieldByName('NUM_NOTA').AsInteger > 0) and (trim(buscas.FieldByName('POSICAO').AsString) = 'TRANSITO'))
+           or ((trim(buscas.FieldByName('STATUS_USO').AsString) = Trim(vItem.vDetVeic.dataSet.FieldByName('tipo_venda').AsString))
+           	 and (vItem.vDetVeic.dataSet.FieldByName('TIPV_VEICULO').AsString = 'R'))
+           or ((trim(buscas.FieldByName('STATUS_USO').AsString) = Trim(vItem.vDetVeic.dataSet.FieldByName('tipo_venda').AsString))
+             and (vItem.vDetVeic.dataSet.FieldByName('TIPV_VEICULO').AsString = 'U'))
+           or ((trim(buscas.FieldByName('STATUS_USO').AsString) = Trim(vItem.vDetVeic.dataSet.FieldByName('tipo_venda').AsString))
+             and (buscas.FieldByName('TIPV_VEICULO').AsString = 'U')
+             and (vItem.vDetVeic.dataSet.FieldByName('TIPV_VEICULO').AsString = 'V')) then
          begin
            vCodVeiculo := buscas.FieldByName('CODIGO').AsInteger;
            vChassi := buscas.FieldByName('CHASSI_C').AsString;
@@ -12021,7 +12036,7 @@ begin
              ' DATA_VENC_RES = :DATA_VENC_RES, HORA_VENC_RES = :HORA_VENC_RES ';
            if (vItem.vDetVeic.dataSet.FieldByName('TIPV_VEICULO').AsString = 'V') then
              buscas.SQL.Text := buscas.SQL.Text + ', US_CAD = :US_CAD, DATA_CAD = :DATA_CAD, HORA_CAD = :HORA_CAD ';
-           if (vItem.vDetVeic.dataSet.FieldByName('TIPV_VEICULO').AsString <> 'R') then
+           if (vItem.vDetVeic.dataSet.FieldByName('TIPV_VEICULO').AsString <> 'R') and (vItem.vDetVeic.dataSet.FieldByName('TIPV_VEICULO').AsString <> 'U') then
              buscas.SQL.Text := buscas.SQL.Text + ', MARCAEST = :MARCAEST, VERSAOEST = :VERSAOEST, ANO_FABEST = :ANO_FABEST, ANO_MODEST = :ANO_MODEST, ' +
               ' COREST = :COREST, CILINDROSEST = :CILINDROSEST, COMBUSTIVELEST = :COMBUSTIVELEST, ' +
               ' CILINDRADAEST = :CILINDRADAEST, HPEST = :HPEST, LOTACAOEST = :LOTACAOEST, TIPOEST = :TIPOEST, ' +
@@ -12057,7 +12072,7 @@ begin
              buscas.ParamByName('HORA_VENC_RES').Value := vHoraVencT;
            end;
 
-           if (vItem.vDetVeic.dataSet.FieldByName('TIPV_VEICULO').AsString <> 'R') then
+           if (vItem.vDetVeic.dataSet.FieldByName('TIPV_VEICULO').AsString <> 'R') and (vItem.vDetVeic.dataSet.FieldByName('TIPV_VEICULO').AsString <> 'U') then
            begin
              buscas.ParamByName('COD_MARCA').AsInteger := vItem.vDetVeic.dataSet.FieldByName('COD_MARCA').AsInteger;
              buscas.ParamByName('COD_COMBUSTIVEL').AsInteger := vItem.vDetVeic.dataSet.FieldByName('COD_COMBUSTIVEL').AsInteger;
@@ -12162,14 +12177,14 @@ begin
       end
       else
       begin
-        if  (vItem.dataSet.FieldByName('tipv_veiculo').AsString = 'V') and (Trim(vItem.vDetVeic.dataSet.FieldByName('tipo_venda').AsString) = 'N') then
-  			begin
+        if (vItem.dataSet.FieldByName('tipv_veiculo').AsString = 'V') and (Trim(vItem.vDetVeic.dataSet.FieldByName('tipo_venda').AsString) = 'N') then
+  		  begin
           buscas.Close;
-      		buscas.Sql.Text := ' select nf.cod_nf, nfv.chassi, nfi.codigo_nop, nfi.tipv_veiculo from notafiscal nf ' +
-						' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
-						' inner join notafiscal_item_veiculo nfv on nfv.cod_nf = nfi.cod_nf and nfv.cod_empresa = nfi.cod_empresa and nfv.nitem = nfi.nitem ' +
-					  ' where nf.natureza_nf = ''E'' and nf.tipo_nf = ''V'' and nfi.tipv_veiculo = ''V'' and nfv.tipo_venda = ''N'' ' +
-						' and nf.cod_empresa = :cod_empresa and (trim(coalesce(nf.status, '''')) = ' + QuotedStr(stsFechada) + ') ' +
+      	 buscas.Sql.Text := ' select nf.cod_nf, nfv.chassi, nfi.codigo_nop, nfi.tipv_veiculo from notafiscal nf ' +
+				' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
+				' inner join notafiscal_item_veiculo nfv on nfv.cod_nf = nfi.cod_nf and nfv.cod_empresa = nfi.cod_empresa and nfv.nitem = nfi.nitem ' +
+				' where nf.natureza_nf = ''E'' and nf.tipo_nf = ''V'' and nfi.tipv_veiculo = ''V'' and nfv.tipo_venda = ''N'' ' +
+				' and nf.cod_empresa = :cod_empresa and (trim(coalesce(nf.status, '''')) = ' + QuotedStr(stsFechada) + ') ' +
             ' and nfv.chassi = :chassi ';
           buscas.ParamByName('CHASSI').AsString := vItem.vDetVeic.dataSet.FieldByName('CHASSI').AsString;
           buscas.ParamByName('COD_EMPRESA').AsInteger := StrToInt(vDadosIni.codEmpresa);
@@ -12194,7 +12209,7 @@ begin
           end;
   			end
       	else if (vItem.vDetVeic.dataSet.FieldByName('TIPV_VEICULO').AsString = 'R') then
-        begin
+         begin
         		Result := False;
 
            	if Application.MessageBox(Pchar('Item Nº ' + vItem.dataSet.FieldByName('nitem').AsString +
@@ -14632,8 +14647,8 @@ begin
                     vDadosIni.AtualizarFilaReserva(buscas, dtmNF.SpIncCodNF,
                       vItem.vDetVeic.dataSet.FieldByName('cod_estmoto').AsInteger,
                       vItem.dataSet.FieldByName('chassi').AsString, false);
-
-                  if trim(vItem.dataSet.FieldByName('tipv_veiculo').AsString) <> 'R' then
+                    
+                  if (trim(vItem.dataSet.FieldByName('tipv_veiculo').AsString) <> 'R') and (trim(vItem.dataSet.FieldByName('tipv_veiculo').AsString) <> 'U') then
                   begin
                     buscas.Close;
                     if trim(vItem.dataSet.FieldByName('altera_estoque_cfop').AsString) <> 'N' then
@@ -15134,7 +15149,7 @@ begin
                    buscas.ParamByName('codigo').AsInteger := vItem.vDetVeic.dataSet.FieldByName('cod_estmoto').AsInteger;
                    buscas.ParamByName('cod_empresa').AsInteger := StrtoInt(vDadosIni.codEmpresa);
 
-                   if (buscas2.FieldByName('TIPV_VEICULO').AsString = 'R') or (buscas2.FieldByName('TIPV_VEICULO').AsString = 'T') then
+                   if (buscas2.FieldByName('TIPV_VEICULO').AsString = 'R') or (buscas2.FieldByName('TIPV_VEICULO').AsString = 'U') or (buscas2.FieldByName('TIPV_VEICULO').AsString = 'T') then
                    begin
 //                     buscas.ParamByName('status_estoque').AsString := 'S';
                      if buscas2.FieldByName('altera_estoque_cfop').AsString <> 'N' then
@@ -15163,18 +15178,19 @@ begin
                     buscas.ParamByName('status_transdep').AsString := 'N';
                     buscas.ParamByName('tipv_veiculo').AsString := 'V';
                  end;
-                   buscas.ParamByName('posicao').AsString := 'VIVO';
-                   buscas.ParamByName('cod_cliente').Value := Null;
-                   buscas.ParamByName('cod_nfv').Value := Null;
-                   buscas.ParamByName('num_notav').Value := Null;
-                   buscas.ParamByName('seriev').Value := Null;
-                   buscas.ParamByName('data_ch_notav').Value := Null;
-                   buscas.ParamByName('modelo_nfv').Value := Null;
-                   buscas.ParamByName('n_comandov').Value := Null;
-                   buscas.ParamByName('modelo_cftv').Value := Null;
-                   buscas.ParamByName('valor_ven').Value := Null;
-                   buscas.ParamByName('data_ven').Value := Null;
-                 end;
+
+                 buscas.ParamByName('posicao').AsString := 'VIVO';
+                 buscas.ParamByName('cod_cliente').Value := Null;
+                 buscas.ParamByName('cod_nfv').Value := Null;
+                 buscas.ParamByName('num_notav').Value := Null;
+                 buscas.ParamByName('seriev').Value := Null;
+                 buscas.ParamByName('data_ch_notav').Value := Null;
+                 buscas.ParamByName('modelo_nfv').Value := Null;
+                 buscas.ParamByName('n_comandov').Value := Null;
+                 buscas.ParamByName('modelo_cftv').Value := Null;
+                 buscas.ParamByName('valor_ven').Value := Null;
+                 buscas.ParamByName('data_ven').Value := Null;
+              end;
 
               buscas.Prepare;
               buscas.ExecSQL;
@@ -26033,7 +26049,7 @@ begin
    buscas.Open;
 
    if (vDadosIni.vEmp.vVersaoVeiculos = '4') and (dataSet.fieldbyname('tipo_nf').AsString = 'V') then
-     Result := (trim(buscas.FieldByName('TIPV_VEICULO').AsString) = 'R') and (dataset.FieldByName('natureza_nf').AsString = 'E')// and (vItem.dataSet.FieldByName('tipv_veiculo').AsString = 'R')
+     Result := (trim(buscas.FieldByName('TIPV_VEICULO').AsString) = 'R') and (dataset.FieldByName('natureza_nf').AsString = 'E')
    else
     Result := ((Copy(dataSet.FieldByName('codigo_nop').AsString, 2, 3) = '414') or
       (Copy(dataSet.FieldByName('codigo_nop').AsString, 2, 3) = '415') or
@@ -34062,7 +34078,8 @@ begin
             begin
               if vSped.vC110.vC113.fstr('chave_nfe_ref', 21, 2) = '65' then
               begin
-                erros.Add('NF-e com lançamento relativo a Cupom Fiscal referencia uma NFC-e. Isso não é permitido');
+                erros.Add('NF-e com lançamento relativo a Cupom Fiscal referencia uma NFC-e.' + sLineBreak + sLineBreak +
+                  'Isso não é permitido mais de acordo a Nota Técnica 2026.002');
                 isRegRefCupom := False; // Nao precisa mais validar os demais itens
                 Break;
               end;

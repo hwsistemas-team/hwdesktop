@@ -374,7 +374,9 @@ uses
   uAtribuicaoProf in 'hw.cloud\Forms\uAtribuicaoProf.pas' {frmAtribuirProf},
   UseCaseUpdateMensageriaAtribuirProf in 'hw.cloud\UseCase\UseCaseUpdateMensageriaAtribuirProf.pas',
   UseCaseGerarRemessaAlteracao in 'plugboleto\UseCase\UseCaseGerarRemessaAlteracao.pas',
-  UseCaseGerarRemessaBaixa in 'plugboleto\UseCase\UseCaseGerarRemessaBaixa.pas';
+  UseCaseGerarRemessaBaixa in 'plugboleto\UseCase\UseCaseGerarRemessaBaixa.pas',
+  UseCaseCancelarBoleto in 'plugboleto\UseCase\UseCaseCancelarBoleto.pas',
+  UseCaseAlteracaoBoleto in 'plugboleto\UseCase\UseCaseAlteracaoBoleto.pas';
 
 {$R *.res}
 

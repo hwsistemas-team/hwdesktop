@@ -558,11 +558,11 @@ type
   private
     F_status: string;
     F_mensagem: string;
-    F_dados: TPostRemessaAlteracaoResponseErroDados;
+    F_dados: TArray<TPostRemessaAlteracaoResponseErroDados>;
   published
     property _status: string read F_status write F_status;
     property _mensagem: string read F_mensagem write F_mensagem;
-    property _dados: TPostRemessaAlteracaoResponseErroDados read F_dados write F_dados;
+    property _dados: TArray<TPostRemessaAlteracaoResponseErroDados> read F_dados write F_dados;
 
     class function ToObject(json: string): TPostRemessaAlteracaoResponseErro;
   end;
@@ -571,11 +571,11 @@ type
   private
     F_status: string;
     F_mensagem: string;
-    F_dados: TPostRemessaBaixaResponseErroDados;
+    F_dados: TArray<TPostRemessaBaixaResponseErroDados>;
   published
     property _status: string read F_status write F_status;
     property _mensagem: string read F_mensagem write F_mensagem;
-    property _dados: TPostRemessaBaixaResponseErroDados read F_dados write F_dados;
+    property _dados: TArray<TPostRemessaBaixaResponseErroDados> read F_dados write F_dados;
 
     class function ToObject(json: string): TPostRemessaBaixaResponseErro;
   end;

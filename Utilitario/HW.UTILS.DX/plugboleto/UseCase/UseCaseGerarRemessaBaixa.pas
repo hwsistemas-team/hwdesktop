@@ -151,7 +151,7 @@ begin
                          'Num Doc: %s'+ sLineBreak +
                          'Valor Doc: %f' + sLineBreak +
                          'Cliente: %s' + sLineBreak + sLineBreak +
-                         'Por favor limpe os dados da remessa se necessário para gerar outra',
+                         'Não é possível gerar remessa de baixa',
                          [boletosDB.fstr('n_doc_bol'),
                           boletosDB.ffloat('vl_doc_bol'),
                           boletosDB.fstr('razao')]))
@@ -163,6 +163,18 @@ begin
                          'Cliente: %s' + sLineBreak + sLineBreak +
                          'Nosso Número: %s' + sLineBreak + sLineBreak +
                          'Por favor selecionar boletos da mesma configuração antes de continuar',
+                         [boletosDB.fstr('n_doc_bol'),
+                          boletosDB.ffloat('vl_doc_bol'),
+                          boletosDB.fstr('razao')]))
+
+      else if trim(boletosDB.fstr('via_ws')) = 'S' then
+        raise Exception
+          .Create(Format('Boleto gerado instantaneamente via web service' + sLineBreak + sLineBreak +
+                         'Num Doc: %s'+ sLineBreak +
+                         'Valor Doc: %f' + sLineBreak +
+                         'Cliente: %s' + sLineBreak + sLineBreak +
+                         'Nosso Número: %s' + sLineBreak + sLineBreak +
+                         'Não é possível gerar remessa de baixa',
                          [boletosDB.fstr('n_doc_bol'),
                           boletosDB.ffloat('vl_doc_bol'),
                           boletosDB.fstr('razao')]))
@@ -191,17 +203,6 @@ begin
       else if trim(boletosDB.fstr('api_situacao')) <> 'REGISTRADO' then
         raise Exception
           .Create(Format('Boleto deve esta registrado para gerar remessa de baixa' + sLineBreak + sLineBreak +
-                         'Num Doc: %s'+ sLineBreak +
-                         'Valor Doc: %f' + sLineBreak +
-                         'Cliente: %s' + sLineBreak + sLineBreak +
-                         'Nosso Número: %s' + sLineBreak + sLineBreak +
-                         'Por favor verificar antes de continuar',
-                         [boletosDB.fstr('n_doc_bol'),
-                          boletosDB.ffloat('vl_doc_bol'),
-                          boletosDB.fstr('razao')]))
-      else if trim(boletosDB.fstr('via_ws')) = 'S' then
-        raise Exception
-          .Create(Format('Boleto gerado via WS não é possível gerar remessa de baixa' + sLineBreak + sLineBreak +
                          'Num Doc: %s'+ sLineBreak +
                          'Valor Doc: %f' + sLineBreak +
                          'Cliente: %s' + sLineBreak + sLineBreak +
@@ -242,8 +243,14 @@ begin
 
     if Assigned(_dados.erro) then
       if _dados.erro._status = 'erro' then
+      begin
         if Assigned(_dados.erro._dados) then
-          ShowWarning(_dados.erro._dados._campo + ' - ' + _dados.erro._dados._erro);
+        begin
+          if Length(_dados.erro._dados) > 0 then
+            ShowWarning(_dados.erro._dados[0]._campo + ' - ' + _dados.erro._dados[0]._erro);
+        end;
+        Exit;
+      end;
 
     var _baixa := api.GetRemessaBaixa(_dados.sucesso._dados.protocolo);
 

@@ -16,7 +16,8 @@ uses
   UseCaseDownloadBoletoViaUrl,
   UseCaseGerarRemessa,
   UseCaseGerarRemessaAlteracao,
-  UseCaseGerarRemessaBaixa;
+  UseCaseGerarRemessaBaixa,
+  UseCaseCancelarBoleto;
 
 function plugboleto_cedente(paramsList: WideString): Boolean; stdcall;
 begin
@@ -138,6 +139,25 @@ begin
   end;
 end;
 
+function plugboleto_alteracao_boleto(paramsList: WideString; ids: array of Integer; qtdediasaddvenc: Integer; datavenc: WideString; diretorio: WideString): Boolean; stdcall;
+begin
+  var useCase := TUseCaseGerarRemessaAlteracao.Create(paramsList);
+  try
+    Result := useCase.Run(ids, qtdediasaddvenc, datavenc, diretorio);
+  finally
+    useCase.Free;
+  end;
+end;
+
+function plugboleto_cancelar_boleto(paramsList: WideString; ids: array of Integer; diretorio: WideString): Boolean; stdcall;
+begin
+  var useCase := TUseCaseCancelarBoleto.Create(paramsList);
+  try
+    Result := useCase.Run(ids, diretorio);
+  finally
+    useCase.Free;
+  end;
+end;
 
 exports
   plugboleto_cedente,
@@ -151,7 +171,9 @@ exports
   plugboleto_descartar,
   plugboleto_uploadretorno,
   plugboleto_remessa_alteracao,
-  plugboleto_remessa_baixa;
+  plugboleto_remessa_baixa,
+  plugboleto_alteracao_boleto,
+  plugboleto_cancelar_boleto;
 
 end.
 

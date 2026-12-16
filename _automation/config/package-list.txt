@@ -24,11 +24,11 @@ pkConfig;..\Automacao Bpl\dpk;NORMAL
 pkColaborador;..\Automacao Bpl\dpk;NORMAL
 pkMvaAjustada;..\Automacao Bpl\dpk;NORMAL
 pkRecibo;..\Automacao Bpl\dpk;NORMAL
-PkGestorChilds;..\Hw Gestor;NORMAL
+pkGestorChilds;..\Hw Gestor;NORMAL
 pkGestor;..\Hw Gestor;NORMAL
 pkSPED;..\SPED\dpk;NORMAL
 pkNF;..\Automacao Bpl\dpk;NORMAL
-pkbalcao;..\Cxl Bpl\dpk;NORMAL
+pkBalcao;..\Cxl Bpl\dpk;NORMAL
 pkOficina;..\Cxl Bpl\dpk;NORMAL
 pkPrestacoes;..\Cxl Bpl\dpk;NORMAL
 pkImportFinanceiro;..\Caixa Bpl\dpk;NORMAL

@@ -45,6 +45,17 @@ remain in .ai/rules/repository-safety.md.
 - Use the narrowest visibility required. Expose private/protected members only
   when required by an actual contract.
 
+## Enumerations
+
+- Use `Ord(Value)` directly when the ordinal is the code defined by the contract.
+  Preserve ordinal values already used in storage or external interfaces.
+- Use a typed constant `array[TEnum] of string` for fixed
+  descriptions of contiguous enum values. Keep display-only labels in the UI.
+- Use `TEnum(Code)` directly when the source guarantees a declared enum value.
+  Handle missing or invalid codes where they enter the flow before casting.
+- Reserve conversion helpers for shared validation, a defined fallback,
+  or a mapping between external codes and enum ordinals.
+
 ## VCL component names and DFM consistency
 
 - Before adding components to forms or frames with inherited or inline frames,

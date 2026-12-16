@@ -624,6 +624,7 @@ type
     cdsMsgTipoTarefaEXEC_AUTO: TStringField;
     cdsMsgTipoTarefaPERC_TOLERANCIA: TFloatField;
     cdsMsgTipoTarefaNOD_RESPOSTA: TStringField;
+    cdsConfigAPIATRIB_USER_TAREFA_AUT: TStringField;
     procedure cdsMsgTipoTarefaDESCRICAO_COMPLETAGetText(Sender: TField;
       var Text: string; DisplayText: Boolean);
     procedure cdswsScriptERROGetText(Sender: TField; var Text: string;

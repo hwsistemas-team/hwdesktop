@@ -386,7 +386,7 @@ begin
     if not vComFat then
     begin
       BitBtn1.Enabled := (not vMorto) and (vModCFT = '') and (vNumNotaV = 0) and (vModCFTv = '')
-       and ((vTipoVenda = 'V') or (vTipoVenda = 'D') or (vTipoVenda = 'T') or (vTipoVenda = 'R') or (vTipoVenda = 'E'));
+       and ((vTipoVenda = 'V') or (vTipoVenda = 'D') or (vTipoVenda = 'T') or (vTipoVenda = 'R') or (vTipoVenda = 'E') or (vTipoVenda = 'U'));
       BitBtn2.Enabled := (not vMorto) and (not vEstoque) and (vModCFT = '') and (vTipoVenda = 'C') and (vNumNotaV = 0) and (vModCFTv = '');
     end
     else

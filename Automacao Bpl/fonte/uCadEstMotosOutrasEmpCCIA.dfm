@@ -1,7 +1,7 @@
 inherited frmEstMotosOutrasEmpCCIA: TfrmEstMotosOutrasEmpCCIA
   Caption = 'Estoque e Movimento Ve'#237'culos (Outras Empresas)'
-  ExplicitWidth = 806
-  ExplicitHeight = 598
+  ExplicitWidth = 814
+  ExplicitHeight = 603
   PixelsPerInch = 96
   TextHeight = 13
   inherited PanelFundo: TPanel
@@ -1177,7 +1177,7 @@ inherited frmEstMotosOutrasEmpCCIA: TfrmEstMotosOutrasEmpCCIA
                       CharCase = ecUpperCase
                       DataField = 'LOTACAOEST'
                       DataSource = DtmVeiculosCCIA.dsEstMotos
-                      ItemHeight = 13
+                      ItemHeight = 0
                       Items.Strings = (
                         '01'
                         '02'
@@ -1205,7 +1205,7 @@ inherited frmEstMotosOutrasEmpCCIA: TfrmEstMotosOutrasEmpCCIA
                       Width = 161
                       Height = 21
                       Enabled = False
-                      ItemHeight = 13
+                      ItemHeight = 0
                       TabOrder = 13
                       Text = 'ComboBox4'
                       Items.Strings = (
@@ -1222,7 +1222,7 @@ inherited frmEstMotosOutrasEmpCCIA: TfrmEstMotosOutrasEmpCCIA
                       Width = 161
                       Height = 21
                       Enabled = False
-                      ItemHeight = 13
+                      ItemHeight = 0
                       TabOrder = 16
                       Text = 'ComboBox5'
                       Items.Strings = (
@@ -1243,7 +1243,7 @@ inherited frmEstMotosOutrasEmpCCIA: TfrmEstMotosOutrasEmpCCIA
                       DataField = 'STATUS_USO'
                       DataSource = DtmVeiculosCCIA.dsEstMotos
                       Enabled = False
-                      ItemHeight = 13
+                      ItemHeight = 0
                       Items.Strings = (
                         'N - NOVO'
                         'U - USADO')
@@ -1282,7 +1282,7 @@ inherited frmEstMotosOutrasEmpCCIA: TfrmEstMotosOutrasEmpCCIA
                       Style = csDropDownList
                       DataField = 'TIPV_VEICULO'
                       DataSource = DtmVeiculosCCIA.dsEstMotos
-                      ItemHeight = 13
+                      ItemHeight = 0
                       Items.Strings = (
                         'V - VENDA'
                         'C - CONSIGNADO'
@@ -1330,7 +1330,7 @@ inherited frmEstMotosOutrasEmpCCIA: TfrmEstMotosOutrasEmpCCIA
                       Hint = 'Tipo de Contrato'
                       DataField = 'RED_LUCRO'
                       DataSource = DtmVeiculosCCIA.dsEstMotos
-                      ItemHeight = 13
+                      ItemHeight = 0
                       Items.Strings = (
                         'SIM'
                         'N'#195'O')
@@ -1345,7 +1345,7 @@ inherited frmEstMotosOutrasEmpCCIA: TfrmEstMotosOutrasEmpCCIA
                       CharCase = ecUpperCase
                       DataField = 'ESTOQUE'
                       DataSource = DtmVeiculosCCIA.dsEstMotos
-                      ItemHeight = 13
+                      ItemHeight = 0
                       Items.Strings = (
                         'SIM'
                         'TERCEIRO'
@@ -1362,7 +1362,7 @@ inherited frmEstMotosOutrasEmpCCIA: TfrmEstMotosOutrasEmpCCIA
                       CharCase = ecUpperCase
                       DataField = 'POSICAO'
                       DataSource = DtmVeiculosCCIA.dsEstMotos
-                      ItemHeight = 13
+                      ItemHeight = 0
                       Items.Strings = (
                         'VIVO'
                         'TRANSITO'
@@ -1855,7 +1855,7 @@ inherited frmEstMotosOutrasEmpCCIA: TfrmEstMotosOutrasEmpCCIA
                 Width = 145
                 Height = 21
                 Hint = 'Campo filtro da pesquisa adicional. Informe o campo desejado'
-                ItemHeight = 0
+                ItemHeight = 13
                 TabOrder = 0
                 Text = 'ComboBox11'
                 OnEnter = ComboBox1Enter
@@ -2395,6 +2395,12 @@ inherited frmEstMotosOutrasEmpCCIA: TfrmEstMotosOutrasEmpCCIA
           ExplicitHeight = 510
         end
       end
+    end
+  end
+  inherited pnStatusProcessamento: TPanel
+    inherited lbTextoProcessamento: TLabel
+      Width = 477
+      Height = 21
     end
   end
   inherited PopupMenu1: TPopupMenu

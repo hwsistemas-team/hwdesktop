@@ -332,7 +332,7 @@ begin
   begin
     btnCFTVenda.Enabled := (vTipoVenda <> '') and (vDadosIni.vEmp.vTipoEmpVeiculos <> 'A')
        and (not vMorto) and (vEstoque) and ((vModCFT = '') or (vModCFT = 'CTRCOMPRA'))
-       and ((vTipoVenda = 'V') or (vTipoVenda = 'D') or (vTipoVenda = 'T') or (vTipoVenda = 'R') or (vTipoVenda = 'E'))
+       and ((vTipoVenda = 'V') or (vTipoVenda = 'D') or (vTipoVenda = 'T') or (vTipoVenda = 'R') or (vTipoVenda = 'E') or (vTipoVenda = 'U'))
        and (vNumNota > 0);
 
     btnCFTCons.Enabled := (vTipoVenda <> '') and (vDadosIni.vEmp.vTipoEmpVeiculos <> 'A')
@@ -344,7 +344,7 @@ begin
 
     btnCtrVenda.Enabled := (vTipoVenda <> '') and (vDadosIni.vEmp.vTipoEmpVeiculos = 'A')
        and (not vMorto) and (vEstoque) and ((vModCFT = '') or (vModCFT = 'CTRCOMPRA'))
-       and ((vTipoVenda = 'V') or (vTipoVenda = 'D') or (vTipoVenda = 'T') or (vTipoVenda = 'R') or (vTipoVenda = 'E'))
+       and ((vTipoVenda = 'V') or (vTipoVenda = 'D') or (vTipoVenda = 'T') or (vTipoVenda = 'R') or (vTipoVenda = 'E') or (vTipoVenda = 'U'))
        and (vNumNota > 0);
 
     btnCtrCons.Enabled := (vTipoVenda <> '') and (vDadosIni.vEmp.vTipoEmpVeiculos = 'A')

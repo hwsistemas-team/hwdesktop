@@ -214,7 +214,7 @@ type
 
   TColaboradorContatoMsg = class(TDataSet_OOP)
   private
-  	FID: Integer;
+  	 FID: Integer;
     FOwner: TColaborador;
     FAplicativo: TAplicativo_Msg;
     FTipo: TTipo_Contato;
@@ -4031,7 +4031,7 @@ begin
   FAplicativo.Abrir;
   FTipo.Abrir;
   Result := Self;
-	ClientOpen(' select * from msg_contato where cod_vendedor = %d and cod_empresa = %d and ativo = %d order by id_msg_aplicativo ',
+  ClientOpen(' select * from msg_contato where cod_vendedor = %d and cod_empresa = %d and ativo = %d order by id_msg_aplicativo ',
              [FOwner.fint('cod_vendedor'), vDadosIni.cod_empresa, 1]);
   dataSet.FieldByName('id_msg_aplicativo').OnGetText     := DataSetGetTextAplicativo;
 
@@ -4048,7 +4048,7 @@ begin
   buscas.First;
   while not buscas.Eof do
   begin
-  	FContatoMsgTipoContrato.FtempContatoMsgTipoContato.Insert;
+  	 FContatoMsgTipoContrato.FtempContatoMsgTipoContato.Insert;
     FContatoMsgTipoContrato.FtempContatoMsgTipoContato.FieldByName('id_msg_contato').AsInteger := buscas.FieldByName('id_msg_contato').AsInteger;
     FContatoMsgTipoContrato.FtempContatoMsgTipoContato.FieldByName('id_tipo_contato').AsInteger := buscas.FieldByName('id_tipo_contato').AsInteger;
     FContatoMsgTipoContrato.FtempContatoMsgTipoContato.FieldByName('ativo').AsInteger := 1;

@@ -2,8 +2,8 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
   Caption = 'Entrada/Saida de Ve'#237'culos'
   ClientHeight = 612
   ClientWidth = 799
-  ExplicitWidth = 807
-  ExplicitHeight = 646
+  ExplicitWidth = 815
+  ExplicitHeight = 651
   PixelsPerInch = 96
   TextHeight = 13
   inherited PanelFundo: TPanel
@@ -115,10 +115,6 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
               object TabSheet_ContratoCompra: TTabSheet
                 Caption = 'E - Contrato de Compra'
                 ImageIndex = 6
-                ExplicitLeft = 0
-                ExplicitTop = 0
-                ExplicitWidth = 0
-                ExplicitHeight = 0
                 object ScrollBox5: TScrollBox
                   Left = 0
                   Top = 0
@@ -804,7 +800,7 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
                         CharCase = ecUpperCase
                         DataField = 'TIPO_VENDA_V'
                         DataSource = DtmVeiculosCCIA.dsComFat
-                        ItemHeight = 0
+                        ItemHeight = 13
                         Items.Strings = (
                           'N - NOVO'
                           'U - USADO')
@@ -2917,10 +2913,6 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
               object TabSheet_Venda: TTabSheet
                 Caption = 'S - Comando Faturamento'
                 ImageIndex = 4
-                ExplicitLeft = 0
-                ExplicitTop = 0
-                ExplicitWidth = 0
-                ExplicitHeight = 0
                 object ScrollBox7: TScrollBox
                   Left = 0
                   Top = 0
@@ -3171,7 +3163,7 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
                         CharCase = ecUpperCase
                         DataField = 'TIPO_VENDA_V'
                         DataSource = DtmVeiculosCCIA.dsComFat
-                        ItemHeight = 0
+                        ItemHeight = 13
                         Items.Strings = (
                           'N - NOVO'
                           'U - USADO')
@@ -5090,12 +5082,12 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
           ExplicitHeight = 557
           inherited GroupBox3: TGroupBox
             Width = 784
-            Height = 289
+            Height = 304
             ExplicitWidth = 784
-            ExplicitHeight = 289
+            ExplicitHeight = 304
             inherited imgInformation: TImage
               Left = 758
-              Height = 272
+              Height = 287
               ExplicitLeft = 758
               ExplicitHeight = 176
             end
@@ -5103,7 +5095,7 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
               Left = 734
               Top = 15
               Width = 24
-              Height = 272
+              Height = 287
               Cursor = crHelp
               Align = alRight
               Picture.Data = {
@@ -5275,7 +5267,7 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
               Left = 4
               Top = 71
               Width = 495
-              Height = 215
+              Height = 228
               Caption = 'Op'#231#245'es Avan'#231'adas'
               TabOrder = 12
               Visible = False
@@ -5301,7 +5293,7 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
                 Caption = 'Entrada'
                 TabOrder = 1
                 object ckCtrCompra: TCheckBox
-                  Left = 9
+                  Left = 7
                   Top = 15
                   Width = 145
                   Height = 17
@@ -5309,7 +5301,7 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
                   TabOrder = 0
                 end
                 object ckCtrEntCons: TCheckBox
-                  Left = 9
+                  Left = 7
                   Top = 34
                   Width = 185
                   Height = 19
@@ -5321,11 +5313,11 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
                 Left = 294
                 Top = 12
                 Width = 199
-                Height = 200
+                Height = 213
                 Caption = 'Sa'#237'da'
                 TabOrder = 2
                 object ckCFTVnd: TCheckBox
-                  Left = 8
+                  Left = 6
                   Top = 17
                   Width = 188
                   Height = 17
@@ -5333,7 +5325,7 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
                   TabOrder = 0
                 end
                 object ckCtrVnd: TCheckBox
-                  Left = 8
+                  Left = 6
                   Top = 35
                   Width = 113
                   Height = 17
@@ -5341,23 +5333,23 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
                   TabOrder = 1
                 end
                 object ckCtrResDom: TCheckBox
-                  Left = 8
+                  Left = 6
                   Top = 71
                   Width = 169
                   Height = 17
                   Caption = 'Contrato Reserva de Dom'#237'nio'
-                  TabOrder = 2
+                  TabOrder = 3
                 end
                 object ckCtrVndCons: TCheckBox
-                  Left = 8
+                  Left = 6
                   Top = 53
                   Width = 169
                   Height = 17
                   Caption = 'Contrato Venda Consignado'
-                  TabOrder = 3
+                  TabOrder = 2
                 end
                 object ckCtrInterm: TCheckBox
-                  Left = 8
+                  Left = 6
                   Top = 90
                   Width = 169
                   Height = 17
@@ -5365,7 +5357,7 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
                   TabOrder = 4
                 end
                 object ckCFTTransf: TCheckBox
-                  Left = 8
+                  Left = 6
                   Top = 107
                   Width = 188
                   Height = 17
@@ -5373,7 +5365,7 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
                   TabOrder = 5
                 end
                 object ckCFTDemonst: TCheckBox
-                  Left = 8
+                  Left = 6
                   Top = 124
                   Width = 188
                   Height = 17
@@ -5381,27 +5373,35 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
                   TabOrder = 6
                 end
                 object ckCFTDevolucao: TCheckBox
-                  Left = 8
+                  Left = 6
                   Top = 160
                   Width = 188
                   Height = 17
                   Caption = 'Devolu'#231#227'o'
-                  TabOrder = 7
+                  TabOrder = 8
                 end
                 object ckCFTOutrasSaidas: TCheckBox
-                  Left = 8
-                  Top = 179
+                  Left = 6
+                  Top = 194
                   Width = 188
                   Height = 17
                   Caption = 'Outras Sa'#237'das'
-                  TabOrder = 8
+                  TabOrder = 10
                 end
                 object ckCFTAtivo: TCheckBox
-                  Left = 8
+                  Left = 6
                   Top = 142
                   Width = 188
                   Height = 17
                   Caption = 'Ativo Imobilizado'
+                  TabOrder = 7
+                end
+                object ckCFTVendaOrdem: TCheckBox
+                  Left = 6
+                  Top = 177
+                  Width = 188
+                  Height = 17
+                  Caption = 'Entrada / Remessa Venda a Ordem'
                   TabOrder = 9
                 end
               end
@@ -5593,19 +5593,19 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
             end
           end
           inherited Panel1: TPanel
-            Top = 289
+            Top = 304
             Width = 784
-            Height = 268
-            ExplicitTop = 289
+            Height = 253
+            ExplicitTop = 304
             ExplicitWidth = 784
-            ExplicitHeight = 268
+            ExplicitHeight = 253
             inherited Splitter1: TSplitter
-              Height = 207
+              Height = 192
               ExplicitHeight = 475
             end
             inherited DBGrid1: TDBGrid
               Width = 491
-              Height = 207
+              Height = 192
               OnDrawColumnCell = DBGrid1DrawColumnCell
               OnKeyDown = DBGrid1KeyDown
             end
@@ -6345,11 +6345,11 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
               end
             end
             inherited GroupBox2: TGroupBox
-              Height = 207
-              ExplicitHeight = 207
+              Height = 192
+              ExplicitHeight = 192
               inherited ScrollBox2: TScrollBox
-                Height = 190
-                ExplicitHeight = 190
+                Height = 175
+                ExplicitHeight = 175
               end
             end
           end
@@ -6363,10 +6363,6 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
         object tsCondicoes: TTabSheet
           Caption = 'tsCondicoes'
           ImageIndex = 4
-          ExplicitLeft = 0
-          ExplicitTop = 0
-          ExplicitWidth = 0
-          ExplicitHeight = 0
           object pnCondPag: TPanel
             Left = 0
             Top = 0
@@ -6488,7 +6484,7 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
                     Height = 21
                     Style = csDropDownList
                     CharCase = ecUpperCase
-                    ItemHeight = 0
+                    ItemHeight = 13
                     TabOrder = 0
                     OnExit = ComboBox4Exit
                   end
@@ -6885,10 +6881,6 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
         object tsPesquisaVeic: TTabSheet
           Caption = 'tsPesquisaVeic'
           ImageIndex = 5
-          ExplicitLeft = 0
-          ExplicitTop = 0
-          ExplicitWidth = 0
-          ExplicitHeight = 0
           object pnPesquisaVeic: TPanel
             Left = 0
             Top = 0
@@ -7563,10 +7555,6 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
         object tsPerguntasVeic: TTabSheet
           Caption = 'tsPerguntasVeic'
           ImageIndex = 6
-          ExplicitLeft = 0
-          ExplicitTop = 0
-          ExplicitWidth = 0
-          ExplicitHeight = 0
           object pnPerguntasVeic: TPanel
             Left = 0
             Top = 1
@@ -7645,7 +7633,7 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
                 CharCase = ecUpperCase
                 DataField = 'PRIMEIROVEICULO'
                 DataSource = DtmVeiculosCCIA.dsComFat
-                ItemHeight = 0
+                ItemHeight = 13
                 Items.Strings = (
                   'SIM'
                   'N'#195'O')
@@ -7681,7 +7669,7 @@ inherited frmMovVeiculosCCIA: TfrmMovVeiculosCCIA
                 CharCase = ecUpperCase
                 DataField = 'ACEITA_CONTATO'
                 DataSource = DtmVeiculosCCIA.dsComFat
-                ItemHeight = 0
+                ItemHeight = 13
                 Items.Strings = (
                   'SIM'
                   'N'#195'O')

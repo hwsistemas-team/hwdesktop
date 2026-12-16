@@ -275,6 +275,12 @@ type
     lbCep: TLabel;
     ckCep: TCheckBox;
     mkCep: TMaskEdit;
+    lb_receb_pla_notif_tarefa: TLabel;
+    lb_qtde_max_notif_pla: TLabel;
+    ed_qtde_max_notif_pla: TDBEdit;
+    lb_interv_tempo_notif_pla: TLabel;
+    ed_interv_tempo_notif_pla: TDBEdit;
+    ed_receb_notif_tarefa_pla: TDBLookupComboBox;
     procedure EdCodEscalaSemanalKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
     procedure EdCodJornadaTrabalhoKeyDown(Sender: TObject; var Key: Word;
@@ -411,7 +417,8 @@ type
     { Private declarations }
     lk_tipo_contato_pla: TDadosLookUp_OOP;
     lk_aplicativo_contato_pla: TDadosLookUp_OOP;
-    
+    lk_receb_notif_tarefa_pla: TDadosLookUp_OOP;
+
     pop_menu_tipo_contato_pla: TPopupMenu;
 
     procedure contato_tipo_pla_add(Sender: TObject);
@@ -840,8 +847,8 @@ begin
     GroupBoxContatoPlataforma.SetFocus;
   if obColaborador.ContatoMsg.Insert then
   begin
-	  pn_contatos_pla_view.Enabled := False;
-  	pn_contatos_pla_view.Visible := False;
+	 pn_contatos_pla_view.Enabled := False;
+  	 pn_contatos_pla_view.Visible := False;
 
     pn_contatos_pla_cad.Enabled := True;
     pn_contatos_pla_cad.Visible := True;
@@ -863,6 +870,12 @@ begin
       ed_contato_pla_contato.SetFocus
     else if (Self.Enabled) and (Self.Visible) and (ed_contato_pla_identificacao.CanFocus) then
       ed_contato_pla_identificacao.SetFocus
+    else if (Self.Enabled) and (Self.Visible) and (ed_receb_notif_tarefa_pla.CanFocus) then
+    	ed_receb_notif_tarefa_pla.SetFocus
+    else if (Self.Enabled) and (Self.Visible) and (ed_qtde_max_notif_pla.CanFocus) then
+      ed_qtde_max_notif_pla.SetFocus
+    else if (Self.Enabled) and (Self.Visible) and (ed_interv_tempo_notif_pla.CanFocus) then
+      ed_interv_tempo_notif_pla.SetFocus
     else if (Self.Enabled) and (Self.Visible) and (ck_contrato_pla_tipos_contato.CanFocus) then
       ck_contrato_pla_tipos_contato.SetFocus;
   end;
@@ -902,8 +915,8 @@ begin
     GroupBoxContatoPlataforma.SetFocus;
   if obColaborador.ContatoMsg.Edit then
   begin
-	  pn_contatos_pla_view.Enabled := False;
-  	pn_contatos_pla_view.Visible := False;
+	 pn_contatos_pla_view.Enabled := False;
+  	 pn_contatos_pla_view.Visible := False;
 
     pn_contatos_pla_cad.Enabled := True;
     pn_contatos_pla_cad.Visible := True;
@@ -918,13 +931,19 @@ begin
     ed_contato_pla_aplicativo.Enabled := False;
     ed_contato_pla_contato.Enabled := False;
     ed_contato_pla_identificacao.Enabled := False;
-
+    
     if (Self.Enabled) and (Self.Visible) and (ed_contato_pla_aplicativo.CanFocus) then
       ed_contato_pla_aplicativo.SetFocus
     else if (Self.Enabled) and (Self.Visible) and (ed_contato_pla_contato.CanFocus) then
       ed_contato_pla_contato.SetFocus
     else if (Self.Enabled) and (Self.Visible) and (ed_contato_pla_identificacao.CanFocus) then
       ed_contato_pla_identificacao.SetFocus
+    else if (Self.Enabled) and (Self.Visible) and (ed_receb_notif_tarefa_pla.CanFocus) then
+    	ed_receb_notif_tarefa_pla.SetFocus
+    else if (Self.Enabled) and (Self.Visible) and (ed_qtde_max_notif_pla.CanFocus) then
+      ed_qtde_max_notif_pla.SetFocus
+    else if (Self.Enabled) and (Self.Visible) and (ed_interv_tempo_notif_pla.CanFocus) then
+      ed_interv_tempo_notif_pla.SetFocus
     else if (Self.Enabled) and (Self.Visible) and (ck_contrato_pla_tipos_contato.CanFocus) then
       ck_contrato_pla_tipos_contato.SetFocus;
   end;
@@ -2261,6 +2280,8 @@ begin
     lk_tipo_contato_pla.Free;
   if Assigned(lk_aplicativo_contato_pla) then
     lk_aplicativo_contato_pla.Free;
+  if Assigned(lk_receb_notif_tarefa_pla) then
+    lk_receb_notif_tarefa_pla.Free;
     
   Action := caFree;
   frmCadcolaborador := nil;
@@ -2381,16 +2402,25 @@ procedure TfrmCadcolaborador.pnContatoPlataformaEnter(Sender: TObject);
 begin
   inherited;
   grid_contatos_pla.DataSource := obColaborador.ContatoMsg._dataSourceOOP;
-	ed_contato_pla_aplicativo.DataSource := obColaborador.ContatoMsg._dataSourceOOP;
+  ed_contato_pla_aplicativo.DataSource := obColaborador.ContatoMsg._dataSourceOOP;
   ed_contato_pla_contato.DataSource := obColaborador.ContatoMsg._dataSourceOOP;
   ed_contato_pla_identificacao.DataSource := obColaborador.ContatoMsg._dataSourceOOP;
+  ed_receb_notif_tarefa_pla.DataSource := obColaborador.ContatoMsg._dataSourceOOP;
+  ed_qtde_max_notif_pla.DataSource := obColaborador.ContatoMsg._dataSourceOOP;
+  ed_interv_tempo_notif_pla.DataSource := obColaborador.ContatoMsg._dataSourceOOP;
 
   if not Assigned(lk_tipo_contato_pla) then
     lk_tipo_contato_pla := TDadosLookUp_OOP.create;
   if not Assigned(lk_aplicativo_contato_pla) then
     lk_aplicativo_contato_pla := TDadosLookUp_OOP.create;
+  if not Assigned(lk_receb_notif_tarefa_pla) then
+    lk_receb_notif_tarefa_pla := TDadosLookUp_OOP.create;
 
   lk_aplicativo_contato_pla.setDadosDataSet('ID', 'APLICATIVO', obColaborador.ContatoMsg.Aplicativo.dataSet, ed_contato_pla_aplicativo);
+
+  if lk_receb_notif_tarefa_pla.dataSet = nil then
+    lk_receb_notif_tarefa_pla.setDadosDataSet(['S', 'N'], ['Sim', 'Nao'], nil);
+  lk_receb_notif_tarefa_pla.setDBLookupComboBox(ed_receb_notif_tarefa_pla);
 
   pn_contatos_pla_view.Enabled := True;
   pn_contatos_pla_cad.Enabled := False;
@@ -2953,7 +2983,7 @@ begin
   pn_contatos_pla_view.Visible   := True;
 
   bt_contatos_pla_add.Enabled    := True;
-  bt_contatos_pla_edit.Enabled    := True;
+  bt_contatos_pla_edit.Enabled   := True;
   bt_contatos_pla_del.Enabled    := True;
 
   bt_contatos_pla_save.Enabled   := False;

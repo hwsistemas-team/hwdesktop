@@ -1159,19 +1159,11 @@ begin
   DBComboBox6.Items.Add('Q - Enviar qualquer quantidade de documentos - ERP');
 //  DBComboBox6.Items.Add('B - Bot responde tarefas e envia documentos');
 
-  MenuCartasCobranca.Checked := _LerConfiguracoesRegistroBoolean(MenuCartasCobranca.Name);
-
-  if (not MenuCartasCobranca.Checked) then
-  	 MenuCartasClientes.Checked := _LerConfiguracoesRegistroBoolean(MenuCartasClientes.Name);
-
-  if (not MenuCartasCobranca.Checked) and (not MenuCartasClientes.Checked) then
-  	 MenuCartasVeiculos.Checked := _LerConfiguracoesRegistroBoolean(MenuCartasVeiculos.Name);
-
-  if (not MenuCartasCobranca.Checked) and (not MenuCartasClientes.Checked) and (not MenuCartasVeiculos.Checked) then
-    MenuNotFinanceiros.Checked := _LerConfiguracoesRegistroBoolean(MenuNotFinanceiros.Name);
-
-  if (not MenuCartasCobranca.Checked) and (not MenuCartasClientes.Checked) and (not MenuCartasVeiculos.Checked) and (not MenuNotFinanceiros.Checked) then
-    MenuTiposDocumento.Checked := _LerConfiguracoesRegistroBoolean(MenuTiposDocumento.Name);
+  MenuCartasCobranca.Checked := _LerConfiguracoesRegistroBoolean(MenuCartasCobranca.Name, True);
+  MenuCartasClientes.Checked := _LerConfiguracoesRegistroBoolean(MenuCartasClientes.Name);
+  MenuCartasVeiculos.Checked := _LerConfiguracoesRegistroBoolean(MenuCartasVeiculos.Name);
+  MenuNotFinanceiros.Checked := _LerConfiguracoesRegistroBoolean(MenuNotFinanceiros.Name);
+  MenuTiposDocumento.Checked := _LerConfiguracoesRegistroBoolean(MenuTiposDocumento.Name);
 
   if (not MenuCartasClientes.Checked)
   	and (not MenuCartasClientes.Checked)
@@ -1222,8 +1214,6 @@ begin
   TelaCadastro := vDadosIni.vTipoForm;
   inherited;
 
-  MenuTiposDocumento.Visible := vDadosIni.retornaDadosHwCloudIA(obModCarta.buscas, False) <> '';
-  
   if TelaCadastro = 1 then
     BitBtn3Click(Sender);
 end;

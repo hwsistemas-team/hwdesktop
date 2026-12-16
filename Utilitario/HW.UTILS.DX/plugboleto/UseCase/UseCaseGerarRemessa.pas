@@ -150,7 +150,7 @@ begin
                          'Num Doc: %s'+ sLineBreak +
                          'Valor Doc: %f' + sLineBreak +
                          'Cliente: %s' + sLineBreak + sLineBreak +
-                         'Por favor limpe os dados da remessa se necessário para gerar outra',
+                         'Não é possível gerar remessa',
                          [boletosDB.fstr('n_doc_bol'),
                           boletosDB.ffloat('vl_doc_bol'),
                           boletosDB.fstr('razao')]))
@@ -236,7 +236,7 @@ begin
         ShowWarning(vMens);
 
       if not repo.PostRemessa(_dados.sucesso, vCodCobrebem, diretorio) then
-        raise Exception.Create('Não foi possivel salvar dados remesssa nos boletos retornados pela API. Consulte o log para mais detalhes');
+        raise Exception.Create('Não foi possível salvar dados remesssa nos boletos retornados pela API. Consulte o log para mais detalhes');
 
       if _dados.sucesso._dados._sucesso[0].TransmissaoAutomatica then
         ShowAtencao('Arquivo de remessa enviado ao banco')

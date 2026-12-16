@@ -1279,7 +1279,6 @@ inherited frmCadModeloCartas: TfrmCadModeloCartas
                     Align = alTop
                     BevelOuter = bvNone
                     TabOrder = 2
-                    Visible = False
                     object Label32: TLabel
                       Left = 76
                       Top = 7
@@ -1296,6 +1295,7 @@ inherited frmCadModeloCartas: TfrmCadModeloCartas
                       Style = csDropDownList
                       DataField = 'ID_CONSULTAS_SQL'
                       DataSource = DtmCadBasicos.dsModCartas
+                      Enabled = False
                       ItemHeight = 13
                       TabOrder = 0
                     end

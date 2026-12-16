@@ -3649,7 +3649,8 @@ begin
     'O - OUTRAS OPERAÇÕES' + #13 +
     'R - RETORNO DE DEMONSTRAÇÃO' + #13 +
     'T - TRANSFERÊNCIA' + #13 +
-    'V - MERCADORIA ADQUIRIDA';
+    'V - MERCADORIA ADQUIRIDA' + #13 +
+    'U - COMPRA / REMESSA EM VENDA A ORDEM';
 
   leConfiguracoesFormRegistro;
 
@@ -3699,7 +3700,7 @@ begin
     CheckBox3.Checked := false
   else if (TelaCadastro <= 0) and (SalvarValoresConsultaAvancada.Checked) and (CheckBox3.Checked) then
   begin
-  	_GravaConfiguracoesString(btPosicao.Name, btPosicao.Caption);
+    _GravaConfiguracoesString(btPosicao.Name, btPosicao.Caption);
     _GravaConfiguracoesBoolean(ckVivo.Name, ckVivo.Checked);
     _GravaConfiguracoesBoolean(ckTransito.Name, ckTransito.Checked);
     _GravaConfiguracoesBoolean(ckEstacionamento.Name, ckEstacionamento.Checked);
@@ -3754,7 +3755,7 @@ begin
 
   if (TelaCadastro <= 0) and (CheckBox3.Checked) then
   begin
-  	btPosicao.Caption := _LerConfiguracoesRegistroString(btPosicao.Name, 'E');
+  	 btPosicao.Caption := _LerConfiguracoesRegistroString(btPosicao.Name, 'E');
     ckVivo.Checked := _LerConfiguracoesRegistroBoolean(ckVivo.Name);
     ckTransito.Checked := _LerConfiguracoesRegistroBoolean(ckTransito.Name);
     ckEstacionamento.Checked := _LerConfiguracoesRegistroBoolean(ckEstacionamento.Name);

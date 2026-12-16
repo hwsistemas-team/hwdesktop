@@ -655,6 +655,7 @@ var
   vTestarDataFinanc: Boolean;
   vTotPendConfere: Double;
   vTotFinancRec: Double;
+  vDataExclConc: string;
 
 implementation
 
@@ -1026,17 +1027,24 @@ var
   vtempSql3: string;
   vErroFinanc: boolean;
 begin
-	try
-  	Screen.Cursor := crHourGlass;
+  try
+  	 Screen.Cursor := crHourGlass;
 
-  	vErroFinanc := false;
+    if (trim(vDataExclConc) <> FormatDateTime('dd/mm/yyyy', Date)) then
+    begin
+      vDadosIni.apagarDadosConcilicaoAntigos(cadconciliaconfere.buscas);
+      vDataExclConc := FormatDateTime('dd/mm/yyyy', Date);
+      _GravaConfiguracoesString('vDataExclConc', vDataExclConc);
+    end;
+
+  	 vErroFinanc := false;
 
     vTotPendConfere    := 0;
-  	vTotFinancRec      := 0;
+  	 vTotFinancRec      := 0;
 
 //  	FrmConciliaCartaoConfere.Enabled := false;
-  	SpeedButton_BuscarArquivos.Enabled := false;
-  	BitBtn_BuscarFinanc.Enabled := false;
+  	 SpeedButton_BuscarArquivos.Enabled := false;
+  	 BitBtn_BuscarFinanc.Enabled := false;
     btDesPendenciaConfere.Enabled := false;
     btCreditosNaoEncontrado.Enabled := false;
     btCreditosDivergenciaData.Enabled := false;
@@ -2765,6 +2773,14 @@ begin
   imgInformation.Hint := 'Informações Adicionais' + #13 + #13 +
   	'Processo "IMPFIN042" TESTAR DATA FINANCEIRO AO CONSULTAR (CONCILIACAO CARTAO)';
 
+  vDataExclConc := _LerConfiguracoesRegistroString('vDataExclConc', '');
+  if (trim(vDataExclConc) <> FormatDateTime('dd/mm/yyyy', Date)) then
+  begin
+    vDadosIni.apagarDadosConcilicaoAntigos(cadconciliaconfere.buscas);
+    vDataExclConc := FormatDateTime('dd/mm/yyyy', Date);
+    _GravaConfiguracoesString('vDataExclConc', vDataExclConc);
+  end;
+
   if vPendencias then
   begin
     PageControl1.ActivePage := TabSheet2;
@@ -3158,7 +3174,7 @@ begin
     btSelectAll.Enabled := False;
     btUnSelectAll.Enabled := False;
     btSomarFinanc.Enabled := False;
-  	SpeedButton_BuscarArquivos.Enabled := False;
+  	 SpeedButton_BuscarArquivos.Enabled := False;
     BitBtn_BuscarFinanc.Enabled := False;
     BitBtn_QuitarCreditos.Enabled := False;
     BitBtn_ExportarExcel.Enabled := False;
@@ -3178,7 +3194,7 @@ begin
 
     Screen.Cursor := crHourGlass;
 
-		if not ConcCartAdqCielo.ProcessarArquivo then
+	 if not ConcCartAdqCielo.ProcessarArquivo then
     	exit;
   finally
   	// Voltando estado dos componentes
