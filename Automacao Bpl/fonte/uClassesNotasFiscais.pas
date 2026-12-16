@@ -867,7 +867,7 @@ type
     function calcularValores(silent: Boolean = True): boolean;
     function calcularValorItemDesconto: boolean;
     function recalcularDadosDaNotaFiscal: boolean;
-    function salvaDadosVeiculo: boolean;
+    function salvaDadosVeiculo(AEmConfirmacao: Boolean = False): boolean;
     function salvaDadosDetalhesVeiculo: boolean;
     function TestarDetalhesVeiculo: boolean;
     function existeECF(pNumSerieFab: string): boolean;
@@ -29123,10 +29123,11 @@ begin
   end;
 end;
 
-function TNFCab.salvaDadosVeiculo: boolean;
+function TNFCab.salvaDadosVeiculo(AEmConfirmacao: Boolean): boolean;
 var
   lista: TMemo;
   vSqlTemp: string;
+  tributosRTC: TributoDFeContextEtd;
 begin
   try
     Result := False;
@@ -29279,14 +29280,51 @@ begin
       end
       else if not existeNotaFiscalDeDemonstracao then
         exit;
+      if vItem.dataSet.FieldByName('CODIGO_NOP').AsFloat <= 0 then
+          vItem.dataSet.FieldByName('CODIGO_NOP').AsFloat := dataSet.FieldByName('CODIGO_NOP').AsFloat;
+      // Ao confirmar a nota o item já foi calculado ao ser salvo; aqui só valida e grava os detalhes.
+      if not AEmConfirmacao then
+      begin
+        if vItem.dataSet.State = dsBrowse then
+          vItem.dataSet.Edit;
+        vItem.getDadosItemNF;
+        if vItem.dataSet.State = dsInsert then
+          vItem.vrDadosItem.stado := dsInsert
+        else
+          vItem.vrDadosItem.stado := dsEdit;
+        try
+          vItem.vrDadosItem.manterRateio := True;
+          vItem.vrDadosItem.red_lucro := vItem.vDetVeic.dataSet.FieldByName('RED_LUCRO').AsString;
+          vItem.vrDadosItem.preco_compra_veiculo := vItem.vDetVeic.dataSet.FieldByName('precocompra').AsFloat;
+          vItem.vrDadosItem.tipo_venda_veiculo   := vItem.vDetVeic.fstr('tipo_venda');
+          tributosRTC := vItem.GetStateTributoRTC();
+          if tributosRTC <> nil then
+          begin
+            if Trim(vItem.vrDadosItem.dfe_trib_id) = '' then
+              vItem.vrDadosItem.dfe_trib_id := tributosRTC.Id;
+            vItem.vrDadosItem.tributosRTC := tributosRTC;
+          end;
+
+          if not calcularValores(False) then
+            Exit;
+          if vItem.vrDadosItem.cst_ipi = '' then
+            if vItem.vrDadosItem.aliq_ipi > 0 then
+              vItem.vrDadosItem.cst_ipi := '00'
+            else
+              vItem.vrDadosItem.cst_ipi := '02';
+          if not vItem.setDadosIntemNF() then
+            raise Exception.Create('Não foi possível gravar os valores calculados do item');
+          vItem.post;
+        finally
+          vItem.cancelar;
+        end;
+      end;
       if not (vItem.vDetVeic.dataSet.state in [dsEdit, dsInsert]) then
         vItem.vDetVeic.dataSet.Edit;
       vItem.vDetVeic.dataSet.FieldByName('chassi').AsString :=
         vItem.dataSet.FieldByName('chassi').AsString;
       vItem.vDetVeic.dataSet.FieldByName('frete_aquisicao').AsFloat :=
         vItem.dataSet.FieldByName('rateio_frete').AsFloat;
-      if vItem.dataSet.FieldByName('CODIGO_NOP').AsFloat <= 0 then
-          vItem.dataSet.FieldByName('CODIGO_NOP').AsFloat := dataSet.FieldByName('CODIGO_NOP').AsFloat;
       if not notaFiscalDeRetorno then
       begin
         vItem.vDetVeic.dataSet.FieldByName('nf_aq').AsInteger :=
@@ -33183,7 +33221,7 @@ begin
   Result := False;
   vPointer:= vItem.dataSet.GetBookmark;
   vPointer2:= vItem.vDetVeic.dataSet.GetBookmark;
-  if not salvaDadosVeiculo then
+  if not salvaDadosVeiculo(True) then
     exit;
   vItem.dataSet.GotoBookmark(vPointer);
 
