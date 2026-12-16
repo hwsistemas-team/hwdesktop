@@ -14356,8 +14356,8 @@ begin
     (Trim(operacaoItem) <> '') or (Trim(CadNf.fstr('op_interna_id')) <> ''),
     veiculo,
     despesa,
-    // Na entrada somente a despesa ainda descarta o gTribSN e o cAtivSN digitados; o veículo grava pelo vrDadosItem.
-    (AFrame = FrameIbsCbsDesp1) and CadNf.fequals('natureza_nf', 'E')
+    // A despesa de entrada também grava o gTribSN e o cAtivSN digitados pelo vrDadosItem.
+    False
   );
 end;
 

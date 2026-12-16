@@ -29427,6 +29427,8 @@ begin
 end;
 
 function TNFCab.salvaDespesa: boolean;
+var
+  tributosRTC: TributoDFeContextEtd;
 begin
   try
     Result := false;
@@ -29465,8 +29467,49 @@ begin
     else
       vItem.dataSet.fieldbyname('cst').AsString := '090';
 
-    if vItem.post then
-      Result := true; //inherited vItem.post;
+    vItem.getDadosItemNF;
+    if vItem.dataSet.State = dsInsert then
+      vItem.vrDadosItem.stado := dsInsert
+    else
+      vItem.vrDadosItem.stado := dsEdit;
+    try
+      vItem.vrDadosItem.manterRateio := True;
+      tributosRTC := vItem.GetStateTributoRTC();
+      if tributosRTC <> nil then
+      begin
+        if Trim(vItem.vrDadosItem.dfe_trib_id) = '' then
+          vItem.vrDadosItem.dfe_trib_id := tributosRTC.Id;
+        vItem.vrDadosItem.tributosRTC := tributosRTC;
+      end;
+
+      if not calcularValores(False) then
+      begin
+        Result := False;
+        Exit;
+      end;
+      if vItem.vrDadosItem.cst_ipi = '' then
+      begin
+        if dataSet.FieldByName('natureza_nf').AsString = 'S' then
+        begin
+          if vItem.vrDadosItem.aliq_ipi > 0 then
+            vItem.vrDadosItem.cst_ipi := '50'
+          else
+            vItem.vrDadosItem.cst_ipi := '52';
+        end
+        else
+        begin
+          if vItem.vrDadosItem.aliq_ipi > 0 then
+            vItem.vrDadosItem.cst_ipi := '00'
+          else
+            vItem.vrDadosItem.cst_ipi := '02';
+        end;
+      end;
+      if not vItem.setDadosIntemNF() then
+        raise Exception.Create('Não foi possível gravar os valores calculados do item');
+      Result := vItem.post;
+    finally
+      vItem.cancelar;
+    end;
   except on e: exception do
     begin
       Application.MessageBox(pchar(e.Message), 'Atenção', 0 + 64);
