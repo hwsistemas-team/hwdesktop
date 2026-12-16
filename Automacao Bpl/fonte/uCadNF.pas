@@ -6410,7 +6410,7 @@ begin
     CadNf.vItem.Edit;
     vMarcItemDet := CadNf.vItem.vDetVeic.dataSet.GetBookmark;
 
-    CadNf.salvaDadosDetalhesVeiculo;
+    CadNf.salvaDadosDetalhesVeiculo(True);
 
     CadNf.vItem.dataSet.GotoBookmark(vMarcItem);
     CadNf.vItem.vDetVeic.dataSet.GotoBookmark(vMarcItemDet);
@@ -8644,7 +8644,7 @@ begin
   if not vDadosIni.PesqPros('NF0054', 'SALVAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
-  if CadNf.salvaDadosDetalhesVeiculo then
+  if CadNf.salvaDadosDetalhesVeiculo(True) then
   begin
     pnDetalhesItemVeiculo.Enabled := False;
     TForm(pnDetalheVeiculos.Parent).ModalResult := IDOK;

@@ -868,7 +868,7 @@ type
     function calcularValorItemDesconto: boolean;
     function recalcularDadosDaNotaFiscal: boolean;
     function salvaDadosVeiculo(AEmConfirmacao: Boolean = False): boolean;
-    function salvaDadosDetalhesVeiculo: boolean;
+    function salvaDadosDetalhesVeiculo(AFinalizarEdicaoItem: Boolean = False): boolean;
     function TestarDetalhesVeiculo: boolean;
     function existeECF(pNumSerieFab: string): boolean;
     function getCSOSNPorCST(ACST, ACSOSN: string; AValidarPermissaoCredito: Boolean): string;
@@ -3037,6 +3037,7 @@ end;
 procedure TNFItem.getDadosItemNF;
 var
   versaoModelo: Integer;
+  detalhesVeiculo: TClientDataSet;
 begin
   zerarDadosItem;
   vrDadosItem.SetValuesFrom(dataSet, True);
@@ -3062,9 +3063,17 @@ begin
     begin
       if vDetVeic.dataSet.FieldByName('nitem').AsInteger = vrDadosItem.nitem then
         versaoModelo := vDetVeic.dataSet.FieldByName('versao').AsInteger
-      else if vDetVeic.dataSet.State = dsBrowse then
-        if vDetVeic.dataSet.Locate('NITEM', vrDadosItem.nitem, []) then
-          versaoModelo := vDetVeic.dataSet.FieldByName('versao').AsInteger;
+      else
+      begin
+        detalhesVeiculo := TClientDataSet.Create(nil);
+        try
+          detalhesVeiculo.CloneCursor(vDetVeic.dataSet, True, False);
+          if detalhesVeiculo.Locate('NITEM', vrDadosItem.nitem, []) then
+            versaoModelo := detalhesVeiculo.FieldByName('versao').AsInteger;
+        finally
+          detalhesVeiculo.Free;
+        end;
+      end;
     end;
     vrDadosItem.grupo_fiscal_ibscbs_veiculo :=
       ObterGrupoFiscalIbsCbsModeloVeiculo(versaoModelo);
@@ -28979,7 +28988,7 @@ begin
   Result := False;
 end;
 
-function TNFCab.salvaDadosDetalhesVeiculo: boolean;
+function TNFCab.salvaDadosDetalhesVeiculo(AFinalizarEdicaoItem: Boolean): boolean;
 begin
   try
     Result := False;
@@ -29112,6 +29121,15 @@ begin
       if (vItem.vDetVeic.dataSet.state in [dsEdit, dsInsert]) then
         vItem.vDetVeic.dataSet.Post;
       result := True;
+    end;
+    // A confirmação mantém o item em edição para o GotoBookmark/Next do laço.
+    if Result and AFinalizarEdicaoItem and
+      (vItem.dataSet.State in [dsEdit, dsInsert]) then
+    begin
+      if vItem.dataSet.Modified then
+        Result := vItem.post
+      else
+        vItem.Cancel;
     end;
   except
     on e: Exception do begin
