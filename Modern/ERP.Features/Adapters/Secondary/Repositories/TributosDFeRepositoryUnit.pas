@@ -11,11 +11,7 @@ uses
 
 type
                                                               
-  {$IFDEF INTF_ON}
-  TributosDFeRepository = class(BaseRepository, ITributosDFeRepository)
-  {$ELSE}                                                              
   TributosDFeRepository = class(ITributosDFeRepository)
-  {$ENDIF}
   private
     function GetCamposSQL(): string;
   public

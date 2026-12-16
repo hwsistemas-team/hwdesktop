@@ -11,7 +11,8 @@ uses
   TributoDFeOrigemEnumUnit;
 
 type         
-  {$IFDEF INTF_ON}
+  // TODO contrato: converter para interface (ver handoff INTF_ON)
+  (*
   ITributosHandler = interface
     ['{E5BAC7CA-92E8-48E2-BFA1-0195D6EFDB6E}']
     procedure Load(NotaFiscalId, EmpresaId: Integer); overload;
@@ -21,7 +22,8 @@ type
     procedure Delete(const Id: string);
     procedure Clear();
     procedure Apply();
-  {$ELSE}
+  end;
+  *)
   ITributosHandler = class(BaseClass)
   public
     procedure Load(NotaFiscalId, EmpresaId: Integer); overload; virtual; abstract;
@@ -31,14 +33,9 @@ type
     procedure Delete(const Id: string); virtual; abstract;
     procedure Clear(); virtual; abstract;
     procedure Apply(); virtual; abstract;
-  {$ENDIF}
   end;
            
-  {$IFDEF INTF_ON}                                            
-  TributosHandler = class(TInterfacedObject, ITributosHandler)
-  {$ELSE}                                                     
   TributosHandler = class(ITributosHandler)
-  {$ENDIF}
   private
     FIBTransaction: TIBTransaction;
     FCache: TStrings;
@@ -51,15 +48,6 @@ type
     constructor Create(ATransaction: TIBTransaction; AOrigem: TributoDFeOrigemEnum);
     destructor Destroy; override;
 
-  {$IFDEF INTF_ON}
-    procedure Load(NotaFiscalId, EmpresaId: Integer); overload;
-    procedure Load(NotaFiscalId, EmpresaId, NItem: Integer); overload;
-    function GetItem(const Id: string): TributoDFeContextEtd;
-    procedure SetItem(const Id: string; Item: TributoDFeContextEtd);
-    procedure Delete(const Id: string);
-    procedure Clear();
-    procedure Apply();
-  {$ELSE}
     procedure Load(NotaFiscalId, EmpresaId: Integer); overload; override;
     procedure Load(NotaFiscalId, EmpresaId, NItem: Integer); overload; override;
     function GetItem(const Id: string): TributoDFeContextEtd; override;
@@ -67,7 +55,6 @@ type
     procedure Delete(const Id: string); override;
     procedure Clear(); override;
     procedure Apply(); override;
-  {$ENDIF}
   end;
 
 implementation
