@@ -355,5 +355,9 @@ inherited frmCadOperacoesInternas: TfrmCadOperacoesInternas
       Caption = 'Nota de ajuste de estoque'
       OnClick = miAjusteEstoqueClick
     end
+    object miNfceComplementar: TMenuItem
+      Caption = 'NFC-e complementar'
+      OnClick = miNfceComplementarClick
+    end
   end
 end

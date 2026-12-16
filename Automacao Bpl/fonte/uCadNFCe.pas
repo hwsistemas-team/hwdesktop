@@ -5157,6 +5157,9 @@ begin
       if NFCe.dataSet.FieldByName('COD_NFCE').AsInteger = DadosForm.CodNFCeAtiva then
         if DadosForm.EmCadastro then
         begin
+          if NFCe.dataSet.Active and (not NFCe.dataSet.IsEmpty) and
+            (NFCe.dataSet.FieldByName('cod_nfce').AsInteger > 0) then
+            NFCe.dataSet.RefreshRecord;
           NFCe.Edit;
           montarComponentes;
           PageControl1.ActivePage := TabSheet1;
@@ -6881,6 +6884,10 @@ begin
 
   nfce_v2_change_imagem_prod(nil);
 
+  if NFCe.dataSet.Active and (not NFCe.dataSet.IsEmpty) and
+    (NFCe.dataSet.FieldByName('cod_nfce').AsInteger > 0) then
+    NFCe.dataSet.RefreshRecord;
+
   if not NFCe.Edit then
     exit;
 
@@ -7818,6 +7825,10 @@ begin
       Exit;
     end;
     
+    if NFCe.dataSet.Active and (not NFCe.dataSet.IsEmpty) and
+      (NFCe.dataSet.FieldByName('cod_nfce').AsInteger > 0) then
+      NFCe.dataSet.RefreshRecord;
+
     if not NFCe.Edit then
       exit;
 

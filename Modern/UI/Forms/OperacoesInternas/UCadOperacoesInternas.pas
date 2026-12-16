@@ -25,11 +25,13 @@ type
     miNFCe: TMenuItem;
     miAjusteICMSST: TMenuItem;
     miAjusteEstoque: TMenuItem;
+    miNfceComplementar: TMenuItem;
     procedure SpeedButton11Click(Sender: TObject);
     procedure SpeedButton26Click(Sender: TObject);
     procedure miNFCeClick(Sender: TObject);
     procedure miAjusteICMSSTClick(Sender: TObject);
     procedure miAjusteEstoqueClick(Sender: TObject);
+    procedure miNfceComplementarClick(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure DBGrid1KeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
@@ -70,9 +72,11 @@ uses
 
 const
   CHAVE_OP_INTERNA_NFCE = 'nfc_op_internad_default';
+  CHAVE_OP_INTERNA_NFCE_COMPLEMENTAR = 'nfc_complementar_op_interna_default';
   CHAVE_OP_INTERNA_RESTITUICAO_ICMS_ST = 'nf_restituicao_icmsst_op_interna_default';
   CHAVE_OP_INTERNA_AJUSTE_ESTOQUE = 'nf_ajuste_estoque_op_interna_default';
   USO_NFCE = 'NFC-e';
+  USO_NFCE_COMPLEMENTAR = 'NFC-e complementar';
   USO_RESTITUICAO_ICMS_ST = 'Nota de ajuste de ICMS ST (restituição/complemento)';
   USO_AJUSTE_ESTOQUE = 'Nota de ajuste de estoque';
 
@@ -224,15 +228,17 @@ end;
 
 procedure TfrmCadOperacoesInternas.MapStateToForm;
 const
-  CHAVES: array[0..2] of string = (
+  CHAVES: array[0..3] of string = (
     CHAVE_OP_INTERNA_NFCE,
     CHAVE_OP_INTERNA_RESTITUICAO_ICMS_ST,
-    CHAVE_OP_INTERNA_AJUSTE_ESTOQUE
+    CHAVE_OP_INTERNA_AJUSTE_ESTOQUE,
+    CHAVE_OP_INTERNA_NFCE_COMPLEMENTAR
   );
-  USOS: array[0..2] of string = (
+  USOS: array[0..3] of string = (
     USO_NFCE,
     USO_RESTITUICAO_ICMS_ST,
-    USO_AJUSTE_ESTOQUE
+    USO_AJUSTE_ESTOQUE,
+    USO_NFCE_COMPLEMENTAR
   );
 var
   I: Integer;
@@ -344,6 +350,11 @@ end;
 procedure TfrmCadOperacoesInternas.miAjusteEstoqueClick(Sender: TObject);
 begin
   DefinirOperacaoPadrao(CHAVE_OP_INTERNA_AJUSTE_ESTOQUE, USO_AJUSTE_ESTOQUE);
+end;
+
+procedure TfrmCadOperacoesInternas.miNfceComplementarClick(Sender: TObject);
+begin
+  DefinirOperacaoPadrao(CHAVE_OP_INTERNA_NFCE_COMPLEMENTAR, USO_NFCE_COMPLEMENTAR);
 end;
 
 procedure TfrmCadOperacoesInternas.SpeedButton1Click(Sender: TObject);

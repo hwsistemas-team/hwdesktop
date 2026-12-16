@@ -1004,7 +1004,7 @@ begin
               with ICMS do
               begin
                 orig := StrToOrig(vOK, QrAux.FieldByName('ICM_ORIG').AsString);
-                if Trim(QrAux.FieldByName('ICM_CSOSN').AsString) <> '' then
+                if (Emit.CRT in [crtSimplesNacional, crtMEI]) and (Trim(QrAux.FieldByName('ICM_CSOSN').AsString) <> '') then
                 begin
                   CSOSN       := StrToCSOSNIcms(vOK, Trim(QrAux.FieldByName('ICM_CSOSN').AsString));
                   pCredSN     := QrAux.FieldByName('ICM_PCREDSN').AsFloat;
@@ -5224,10 +5224,10 @@ begin
     FEmitente.CNAE      := Trim(buscas.FieldByName('CNAE_FISCAL').AsString);
     if UpperCase(Trim(buscas.FieldByName('REGIME').AsString)) = 'SIMPLES' then
       FEmitente.CRT     := '1'
-    else if Pos('LUCRO', UpperCase(buscas.FieldByName('REGIME').AsString)) > 0 then
-      FEmitente.CRT     := '3'
+    else if Pos('SIMPLES / EXCESSO', UpperCase(Trim(buscas.FieldByName('REGIME').AsString))) > 0 then
+      FEmitente.CRT     := '2'
     else
-      FEmitente.CRT     := '2';
+      FEmitente.CRT     := '3';
 
     Aconfs := TConfig_sistema_classList.Create;
     Aconfs.AddKey('nfc_nfce_qrcode_versao').

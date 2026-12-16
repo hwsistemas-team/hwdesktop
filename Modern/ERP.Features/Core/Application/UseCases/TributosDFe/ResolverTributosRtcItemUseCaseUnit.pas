@@ -371,8 +371,7 @@ begin
       Exit;
   end;
 
-  if AInput.Documento.TipoEmissaoDocumento in [terComplemento,
-    terNfceComplementar] then
+  if AInput.Documento.TipoEmissaoDocumento = terComplemento then
     Exit;
 
   // Emissao propria segue o fluxo normal dos motores tambem na entrada; o

@@ -214,6 +214,7 @@ type
   RNFCe_Config = record
     tpemis: Smallint;
     UsarMensageriaAI: Boolean;
+    EmProducao: Boolean;
   end;
 
   RNFCe_MovOperador = record
@@ -266,6 +267,7 @@ type
     CstsIndefidos: TConfig_Sistema_class;
     NT: RNFCe_NotasTecnicas;
     OpInternaPadrao: string;
+    OpInternaComplementar: string;
   public
     function AgentValid: Boolean;
     function IsLocalAgent: Boolean;
@@ -997,6 +999,7 @@ type
     RegraFiscalId: StringNullable;
     CAtivSN: StringNullable;
     IndDoacao: Boolean;
+    EmProducao: Boolean;
   public
     class function Create(
       OpInternaId: string;
@@ -1015,7 +1018,8 @@ type
       ATipoEmissaoDocumento: TipoEmissaoRtc;
       ATipoRegra: TipoRegraTributoDFeEnum;
       const ARegraFiscalId, ACAtivSN: StringNullable;
-      AIndDoacao: Boolean
+      AIndDoacao: Boolean;
+      AEmProducao: Boolean
     ): TributoDFeOrquestradorInput; static;
   end;
 
@@ -1366,10 +1370,12 @@ var
   ARescueNFCe, ARescueForm: Boolean;
   ARescueConfNFCe, ANewConfNFCe: RNFCe;
   ARemoverItensDevolvidos: Boolean;
+  ARemontagemPendente: Boolean;
   AStatus, ASituacao: string;
 begin
 
   Result := False;
+  ARemontagemPendente := False;
 
   {$REGION 'Verificando estado do fomulario e objeto NFCe se instanciados'}
 
@@ -1512,6 +1518,7 @@ begin
 
     if NFCe.dataSet.FieldByName('cod_nfce').AsInteger > 0 then
     begin
+      ARemontagemPendente := True;
       NFCe.SqlExec('delete from nfce_item' +
         ' where cod_nfce = ' + IntToStr(ACodNFCe) +
         ' and cod_empresa = ' + vDadosIni.codEmpresa);
@@ -1554,6 +1561,7 @@ begin
 
       if NFCe.PedVenda_SetNFCeFromPedVenda(APedVenda, ARemoverItensDevolvidos) then
       begin
+        ARemontagemPendente := False;
         with frmCadNFCe do
         begin
           Form_PreparaTela;
@@ -1571,6 +1579,9 @@ begin
   finally
 
     {$REGION 'Voltando estado do formulário'}
+    if ARemontagemPendente then
+      NFCe.RollBackTransacao;
+
     NFCe.EmEmissaoEx := False;
 
     if not ARescueNFCe then
@@ -1642,8 +1653,7 @@ begin
     Input.Crt,
     Input.TpRegime,
     Input.DhFatoGerador,
-    AmbienteExecucao.DeProducao(
-      vDadosIni.vEmp.vNfe.webServiceAmbiente = 'Produção'),
+    AmbienteExecucao.DeProducao(Input.EmProducao),
     Input.TipoEmissaoDocumento,
     Input.TipoEmissao,
     Input.NaturezaEmissao,
@@ -2051,10 +2061,12 @@ var
   Aconf: TConfig_sistema_class;
   I, J: Integer;
 begin
-  SqlOpen('select tpemis from nfce_config where cod_empresa = %d', [vDadosIni.cod_empresa]);
+  FConfigNFCe.Config.EmProducao := False;
+  SqlOpen('select tpemis, ws_tbamb from nfce_config where cod_empresa = %d', [vDadosIni.cod_empresa]);
 
   FConfigNFCe.Config.tpemis := buscas.FieldByName('tpemis').AsInteger;
   FConfigNFCe.Config.tpemis := IfThen(FConfigNFCe.Config.tpemis = 9, 9, 1);
+  FConfigNFCe.Config.EmProducao := Trim(buscas.FieldByName('ws_tbamb').AsString) = '1';
 
   FConfigNFCe.CodigoClientePadrao := vDadosIni.getConfSisInt('cl_conf_codigo_cliente_padrao', buscas);
   FConfigNFCe.ConsultaIBPT        := vDadosIni.getConfSisBool('nf_ibpt_consulta_tributos', buscas);
@@ -2163,6 +2175,7 @@ begin
   //FConfigNFCe.NT.sinief_11_2025 := EncodeDate(2026, 01, 05);
   FConfigNFCe.ICM.CalcularICM_Efetivo := False;
   FConfigNFCe.OpInternaPadrao := '';
+  FConfigNFCe.OpInternaComplementar := '';
   AconfList := TConfig_sistema_classList.Create
     .AddKey('nf_s_conf_fcp')
     .AddKey('nf_s_icms_efetivo')
@@ -2173,6 +2186,7 @@ begin
     .AddKey('pos_virtual_conf')
     .AddKey('rtc_config')
     .AddKey('nfc_op_internad_default')
+    .AddKey('nfc_complementar_op_interna_default')
     .AddKey('hw_cloud_ia_conf')
     .MakeAll(buscas, vDadosIni.cod_empresa);
   try
@@ -2220,7 +2234,9 @@ begin
         Copy(Aconf.ReadString('Configuracao', 'UsarServicoMensageria', 'N'), 1, 1)
       )) = 'S'
       else if Aconf.chave = 'nfc_op_internad_default' then
-        FConfigNFCe.OpInternaPadrao := Aconf.value1_vc;
+        FConfigNFCe.OpInternaPadrao := Aconf.value1_vc
+      else if Aconf.chave = 'nfc_complementar_op_interna_default' then
+        FConfigNFCe.OpInternaComplementar := Aconf.value1_vc;
       //else if Aconf.chave = 'nfc_emissao_vedada_cnpj' then
         //FConfigNFCe.NT.sinief_11_2025 := StrToDateDef(Aconf.value1_vc, FConfigNFCe.NT.sinief_11_2025);
     end;
@@ -3295,6 +3311,7 @@ var
   ItensIcms: IcmsDocumentoNFCeItens;
   MotivoIcms: string;
   resultadoRegime: ResultadoRegimeDocumento;
+  gravouPadrao: Boolean;
   utilsInfCompl: TSpedInfComplUtils;
   infCompl: TInfComplementarModel;
   txtInfCpl: string;
@@ -3452,7 +3469,18 @@ begin
           Continue;
         end;
 
-        if AplicarRegimeSimplesCabecalho(resultadoRegime) then
+        gravouPadrao := False;
+        if resultadoRegime.LevaRtc and
+          (Trim(FConfigNFCe.OpInternaComplementar) <> '') then
+        begin
+          if not (dataSet.State in [dsInsert, dsEdit]) then
+            dataSet.Edit;
+          dataSet.FieldByName('op_interna_id').AsString :=
+            FConfigNFCe.OpInternaComplementar;
+          gravouPadrao := True;
+        end;
+
+        if AplicarRegimeSimplesCabecalho(resultadoRegime) or gravouPadrao then
         begin
           dataSet.Post;
           if not ApplyChanges(False) then
@@ -3608,6 +3636,19 @@ begin
         end
         else
         begin
+          if resultadoRegime.LevaRtc and
+            (Trim(FConfigNFCe.OpInternaComplementar) = '') then
+          begin
+            if nfcDest.cod_nfce < 0 then
+              SqlExec(nfcDest.SQLMotor().SQLDelete);
+            erros.Add(Format('NFC-e %s: %s',
+              [VarToStr(nfcOrig.num_nf),
+               'Não foi possível gerar: não há operação interna padrão para NFC-e complementar. ' +
+               'Defina-a em Cadastro de Operações Internas, no botão de operação padrão, opção NFC-e complementar.']));
+            iCountNfsNaogeradas := iCountNfsNaogeradas + 1;
+            Continue;
+          end;
+
           // Aqui a trigger NFCE_ITEM_CALC_IMP vai desconsiderar essa nfce e não calcular o imposto novamente
           SqlOpen('select RDB$SET_CONTEXT(''USER_SESSION'', ''COD_NFCE_COMPL'', ''%d'') from RDB$DATABASE', [nfcDest.cod_nfce]);
 
@@ -3618,6 +3659,25 @@ begin
 
             SqlExec(nfcItList.Items[iItCod].SQLMotor().SQLUpdate);
 
+          end;
+
+          if resultadoRegime.LevaRtc then
+          begin
+            try
+              RecalcularTributosRTC(True);
+              SomarTotaisTributosRTC();
+            except
+              on E: Exception do
+              begin
+                if nfcDest.cod_nfce < 0 then
+                  SqlExec(nfcDest.SQLMotor().SQLDelete);
+                erros.Add(Format('NFC-e %s: %s',
+                  [VarToStr(nfcOrig.num_nf),
+                   'Não foi possível gerar a NFC-e complementar: ' + E.Message]));
+                iCountNfsNaogeradas := iCountNfsNaogeradas + 1;
+                Continue;
+              end;
+            end;
           end;
 
           iTemp := nfcDest.cod_nfce;
@@ -3925,6 +3985,7 @@ var
   I: Integer;
   SeqPrecoPadrao, Str: string;
   resultadoRegime: ResultadoRegimeDocumento;
+  PodeAlterarItens: Boolean;
 begin
   Result := False;
 
@@ -3963,14 +4024,16 @@ begin
       Exit;      
     end;
 
-  if PermiteAlteracaoItens or PermiteAlteracaoPagamento then
+  PodeAlterarItens := PermiteAlteracaoItens;
+  if PodeAlterarItens or PermiteAlteracaoPagamento then
   begin
     if not vDadosIni.PesqPros('NFC010', 'ALTERAR', Audit_Dados ,
       'NFCE', Audit_Codigo) then
       exit;
 
-    if not ResolverRegimeSimplesCabecalho(resultadoRegime) then
-      Exit;
+    if PodeAlterarItens then
+      if not ResolverRegimeSimplesCabecalho(resultadoRegime) then
+        Exit;
 
     result := inherited edit;
     FKeyBeforeEdit := '';
@@ -3996,6 +4059,9 @@ begin
       if PedVenda_VerificarVinculo(True) then
         dataSet.RefreshRecord;
 
+      if PodeAlterarItens then
+        PodeAlterarItens := PermiteAlteracaoItens;
+
       FEspelho := EspelhoValores.Create(
         fequals('DESC_POR_ITEM', 'S'),
         ffloat('vprod'), ffloat('vdesc'), ffloat('vfrete'), ffloat('vseg'), ffloat('voutro')
@@ -4005,10 +4071,15 @@ begin
       if not fnull('op_interna_id') and fempty('op_interna_id') then
         dataSet.FieldByName('op_interna_id').Clear();
 
-      if AplicarRegimeSimplesCabecalho(resultadoRegime) then
+      if PodeAlterarItens then
       begin
-        dataSet.Post;
-        SalvarECalcular(False, True);
+        if AplicarRegimeSimplesCabecalho(resultadoRegime) or
+          ((fint('cod_nfce') > 0) and Itens.dataSet.Active and
+          (Itens.dataSet.RecordCount > 0)) then
+        begin
+          dataSet.Post;
+          SalvarECalcular(False, True);
+        end;
       end;
     end;
   end
@@ -7273,7 +7344,8 @@ begin
       tctAutomatica,
       StringNullable.NullInstance,
       StringNullable.NullInstance,
-      False
+      False,
+      FConfigNFCe.Config.EmProducao
     ));
     try
       if tributosRTC <> nil then
@@ -7293,6 +7365,7 @@ begin
     '( ' +
     '  select ' +
     '    ni.cod_nfce, ni.cod_empresa, ni.seqid, ' +
+    '    case when c.id is null then 0 else ' +
     '    ( coalesce(ni.vprod, 0) ' +
     '      - coalesce(ni.vdesc, 0) ' +
     '      + coalesce(ni.vfrete, 0) ' +
@@ -7305,9 +7378,9 @@ begin
       '      + coalesce(m.vtotibsmonoitem, 0) ' +
       '      + coalesce(m.vtotcbsmonoitem, 0) '
     ) +
-    '     ) vitem ' + 
+    '     ) end vitem ' + 
     '  from nfce_item ni ' +
-    '    inner join dfe_trib_contexto c on c.id = ni.dfe_trib_id and c.origem = 1 ' +
+    '    left join dfe_trib_contexto c on c.id = ni.dfe_trib_id and c.origem = 1 ' +
     '    left join dfe_trib_gibscbs g on g.id = c.id ' +
     '    left join dfe_trib_monofasia m on m.id = c.id ' +
     '    left join dfe_trib_is s on s.id = c.id ' +
@@ -7342,13 +7415,12 @@ function TNFCe.ExecutarResolverRegimeDocumento(
 var
   resultado: ResultadoRegimeDocumento;
 begin
-  // NFC-e complementar tambem carimba os dados do emitente; o calculo
-  // continua SEM_RTC pelo TipoEmissao informado ao UC-01.
+  // NFC-e complementar tambem carimba os dados do emitente; o calculo RTC
+  // segue o TipoEmissao informado ao UC-01.
   resultado := Container.GetInstance().ErpFeaturesFactory
     .CreateResolverRegimeDocumentoUseCase().Executar(
       StrToIntDef(vDadosIni.codEmpresa, 0), CrtDaEmpresaNFCe, fdate('dhemi'),
-      AmbienteExecucao.DeProducao(
-        vDadosIni.vEmp.vNfe.webServiceAmbiente = 'Produção'),
+      AmbienteExecucao.DeProducao(FConfigNFCe.Config.EmProducao),
       True, ATpRegimeDocumento, AValidarTpGravado);
 
   Result := resultado;
@@ -7585,7 +7657,7 @@ var
 begin
   Result := False;
 
-  // NFC-e complementar continua SEM_RTC pelo TipoEmissao (plano 4.6).
+  // A complementar nao passa por esta validacao; o RTC e garantido na criacao.
   if EhComplementar then
   begin
     Result := True;
@@ -8755,6 +8827,38 @@ begin
   .ParamValue('cod_nfce', fint('cod_nfce'))
   .ParamValue('cod_empresa', fint('cod_empresa'))
   .ExecSQL();
+  queryCons.SQL(
+    'update nfce set ' +
+    '  vnftot = 0, ' +
+    '  vbcibscbs = 0, ' +
+    '  ibsuf_vdif = 0, ' +
+    '  ibsuf_vdevtrib = 0, ' +
+    '  vibsuf = 0, ' +
+    '  ibsmun_vdif = 0, ' +
+    '  ibsmun_vdevtrib = 0, ' +
+    '  vibsmun = 0, ' +
+    '  vibs = 0, ' +
+    '  cbs_vdif = 0, ' +
+    '  cbs_vdevtrib = 0, ' +
+    '  vcbs = 0, ' +
+    '  vibsmono = 0, ' +
+    '  vcbsmono = 0, ' +
+    '  vibsmonoreten = 0, ' +
+    '  vcbsmonoreten = 0, ' +
+    '  vibsmonoret = 0, ' +
+    '  vcbsmonoret = 0, ' +
+    '  vis = 0, ' +
+    '  vibssn = null, ' +
+    '  vcbssn = null ' +
+    'where cod_nfce = :cod_nfce and cod_empresa = :cod_empresa ' +
+    '  and not exists ( ' +
+    '    select 1 from nfce_item ni ' +
+    '    where ni.cod_nfce = nfce.cod_nfce and ni.cod_empresa = nfce.cod_empresa ' +
+    '  )'
+  )
+  .ParamValue('cod_nfce', fint('cod_nfce'))
+  .ParamValue('cod_empresa', fint('cod_empresa'))
+  .ExecSQL();
 end;
 
 procedure TNFCe.UnRegisterNotificationToField(const FieldName: string);
@@ -9399,7 +9503,7 @@ end;
 
 procedure TNFCe_Itens.AtualizarDadosFiscais();
 begin
-  if NFCeAOwer.EhComplementar then
+  if NFCeAOwer.fint('cod_nfce_complementada') > 0 then
     Exit;
 
   if dataSet.FieldByName('tipo_item').AsString = 'P' then
@@ -10432,33 +10536,15 @@ begin
     if not NFCeAOwer.PermiteAlteracaoItens then
       Exit;
 
+    if not Alteracao then
+    begin
+      Application.MessageBox(PChar('A NFC-e não aceita item de serviço. Para vender serviço, emita a NFS-e (nota fiscal de serviço).'), 'Atenção', 0 + 64);
+      Exit;
+    end;
+
     if not NFCeAOwer.SetCodigoInterno then
       raiseExceptionCreate('Item não pode ser incluído por problemas ao gerar código interno da NFC-e: TNFCe_Itens.SetProduto', '');
 
-    if not Alteracao then
-    begin
-      Processo := 'NFC020';
-      Acao := 'INCLUIR';
-      if not vDadosIni.PesqPros(Processo, Acao, Trim(NFCeAOwer.dataSet.FieldByName('cod_nfce').AsString) +
-        ' S:' + Trim(FServ.dataSet.FieldByName('cod_servico').AsString),
-        'NFCE_ITEM', Trim(NFCeAOwer.dataSet.FieldByName('cod_nfce').AsString)) then
-        exit;
-
-      if not Insert then
-        Exit;
-
-      if not (dataSet.State in [dsInsert, dsEdit]) then
-        Exit;
-
-      if FServ.dataSet.RecordCount = 0 then
-        raiseExceptionCreate('Nenhum produto encontrado', '');
-
-      dataSet.FieldByName('tipo_item').AsString := 'S';
-      dataSet.FieldByName('cod_servico').AsInteger := FServ.dataSet.FieldByName('cod_servico').AsInteger;
-      dataSet.FieldByName('cod_grade').AsInteger := 0;
-    end
-    else
-    begin
       Processo := 'NFC021';
       Acao := 'ALTERAR';
       if not vDadosIni.PesqPros(Processo, Acao, Audit_Dados,
@@ -10468,7 +10554,6 @@ begin
       AtualizarTotaisNFCe(True);
       dataSet.Edit;
       FServ.buscaServico(dataSet.FieldByName('cod_servico').AsInteger);
-    end;
 
     dataSet.FieldByName('num_fab_prod').AsString := Codigo;
     dataSet.FieldByName('xprod').AsString := Descricao;
@@ -10583,7 +10668,8 @@ begin
     tctAutomatica,
     StringNullable.NullInstance,
     StringNullable.NullInstance,
-    False
+    False,
+    NFCeAOwer.ConfigNFCe.Config.EmProducao
   ));
   try
     if tributosRTC <> nil then
@@ -10600,6 +10686,7 @@ begin
       '( ' +
       '  select ' +
       '    ni.cod_nfce, ni.cod_empresa, ni.seqid, ' +
+      '    case when c.id is null then 0 else ' +
       '    ( coalesce(ni.vprod, 0) ' +
       '      - coalesce(ni.vdesc, 0) ' +
       '      + coalesce(ni.vfrete, 0) ' +
@@ -10612,9 +10699,9 @@ begin
         '      + coalesce(m.vtotibsmonoitem, 0) ' +
         '      + coalesce(m.vtotcbsmonoitem, 0) '
       ) +
-      '     ) vitem ' + 
+      '     ) end vitem ' + 
       '  from nfce_item ni ' +
-      '    inner join dfe_trib_contexto c on c.id = ni.dfe_trib_id and c.origem = 1 ' +
+      '    left join dfe_trib_contexto c on c.id = ni.dfe_trib_id and c.origem = 1 ' +
       '    left join dfe_trib_gibscbs g on g.id = c.id ' +
       '    left join dfe_trib_monofasia m on m.id = c.id ' +
       '    left join dfe_trib_is s on s.id = c.id ' +
@@ -13443,7 +13530,8 @@ class function TributoDFeOrquestradorInput.Create(OpInternaId, TributoDFeId,
   ATipoEmissaoDocumento: TipoEmissaoRtc;
   ATipoRegra: TipoRegraTributoDFeEnum;
   const ARegraFiscalId, ACAtivSN: StringNullable;
-  AIndDoacao: Boolean): TributoDFeOrquestradorInput;
+  AIndDoacao: Boolean;
+  AEmProducao: Boolean): TributoDFeOrquestradorInput;
 begin
   Result.OpInternaId := OpInternaId;
   Result.TributoDFeId := TributoDFeId;
@@ -13471,6 +13559,7 @@ begin
   Result.RegraFiscalId := ARegraFiscalId;
   Result.CAtivSN := ACAtivSN;
   Result.IndDoacao := AIndDoacao;
+  Result.EmProducao := AEmProducao;
 end;
 
 end.

@@ -330,7 +330,13 @@ type
     [Test]
     procedure NfceNaoDeveConsultarRepositorioDeCst;
     [Test]
-    procedure NfceDeveRetornarSemRtcEmComplementar;
+    procedure DeveCalcularNfceComplementarProprioCrt3Em2026;
+    [Test]
+    procedure DeveRetornarSemRtcEmNfceComplementarCrt1ECrt2AntesDe2027;
+    [Test]
+    procedure DeveRetornarValidacoesEmNfceComplementarSemRegraAplicavel;
+    [Test]
+    procedure DeveCalcularNfceComplementarComCstSemExigenciaDeGIbsCbs;
     [Test]
     procedure NfceDeveManterSituacaoESaidaDaPropriaAutomatica;
   end;
@@ -2102,16 +2108,87 @@ begin
   end;
 end;
 
-procedure TTestResolverTributosRtcItemUseCase.NfceDeveRetornarSemRtcEmComplementar;
+procedure TTestResolverTributosRtcItemUseCase.DeveCalcularNfceComplementarProprioCrt3Em2026;
 var
   R: ResolverTributosRtcItemResult;
 begin
-  R := ExecutarItem(DocumentoNfce(1, EncodeDate(2027, 2, 15),
+  R := ExecutarItem(DocumentoNfce(3, EncodeDate(2026, 6, 1),
+      terNfceComplementar), 'OPINT-1', Item);
+  try
+    Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+    Assert.IsTrue(R.Validacoes.IsValid);
+    Assert.IsNotNull(R.Tributos);
+    Assert.AreEqual(1, FCalcula.Chamadas);
+    Assert.AreEqual(0, FSN.Chamadas);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveRetornarSemRtcEmNfceComplementarCrt1ECrt2AntesDe2027;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  R := ExecutarItem(DocumentoNfce(1, EncodeDate(2026, 6, 1),
       terNfceComplementar), 'OPINT-1', Item);
   try
     Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
     Assert.IsNull(R.Tributos);
     Assert.AreEqual(0, FCalcula.Chamadas);
+    Assert.AreEqual(0, FSN.Chamadas);
+  finally
+    R.Tributos.Free;
+  end;
+
+  R := ExecutarItem(DocumentoNfce(2, EncodeDate(2026, 6, 1),
+      terNfceComplementar), 'OPINT-1', Item);
+  try
+    Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
+    Assert.IsNull(R.Tributos);
+    Assert.AreEqual(0, FCalcula.Chamadas);
+    Assert.AreEqual(0, FSN.Chamadas);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveRetornarValidacoesEmNfceComplementarSemRegraAplicavel;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  FOperacoesRepo.LimparCandidatos;
+
+  R := ExecutarItem(DocumentoNfce(3, EncodeDate(2026, 6, 1),
+      terNfceComplementar), 'OPINT-1', Item);
+  try
+    Assert.AreEqual(Ord(rtrValidacoes), Ord(R.Situacao));
+    Assert.IsNull(R.Tributos);
+    Assert.IsFalse(R.Validacoes.IsValid);
+    Assert.AreEqual(0, FCalcula.Chamadas);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveCalcularNfceComplementarComCstSemExigenciaDeGIbsCbs;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  FCstRepo.SituacaoToReturn := SituacaoCst('410', False, False);
+  FCalcula.Resultado.Free;
+  FCalcula.Resultado := CriarRocSemGrupos(410);
+
+  R := ExecutarItem(DocumentoNfce(3, EncodeDate(2026, 6, 1),
+      terNfceComplementar), 'OPINT-1', Item);
+  try
+    Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+    Assert.IsTrue(R.Validacoes.IsValid);
+    Assert.IsNotNull(R.Tributos);
+    Assert.IsNull(R.Tributos.IbsCbs.GIbsCbs);
+    Assert.IsNull(R.Tributos.IbsCbs.TribSN);
+    Assert.AreEqual('410', R.Tributos.IbsCbs.Cst);
+    Assert.AreEqual(1, FCalcula.Chamadas);
+    Assert.AreEqual(0, FSN.Chamadas);
   finally
     R.Tributos.Free;
   end;
