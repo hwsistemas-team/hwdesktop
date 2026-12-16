@@ -29215,7 +29215,8 @@ begin
         vItem.dataset.Edit;
       if vItem.dataset.state = dsEdit then
       begin
-        vItem.vrDadosItem.tributosRTC := vItem.GetStateTributoRTC();
+        if not AEmConfirmacao then
+          vItem.vrDadosItem.tributosRTC := vItem.GetStateTributoRTC();
 
         if not calcularValores(False) then
           Exit;
