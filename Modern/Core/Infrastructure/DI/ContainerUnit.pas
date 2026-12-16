@@ -8,8 +8,8 @@ uses
   ISessionContextUnit;
 
 type
-  IErpFeaturesFactory = {$IFDEF INTF_ON} IErpFeaturesFactory {$ELSE} ErpFeaturesFactory {$ENDIF};
-  IFiscalCalculosFactory = {$IFDEF INTF_ON} IFiscalCalculosFactory {$ELSE} FiscalCalculosFactory {$ENDIF};
+  IErpFeaturesFactory = ErpFeaturesFactory;
+  IFiscalCalculosFactory = FiscalCalculosFactory;
 
   Container = class
   private

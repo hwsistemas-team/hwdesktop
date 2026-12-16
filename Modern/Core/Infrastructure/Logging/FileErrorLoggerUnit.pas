@@ -6,25 +6,17 @@ uses
   SysUtils, IErrorLoggerUnit, FileConfigUnit;
 
 type         
-  {$IFDEF INTF_ON}         
-  FileErrorLogger = class(TInterfacedObject, IErrorLogger)
-  {$ELSE}            
   FileErrorLogger = class(IErrorLogger)
-  {$ENDIF}
   private
-    FSemaphor: {$IFDEF INTF_ON} IReadWriteSync {$ELSE} TMultiReadExclusiveWriteSynchronizer {$ENDIF};
+    FSemaphor: TMultiReadExclusiveWriteSynchronizer;
     FLogDirectory: string;
     FFileName: string;
     FPrefix: string;
   public
     constructor Create(const Config: FileConfig);
     destructor Destroy; override;
-  {$IFDEF INTF_ON}
-    procedure LogError(const Value: string);
-  {$ELSE}                                   
     procedure LogError(const Value: string); overload; override;
     procedure LogError(const Value: string; const Args: array of const); overload; override;
-  {$ENDIF}
   end;
 
 implementation
@@ -44,7 +36,7 @@ end;
 
 destructor FileErrorLogger.Destroy;
 begin
-  {$IFNDEF INTF_ON} FSemaphor.Free(); {$ENDIF}
+  FSemaphor.Free();
   inherited;
 end;
 

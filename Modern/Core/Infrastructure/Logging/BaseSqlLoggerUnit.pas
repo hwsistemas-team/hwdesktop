@@ -7,34 +7,19 @@ uses
 
 type
 
-  {$IFDEF INTF_ON}
-  BaseSqlLogger = class(TInterfacedObject)
-  {$ELSE}
   BaseSqlLogger = class(ISqlLogger)
-  {$ENDIF}
   protected
     FOptions: SqlLoggerOptions;
     FSemaphor: IReadWriteSync;
     FQueryStart: TDateTime;
     FCurrentSQL: string;
-  {$IFDEF INTF_ON}
-    procedure WriteToLog(const Content: string); virtual; abstract;
-  {$ENDIF}
     function FormatParams(const Params: ParametersValues): string;
   public                      
-  {$IFDEF INTF_ON}        
-    procedure BeginQuery(const SQL: string; const Parameters: ParametersValues); overload; virtual;
-    procedure BeginQuery(const SQL: string; BatchCount: Integer; const Parameters: ParametersValues); overload; virtual;
-    procedure EndQuerySuccess(RowsAffected: Integer = 0); virtual;
-    procedure EndQueryError(const Error: string; const Parameters: ParametersValues; BatchIndex: Integer = -1); virtual;
-    procedure SetOptions(Options: SqlLoggerOptions = [ loQuery ]); virtual;
-  {$ELSE}
     procedure BeginQuery(const SQL: string; const Parameters: ParametersValues); overload; override;
     procedure BeginQuery(const SQL: string; BatchCount: Integer; const Parameters: ParametersValues); overload; override;
     procedure EndQuerySuccess(RowsAffected: Integer = 0); override;
     procedure EndQueryError(const Error: string; const Parameters: ParametersValues; BatchIndex: Integer = -1); override;
     procedure SetOptions(Options: SqlLoggerOptions = [ loQuery ]); override;
-  {$ENDIF}
   end;
 
 implementation
