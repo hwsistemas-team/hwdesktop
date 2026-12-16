@@ -19,7 +19,7 @@ type
     FEmpresasRepo: TEmpresasRepositoryStub;
     FUseCase: IResolverRegimeSimplesUseCase;
     procedure Semear(const AId: string; AEmpresaId: Integer; AInicio: TDate; AFim: TDateTime;
-      ARegime: RegimeApuracaoSimples);
+      ARegime: RegimeApuracaoSimples; ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples = trisNaoInformado);
     procedure AdicionarEmpresa(AId: Integer; const ARazao, AFantasia, AIdentificacao: string);
   public
     [Setup]
@@ -53,6 +53,9 @@ type
     procedure DeveConsultarSomenteAEmpresaInformada;
 
     [Test]
+    procedure DeveExporTipoRegimeIbsCbsDaVigencia;
+
+    [Test]
     procedure DevePropagarFalhaTecnicaComoExcecao;
   end;
 
@@ -82,11 +85,12 @@ begin
 end;
 
 procedure TTestResolverRegimeSimplesUseCase.Semear(const AId: string; AEmpresaId: Integer;
-  AInicio: TDate; AFim: TDateTime; ARegime: RegimeApuracaoSimples);
+  AInicio: TDate; AFim: TDateTime; ARegime: RegimeApuracaoSimples;
+  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples);
 var
   vigencia: RegimeSimplesEtd;
 begin
-  vigencia := NovaVigenciaDeTeste(AId, AEmpresaId, AInicio, AFim, ARegime);
+  vigencia := NovaVigenciaDeTeste(AId, AEmpresaId, AInicio, AFim, ARegime, ATpRegimeIbsCbs);
   try
     FRegimesRepo.Semear(vigencia);
   finally
@@ -208,6 +212,18 @@ begin
 
   Assert.AreEqual(EMPRESA_ALFA, FRegimesRepo.UltimaEmpresaListada);
   Assert.AreEqual(0, FRegimesRepo.ListarParaGravacaoChamadas);
+end;
+
+procedure TTestResolverRegimeSimplesUseCase.DeveExporTipoRegimeIbsCbsDaVigencia;
+var
+  resultado: ResultadoRegimeSimples;
+begin
+  Semear('A1', EMPRESA_ALFA, DataDeTeste(2027, 1, 1), SEM_FIM, rasCbsNoDASIbsRegular, trisPendenteCrt2);
+
+  resultado := FUseCase.Executar(EMPRESA_ALFA, DataDeTeste(2027, 6, 1));
+
+  Assert.IsTrue(resultado.Habilitado);
+  Assert.IsTrue(resultado.TpRegimeIbsCbs = trisPendenteCrt2);
 end;
 
 procedure TTestResolverRegimeSimplesUseCase.DevePropagarFalhaTecnicaComoExcecao;

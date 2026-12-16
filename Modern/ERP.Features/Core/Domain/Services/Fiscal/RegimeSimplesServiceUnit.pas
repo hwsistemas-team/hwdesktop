@@ -393,7 +393,7 @@ begin
       'a vigência ' + DescreverVigencia(encontrada) + ' tem fim anterior ao início. Corrija o cadastro de regimes.')
   else
     Result := ResultadoRegimeSimples.CriarHabilitado(AEmpresaId, ADataFiscal, encontrada.Regime,
-      encontrada.InicioVigencia, encontrada.FimVigencia);
+      encontrada.InicioVigencia, encontrada.FimVigencia, encontrada.TpRegimeIbsCbs);
 end;
 
 end.

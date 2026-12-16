@@ -1341,7 +1341,6 @@ begin
 
   vNf.vItem.selecionaItens(ACodNF);
   vNf.Edit;
-  vNf.dataSet.FieldByName('dfe_trib_ignorar').Clear; // Nos itens vai tratar
 
   for I := 0 to Pred(vNf.vClFor.EndDoc.lista.Count) do with vNf.vClFor.EndDoc.lista.Items[I] do
     if (vNf.dataSet.FieldByName('cod_cliente').AsInteger = cod_cliente) and
@@ -1372,8 +1371,6 @@ begin
     vNf.vItem.dataSet.First;
     while not vNf.vItem.dataSet.Eof do
     begin
-      if vNf.fnull('dfe_trib_ignorar') and not vNf.vItem.fempty('dfe_trib_id') then
-        vNf.dataSet.FieldByName('dfe_trib_ignorar').AsInteger := Ord(ynNo);
 
       vNf.vItem.dataSet.Edit;
       vNf.vItem.dataSet.FieldByName('ucom').AsString       := AnsiUpperCase(vNf.vItem.fstr('ucom'));
@@ -1713,8 +1710,6 @@ begin
         end;      
       end;
 
-      if vNf.fnull('dfe_trib_ignorar') then // Nenhum item tem dfe_trib_id, entao ignora
-        vNf.dataSet.FieldByName('dfe_trib_ignorar').AsInteger := Ord(ynYes);
 
       if vNf.vItem.dataSet.FieldByName('indtot').Value <> 0 then
         vNf.vItem.calcucarAntecipacaoTributariaST(vNf, opdImportacaoXML);
@@ -2022,7 +2017,6 @@ begin
 
   vNf.vItem.selecionaItens(ACodNF);
   vNf.Edit;
-  vNf.dataSet.FieldByName('dfe_trib_ignorar').Clear; // Nos itens vai tratar
 //  for I := 0 to Pred(vNf.vClFor.EndDoc.lista.Count) do with vNf.vClFor.EndDoc.lista.Items[I] do
 //    if (vNf.dataSet.FieldByName('cod_cliente').AsInteger = cod_cliente) and
 //       (vNf.dataSet.FieldByName('dest_seqid').AsInteger = dest_seqid) then
@@ -2039,8 +2033,6 @@ begin
     vNf.vItem.dataSet.First;
     while not vNf.vItem.dataSet.Eof do
     begin
-      if vNf.fnull('dfe_trib_ignorar') and not vNf.vItem.fempty('dfe_trib_id') then
-        vNf.dataSet.FieldByName('dfe_trib_ignorar').AsInteger := Ord(ynNo);
 
       vNf.vItem.dataSet.Edit;
       vNf.vItem.dataSet.FieldByName('ucom').AsString       := AnsiUpperCase(vNf.vItem.fstr('ucom'));
@@ -2224,8 +2216,6 @@ begin
     {$ENDREGION}
 
     {$REGION 'Processando cabeçalho'}
-    if vNf.fnull('dfe_trib_ignorar') then // Nenhum item tem dfe_trib_id, entao ignora
-      vNf.dataSet.FieldByName('dfe_trib_ignorar').AsInteger := Ord(ynYes);
 
 //    vNf.dataSet.FieldByName('base_ipi').AsFloat := ABaseIPI;
     vNf.dataSet.FieldByName('status').AsString := 'Fechada';
@@ -2285,7 +2275,6 @@ var
   tribHandlerGetter: ITributosHandler;
   tribHandlerSetter: ITributosPersistentHandler;
   tribDFe: TributoDFeContextEtd;
-  ignorarTribDFe: YesNoEnum;
 begin
   Result := True;
   try
@@ -2516,7 +2505,6 @@ begin
             Exit;
 
         tribHandlerGetter.Load( pCodNF, vDadosIni.cod_empresa );
-        ignorarTribDFe := YesNoEnum(vNota.buscas.FieldByName('dfe_trib_ignorar').AsInteger);
 
         if vNota.dataSet.IsEmpty then
         begin
@@ -2775,7 +2763,6 @@ begin
                 vNota.vItem.dataSet.FieldByName('dfe_trib_id').AsString := tribDFe.Id;
                 tribHandlerSetter.SetItem( tribDFe, tdfoNotaFiscal );
 
-                ignorarTribDFe := ynNo;
               end
               else
                 vNota.vItem.dataSet.FieldByName('dfe_trib_id').Value := Null;
@@ -2891,7 +2878,6 @@ begin
       vNota.dataSet.FieldByName('valor_icm').AsFloat := 0;
     end;
 
-    vNota.dataSet.FieldByName('dfe_trib_ignorar').AsInteger := Ord(ignorarTribDFe);
 
     vNota.dataSet.FieldByName('obs').Value := Null;
     vNota.dataSet.FieldByName('data_ent_saida').Value := Null;

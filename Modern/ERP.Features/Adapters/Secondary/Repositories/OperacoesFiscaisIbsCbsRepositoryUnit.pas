@@ -212,6 +212,7 @@ begin
   Result.OperacaoInternaDescricao := Q.FieldAsString('OP_DESCRICAO');
   Result.GrupoFiscalDescricao := Q.FieldAsString('GRUPO_DESCRICAO');
   Result.RegraFiscalDescricao := Q.FieldAsString('REGRA_DESCRICAO');
+  Result.CAtivSN := Q.FieldAsStringNullable('CATIVSN');
 end;
 
 { OperacoesFiscaisIbsCbsRepository }
@@ -230,7 +231,7 @@ begin
 
   Q := FConnection.CreateQuery(
     'SELECT o.ID, o.OP_INTERNA_ID, o.REGRA_FISCAL_ID, o.GRUPO_FISCAL_ID, ' +
-    ' o.DATA_INI_VIGENCIA, o.DATA_FIM_VIGENCIA, o.DATA_CADASTRO, o.DATA_ALTERACAO, o.ATIVO, ' +
+    ' o.DATA_INI_VIGENCIA, o.DATA_FIM_VIGENCIA, o.DATA_CADASTRO, o.DATA_ALTERACAO, o.ATIVO, o.CATIVSN, ' +
     ' e.COD_EMPRESA, ' +
     ' op.DESCRICAO as OP_DESCRICAO, g.DESCRICAO as GRUPO_DESCRICAO, ' +
     ' r.DESCRICAO as REGRA_DESCRICAO ' +
@@ -298,7 +299,7 @@ begin
       // devolvida pela consulta nao tem significado.
       Q := FConnection.CreateQuery(
         'SELECT o.ID, o.OP_INTERNA_ID, o.REGRA_FISCAL_ID, o.GRUPO_FISCAL_ID, ' +
-        ' o.DATA_INI_VIGENCIA, o.DATA_FIM_VIGENCIA, o.DATA_CADASTRO, o.DATA_ALTERACAO, o.ATIVO, ' +
+        ' o.DATA_INI_VIGENCIA, o.DATA_FIM_VIGENCIA, o.DATA_CADASTRO, o.DATA_ALTERACAO, o.ATIVO, o.CATIVSN, ' +
         ' e.COD_EMPRESA, ' +
         ' op.DESCRICAO as OP_DESCRICAO, g.DESCRICAO as GRUPO_DESCRICAO, ' +
         ' r.DESCRICAO as REGRA_DESCRICAO ' +
@@ -367,6 +368,7 @@ begin
       .ByName('GRUPO_FISCAL_ID', Input.GrupoFiscalId )
       .ByName('DATA_INI_VIGENCIA', Input.InicioVigencia )
       .ByName('DATA_FIM_VIGENCIA', Input.FimVigencia )
+      .ByName('CATIVSN', Input.CAtivSN )
       .Build();
 
   // A transacao pertence ao caso de uso; aqui apenas executamos as gravacoes
@@ -374,10 +376,10 @@ begin
   FConnection.ExecuteCommand(
     'INSERT INTO OP_FISCAIS_IBSCBS ' +
     ' (ID, OP_INTERNA_ID, REGRA_FISCAL_ID, GRUPO_FISCAL_ID, ' +
-    '    DATA_INI_VIGENCIA, DATA_FIM_VIGENCIA) ' +
+    '    DATA_INI_VIGENCIA, DATA_FIM_VIGENCIA, CATIVSN) ' +
     ' VALUES ' +
     '(:ID, :OP_INTERNA_ID, :REGRA_FISCAL_ID, :GRUPO_FISCAL_ID, ' +
-    '    :DATA_INI_VIGENCIA, :DATA_FIM_VIGENCIA)',
+    '    :DATA_INI_VIGENCIA, :DATA_FIM_VIGENCIA, :CATIVSN)',
     Params
   );
 
@@ -409,6 +411,7 @@ begin
       .ByName('GRUPO_FISCAL_ID', Input.GrupoFiscalId )
       .ByName('DATA_INI_VIGENCIA', Input.InicioVigencia )
       .ByName('DATA_FIM_VIGENCIA', Input.FimVigencia )
+      .ByName('CATIVSN', Input.CAtivSN )
       .ByName('ATIVO', Ord(Input.Ativo) )
       .Build();
 
@@ -419,6 +422,7 @@ begin
     ' SET OP_INTERNA_ID = :OP_INTERNA_ID, REGRA_FISCAL_ID = :REGRA_FISCAL_ID, ' +
     ' GRUPO_FISCAL_ID = :GRUPO_FISCAL_ID, ' +
     ' DATA_INI_VIGENCIA = :DATA_INI_VIGENCIA, DATA_FIM_VIGENCIA = :DATA_FIM_VIGENCIA, ' +
+    ' CATIVSN = :CATIVSN, ' +
     ' ATIVO = :ATIVO, DATA_ALTERACAO = CURRENT_TIMESTAMP ' +
     'WHERE ID = :ID',
     Params

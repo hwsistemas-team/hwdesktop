@@ -99,7 +99,6 @@ type
     Finfintermed_cnpj        : string;
     Finfintermed_idcadinttran: string;
     Fcod_nfce_complementada  : Variant;
-    Fdfe_trib_ignorar        : Variant;
   protected
     procedure InitializeObjects; override;
   public
@@ -187,7 +186,6 @@ type
     property infintermed_cnpj        : string   read Finfintermed_cnpj         write Finfintermed_cnpj;
     property infintermed_idcadinttran: string   read Finfintermed_idcadinttran write Finfintermed_idcadinttran;
     property cod_nfce_complementada  : Variant  read Fcod_nfce_complementada   write Fcod_nfce_complementada;
-    property dfe_trib_ignorar        : Variant  read Fdfe_trib_ignorar         write Fdfe_trib_ignorar;
   end;
 
   TnfcList = class(TBaseFbs_class)
@@ -297,7 +295,6 @@ begin
     AddField('INFINTERMED_CNPJ'        , fkString  , 14                            );
     AddField('INFINTERMED_IDCADINTTRAN', fkString  , 60                            );
     AddField('COD_NFCE_COMPLEMENTADA'  , fkInteger , 0  , True , False, True       );
-    AddField('DFE_TRIB_IGNORAR'        , fkInteger                                 );
   end;
   Finfadfisco    := TStringList.Create;
   Finfcpl        := TStringList.Create;

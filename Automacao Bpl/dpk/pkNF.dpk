@@ -107,6 +107,7 @@ contains
   UFrameMonofasiaIbsCbs in '..\fonte\View\Frames\NF\Tributos\UFrameMonofasiaIbsCbs.pas' {FrameMonofasiaIbsCbs: TFrame},
   UFrameCreditoPresumidoIbsCbs in '..\fonte\View\Frames\NF\Tributos\UFrameCreditoPresumidoIbsCbs.pas' {FrameCreditoPresumidoIbsCbs: TFrame},
   ImpostoCalculadoModelUnit in '..\fonte\View\Frames\NF\Tributos\ImpostoCalculadoModelUnit.pas',
+  UFrameGrupoTribSNIbsCbs in '..\fonte\View\Frames\NF\Tributos\UFrameGrupoTribSNIbsCbs.pas' {FrameGrupoTribSNIbsCbs: TFrame},
   uNfInteg in '..\fonte\uNfInteg.pas' {frmNfInteg};
 
 end.

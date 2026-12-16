@@ -8,8 +8,10 @@ uses
   OperacaoFiscalCondicaoEtdUnit,
   CreateEntityUseCaseOutputUnit,
   SalvarOperacaoFiscalIbsCbsUseCaseUnit,
+  AtividadeSimplesServiceUnit,
   FakeTransactionUnit,
   FakeDatabaseConnectionUnit,
+  StubAtividadeSimplesServiceUnit,
   StubOperacoesFiscaisIbsCbsRepositoryUnit;
 
 type
@@ -19,9 +21,13 @@ type
     FTransactionState: TTransactionSpyState;
     FConnection: TFakeDatabaseConnection;
     FRepo: TOperacoesFiscaisIbsCbsRepositoryStub;
+    FAtividade: StubAtividadeSimplesService;
+    FAtividadeIntf: IAtividadeSimplesService;
     FUseCase: SalvarOperacaoFiscalIbsCbsUseCase;
     function Executar(const AId: string;
       const ACondicoes: OperacaoFiscalCondicaoEtdArray): CreateEntityUseCaseOutPut;
+    function ExecutarComAtividade(const AId: string; AInicio: TDate;
+      const ACAtivSN: string): CreateEntityUseCaseOutPut;
   public
     [Setup]
     procedure Setup;
@@ -61,6 +67,21 @@ type
 
     [Test]
     procedure DeveDesfazerTransacaoQuandoPutFalhar;
+
+    [Test]
+    procedure DeveAceitarAtividadeNaoInformada;
+
+    [Test]
+    procedure DeveAceitarLimpezaDeAtividadeEmRegistroExistente;
+
+    [Test]
+    procedure DeveRejeitarAtividadeInexistente;
+
+    [Test]
+    procedure DeveRejeitarAtividadeNaoVigente;
+
+    [Test]
+    procedure DeveUsarInicioDeDoisMilEVinteESeteComoReferenciaDaAtividade;
   end;
 
 implementation
@@ -78,6 +99,7 @@ const
   OPERACAO_INTERNA_ID = 'OP-TESTE';
   REGRA_FISCAL_ID = 'REGRA-TESTE';
   CAMPO_CONDICOES = 'Condicoes';
+  CAMPO_CATIVSN = 'CAtivSN';
 
 function Condicao(const AAtributo: OperacaoFiscalCondicaoAtributo;
   const AValores: array of Integer): OperacaoFiscalCondicaoEtd;
@@ -140,6 +162,17 @@ begin
       Exit(True);
 end;
 
+function PossuiErroCAtivSN(const ASaida: CreateEntityUseCaseOutPut): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+
+  for I := 0 to High(ASaida.Validation.Validations) do
+    if ASaida.Validation.Validations[I].FieldName = CAMPO_CATIVSN then
+      Exit(True);
+end;
+
 { TTestSalvarOperacaoFiscalIbsCbsUseCase }
 
 procedure TTestSalvarOperacaoFiscalIbsCbsUseCase.Setup;
@@ -147,12 +180,17 @@ begin
   FTransactionState := TTransactionSpyState.Create;
   FConnection := TFakeDatabaseConnection.Create(FTransactionState);
   FRepo := TOperacoesFiscaisIbsCbsRepositoryStub.Create;
-  FUseCase := SalvarOperacaoFiscalIbsCbsUseCase.Create(FConnection, FRepo);
+  FAtividade := StubAtividadeSimplesService.Create;
+  FAtividadeIntf := FAtividade;
+  FUseCase := SalvarOperacaoFiscalIbsCbsUseCase.Create(FConnection, FRepo,
+    FAtividadeIntf);
 end;
 
 procedure TTestSalvarOperacaoFiscalIbsCbsUseCase.TearDown;
 begin
   FUseCase.Free;
+  FAtividadeIntf := nil;
+  FAtividade := nil;
   FRepo.Free;
   FConnection.Free;
   FTransactionState.Free;
@@ -169,6 +207,25 @@ begin
   Result := FUseCase.Executar(Entidade);
 
   // Em caso de validacao o caso de uso nao transfere a posse da entidade.
+  if Result.OutputObj = nil then
+    Entidade.Free;
+end;
+
+function TTestSalvarOperacaoFiscalIbsCbsUseCase.ExecutarComAtividade(
+  const AId: string; AInicio: TDate;
+  const ACAtivSN: string): CreateEntityUseCaseOutPut;
+var
+  Entidade: OperacaoFiscalIbsCbsEtd;
+begin
+  Entidade := CriarEntidade(AId);
+  Entidade.InicioVigencia := AInicio;
+  Entidade.CAtivSN := StringNullable.CreateOrNull(ACAtivSN);
+  Entidade.Condicoes := Condicoes([
+    Condicao(ocaTipoEmissao, [1])
+  ]);
+
+  Result := FUseCase.Executar(Entidade);
+
   if Result.OutputObj = nil then
     Entidade.Free;
 end;
@@ -401,6 +458,94 @@ begin
   Assert.IsTrue(FTransactionState.RollbackCalled);
   Assert.IsFalse(FTransactionState.CommitCalled);
   Assert.IsTrue(FTransactionState.FreeTransactionCalled);
+end;
+
+procedure TTestSalvarOperacaoFiscalIbsCbsUseCase.DeveAceitarAtividadeNaoInformada;
+var
+  Saida: CreateEntityUseCaseOutPut;
+begin
+  Saida := ExecutarComAtividade('', EncodeDate(2027, 1, 1), '');
+  try
+    Assert.IsNotNull(Saida.OutputObj);
+    Assert.IsFalse(PossuiErroCAtivSN(Saida));
+    Assert.IsTrue(FRepo.PostChamado);
+  finally
+    Saida.Free;
+  end;
+end;
+
+procedure TTestSalvarOperacaoFiscalIbsCbsUseCase.
+  DeveAceitarLimpezaDeAtividadeEmRegistroExistente;
+var
+  Saida: CreateEntityUseCaseOutPut;
+begin
+  Saida := ExecutarComAtividade('ID-EXISTENTE', EncodeDate(2027, 1, 1), '');
+  try
+    Assert.IsNotNull(Saida.OutputObj);
+    Assert.IsFalse(PossuiErroCAtivSN(Saida));
+    Assert.IsTrue(FRepo.PutChamado);
+    Assert.IsFalse(FRepo.PostChamado);
+  finally
+    Saida.Free;
+  end;
+end;
+
+procedure TTestSalvarOperacaoFiscalIbsCbsUseCase.DeveRejeitarAtividadeInexistente;
+var
+  Saida: CreateEntityUseCaseOutPut;
+begin
+  FAtividade.CodigoExistente := '01';
+  FAtividade.DataMinima := EncodeDate(2027, 1, 1);
+
+  Saida := ExecutarComAtividade('', EncodeDate(2027, 1, 1), '99');
+  try
+    Assert.IsNull(Saida.OutputObj);
+    Assert.IsTrue(PossuiErroCAtivSN(Saida));
+    Assert.IsFalse(FRepo.PostChamado);
+    Assert.IsFalse(FRepo.PutChamado);
+    Assert.IsFalse(FConnection.BeginTransactionCalled);
+  finally
+    Saida.Free;
+  end;
+end;
+
+procedure TTestSalvarOperacaoFiscalIbsCbsUseCase.DeveRejeitarAtividadeNaoVigente;
+var
+  Saida: CreateEntityUseCaseOutPut;
+begin
+  FAtividade.CodigoExistente := '05';
+  FAtividade.DataMinima := EncodeDate(2027, 6, 1);
+
+  Saida := ExecutarComAtividade('', EncodeDate(2027, 1, 1), '05');
+  try
+    Assert.IsNull(Saida.OutputObj);
+    Assert.IsTrue(PossuiErroCAtivSN(Saida));
+    Assert.IsFalse(FRepo.PostChamado);
+    Assert.IsFalse(FRepo.PutChamado);
+  finally
+    Saida.Free;
+  end;
+end;
+
+procedure TTestSalvarOperacaoFiscalIbsCbsUseCase.
+  DeveUsarInicioDeDoisMilEVinteESeteComoReferenciaDaAtividade;
+var
+  Saida: CreateEntityUseCaseOutPut;
+begin
+  FAtividade.CodigoExistente := '05';
+  FAtividade.DataMinima := EncodeDate(2027, 1, 1);
+
+  Saida := ExecutarComAtividade('', EncodeDate(2026, 1, 1), '05');
+  try
+    Assert.IsNotNull(Saida.OutputObj);
+    Assert.IsTrue(FAtividade.BuscarChamado);
+    Assert.AreEqual('05', FAtividade.UltimoCodigo);
+    Assert.IsTrue(Trunc(FAtividade.UltimaData) =
+      Trunc(EncodeDate(2027, 1, 1)));
+    Assert.IsTrue(FRepo.PostChamado);
+  finally
+    Saida.Free;
+  end;
 end;
 
 initialization

@@ -5,7 +5,8 @@ interface
 uses
   IDatabaseConnectionUnit,
   IParametrizacaoSimplesNacionalRepositoryUnit,
-  SimplesNacionalNaoAssistidoServiceUnit;
+  SimplesNacionalNaoAssistidoServiceUnit,
+  AtividadeSimplesServiceUnit;
 
 type
   FiscalCalculosSNFactory = class(TObject)
@@ -17,13 +18,16 @@ type
       const AParametrizacao: IParametrizacaoSimplesNacionalRepository);
     function CriarSimplesNacionalNaoAssistidoService:
       ISimplesNacionalNaoAssistidoService;
+    function CriarAtividadeSimplesService: IAtividadeSimplesService;
   end;
 
 implementation
 
 uses
   IClassificacaoTributariaSimplesRepositoryUnit,
-  ClassificacaoTributariaSimplesRepositoryUnit;
+  ClassificacaoTributariaSimplesRepositoryUnit,
+  IAtividadeSimplesRepositoryUnit,
+  AtividadeSimplesRepositoryUnit;
 
 constructor FiscalCalculosSNFactory.Create(
   const ADatabaseConnection: IDatabaseConnection;
@@ -43,6 +47,18 @@ begin
     FDatabaseConnection);
   Result := SimplesNacionalNaoAssistidoService.Create(FParametrizacao,
     Classificacao);
+end;
+
+function FiscalCalculosSNFactory.CriarAtividadeSimplesService:
+  IAtividadeSimplesService;
+var
+  Atividade: IAtividadeSimplesRepository;
+  Classificacao: IClassificacaoTributariaSimplesRepository;
+begin
+  Atividade := AtividadeSimplesRepository.Create(FDatabaseConnection);
+  Classificacao := ClassificacaoTributariaSimplesRepository.Create(
+    FDatabaseConnection);
+  Result := AtividadeSimplesService.Create(Atividade, Classificacao);
 end;
 
 end.

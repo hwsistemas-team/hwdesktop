@@ -2165,6 +2165,12 @@ object DtmVeiculosCCIA: TDtmVeiculosCCIA
       EditMask = '99.999.99;0;_'
       Size = 7
     end
+    object cdsModVeiculosGRUPO_FISCAL_IBSCBS: TStringField
+      Tag = 1
+      DisplayLabel = 'Grupo Fiscal IBSCBS Id'
+      FieldName = 'GRUPO_FISCAL_IBSCBS'
+      Size = 36
+    end
   end
   object cdsBuscaModelo: TClientDataSet
     Aggregates = <>

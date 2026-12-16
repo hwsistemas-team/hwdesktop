@@ -7,6 +7,7 @@ uses
   IDataBaseConnectionUnit,
   IOperacoesFiscaisIbsCbsRepositoryUnit,
   OperacaoFiscalIbsCbsEtdUnit,
+  AtividadeSimplesServiceUnit,
   CreateEntityUseCaseOutputUnit;
 
 type                                         
@@ -25,8 +26,11 @@ type
   private
     FConnection: IDataBaseConnection;
     FOperacoesFiscaisIbsCbsRepo: IOperacoesFiscaisIbsCbsRepository;
+    FAtividadeSimplesService: IAtividadeSimplesService;
   public
-    constructor Create(AConnection: IDataBaseConnection; AOperacoesFiscaisIbsCbsRepo: IOperacoesFiscaisIbsCbsRepository);
+    constructor Create(AConnection: IDataBaseConnection;
+      AOperacoesFiscaisIbsCbsRepo: IOperacoesFiscaisIbsCbsRepository;
+      AAtividadeSimplesService: IAtividadeSimplesService);
 
     function Executar(Input: OperacaoFiscalIbsCbsEtd): CreateEntityUseCaseOutPut;
   end;
@@ -35,15 +39,27 @@ implementation
 
 uses
   Sysutils, EntityValidatorFactoryUnit, IEntityValidatorUnit, ITransactionUnit,
-  LimitesBasicosUnit, TipoComunsUnit,
+  LimitesBasicosUnit, TipoComunsUnit, IntegerNullableUnit, StringNullableUnit,
+  DateTimeServiceUnit, AtividadeSimplesDomainUnit,
+  SituacaoSimplesDocumentoTypesUnit,
   OperacaoFiscalCondicaoEtdUnit, OperacaoFiscalIbsCbsMetadataUnit;
 
 { SalvarOperacaoFiscalIbsCbsUseCase }
 
-constructor SalvarOperacaoFiscalIbsCbsUseCase.Create(AConnection: IDataBaseConnection; AOperacoesFiscaisIbsCbsRepo: IOperacoesFiscaisIbsCbsRepository);
+constructor SalvarOperacaoFiscalIbsCbsUseCase.Create(AConnection: IDataBaseConnection;
+  AOperacoesFiscaisIbsCbsRepo: IOperacoesFiscaisIbsCbsRepository;
+  AAtividadeSimplesService: IAtividadeSimplesService);
 begin
   FConnection := AConnection;
   FOperacoesFiscaisIbsCbsRepo := AOperacoesFiscaisIbsCbsRepo;
+  FAtividadeSimplesService := AAtividadeSimplesService;
+end;
+
+function DataReferenciaAtividade(AInicioVigencia: TDate): TDate;
+begin
+  Result := Trunc(AInicioVigencia);
+  if Result < InicioTributacaoSnRtc then
+    Result := InicioTributacaoSnRtc;
 end;
 
 function SalvarOperacaoFiscalIbsCbsUseCase.Executar(Input: OperacaoFiscalIbsCbsEtd): CreateEntityUseCaseOutPut;
@@ -53,6 +69,8 @@ var
   i: Integer;
   saida: CreateEntityUseCaseOutPut;
   transacao: ITransaction;
+  Atividade: AtividadeSimplesDomain;
+  DataReferencia: TDate;
 begin
   // Normaliza antes de validar: duplicatas de valor sao removidas e a ordem
   // passa a ser canonica; o conjunto universal e mantido.
@@ -71,6 +89,17 @@ begin
 
   validator.Field('FimVigencia', Input.FimVigencia)
     .HasMinValue( Input.InicioVigencia, 'Final da vigência [@Value] menor que início [@MinValue] ' );
+
+  if not Input.CAtivSN.IsNullOrWhiteSpace then
+  begin
+    DataReferencia := DataReferenciaAtividade(Input.InicioVigencia);
+    if not FAtividadeSimplesService.BuscarPorCodigo(
+      Trim(Input.CAtivSN.Value), DataReferencia,
+      IntegerNullable.NullInstance, StringNullable.NullInstance, Atividade) then
+      validator.Add('CAtivSN', Format(
+        'Atividade do Simples Nacional %s não está vigente em %s.',
+        [Trim(Input.CAtivSN.Value), DateService.ParseLocal(DataReferencia)]));
+  end;
 
   if not OperacaoFiscalCondicoes.Validar(Input.Condicoes, erros) then
     for i := 0 to High(erros) do

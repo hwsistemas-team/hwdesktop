@@ -30,10 +30,13 @@ type
     FUseCase: ISalvarRegimeSimplesUseCase;
     FRascunhos: TObjectList;
     function Rascunho(const AId: string; AInicio: TDate; AFim: TDateTime;
-      ARegime: RegimeApuracaoSimples = rasIbsCbsNoDAS; AEmpresaId: Integer = 0): RegimeSimplesEtd;
+      ARegime: RegimeApuracaoSimples = rasIbsCbsNoDAS; AEmpresaId: Integer = 0;
+      ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples = trisNaoInformado): RegimeSimplesEtd;
     procedure Semear(const AId: string; AEmpresaId: Integer; AInicio: TDate; AFim: TDateTime;
       ARegime: RegimeApuracaoSimples = rasIbsCbsNoDAS);
     function Salvar(ARascunho: RegimeSimplesEtd; AImpacto: ImpactoSalvarRegime): CreateEntityUseCaseOutPut;
+    procedure TestarCoerencia(ARegime: RegimeApuracaoSimples;
+      ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; AAceito: Boolean);
   public
     [Setup]
     procedure Setup;
@@ -101,6 +104,18 @@ type
 
     [Test]
     procedure DevePropagarFalhaDoCommitELiberarSaida;
+
+    [Test]
+    procedure DeveAceitarCombinacoesCoerentesDeTipoRegimeIbsCbs;
+
+    [Test]
+    procedure DeveRejeitarCombinacoesIncoerentesDeTipoRegimeIbsCbs;
+
+    [Test]
+    procedure DeveRejeitarTipoRegimeIbsCbsForaDoDominio;
+
+    [Test]
+    procedure DeveSalvarVigenciaComTipoRegimeTres;
   end;
 
   TDataAtualQueViraNaGravacao = class(TInterfacedObject, IDataAtualProvider)
@@ -137,6 +152,8 @@ implementation
 uses
   SysUtils,
   EValidacaoNegocioUnit,
+  IEntityValidatorUnit,
+  RegimeSimplesValidacaoFactoryUnit,
   AvaliarSalvarRegimeSimplesUseCaseUnit;
 
 const
@@ -171,12 +188,13 @@ begin
 end;
 
 function TTestSalvarRegimeSimplesUseCase.Rascunho(const AId: string; AInicio: TDate;
-  AFim: TDateTime; ARegime: RegimeApuracaoSimples; AEmpresaId: Integer): RegimeSimplesEtd;
+  AFim: TDateTime; ARegime: RegimeApuracaoSimples; AEmpresaId: Integer;
+  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples): RegimeSimplesEtd;
 begin
   if AEmpresaId = 0 then
     AEmpresaId := EMPRESA_ID;
 
-  Result := NovaVigenciaDeTeste(AId, AEmpresaId, AInicio, AFim, ARegime);
+  Result := NovaVigenciaDeTeste(AId, AEmpresaId, AInicio, AFim, ARegime, ATpRegimeIbsCbs);
   FRascunhos.Add(Result);
 end;
 
@@ -226,8 +244,8 @@ var
 begin
   Semear('A1', EMPRESA_ID, DataDeTeste(2026, 1, 1), SEM_FIM);
 
-  saida := Salvar(Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM, rasAmbosRegulares),
-    isrEncerraVigenciaIniciada);
+  saida := Salvar(Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM, rasAmbosRegulares, 0,
+    trisSnRegimeRegular), isrEncerraVigenciaIniciada);
   try
     Assert.IsTrue(saida.Validation.IsValid());
     Assert.AreEqual(1, FRegimesRepo.DefinirFimChamadas);
@@ -331,7 +349,8 @@ var
 begin
   Semear('F1', EMPRESA_ID, DataDeTeste(2027, 1, 1), SEM_FIM, rasIbsCbsNoDAS);
 
-  saida := Salvar(Rascunho('F1', DataDeTeste(2027, 2, 1), SEM_FIM, rasAmbosRegulares), isrNenhum);
+  saida := Salvar(Rascunho('F1', DataDeTeste(2027, 2, 1), SEM_FIM, rasAmbosRegulares, 0,
+    trisSnRegimeRegular), isrNenhum);
   try
     Assert.IsTrue(saida.Validation.IsValid());
     Assert.AreEqual(1, FRegimesRepo.AtualizarChamadas);
@@ -544,6 +563,68 @@ begin
   Assert.IsFalse(FTransactionState.RollbackCalled);
   Assert.IsTrue(FTransactionState.FreeTransactionCalled);
   Assert.AreEqual(0, FTransactionState.TransacoesAbertas);
+end;
+
+procedure TTestSalvarRegimeSimplesUseCase.TestarCoerencia(ARegime: RegimeApuracaoSimples;
+  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; AAceito: Boolean);
+var
+  vigencia: RegimeSimplesEtd;
+  validator: IEntityValidator;
+begin
+  vigencia := NovaVigenciaDeTeste('', EMPRESA_ID, DataDeTeste(2027, 1, 1), SEM_FIM,
+    ARegime, ATpRegimeIbsCbs);
+  try
+    validator := RegimeSimplesValidacaoFactory.Build(vigencia);
+    Assert.IsTrue(validator.IsValid() = AAceito,
+      'regime ' + IntToStr(Ord(ARegime)) + ' com tipo ' + IntToStr(Ord(ATpRegimeIbsCbs)));
+  finally
+    vigencia.Free;
+  end;
+end;
+
+procedure TTestSalvarRegimeSimplesUseCase.DeveAceitarCombinacoesCoerentesDeTipoRegimeIbsCbs;
+begin
+  TestarCoerencia(rasIbsCbsNoDAS, trisNaoInformado, True);
+  TestarCoerencia(rasCbsNoDASIbsRegular, trisNaoInformado, True);
+  TestarCoerencia(rasAmbosRegulares, trisSnRegimeRegular, True);
+  TestarCoerencia(rasIbsCbsNoDAS, trisPendenteCrt1, True);
+  TestarCoerencia(rasCbsNoDASIbsRegular, trisPendenteCrt2, True);
+  TestarCoerencia(rasAmbosRegulares, trisPendenteRegimeRegular, True);
+end;
+
+procedure TTestSalvarRegimeSimplesUseCase.DeveRejeitarCombinacoesIncoerentesDeTipoRegimeIbsCbs;
+begin
+  TestarCoerencia(rasAmbosRegulares, trisNaoInformado, False);
+  TestarCoerencia(rasIbsCbsNoDAS, trisSnRegimeRegular, False);
+  TestarCoerencia(rasCbsNoDASIbsRegular, trisSnRegimeRegular, False);
+  TestarCoerencia(rasCbsNoDASIbsRegular, trisPendenteCrt1, False);
+  TestarCoerencia(rasAmbosRegulares, trisPendenteCrt1, False);
+  TestarCoerencia(rasIbsCbsNoDAS, trisPendenteCrt2, False);
+  TestarCoerencia(rasAmbosRegulares, trisPendenteCrt2, False);
+  TestarCoerencia(rasIbsCbsNoDAS, trisPendenteRegimeRegular, False);
+  TestarCoerencia(rasCbsNoDASIbsRegular, trisPendenteRegimeRegular, False);
+end;
+
+procedure TTestSalvarRegimeSimplesUseCase.DeveRejeitarTipoRegimeIbsCbsForaDoDominio;
+begin
+  TestarCoerencia(rasIbsCbsNoDAS, TipoRegimeIbsCbsSimples(5), False);
+  TestarCoerencia(rasIbsCbsNoDAS, TipoRegimeIbsCbsSimples(-1), False);
+end;
+
+procedure TTestSalvarRegimeSimplesUseCase.DeveSalvarVigenciaComTipoRegimeTres;
+var
+  saida: CreateEntityUseCaseOutPut;
+begin
+  saida := Salvar(Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM, rasCbsNoDASIbsRegular, 0,
+    trisPendenteCrt2), isrNenhum);
+  try
+    Assert.IsTrue(saida.Validation.IsValid());
+    Assert.IsTrue(RegimeSimplesEtd(saida.OutputObj).TpRegimeIbsCbs = trisPendenteCrt2);
+    Assert.IsTrue(FRegimesRepo.Armazenada('NOVO-1').TpRegimeIbsCbs = trisPendenteCrt2);
+    Assert.IsTrue(FTransactionState.CommitCalled);
+  finally
+    saida.Free;
+  end;
 end;
 
 procedure TTestSalvarRegimeSimplesUseCase.DevePropagarFalhaDoCommitELiberarSaida;

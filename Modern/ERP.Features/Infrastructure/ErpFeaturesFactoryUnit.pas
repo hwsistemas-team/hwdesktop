@@ -22,6 +22,16 @@ uses
   RemoverRegraFiscalIbsCbsUseCaseUnit,
   ListarRegrasFiscaisUseCaseUnit,
   ResolverRegraFiscalIbsCbsUseCaseUnit,
+  ResolverRegimeSimplesUseCaseUnit,
+  ListarRegimesSimplesUseCaseUnit,
+  ObterLinhaAliquotasSimplesUseCaseUnit,
+  ResolverRegimeDocumentoUseCaseUnit,
+  ValidarTotaisTributacaoSimplesServiceUnit,
+  ValidarIbsSimplesRegimeEmissaoServiceUnit,
+  ValidarIcmsItensEmissaoNFCeServiceUnit,
+  ValidarDevolucaoGruposRtcServiceUnit,
+  ResolverTributosRtcItemUseCaseUnit,
+  ObterAtividadeSimplesEmitenteUseCaseUnit,
   ObterOperacaoFiscalIbsCbsPorIdUseCaseUnit,
   SalvarOperacaoFiscalIbsCbsUseCaseUnit,
   RemoverOperacaoFiscalIbsCbsUseCaseUnit,
@@ -151,6 +161,18 @@ type
     function CreateRemoverRegraFiscalIbsCbsUseCase(): IRemoverRegraFiscalIbsCbsUseCase;
     function CreateListarAtualeTodosRegrasFiscaisUseCase(): IListarAtualeTodosRegrasFiscaisUseCase;
     function CreateResolverRegraFiscalIbsCbsUseCase(): IResolverRegraFiscalIbsCbsUseCase;
+
+    //Regimes do Simples Nacional
+    function CreateListarRegimesSimplesUseCase(): IListarRegimesSimplesUseCase;
+    function CreateResolverRegimeSimplesUseCase(): IResolverRegimeSimplesUseCase;
+    function CreateObterLinhaAliquotasSimplesUseCase(): IObterLinhaAliquotasSimplesUseCase;
+    function CreateResolverRegimeDocumentoUseCase(): IResolverRegimeDocumentoUseCase;
+    function CreateValidarTotaisTributacaoSimplesService(): IValidarTotaisTributacaoSimplesService;
+    function CreateValidarIbsSimplesRegimeEmissaoService(): IValidarIbsSimplesRegimeEmissaoService;
+    function CreateValidarIcmsItensEmissaoNFCeService(): IValidarIcmsItensEmissaoNFCeService;
+    function CreateValidarDevolucaoGruposRtcService(): IValidarDevolucaoGruposRtcService;
+    function CreateResolverTributosRtcItemUseCase(): IResolverTributosRtcItemUseCase;
+    function CreateObterAtividadeSimplesEmitenteUseCase(): IObterAtividadeSimplesEmitenteUseCase;
 
     //Operacoes Fiscais
     function CreateObterOperacaoFiscalIbsCbsPorIdUseCase(): IObterOperacaoFiscalIbsCbsPorIdUseCase;
@@ -289,7 +311,10 @@ uses
   ICalcularAjusteRedBenefPcServiceUnit, ConsolidadorContextoFiscalPcServiceUnit, CalcularAjusteRedBenefPcServiceUnit,
   AplicadorRedBenefPcServiceUnit, IAplicadorRedBenefPcServiceUnit, RegistrarAjusteRedBenefPcUseCaseUnit,
   ITokenDecryptorUnit, DFeDLLAdapterUnit, ITokenEncryptorUnit, IMarcoFiscalVigenciaResolverUnit,
-  MarcoFiscalVigenciaResolverUnit, SetupUnit, IErrorLoggerUnit;
+  MarcoFiscalVigenciaResolverUnit, SetupUnit, IErrorLoggerUnit,
+  CalcularBCIbsCbsUseCaseUnit, CalculaTributoUseCaseUnit, FiscalCalculosFactoryUnit,
+  IParametrizacaoSimplesNacionalRepositoryUnit,
+  ParametrizacaoSimplesNacionalRepositoryUnit, FiscalCalculosSNFactoryUnit;
 
 { ErpFeaturesFactory }
 
@@ -1161,11 +1186,23 @@ begin
 end;
 
 function ErpFeaturesFactory.CreateSalvarOperacaoFiscalIbsCbsUseCase: ISalvarOperacaoFiscalIbsCbsUseCase;
+var
+  Parametrizacao: IParametrizacaoSimplesNacionalRepository;
+  FabricaSN: FiscalCalculosSNFactory;
 begin
-  Result := SalvarOperacaoFiscalIbsCbsUseCase.Create(
-    FDatabaseConnection,
-    ErpFeaturesRepoContainer.GetInstance().OperacoesFiscaisIbsCbsRepo
-  );
+  Parametrizacao := ParametrizacaoSimplesNacionalRepository.Create(
+    FDatabaseConnection);
+  FabricaSN := FiscalCalculosSNFactory.Create(FDatabaseConnection,
+    Parametrizacao);
+  try
+    Result := SalvarOperacaoFiscalIbsCbsUseCase.Create(
+      FDatabaseConnection,
+      ErpFeaturesRepoContainer.GetInstance().OperacoesFiscaisIbsCbsRepo,
+      FabricaSN.CriarAtividadeSimplesService
+    );
+  finally
+    FabricaSN.Free;
+  end;
 end;
 
 function ErpFeaturesFactory.CreateSalvarOperacaoInternaUseCase: ISalvarOperacaoInternaUseCase;
@@ -1210,6 +1247,102 @@ begin
   Result := VincularTiposVendasAOpInternaUseCase.Create(
     ErpFeaturesRepoContainer.GetInstance().OpInternasComTpVendasRepo
   );
+end;
+
+function ErpFeaturesFactory.CreateListarRegimesSimplesUseCase: IListarRegimesSimplesUseCase;
+begin
+  Result := ListarRegimesSimplesUseCase.Create(
+    ErpFeaturesRepoContainer.GetInstance().RegimesSimplesRepo
+  );
+end;
+
+function ErpFeaturesFactory.CreateResolverRegimeSimplesUseCase: IResolverRegimeSimplesUseCase;
+begin
+  Result := ResolverRegimeSimplesUseCase.Create(
+    ErpFeaturesRepoContainer.GetInstance().RegimesSimplesRepo,
+    ErpFeaturesRepoContainer.GetInstance().EmpresasRepo
+  );
+end;
+
+function ErpFeaturesFactory.CreateObterLinhaAliquotasSimplesUseCase: IObterLinhaAliquotasSimplesUseCase;
+begin
+  Result := ObterLinhaAliquotasSimplesUseCase.Create(
+    ErpFeaturesRepoContainer.GetInstance().AliquotasEfetivasSimplesRepo,
+    CreateResolverRegimeSimplesUseCase
+  );
+end;
+
+function ErpFeaturesFactory.CreateResolverRegimeDocumentoUseCase: IResolverRegimeDocumentoUseCase;
+begin
+  Result := ResolverRegimeDocumentoUseCase.Create(
+    CreateResolverRegimeSimplesUseCase,
+    MarcoFiscalVigenciaResolver.Create(
+      ErpFeaturesRepoContainer.GetInstance().MarcoFiscalRepo,
+      AppSetup().ErrorLogger)
+  );
+end;
+
+function ErpFeaturesFactory.CreateValidarTotaisTributacaoSimplesService: IValidarTotaisTributacaoSimplesService;
+begin
+  Result := ValidarTotaisTributacaoSimplesService.Create;
+end;
+
+function ErpFeaturesFactory.CreateValidarIbsSimplesRegimeEmissaoService: IValidarIbsSimplesRegimeEmissaoService;
+begin
+  Result := ValidarIbsSimplesRegimeEmissaoService.Create;
+end;
+
+function ErpFeaturesFactory.CreateValidarIcmsItensEmissaoNFCeService: IValidarIcmsItensEmissaoNFCeService;
+begin
+  Result := ValidarIcmsItensEmissaoNFCeService.Create;
+end;
+
+function ErpFeaturesFactory.CreateValidarDevolucaoGruposRtcService: IValidarDevolucaoGruposRtcService;
+begin
+  Result := ValidarDevolucaoGruposRtcService.Create(
+    FiscalRepoContainer.GetInstance().SituacaoTributariaRepo);
+end;
+
+function ErpFeaturesFactory.CreateResolverTributosRtcItemUseCase: IResolverTributosRtcItemUseCase;
+var
+  Parametrizacao: IParametrizacaoSimplesNacionalRepository;
+  FabricaSN: FiscalCalculosSNFactory;
+  Calculos: FiscalCalculosFactory;
+  CalculaTributo: ICalculaTributoUseCase;
+  CalcularBC: ICalcularBCIbsCbsUseCase;
+begin
+  Parametrizacao := ErpFeaturesRepoContainer.GetInstance().ParametrizacaoSimplesNacionalRepo;
+  FabricaSN := FiscalCalculosSNFactory.Create(FDatabaseConnection, Parametrizacao);
+  try
+    Calculos := FiscalCalculosFactory.Create(FDatabaseConnection, FSharedFactory);
+    try
+      CalculaTributo := Calculos.CreateCalculaTributoUseCase;
+      CalcularBC := Calculos.CreateCalcularBCIbsCbsUseCase;
+
+      Result := ResolverTributosRtcItemUseCase.Create(
+        CreateResolverRegimeDocumentoUseCase,
+        CreateResolverRegraFiscalIbsCbsUseCase,
+        CreateObterRegraFiscalIbsCbsPorIdUseCase,
+        CalcularBC,
+        CalculaTributo,
+        CreateObterLinhaAliquotasSimplesUseCase,
+        FabricaSN.CriarSimplesNacionalNaoAssistidoService,
+        FabricaSN.CriarAtividadeSimplesService,
+        FiscalRepoContainer.GetInstance().SituacaoTributariaRepo
+      );
+    finally
+      Calculos.Free;
+    end;
+  finally
+    FabricaSN.Free;
+  end;
+end;
+
+function ErpFeaturesFactory.CreateObterAtividadeSimplesEmitenteUseCase: IObterAtividadeSimplesEmitenteUseCase;
+begin
+  Result := ObterAtividadeSimplesEmitenteUseCase.Create(
+    CreateResolverRegimeDocumentoUseCase,
+    CreateResolverRegraFiscalIbsCbsUseCase);
 end;
 
 end.

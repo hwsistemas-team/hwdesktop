@@ -4,7 +4,7 @@ interface
 
 uses
   System.Classes, Vcl.Controls, Vcl.Forms, Vcl.CheckLst, EmpresaOption,
-  TipoComunsUnit;
+  TipoComunsUnit, Vcl.StdCtrls;
 
 type
   // A falha de carga devolve False sem mensagem e sem lista parcial; a sessão e o feedback pertencem à tela.

@@ -388,6 +388,10 @@ type
     cdsNFCe_ItFCP_VFCP: TFloatField;
     cdsNFCeCMUNFGIBS: TIntegerField;
     cdsNFCeDFE_TRIB_IGNORAR: TSmallintField;
+    cdsNFCeCRT: TStringField;
+    cdsNFCeTPREGIMEIBSCBS: TSmallintField;
+    cdsNFCeVIBSSN: TBCDField;
+    cdsNFCeVCBSSN: TBCDField;
     cdsNFCeVNFTOT: TBCDField;
     cdsNFCeVBCIBSCBS: TBCDField;
     cdsNFCeIBSUF_VDIF: TBCDField;

@@ -5,8 +5,7 @@ interface
 uses
   Classes,
   Contnrs,
-  config_sistema_class,
-  ConfigGlobalNF_RTC;
+  config_sistema_class;
 
 type
 
@@ -253,7 +252,6 @@ type
     FConf_Lote   : TConfigGlobalNF_Lote;
     Fversao_calc : Smallint;                  
     FConf_Custo  : TConfigGlobalNF_Custos;
-    FConf_RTC    : TConfigGlobalNF_RTC;
 //    FConf_Preco  : TConfigGlobalNF_AltPreco;
 
     function AsTrueValue(Avalue: Double): Boolean;
@@ -276,7 +274,6 @@ type
     property Conf_Geral  : TConfigGlobalNF_Geral     read FConf_Geral   write FConf_Geral;
     property Conf_Lote   : TConfigGlobalNF_Lote      read FConf_Lote    write FConf_Lote;
     property Conf_Custo  : TConfigGlobalNF_Custos    read FConf_Custo   write FConf_Custo;
-    property Conf_RTC    : TConfigGlobalNF_RTC       read FConf_RTC     write FConf_RTC;
 
 
 //    property Conf_Preco  : TConfigGlobalNF_AltPreco  read FConf_Preco   write FConf_Preco;

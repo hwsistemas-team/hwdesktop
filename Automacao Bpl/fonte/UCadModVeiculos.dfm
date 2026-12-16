@@ -69,7 +69,7 @@ inherited FrmCadModVeiculos: TFrmCadModVeiculos
                     Left = 0
                     Top = 0
                     Width = 761
-                    Height = 437
+                    Height = 487
                     Align = alTop
                     TabOrder = 1
                     object Label6: TLabel
@@ -1055,6 +1055,37 @@ inherited FrmCadModVeiculos: TFrmCadModVeiculos
                       DataSource = DtmVeiculos.dsModVeiculos
                       TabOrder = 38
                       OnKeyDown = DBEdit187KeyDown
+                    end
+                    object lbGrupoFiscalIbscbs: TLabel
+                      Left = 11
+                      Top = 461
+                      Width = 100
+                      Height = 13
+                      Alignment = taRightJustify
+                      Caption = 'Grupo fiscal IBS/CBS:'
+                    end
+                    inline edPickerGrupoFiscal: TComboboxEntityPickerFrame
+                      Left = 117
+                      Top = 458
+                      Width = 290
+                      Height = 21
+                      TabOrder = 39
+                      TabStop = True
+                      ExplicitLeft = 117
+                      ExplicitTop = 458
+                      ExplicitWidth = 290
+                      ExplicitHeight = 21
+                      inherited edEntity: TComboBox
+                        Width = 290
+                        ExplicitWidth = 290
+                      end
+                      inherited pnVigencia: TPanel
+                        Width = 290
+                        ExplicitWidth = 290
+                        inherited lbInfo: TLabel
+                          Height = 11
+                        end
+                      end
                     end
                   end
                 end

@@ -25,6 +25,8 @@ uses
   OperacoesFiscaisRtcQueryDefinition, NextDatasetDefinition,
   OperacoesFiscaisRtcPresenter, OperacoesFiscaisSelecoesBuilder,
   OperacaoFiscalIbsCbsCadastroFrame, OperacoesFiscaisIbsCbsCadastroPresenter,
+  AtividadeSimplesSelecaoFrame, AtividadesSimplesSelecoesBuilder,
+  AtividadeSimplesServiceUnit,
   OperacaoFiscalIsCadastroFrame, OperacoesFiscaisIsCadastroPresenter,
   RegraFiscalDetalhesBuilder, SelecaoEntidadeOption, RegraFiscalSelecaoOption, EmpresaOption,
   AuthorizationService, NextSetup, EmpresaOptionsBuilder, ChaveEditorTributo,
@@ -34,6 +36,7 @@ uses
   ObterOperacaoFiscalIbsCbsPorIdUseCaseUnit, ObterOperacaoFiscalIsPorIdUseCaseUnit,
   RemoverOperacaoFiscalIbsCbsUseCaseUnit, RemoverOperacaoFiscalIsUseCaseUnit,
   ObterRegraFiscalIsPorIdUseCaseUnit, ObterClassificacaoTributariaIsUseCaseUnit,
+  ObterRegraFiscalIbsCbsPorIdUseCaseUnit,
   ResolverRegraFiscalIbsCbsUseCaseUnit, ResolverRegraFiscalIsUseCaseUnit;
 
 class function TOperacoesFiscaisRtcComposition.CriarConsulta(AParent: HWND): TfrmNextBase;
@@ -111,6 +114,10 @@ begin
     Frame.fraGrupoFiscal.ConfigurarCarregamento(CarregarGrupoFiscal, True);
     Frame.fraRegraFiscal.ConfigurarCarregamento(CarregarRegraFiscal);
     Frame.fraEmpresas.ConfigurarCarregamento(CarregarEmpresas);
+    Frame.fraAtividadeSimples.ConfigurarCarregamento(
+      CriarCarregadorAtividadesSimples(
+        NextSetupInstance.Resolve<IAtividadeSimplesService>,
+        NextSetupInstance.Resolve<ObterRegraFiscalIbsCbsPorIdUseCase>));
 
     Presenter := TOperacoesFiscaisIbsCbsCadastroPresenter.Create(Frame,
       NextSetupInstance.Resolve<IAuthorizationService>,

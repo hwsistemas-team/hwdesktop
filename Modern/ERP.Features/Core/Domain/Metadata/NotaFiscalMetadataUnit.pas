@@ -301,6 +301,9 @@ begin
   Result.RegisterField('DfeTribIgnorar'          , 'DFE_TRIB_IGNORAR'         , 'Ignorar Tributação DFe');
   Result.RegisterField('RedbenefpcCalc'          , 'REDBENEFPC_CALC'          , 'Cálculo Redução Benefício PC');
   Result.RegisterField('Tpimp'                   , 'TPIMP'                    , 'Tipo de Impressão');
+  Result.RegisterField('TpRegimeIbsCbs'           , 'TPREGIMEIBSCBS'           , 'Tipo de regime do IBS/CBS');
+  Result.RegisterField('VIbsSN'                   , 'VIBSSN'                   , 'Valor do IBS do Simples Nacional');
+  Result.RegisterField('VCbsSN'                   , 'VCBSSN'                   , 'Valor da CBS do Simples Nacional');
 end;
 
 end.

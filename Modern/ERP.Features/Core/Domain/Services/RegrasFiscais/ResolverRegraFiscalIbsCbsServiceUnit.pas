@@ -63,6 +63,9 @@ type
     Redundante: Boolean;
     AssinaturaConflito: string;
     AtributosPendentes: OperacaoFiscalCondicaoAtributoArray;
+    CAtivSN: StringNullable;
+    OperacaoFiscalDescricao: string;
+    OperacaoFiscalInicioVigencia: TDate;
   end;
 
 function ResolucaoVazia: TResolucao;
@@ -73,6 +76,9 @@ begin
   Result.Redundante := False;
   Result.AssinaturaConflito := '';
   SetLength(Result.AtributosPendentes, 0);
+  Result.CAtivSN := StringNullable.NullInstance;
+  Result.OperacaoFiscalDescricao := '';
+  Result.OperacaoFiscalInicioVigencia := 0;
 end;
 
 function DescricaoAbrangencia(
@@ -529,6 +535,11 @@ begin
   Result.Status := rrDeterminado;
   Result.Regra := regras[0];
   Result.Redundante := Length(minimas) > 1;
+  Result.CAtivSN := Avaliacoes[minimas[0]].Candidato.CAtivSN;
+  Result.OperacaoFiscalDescricao :=
+    Avaliacoes[minimas[0]].Candidato.OperacaoInternaDescricao;
+  Result.OperacaoFiscalInicioVigencia :=
+    Avaliacoes[minimas[0]].Candidato.InicioVigencia;
   Result.Mensagem := 'Regra fiscal determinada: ' + regras[0].Id + '.';
   if Result.Redundante then
     Result.Mensagem := Result.Mensagem +
@@ -629,7 +640,9 @@ begin
   end;
 
   Result := ResolverRegraFiscalIbsCbsResult.Create(interna.Status, regra,
-    interna.Mensagem, interna.AtributosPendentes, interna.Redundante);
+    interna.Mensagem, interna.AtributosPendentes, interna.Redundante,
+    interna.CAtivSN, interna.OperacaoFiscalDescricao,
+    interna.OperacaoFiscalInicioVigencia);
 end;
 
 function AtributoRelevanteNaEmissao(const Resultados: array of TResolucao;

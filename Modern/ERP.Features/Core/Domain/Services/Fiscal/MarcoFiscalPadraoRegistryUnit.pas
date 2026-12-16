@@ -45,6 +45,12 @@ begin
     APadrao.Chave := CHAVE_NFSE_NT009_CINDOP;
     APadrao.VigenciaProducao := EncodeDate(2026, 12, 7);
     APadrao.VigenciaHomologacao := EncodeDate(2026, 11, 28);
+  end
+  else if AChave.Valor = CHAVE_NFE_NT2026005_SN then
+  begin
+    APadrao.Chave := CHAVE_NFE_NT2026005_SN;
+    APadrao.VigenciaProducao := EncodeDate(2027, 3, 1);
+    APadrao.VigenciaHomologacao := EncodeDate(2026, 12, 1);
   end;
 
   Result := (APadrao.Chave <> '') and (APadrao.VigenciaProducao > 0)

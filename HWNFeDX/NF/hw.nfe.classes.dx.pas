@@ -40,7 +40,7 @@ uses
   ACBrNFe,
   ACBrMail,
   ACBrNFeDANFeRLClass,
-  ACBrNFeWebServices, TributoDFeContextEtdUnit, SituacaoNFeEnumUnit;
+  ACBrNFeWebServices, ACBrNFeNotasFiscais, TributoDFeContextEtdUnit, SituacaoNFeEnumUnit;
 
 const
   stsAberta    = 'Aberta';
@@ -566,6 +566,7 @@ type
     Fnfe  : TACBrNFe;
     Fdanfe: TACBrNFeDANFeRL;
     Fmail : TACBrMail;
+    FNotasSomentegIBSCBS: TDictionary<NotaFiscal, Boolean>;
 
     procedure acbr_StatusChange(Sender: TObject);
 
@@ -587,6 +588,9 @@ type
     procedure EnviarCancelamentoSubstituicao(NotaPendente, NotaContingencia: TNotafiscal_class_hw);
     procedure NFeGerarLog(const ALogLine: string; var Tratado: Boolean);
   public
+    constructor Create;
+    destructor Destroy; override;
+
     function nfe_autorizar(Acod_nf: array of Integer): Boolean;
     function nfe_imprimir(Acod_nf: array of Integer; Aprint, AsavePDF: Boolean; ApathPDF: string; tipoDANFe: string): Boolean;
     function nfe_email(Acod_nf: array of Integer; AemailUnico, AcomEventos, AcomPDF, AcomBol: Boolean; Aemail, Aanexos: string): Boolean;
@@ -618,6 +622,7 @@ uses
   System.StrUtils,
   System.IniFiles,
   System.DateUtils,
+  System.Variants,
   Winapi.Windows,
   Winapi.SHFolder,
   pcnAuxiliar,
@@ -629,6 +634,7 @@ uses
   ACBrDFeException,
   ACBrDFeDANFeReport,
   ACBrDFe.Conversao,
+  ACBrNFe.Conversao,
   ACBrNFe.Classes, ACBrDFe.RTC.Classes,
   ACBrDFeUtil,
   nf_xml_versao,
@@ -865,16 +871,16 @@ begin
     and (not Self.unidade_nf.IsEmpty)
     and (Self.qtdembrec > 0)
     and (Self.vlrembnf > 0) then
-  begin                      
+  begin
     if (not utrib.IsEmpty) and (qtrib > 0) then
     begin
       utrib      := IfThen((not utrib.IsEmpty) and (qtrib > 0), utrib, unidade_nf);
       qtrib      := IfThen((not utrib.IsEmpty) and (qtrib > 0), qtrib, 1) * quantidade;
     end
     else
-    begin                                                                                  
+    begin
       utrib      := IfThen(utrib.IsEmpty, unidade_nf, utrib);
-      qtrib      := IfThen(qtrib > 0, qtrib, 1) * qtdembrec;    
+      qtrib      := IfThen(qtrib > 0, qtrib, 1) * qtdembrec;
     end;
   end
   else
@@ -882,7 +888,10 @@ begin
   utrib          := IfThen(utrib.IsEmpty, referencia, utrib);
   qtrib          := IfThen(qtrib > 0, qtrib, 1) * quantidade;
 end;
-  Fvuntrib       := valor_total / qtrib;
+  if qtrib <> 0 then
+    Fvuntrib       := valor_total / qtrib
+  else
+    Fvuntrib       := 0;
 end;
 
 { TNotafiscal_item_di_class_hw }
@@ -1378,7 +1387,9 @@ var
   Arefnf: TNFRef;
   Ac113: TNotafiscal_sped_c113_class_hw;
   AlistC113: TObjectList<TNotafiscal_sped_c113_class_hw>;
+  Achave: string;
 begin
+  AlistC113 := nil;
   SqlOpen('select %s from notafiscal_sped_c113' +
           ' where cod_nf = ' + Anota.cod_nf.ToString +
           ' and cod_empresa = ' + Anota.cod_empresa.ToString,
@@ -1421,18 +1432,35 @@ begin
     end;
   end;
 
-  if (Anota.num_nf_compl > 0) and (not Anota.serie_compl.IsEmpty) then
-    if not  SqlOpen('select chave_nfe as valor from notafiscal' +
-                    ' where serie = ' + Anota.serie_compl.QuotedString +
-                    ' and cod_empresa = ' + Anota.cod_empresa.ToString +
-                    ' and num_nf = ' + Anota.num_nf_compl.ToString).FieldByName('valor').AsString.Trim.IsEmpty then
-    begin
-      Ac113 := TNotafiscal_sped_c113_class_hw.Create;
-      Ac113.chave_nfe_ref := QrAux.FieldByName('valor').AsString.Trim;
-      if not Assigned(AlistC113) then
-        AlistC113 := TObjectList<TNotafiscal_sped_c113_class_hw>.Create;
-      AlistC113.Add(Ac113);
-    end;
+  if Anota.cod_nf_ref > 0 then
+  begin
+    SqlOpen('select chave_nfe as valor from notafiscal' +
+            ' where cod_nf = %d and cod_empresa = %d',
+            [Anota.cod_nf_ref, Anota.cod_empresa]);
+    Achave := QrAux.FieldByName('valor').AsString.Trim;
+  end
+  else if (Anota.num_nf_compl > 0) and (not Anota.serie_compl.IsEmpty) then
+  begin
+    SqlOpen('select chave_nfe as valor from notafiscal' +
+            ' where serie = %s' +
+            ' and cod_empresa = %d' +
+            ' and num_nf = %d' +
+            ' and natureza_nf = ''S''' +
+            ' and ativo = 1' +
+            ' and modelo_nf = ''55''',
+            [Anota.serie_compl.QuotedString, Anota.cod_empresa,
+             Anota.num_nf_compl]);
+    Achave := QrAux.FieldByName('valor').AsString.Trim;
+  end;
+
+  if not Achave.IsEmpty then
+  begin
+    Ac113 := TNotafiscal_sped_c113_class_hw.Create;
+    Ac113.chave_nfe_ref := Achave;
+    if not Assigned(AlistC113) then
+      AlistC113 := TObjectList<TNotafiscal_sped_c113_class_hw>.Create;
+    AlistC113.Add(Ac113);
+  end;
 
   if Assigned(AlistC113) then
     if AlistC113.Count > 0 then
@@ -1697,7 +1725,7 @@ begin
 
   if QrAux.FieldByName('tipo_venda').AsString.Trim().Equals('U') and
     not conf.veicDetUsado then
-    Exit();  
+    Exit();
 
   Aveic := TNotafiscal_item_veiculo_class_hw.Create;
   Aveic.SetValuesFrom(QrAux);
@@ -2193,6 +2221,79 @@ end;
 
 { THwCentralNFe }
 
+constructor THwCentralNFe.Create;
+begin
+  inherited Create;
+  FNotasSomentegIBSCBS := TDictionary<NotaFiscal, Boolean>.Create;
+end;
+
+destructor THwCentralNFe.Destroy;
+begin
+  if Assigned(FNotasSomentegIBSCBS) then
+    FreeAndNil(FNotasSomentegIBSCBS);
+  inherited;
+end;
+
+function acbr_usar_somenteg_ibscbs(ANFe: TNFe; AAnf: TNotafiscal_class_hw): Boolean;
+var
+  ATemItemIBSCBS: Boolean;
+  Adet: TNotafiscal_item_class_hw;
+begin
+  Result := (ANFe.Ide.finNFe = fnDevolucao) and
+            (ANFe.Emit.CRT = crtSimplesNacional) and
+            (ANFe.Emit.tpRegimeIBSCBS = trNenhum);
+  if not Result then
+    Exit;
+
+  // Usa fggSomentegIBSCBS apenas na devolucao CRT 1 sem tpRegimeIBSCBS quando
+  // ha item que geraria gIBSCBS e todos esses itens tem GIbsCbs no contexto.
+  ATemItemIBSCBS := False;
+  for Adet in AAnf.prod do
+    if Assigned(Adet.TributoRtc) and Assigned(Adet.TributoRtc.IbsCbs) and
+       (Adet.TributoRtc.IbsCbs.CClasstrib <> '') and
+       MatchText(Adet.TributoRtc.IbsCbs.Cst, ['000', '200', '510', '515', '550', '830']) then
+    begin
+      ATemItemIBSCBS := True;
+      if Adet.TributoRtc.IbsCbs.GIbsCbs = nil then
+      begin
+        Result := False;
+        Exit;
+      end;
+    end;
+  Result := ATemItemIBSCBS;
+end;
+
+procedure acbr_regras_ibscbs(ANFe: TNFe; AUsarSomenteIBSCBS: Boolean;
+  out AGerarIBSCBS, AGerarIBSSN, AGerarCBSSN: Boolean);
+begin
+  // Reproduz GerargIBSCBS/IBSSN/CBSSN do ACBr (fggPelasRegrasNT) com o
+  // override fggSomentegIBSCBS decidido pelos contextos dos itens.
+  if AUsarSomenteIBSCBS then
+  begin
+    AGerarIBSCBS := True;
+    AGerarIBSSN := False;
+    AGerarCBSSN := False;
+  end
+  else
+  begin
+    AGerarIBSCBS := not ((ANFe.Emit.CRT in [crtSimplesNacional]) and
+                         (ANFe.Emit.tpRegimeIBSCBS = trNenhum));
+
+    AGerarIBSSN :=
+      ((ANFe.Emit.CRT = crtSimplesNacional) and
+       (ANFe.Emit.tpRegimeIBSCBS = trNenhum)) or
+      ((ANFe.Emit.CRT = crtRegimeNormal) and
+       (ANFe.Emit.tpRegimeIBSCBS = trNormalPendenteCRT1SemRegimeRegular));
+
+    AGerarCBSSN :=
+      ((ANFe.Emit.CRT in [crtSimplesNacional, crtSimplesExcessoReceita]) and
+       (ANFe.Emit.tpRegimeIBSCBS = trNenhum)) or
+      ((ANFe.Emit.CRT = crtRegimeNormal) and
+       (ANFe.Emit.tpRegimeIBSCBS in [trNormalPendenteCRT1SemRegimeRegular,
+                                      trNormalPendenteCRT2SemRegimeRegular]));
+  end;
+end;
+
 function THwCentralNFe.nfe_anexos(Acod_nf: array of Integer; AComPDF, AComEventos, AcomBol: Boolean): string;
 var
   Anota: TNotafiscal_class_hw;
@@ -2425,17 +2526,25 @@ var
   Astr      : string;
   I         : Integer;
   isSuframa : Boolean;
+  ANFe      : TNFe;
+  LNota     : NotaFiscal;
+  AUsarSomentegIBSCBS: Boolean;
+  AGerarIBSCBS, AGerarIBSSN, AGerarCBSSN: Boolean;
 begin
   Result := True;
   try
 
     if not (Anf.sitNFe in [stVazio, stRejeitada, stEmContingenciaRejeitada]) then
     begin
-      Fnfe.NotasFiscais.Add.LerXML(Anf.xml_nfe.Text);
+      LNota := Fnfe.NotasFiscais.Add;
+      LNota.LerXML(Anf.xml_nfe.Text);
+      FNotasSomentegIBSCBS.AddOrSetValue(LNota, False);
       Exit;
     end;
 
-    with Fnfe.NotasFiscais.Add.NFe do
+    LNota := Fnfe.NotasFiscais.Add;
+    ANFe := LNota.NFe;
+    with ANFe do
     begin
 
       {$REGION 'ide'}
@@ -2559,6 +2668,8 @@ begin
         IM        := emp.im_emp;
         CNAE      := emp.cnae_fiscal;
         CRT       := StrToCRT(AOk, Anf.crt);
+        if not VarIsNull(Anf.tpregimeibscbs) then
+          tpRegimeIBSCBS := StrTotpRegimeIBSCBS(IntToStr(Integer(Anf.tpregimeibscbs)));
       end;
       {$ENDREGION}
 
@@ -2750,7 +2861,10 @@ begin
               qCom          := Adet.quantidade;
             end;
 
-            vUnCom        := vProd / qCom;
+            if qCom <> 0 then
+              vUnCom      := vProd / qCom
+            else
+              vUnCom      := 0;
             cEANTrib      := cEAN;
             cBarraTrib    := cBarra;
             uTrib         := Adet.utrib;
@@ -2761,6 +2875,10 @@ begin
             vDesc         := Adet.rateio_desconto + Adet.vpisdeson + Adet.vcofinsdeson;
             vOutro        := Adet.rateio_outdesp;
             IndTot        := StrToindTot(Aok, Adet.indtot.ToString);
+
+            if Assigned(Adet.TributoRtc) and Assigned(Adet.TributoRtc.IbsCbs) and
+              (not Adet.TributoRtc.IbsCbs.CAtivSN.IsNull) then
+              cAtivSN := StrTocAtivSN(Adet.TributoRtc.IbsCbs.CAtivSN.Value);
 
             {$REGION 'DI'}
             if Assigned(Adet.di) then
@@ -3148,6 +3266,8 @@ begin
         Dest.ISUF := '';
       {$ENDREGION}
 
+      AUsarSomentegIBSCBS := acbr_usar_somenteg_ibscbs(ANFe, Anf);
+
       {$REGION 'total'}
       with Total do
       begin
@@ -3268,6 +3388,19 @@ begin
           begin
             vIBSEstCred := Anf.vibsestcred;
             vCBSEstCred := Anf.vcbsestcred;
+          end;
+
+          {$ENDREGION}
+
+          {$REGION 'gTribSN'}
+
+          with gTribSN do
+          begin
+            acbr_regras_ibscbs(ANFe, AUsarSomentegIBSCBS, AGerarIBSCBS, AGerarIBSSN, AGerarCBSSN);
+            if AGerarIBSSN and (not VarIsNull(Anf.vibssn)) then
+              vIBSSN := Anf.vibssn;
+            if AGerarCBSSN and (not VarIsNull(Anf.vcbssn)) then
+              vCBSSN := Anf.vcbssn;
           end;
 
           {$ENDREGION}
@@ -3478,6 +3611,7 @@ begin
 
     end;
 
+    FNotasSomentegIBSCBS.AddOrSetValue(LNota, AUsarSomentegIBSCBS);
   except on E: Exception do
     begin
       Result := False;
@@ -3509,6 +3643,7 @@ begin
 
   Fnfe.Configuracoes.Geral.ModeloDF                  := moNFe;
   Fnfe.Configuracoes.Geral.VersaoDF                  := ve400;
+  Fnfe.Configuracoes.Geral.GerargIBSCBSEgTribSN      := fggPelasRegrasNT;
   Fnfe.Configuracoes.Geral.VersaoQRCode              := veqr300;
   Fnfe.Configuracoes.Geral.AtualizarXMLCancelado     := True;
   //nfe.Configuracoes.Geral.IdCSC
@@ -3998,11 +4133,26 @@ function THwCentralNFe.acbr_gerar_assinar_validar: Boolean;
 var
   Alog: TStrings;
   I: Integer;
+  LNota: NotaFiscal;
+  LOverride: Boolean;
 begin
   Result := True;
 
   try
-    Fnfe.NotasFiscais.GerarNFe;
+    for I := 0 to Fnfe.NotasFiscais.Count - 1 do
+    begin
+      LNota := Fnfe.NotasFiscais.Items[I];
+      LOverride := False;
+      FNotasSomentegIBSCBS.TryGetValue(LNota, LOverride);
+      if LOverride then
+        Fnfe.Configuracoes.Geral.GerargIBSCBSEgTribSN := fggSomentegIBSCBS;
+      try
+        LNota.GerarXML;
+      finally
+        if LOverride then
+          Fnfe.Configuracoes.Geral.GerargIBSCBSEgTribSN := fggPelasRegrasNT;
+      end;
+    end;
   except on E: Exception do
     begin
       FlastError := 'GerarNFe -> ' + e.Message;
@@ -4017,7 +4167,17 @@ begin
     try
       for I := 0 to Fnfe.NotasFiscais.Count - 1 do
       begin
-        Alog.Text := Fnfe.NotasFiscais.Items[I].XMLAssinado;
+        LNota := Fnfe.NotasFiscais.Items[I];
+        LOverride := False;
+        FNotasSomentegIBSCBS.TryGetValue(LNota, LOverride);
+        if LOverride then
+          Fnfe.Configuracoes.Geral.GerargIBSCBSEgTribSN := fggSomentegIBSCBS;
+        try
+          Alog.Text := LNota.XMLAssinado;
+        finally
+          if LOverride then
+            Fnfe.Configuracoes.Geral.GerargIBSCBSEgTribSN := fggPelasRegrasNT;
+        end;
         Alog.SaveToFile(ExtractFilePath(Application.ExeName) + 'NFe_xml_' + IntToStrZero(I, 2) + '.log');
       end;
     except
@@ -4029,7 +4189,20 @@ begin
 
   try
     if Result then
-      Fnfe.NotasFiscais.Assinar;
+      for I := 0 to Fnfe.NotasFiscais.Count - 1 do
+      begin
+        LNota := Fnfe.NotasFiscais.Items[I];
+        LOverride := False;
+        FNotasSomentegIBSCBS.TryGetValue(LNota, LOverride);
+        if LOverride then
+          Fnfe.Configuracoes.Geral.GerargIBSCBSEgTribSN := fggSomentegIBSCBS;
+        try
+          LNota.Assinar;
+        finally
+          if LOverride then
+            Fnfe.Configuracoes.Geral.GerargIBSCBSEgTribSN := fggPelasRegrasNT;
+        end;
+      end;
   except on E: Exception do
     begin
       FlastError := 'Assinar -> ' + e.Message;
@@ -5167,7 +5340,7 @@ begin
             ArespAcbr := acbr_gerar_assinar_validar;
 
             try
-              if ArespAcbr then              
+              if ArespAcbr then
                 Fnfe.EventoNFe.GerarXML;
             except on E: Exception do
               begin

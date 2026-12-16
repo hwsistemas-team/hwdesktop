@@ -21,8 +21,17 @@ type
     CheckListBoxEmpresasFrame1: TCheckListBoxEmpresasFrame;
     ckLixeira: TCheckBox;
     lbOpNFCeDefault: TLabel;
+    popMenuOperacaoPadrao: TPopupMenu;
+    miNFCe: TMenuItem;
+    miAjusteICMSST: TMenuItem;
+    miAjusteEstoque: TMenuItem;
+    miNfceComplementar: TMenuItem;
     procedure SpeedButton11Click(Sender: TObject);
     procedure SpeedButton26Click(Sender: TObject);
+    procedure miNFCeClick(Sender: TObject);
+    procedure miAjusteICMSSTClick(Sender: TObject);
+    procedure miAjusteEstoqueClick(Sender: TObject);
+    procedure miNfceComplementarClick(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure DBGrid1KeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
@@ -43,6 +52,7 @@ type
     procedure ShowAbaCadastro();
     procedure MapStateToForm();
     procedure MapFormToState();
+    procedure DefinirOperacaoPadrao(const AChave, AProcesso: string);
   public
     procedure SetupPresenter(APresenter: TOperacoesInternasPresenter);
     destructor Destroy; override;
@@ -59,6 +69,16 @@ uses
   UCadOpInternasComTiposVendas, uDadosIni;
 
 {$R *.dfm}
+
+const
+  CHAVE_OP_INTERNA_NFCE = 'nfc_op_internad_default';
+  CHAVE_OP_INTERNA_NFCE_COMPLEMENTAR = 'nfc_complementar_op_interna_default';
+  CHAVE_OP_INTERNA_RESTITUICAO_ICMS_ST = 'nf_restituicao_icmsst_op_interna_default';
+  CHAVE_OP_INTERNA_AJUSTE_ESTOQUE = 'nf_ajuste_estoque_op_interna_default';
+  USO_NFCE = 'NFC-e';
+  USO_NFCE_COMPLEMENTAR = 'NFC-e complementar';
+  USO_RESTITUICAO_ICMS_ST = 'Nota de ajuste de ICMS ST (restituição/complemento)';
+  USO_AJUSTE_ESTOQUE = 'Nota de ajuste de estoque';
 
 { TfrmCadOperacoesInternas }
 
@@ -207,20 +227,50 @@ begin
 end;
 
 procedure TfrmCadOperacoesInternas.MapStateToForm;
+const
+  CHAVES: array[0..3] of string = (
+    CHAVE_OP_INTERNA_NFCE,
+    CHAVE_OP_INTERNA_RESTITUICAO_ICMS_ST,
+    CHAVE_OP_INTERNA_AJUSTE_ESTOQUE,
+    CHAVE_OP_INTERNA_NFCE_COMPLEMENTAR
+  );
+  USOS: array[0..3] of string = (
+    USO_NFCE,
+    USO_RESTITUICAO_ICMS_ST,
+    USO_AJUSTE_ESTOQUE,
+    USO_NFCE_COMPLEMENTAR
+  );
+var
+  I: Integer;
+  UsosOperacao: string;
+  Config: TConfig_sistema_class;
 begin
   edSeqId.Text := IntToStr(FState.SeqId);
   edDescricao.Text := FState.Descricao;
 
   CheckListBoxEmpresasFrame1.Setup( FState.EmpresasId, FState.Id <> '' );
 
-  with TConfig_sistema_class.getConf('nfc_op_internad_default', FData.buscas, vDadosIni.cod_empresa) do
-  try
+  UsosOperacao := '';
+  if FState.Id <> '' then
+    for I := Low(CHAVES) to High(CHAVES) do
+    begin
+      Config := TConfig_sistema_class.getConf(CHAVES[I], FData.buscas, vDadosIni.cod_empresa);
+      try
+        if FState.Id = Config.value1_vc then
+        begin
+          if UsosOperacao <> '' then
+            UsosOperacao := UsosOperacao + ', ';
+          UsosOperacao := UsosOperacao + USOS[I];
+        end;
+      finally
+        Config.Free();
+      end;
+    end;
 
-    lbOpNFCeDefault.Visible := (FState.Id <> '') and (FState.Id = value1_vc);
-
-  finally
-    Free();
-  end;
+  lbOpNFCeDefault.Visible := UsosOperacao <> '';
+  if lbOpNFCeDefault.Visible then
+    lbOpNFCeDefault.Caption :=
+      '**Esta operação interna está configurada como padrão para ' + UsosOperacao + '**';
 end;
 
 procedure TfrmCadOperacoesInternas.ShowAbaCadastro;
@@ -248,14 +298,30 @@ begin
   if FData.IsEmpty() then
     Exit;
 
+  popMenuOperacaoPadrao.Popup(Mouse.CursorPos.X, Mouse.CursorPos.Y);
+end;
+
+procedure TfrmCadOperacoesInternas.DefinirOperacaoPadrao(const AChave, AProcesso: string);
+var
+  Mensagem: string;
+  EhNFCe: Boolean;
+begin
+  if FData.IsEmpty() then
+    Exit;
+
+  EhNFCe := AChave = CHAVE_OP_INTERNA_NFCE;
+  Mensagem := Format('%d - %s', [FData.fint('seqid'), FData.fstr('descricao')]);
+  if not EhNFCe then
+    Mensagem := Mensagem + ' - ' + AProcesso;
+
   if not FAuditor.Processo('MOD031').Validar()
-    .SetMensagem('%d - %s', [FData.fint('seqid'), FData.fstr('descricao')] )
+    .SetMensagem(Mensagem)
     .Permitido() then
     Exit;
 
-  with TConfig_sistema_class.getConf('nfc_op_internad_default', FData.buscas, vDadosIni.cod_empresa) do
+  with TConfig_sistema_class.getConf(AChave, FData.buscas, vDadosIni.cod_empresa) do
   try
-    chave := 'nfc_op_internad_default';
+    chave := AChave;
     cod_empresa := vDadosIni.cod_empresa;
     type1_ := typeString;
     ativo := 0;
@@ -264,10 +330,31 @@ begin
       FData.buscas
     ).Transaction.Commit;
 
-    FOpInternaNFCeDefault := value1_vc;
+    if EhNFCe then
+      FOpInternaNFCeDefault := value1_vc;
   finally
     Free();
   end;
+end;
+
+procedure TfrmCadOperacoesInternas.miNFCeClick(Sender: TObject);
+begin
+  DefinirOperacaoPadrao(CHAVE_OP_INTERNA_NFCE, USO_NFCE);
+end;
+
+procedure TfrmCadOperacoesInternas.miAjusteICMSSTClick(Sender: TObject);
+begin
+  DefinirOperacaoPadrao(CHAVE_OP_INTERNA_RESTITUICAO_ICMS_ST, USO_RESTITUICAO_ICMS_ST);
+end;
+
+procedure TfrmCadOperacoesInternas.miAjusteEstoqueClick(Sender: TObject);
+begin
+  DefinirOperacaoPadrao(CHAVE_OP_INTERNA_AJUSTE_ESTOQUE, USO_AJUSTE_ESTOQUE);
+end;
+
+procedure TfrmCadOperacoesInternas.miNfceComplementarClick(Sender: TObject);
+begin
+  DefinirOperacaoPadrao(CHAVE_OP_INTERNA_NFCE_COMPLEMENTAR, USO_NFCE_COMPLEMENTAR);
 end;
 
 procedure TfrmCadOperacoesInternas.SpeedButton1Click(Sender: TObject);

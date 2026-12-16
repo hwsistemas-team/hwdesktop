@@ -4,7 +4,7 @@ interface
 
 uses
   TributoDFeContextEtdUnit,
-  ACBrNFe.Classes, ACBrDFe.RTC.Classes, TributoDFeOrigemEnumUnit;
+  ACBrNFe.Classes, ACBrDFe.RTC.Classes, ACBrDFe.Conversao, TributoDFeOrigemEnumUnit;
 
 type
   // As alteracoes nesse arquivo nao sao definitivas, ainda falta criar os modelos no banco de dados e suas classes respectivas
@@ -18,12 +18,12 @@ implementation
 
 uses
   SysUtils, StrUtils,
-  ACBrDFe.Conversao,
   pcnConversaoNFe,
   TributoDFeIbsCbsEtdUnit, GuidServiceUnit, StringNullableUnit, TipoRegraTributoDFeEnumUnit,
   TributoDFeImpostoSeletivoEtdUnit, DoubleNullableUnit, TributoDFeGrupoIbsCbsEtdUnit, TributoDFeMonofasiaIbsCbsEtdUnit,
   TributoDFeTransfCredIbsCbsEtdUnit, TributoDFeAjusteCompetIbsCbsEtdUnit, TributoDFeCredPresOpIbsCbsEtdUnit,
-  TributoDFeCredPresZfmIbsCbsEtdUnit, TributoDFeIbsCbsTribRegEtdUnit, TributoDFeIbsCbsCompraGovEtdUnit;
+  TributoDFeCredPresZfmIbsCbsEtdUnit, TributoDFeIbsCbsTribRegEtdUnit, TributoDFeIbsCbsCompraGovEtdUnit,
+  TributoDFeTribSNIbsCbsEtdUnit;
 
 type
   TributoDFeToACBrService = class
@@ -41,6 +41,7 @@ type
     class function GetGIbsCbsCompraGov(const ContextoId: string; Input: TgTribCompraGov): TributoDFeIbsCbsCompraGovEtd;
     class function GetGIbsCbsTribReg(const ContextoId: string; Input: TgTribRegular): TributoDFeIbsCbsTribRegEtd;
     class function GetGIbsCbs(const ContextoId: string; Input: TgIBSCBS): TributoDFeGrupoIbsCbsEtd;
+    class function GetTribSN(const ContextoId: string; Input: TTribSN): TributoDFeTribSNIbsCbsEtd;
     class function GetImpSel(const ContextoId: string; Input: TgIS): TributoDFeImpostoSeletivoEtd;
     class function GetIbsCbs(const ContextoId: string; Input: TIBSCBS): TributoDFeIbsCbsEtd;
   public
@@ -503,6 +504,27 @@ begin
       {$ENDREGION}
 
     end;
+
+    if _ibscbs.TribSN <> nil then
+    begin
+
+      {$REGION 'gTribSN'}
+
+      with gTribSN do
+      begin
+        if not _ibscbs.TribSN.PIbsSN.IsNull then
+        begin
+          gIBSSN.pIBSSN := _ibscbs.TribSN.PIbsSN.Value;
+          gIBSSN.vIBSSN := _ibscbs.TribSN.VIbsSN.Value;
+        end;
+
+        gCBSSN.pCBSSN := _ibscbs.TribSN.PCbsSN;
+        gCBSSN.vCBSSN := _ibscbs.TribSN.VCbsSN;
+      end;
+
+      {$ENDREGION}
+
+    end;
   end;
 end;
 
@@ -647,6 +669,25 @@ begin
     );
 end;
 
+class function ACBrDFeToTributoDFe.GetTribSN(const ContextoId: string;
+  Input: TTribSN): TributoDFeTribSNIbsCbsEtd;
+var
+  informaIbs: Boolean;
+begin
+  informaIbs := (Input.gIBSSN.pIBSSN <> 0) or (Input.gIBSSN.vIBSSN <> 0);
+
+  if (not informaIbs) and (Input.gCBSSN.pCBSSN = 0) and
+    (Input.gCBSSN.vCBSSN = 0) then
+    Result := nil
+  else
+    Result := TributoDFeTribSNIbsCbsEtd.Create(
+      ContextoId,
+      DoubleNullable.Create(Input.gIBSSN.pIBSSN, not informaIbs),
+      DoubleNullable.Create(Input.gIBSSN.vIBSSN, not informaIbs),
+      Input.gCBSSN.pCBSSN,
+      Input.gCBSSN.vCBSSN);
+end;
+
 class function ACBrDFeToTributoDFe.GetIbsCbs(const ContextoId: string; Input: TIBSCBS): TributoDFeIbsCbsEtd;
 var
   gEstCredSetNull: Boolean;
@@ -705,6 +746,8 @@ begin
     ACBrDFeToTributoDFe.GetCredPresOper( ContextoId, Input.gCredPresOper ),
     gCredPresZFM
   );
+
+  Result.TribSN := ACBrDFeToTributoDFe.GetTribSN( ContextoId, Input.gTribSN );
 end;
 
 class function ACBrDFeToTributoDFe.GetImpSel(const ContextoId: string; Input: TgIS): TributoDFeImpostoSeletivoEtd;

@@ -126,7 +126,10 @@ begin
       nil),
     '',
     nil,
-    False);
+    False,
+    StringNullable.NullInstance,
+    '',
+    0);
 end;
 
 { TCalculadorBaseCalculoStub }

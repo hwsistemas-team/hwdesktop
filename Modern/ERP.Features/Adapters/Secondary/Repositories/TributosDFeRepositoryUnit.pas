@@ -35,6 +35,7 @@ uses
   ParameterValueUnit,
   TributoDFeImpostoSeletivoEtdUnit,
   TributoDFeIbsCbsEtdUnit,
+  TributoDFeTribSNIbsCbsEtdUnit,
   ITransactionUnit, TributoDFeGrupoIbsCbsEtdUnit, TributoDFeAjusteCompetIbsCbsEtdUnit,
   TributoDFeCredPresOpIbsCbsEtdUnit, TributoDFeCredPresZfmIbsCbsEtdUnit,
   TributoDFeIbsCbsCompraGovEtdUnit, TributoDFeIbsCbsTribRegEtdUnit,
@@ -92,6 +93,20 @@ begin
       Q.FieldAsDouble('VTRIBIBSMUN'),
       Q.FieldAsDouble('PALIQCBS'),
       Q.FieldAsDouble('VTRIBCBS')
+    );
+end;
+
+function CreateGIBSCBSTribSN(Q: QueryResult): TributoDFeTribSNIbsCbsEtd;
+begin
+  if Q.FieldIsNull('GT_ID') then
+    Result := nil
+  else
+    Result := TributoDFeTribSNIbsCbsEtd.Create(
+      Q.FieldAsString('GT_ID'),
+      Q.FieldAsDoubleNullable('PIBSSN'),
+      Q.FieldAsDoubleNullable('VIBSSN'),
+      Q.FieldAsDouble('PCBSSN'),
+      Q.FieldAsDouble('VCBSSN')
     );
 end;
 
@@ -222,6 +237,7 @@ begin
   if Q.FieldIsNull('IC_ID') then
     Result := nil
   else
+  begin
     Result := TributoDFeIbsCbsEtd.Create(
       Q.FieldAsString('ID'),
       Q.FieldAsStringNullable('REGRA_FISCAL_ID'),
@@ -238,6 +254,9 @@ begin
       CreateIBSCBSCredPresumidoOperacao( Q ),
       CreateIBSCBSCredPresumidoZFM( Q )
     );
+    Result.CAtivSN := Q.FieldAsStringNullable('CATIVSN');
+    Result.TribSN := CreateGIBSCBSTribSN( Q );
+  end;
 end;
 
 function CreateContextoFromQuery(Q: QueryResult): TributoDFeContextEtd;
@@ -292,6 +311,7 @@ begin
     'left join dfe_trib_credpres_zfm cz on cz.id = ic.id ' +
     'left join dfe_trib_ajustecompet ac on ac.id = ic.id ' +
     'left join dfe_trib_transfcred tc on tc.id = ic.id ' +
+    'left join dfe_trib_gtribsn gt on gt.id = ic.id ' +
     ' where c.id = %s and c.origem = %d',
     [ QuotedStr(Id), Ord(Origem) ]
   );
@@ -313,7 +333,7 @@ begin
     '    c.id, c.origem, ' +
     '    i.id i_id, i.cstis, i.cclasstribis, i.vbcis, i.pis, i.pisespec, i.utrib, i.qtrib, i.vis, ' +
     '    ic.id ic_id, ic.regra_fiscal_id, ic.tipo_regra_fiscal, ic.cst, ic.cclasstrib, ic.inddoacao, ' +
-    '    ic.vibsestcred, ic.vcbsestcred, ' +
+    '    ic.vibsestcred, ic.vcbsestcred, ic.cativsn, ' +
     '    g.id g_id, g.vbc, g.pibsuf, g.ibsuf_pdif, g.ibsuf_vdif, g.ibsuf_vdevtrib, g.ibsuf_predaliq, ' +
     '    g.ibsuf_aliqefet, g.vibsuf, g.pibsmun, g.ibsmun_pdif, g.ibsmun_vdif, g.ibsmun_vdevtrib, ' +
     '    g.ibsmun_predaliq, g.ibsmun_aliqefet, g.vibsmun, g.vibs, g.pcbs, g.cbs_pdif, g.cbs_vdif, ' +
@@ -329,7 +349,8 @@ begin
     '    cp.cbs_pcredpres, cp.cbs_vcredpres, cp.cbs_vcredprescondsus, ' +
     '    cz.id cz_id, cz.competapur, cz.tpcredpresibszfm, cz.vcredpresibszfm, ' +
     '    ac.id ac_id, ac.competapur ac_competapur, ac.vibs ac_vibs, ac.vcbs ac_vcbs, ' +
-    '    tc.id tc_id, tc.vibs tc_vibs, tc.vcbs tc_vcbs ';
+    '    tc.id tc_id, tc.vibs tc_vibs, tc.vcbs tc_vcbs, ' +
+    '    gt.id gt_id, gt.pibssn, gt.vibssn, gt.pcbssn, gt.vcbssn ';
 end;
 
 function TributosDFeRepository.ListarPofNF(NotaFiscalId,
@@ -352,6 +373,7 @@ begin
     'left join dfe_trib_credpres_zfm cz on cz.id = ic.id ' +
     'left join dfe_trib_ajustecompet ac on ac.id = ic.id ' +
     'left join dfe_trib_transfcred tc on tc.id = ic.id ' +
+    'left join dfe_trib_gtribsn gt on gt.id = ic.id ' +
     ' where ni.cod_nf = %d and ni.cod_empresa = %d ',
     [ Ord(tdfoNotaFiscal), Ord(tdfoNFeXmlEntrada), NotaFiscalId, EmpresaId ]
   );
@@ -391,6 +413,7 @@ begin
     'left join dfe_trib_credpres_zfm cz on cz.id = ic.id ' +
     'left join dfe_trib_ajustecompet ac on ac.id = ic.id ' +
     'left join dfe_trib_transfcred tc on tc.id = ic.id ' +
+    'left join dfe_trib_gtribsn gt on gt.id = ic.id ' +
     ' where ni.cod_nf = %d and ni.cod_empresa = %d and ni.nitem = %d',
     [ Ord(tdfoNotaFiscal), Ord(tdfoNFeXmlEntrada), NotaFiscalId, EmpresaId, NItem ]
   );
@@ -428,6 +451,7 @@ begin
     'left join dfe_trib_credpres_zfm cz on cz.id = ic.id ' +
     'left join dfe_trib_ajustecompet ac on ac.id = ic.id ' +
     'left join dfe_trib_transfcred tc on tc.id = ic.id ' +
+    'left join dfe_trib_gtribsn gt on gt.id = ic.id ' +
     ' where ni.cod_nfce = %d and ni.cod_empresa = %d ' +
     ' and c.origem = %d ',
     [ NFCeId, EmpresaId, Ord(tdfoNFCe) ]
@@ -491,11 +515,11 @@ begin
   begin
     FConnection.ExecuteCommand(
       'UPDATE OR INSERT INTO DFE_TRIB_IBSCBS' +
-      ' (ID, REGRA_FISCAL_ID, TIPO_REGRA_FISCAL, CST, CCLASSTRIB, INDDOACAO, VIBSESTCRED, VCBSESTCRED)' +
+      ' (ID, REGRA_FISCAL_ID, TIPO_REGRA_FISCAL, CST, CCLASSTRIB, INDDOACAO, VIBSESTCRED, VCBSESTCRED, CATIVSN)' +
       ' VALUES' +
-      ' (:ID, :REGRA_FISCAL_ID, :TIPO_REGRA_FISCAL, :CST, :CCLASSTRIB, :INDDOACAO, :VIBSESTCRED, :VCBSESTCRED)' +
+      ' (:ID, :REGRA_FISCAL_ID, :TIPO_REGRA_FISCAL, :CST, :CCLASSTRIB, :INDDOACAO, :VIBSESTCRED, :VCBSESTCRED, :CATIVSN)' +
       ' MATCHING (ID)',
-      ParametersBuilder.Create(8)
+      ParametersBuilder.Create(9)
         .Add( Input.Id )
         .Add( Input.IbsCbs.RegraFiscalId )
         .Add( Ord(Input.IbsCbs.TipoRegra) )
@@ -504,8 +528,31 @@ begin
         .Add( IfThen(Input.IbsCbs.Inddoacao, 1) )
         .Add( Input.IbsCbs.VIbsEstCred )
         .Add( Input.IbsCbs.VCbsEstCred )
+        .Add( Input.IbsCbs.CAtivSN )
         .Build()
     );
+
+    {$REGION 'Tributacao Simples Nacional'}
+
+    if Input.IbsCbs.TribSN = nil then
+      FConnection.ExecuteCommand( 'DELETE FROM DFE_TRIB_GTRIBSN WHERE ID = %s', [ QuotedStr(Input.Id) ] )
+    else
+      FConnection.ExecuteCommand(
+        'UPDATE OR INSERT INTO DFE_TRIB_GTRIBSN' +
+        ' (ID, PIBSSN, VIBSSN, PCBSSN, VCBSSN)' +
+        ' VALUES' +
+        ' (:ID, :PIBSSN, :VIBSSN, :PCBSSN, :VCBSSN)' +
+        ' MATCHING (ID)',
+        ParametersBuilder.Create(5)
+          .Add( Input.Id )
+          .Add( Input.IbsCbs.TribSN.PIbsSN )
+          .Add( Input.IbsCbs.TribSN.VIbsSN )
+          .AddFloat( Input.IbsCbs.TribSN.PCbsSN )
+          .AddFloat( Input.IbsCbs.TribSN.VCbsSN )
+          .Build()
+      );
+
+    {$ENDREGION}
 
     {$REGION 'Grupo IBSCBS'}
       
