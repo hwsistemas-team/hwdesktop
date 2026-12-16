@@ -267,6 +267,7 @@ type
     CstsIndefidos: TConfig_Sistema_class;
     NT: RNFCe_NotasTecnicas;
     OpInternaPadrao: string;
+    OpInternaComplementar: string;
   public
     function AgentValid: Boolean;
     function IsLocalAgent: Boolean;
@@ -2174,6 +2175,7 @@ begin
   //FConfigNFCe.NT.sinief_11_2025 := EncodeDate(2026, 01, 05);
   FConfigNFCe.ICM.CalcularICM_Efetivo := False;
   FConfigNFCe.OpInternaPadrao := '';
+  FConfigNFCe.OpInternaComplementar := '';
   AconfList := TConfig_sistema_classList.Create
     .AddKey('nf_s_conf_fcp')
     .AddKey('nf_s_icms_efetivo')
@@ -2184,6 +2186,7 @@ begin
     .AddKey('pos_virtual_conf')
     .AddKey('rtc_config')
     .AddKey('nfc_op_internad_default')
+    .AddKey('nfc_complementar_op_interna_default')
     .AddKey('hw_cloud_ia_conf')
     .MakeAll(buscas, vDadosIni.cod_empresa);
   try
@@ -2231,7 +2234,9 @@ begin
         Copy(Aconf.ReadString('Configuracao', 'UsarServicoMensageria', 'N'), 1, 1)
       )) = 'S'
       else if Aconf.chave = 'nfc_op_internad_default' then
-        FConfigNFCe.OpInternaPadrao := Aconf.value1_vc;
+        FConfigNFCe.OpInternaPadrao := Aconf.value1_vc
+      else if Aconf.chave = 'nfc_complementar_op_interna_default' then
+        FConfigNFCe.OpInternaComplementar := Aconf.value1_vc;
       //else if Aconf.chave = 'nfc_emissao_vedada_cnpj' then
         //FConfigNFCe.NT.sinief_11_2025 := StrToDateDef(Aconf.value1_vc, FConfigNFCe.NT.sinief_11_2025);
     end;
@@ -3306,6 +3311,7 @@ var
   ItensIcms: IcmsDocumentoNFCeItens;
   MotivoIcms: string;
   resultadoRegime: ResultadoRegimeDocumento;
+  gravouPadrao: Boolean;
   utilsInfCompl: TSpedInfComplUtils;
   infCompl: TInfComplementarModel;
   txtInfCpl: string;
@@ -3463,7 +3469,18 @@ begin
           Continue;
         end;
 
-        if AplicarRegimeSimplesCabecalho(resultadoRegime) then
+        gravouPadrao := False;
+        if resultadoRegime.LevaRtc and
+          (Trim(FConfigNFCe.OpInternaComplementar) <> '') then
+        begin
+          if not (dataSet.State in [dsInsert, dsEdit]) then
+            dataSet.Edit;
+          dataSet.FieldByName('op_interna_id').AsString :=
+            FConfigNFCe.OpInternaComplementar;
+          gravouPadrao := True;
+        end;
+
+        if AplicarRegimeSimplesCabecalho(resultadoRegime) or gravouPadrao then
         begin
           dataSet.Post;
           if not ApplyChanges(False) then
@@ -3619,6 +3636,19 @@ begin
         end
         else
         begin
+          if resultadoRegime.LevaRtc and
+            (Trim(FConfigNFCe.OpInternaComplementar) = '') then
+          begin
+            if nfcDest.cod_nfce < 0 then
+              SqlExec(nfcDest.SQLMotor().SQLDelete);
+            erros.Add(Format('NFC-e %s: %s',
+              [VarToStr(nfcOrig.num_nf),
+               'Não foi possível gerar: não há operação interna padrão para NFC-e complementar. ' +
+               'Defina-a em Cadastro de Operações Internas, no botão de operação padrão, opção NFC-e complementar.']));
+            iCountNfsNaogeradas := iCountNfsNaogeradas + 1;
+            Continue;
+          end;
+
           // Aqui a trigger NFCE_ITEM_CALC_IMP vai desconsiderar essa nfce e não calcular o imposto novamente
           SqlOpen('select RDB$SET_CONTEXT(''USER_SESSION'', ''COD_NFCE_COMPL'', ''%d'') from RDB$DATABASE', [nfcDest.cod_nfce]);
 
@@ -3629,6 +3659,25 @@ begin
 
             SqlExec(nfcItList.Items[iItCod].SQLMotor().SQLUpdate);
 
+          end;
+
+          if resultadoRegime.LevaRtc then
+          begin
+            try
+              RecalcularTributosRTC(True);
+              SomarTotaisTributosRTC();
+            except
+              on E: Exception do
+              begin
+                if nfcDest.cod_nfce < 0 then
+                  SqlExec(nfcDest.SQLMotor().SQLDelete);
+                erros.Add(Format('NFC-e %s: %s',
+                  [VarToStr(nfcOrig.num_nf),
+                   'Não foi possível gerar a NFC-e complementar: ' + E.Message]));
+                iCountNfsNaogeradas := iCountNfsNaogeradas + 1;
+                Continue;
+              end;
+            end;
           end;
 
           iTemp := nfcDest.cod_nfce;
@@ -7366,8 +7415,8 @@ function TNFCe.ExecutarResolverRegimeDocumento(
 var
   resultado: ResultadoRegimeDocumento;
 begin
-  // NFC-e complementar tambem carimba os dados do emitente; o calculo
-  // continua SEM_RTC pelo TipoEmissao informado ao UC-01.
+  // NFC-e complementar tambem carimba os dados do emitente; o calculo RTC
+  // segue o TipoEmissao informado ao UC-01.
   resultado := Container.GetInstance().ErpFeaturesFactory
     .CreateResolverRegimeDocumentoUseCase().Executar(
       StrToIntDef(vDadosIni.codEmpresa, 0), CrtDaEmpresaNFCe, fdate('dhemi'),
@@ -7608,7 +7657,7 @@ var
 begin
   Result := False;
 
-  // NFC-e complementar continua SEM_RTC pelo TipoEmissao (plano 4.6).
+  // A complementar nao passa por esta validacao; o RTC e garantido na criacao.
   if EhComplementar then
   begin
     Result := True;
