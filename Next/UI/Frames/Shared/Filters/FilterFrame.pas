@@ -282,7 +282,7 @@ begin
     if AText = '' then
       AEdit.Clear
     else
-      AEdit.Text := AText;
+      AEdit.EditText := AText;
   except
     // Preferencia local nao critica: texto incompativel com a mascara atual volta ao vazio, sem interromper a
     // restauracao do frame.
@@ -319,7 +319,7 @@ begin
     if AText = '' then
       AEdit.Clear
     else
-      AEdit.Text := AText;
+      AEdit.EditText := AText;
   except
     AEdit.Clear;
   end;

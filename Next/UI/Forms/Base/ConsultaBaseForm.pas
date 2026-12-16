@@ -301,7 +301,8 @@ begin
       if DataSet.IsEmpty then
       begin
         ClearResult;
-        ShowInformation(Format('Nenhum registro foi encontrado para a consulta de %s.', [FTitle]));
+        // Sem mensagem por enquanto, menos cliques para os usuarios 
+        //ShowInformation(Format('Nenhum registro foi encontrado para a consulta de %s.', [FTitle]));
       end;
     except
       Result := False;
