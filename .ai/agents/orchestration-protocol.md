@@ -109,20 +109,23 @@ In the assignment, as its first step, state the required harness, provider and
 model, and require the Specialist to compare them with its own identity before
 reading the repository, writing or running anything. If they differ, or it cannot
 determine its model, it stops and returns `failed`, naming what it is running as.
-A matching effort cannot be assumed from this check.
+The Specialist does not verify effort and must not infer it from a numeric
+`reasoning_effort` or any other session value; the assignment says so.
 
 After dispatch, as soon as the tool shows it, the Orchestrator verifies the model
-and effort actually running, from a source other than its own request, and records
-the observation on the assignment. When the tool offers no such source, record
-that and rely on the gate and the result.
+and effort actually running, from a source other than its own request and outside
+the Specialist's session (the tool's reported effective effort, or the Orca worker
+settings), and records the observation on the assignment. When the mechanism
+exposes no such source for effort, record `effort: not observable` and rely on the
+dispatch parameter and the model gate; that is not a mismatch.
 
 On a model or provider mismatch, stop the worker and apply the fail-closed
 contract: the result is not accepted. Preserve any file changes as untrusted
 partial work; a replacement assignment must verify them line by line before
 taking ownership. Tell the developer, including which model processed the
-project content. A lower effort than resolved is treated as a mismatch; a higher
-one is recorded and reported, and the routing is corrected before another
-dispatch.
+project content. An effort observed from the external source as lower than
+resolved is treated as a mismatch; a higher one is recorded and reported, and the
+routing is corrected before another dispatch.
 
 #### Specialist continuity
 
