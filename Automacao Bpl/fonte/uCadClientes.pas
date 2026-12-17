@@ -1831,6 +1831,8 @@ type
     lbCondPagPrestRemover: TLabel;
     ckCondPagPrestRemover: TCheckBox;
     DBGCondPagPrestRemover: TDBGrid;
+    cklRetencoes: TCheckListBox;
+    cklRetencoesS: TCheckListBox;
     btAllCtrlFpIncluir: TSpeedButton;
     btUnAllCtrlFpIncluir: TSpeedButton;
     btAllCtrlFpRemover: TSpeedButton;
@@ -1853,6 +1855,7 @@ type
     procedure DBGCondPagVndIncluirCellClick(Column: TColumn);
     procedure DBGCtrlFpRemoverCellClick(Column: TColumn);
     procedure DBGCtrlFpIncluirCellClick(Column: TColumn);
+    procedure cklRetencoesClickCheck(Sender: TObject);
     procedure EdCodPaisKeyDown(Sender: TObject; var Key: Word;
       Shift: TShiftState);
     procedure EdCodCarteiraContadorKeyDown(Sender: TObject; var Key: Word;
@@ -2571,7 +2574,7 @@ implementation
 uses
   UClassesCadastrosBasicos, UDtmClientes, uDtmAtivo,
   SysUtils, Variants, Clipbrd, uDadosIni, uClassesCRM, StrUtils,
-  rotas_entr_class, produtos_trib_pf_class, hw_utils, Query_OOP;
+  rotas_entr_class, produtos_trib_pf_class, hw_utils, Query_OOP, TipoRetencaoFederalPJEnumUnit;
 
 {$R *.dfm}
 
@@ -5948,6 +5951,30 @@ begin
 
   if (Self.Enabled) and (Self.Visible) and (EdCodLocalidade.CanFocus) then
   	EdCodLocalidade.SetFocus;
+end;
+
+procedure TFrmCadClientes.cklRetencoesClickCheck(Sender: TObject);
+var
+  retencoes: TipoRetencaoFederalPJEnumSet;
+  I: Integer;
+  ckl: TCheckListBox;
+begin
+  if not (Cliente.dataSet.State in [dsInsert, dsEdit]) then
+    Exit;
+
+  if Sender = cklRetencoes then
+    ckl := cklRetencoes
+  else if Sender = cklRetencoesS then
+    ckl := cklRetencoesS
+  else
+    Exit;
+
+  retencoes := [];
+  for I := 0 to ckl.Items.Count - 1 do
+    if ckl.Checked[I] then
+      retencoes := retencoes + [TipoRetencaoFederalPJEnum(I)];
+
+  Cliente.RetencoesFederaisNFS := retencoes;
 end;
 
 procedure TFrmCadClientes.ckMenuLateralClick(Sender: TObject);
@@ -11916,6 +11943,7 @@ var
   I: Integer;
   Abts_rotas, Abts_trib: TButtonGroup;
   Alk: TDBLookupComboBox;
+  reten: TipoRetencaoFederalPJEnum;
 begin
   LabelGerarPontos.Visible := vDadosIni.vProgFid.vHabilitarProgFid;
   DBComboBoxGerarPontos.Visible := vDadosIni.vProgFid.vHabilitarProgFid;
@@ -12225,6 +12253,16 @@ begin
       Hint    := Format('[CST:%s][CFOP:%d][%%ICMS Intra:%f][%%ICMS Inter:%f][%%Redução:%f][MVA:%f]',
                         [cst_icms, Trunc(codigo_nop), aliq_intra, aliq_inter, perc_red_prod, mva]);
     end;
+
+  cklRetencoes.Clear;
+  cklRetencoesS.Clear;
+  for reten := Low(TipoRetencaoFederalPJEnum) to High(TipoRetencaoFederalPJEnum) do
+  begin
+    cklRetencoes.Items.Add(TipoRetencaoFederalPJEnumStr[reten]);
+    cklRetencoes.Checked[Ord(reten)] := reten in Cliente.RetencoesFederaisNFS;
+    cklRetencoesS.Items.Add(TipoRetencaoFederalPJEnumStr[reten]);
+    cklRetencoesS.Checked[Ord(reten)] := reten in Cliente.RetencoesFederaisNFS;
+  end;
 
   // Enderecos adicionas
   //Bairro
