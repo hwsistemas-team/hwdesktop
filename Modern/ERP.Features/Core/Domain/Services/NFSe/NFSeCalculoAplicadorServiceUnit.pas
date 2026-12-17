@@ -25,7 +25,12 @@ procedure NFSeCalculoAplicadorService.AplicarCalculo(var Nota: NFSeModel; const 
 var
   FNFSe: NFSeEtd;
 begin
+  if Calculo.Bloqueado then
+    Exit;
+
   FNFSe := Nota.NFSe;
+
+  FNFSe.PCCorteSit := Calculo.SituacaoConferenciaCorte;
 
   FNFSe.VLiq := CurrencyNullable.CreateOrNull( Calculo.TotaisNFSe.ValorLiquido );
   FNFSe.VTotNf := CurrencyNullable.CreateOrNull( Calculo.TotaisNFSe.ValorTotalNF );
@@ -47,18 +52,21 @@ begin
 
     FNFSe.TpRetPisCofins := Calculo.PISCOFINS.TipoRetencao;
 
+    // Ficou setando tudo, o usuario ve e pode decidir alterar o IndTotTrib
+    FNFSe.PTotTribFed.SetValue( Calculo.TribAprox.PTotTribFed );
+    FNFSe.PTotTribEst.SetValue( Calculo.TribAprox.PTotTribEst );
+    FNFSe.PTotTribMun.SetValue( Calculo.TribAprox.PTotTribMun );
+    FNFSe.PTotTribSN.SetValue( Calculo.TribAprox.PTotTribSN );
+  end;
+
+  if ATributosLegados or Calculo.PisCofinsZerados then
+  begin
     FNFSe.PCCst := Calculo.PISCOFINS.CST;
     FNFSe.PCVBcPisCofins := Calculo.PISCOFINS.BaseCalculo;
     FNFSe.PCPAliqPis := Calculo.PISCOFINS.PPis;
     FNFSe.PCPAliqCofins := Calculo.PISCOFINS.PCofins;
     FNFSe.PCVPis := Calculo.PISCOFINS.VPis;
     FNFSe.PCVCofins := Calculo.PISCOFINS.VCofins;
-
-    // Ficou setando tudo, o usuario ve e pode decidir alterar o IndTotTrib
-    FNFSe.PTotTribFed.SetValue( Calculo.TribAprox.PTotTribFed );
-    FNFSe.PTotTribEst.SetValue( Calculo.TribAprox.PTotTribEst );
-    FNFSe.PTotTribMun.SetValue( Calculo.TribAprox.PTotTribMun );
-    FNFSe.PTotTribSN.SetValue( Calculo.TribAprox.PTotTribSN );
   end;
 
   if ATributosRTC then

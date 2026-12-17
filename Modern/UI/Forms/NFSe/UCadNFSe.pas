@@ -1010,6 +1010,12 @@ begin
       finally
         nota.Free();
       end;
+
+      try
+        emissaoOutput.Validacoes.RaiseIfNotIsValid();
+      except on E: Exception do
+        UIUtils.HandleError(E);
+      end;
     end
     else
     begin
@@ -1278,6 +1284,7 @@ begin
     .Builder(NFSeMetadata.GetMetadata(), btSalvar)
     .Bind('OperacaoInternaId', 'Operação Interna', NFSeFrame1.ComboBoxOpInternasFrame1.edOpInternas)
     .Bind('DCompet', builder.List.Field['DCompet'].DisplayLabel, NFSeFrame1.edDataPrestacao)
+    .Bind('PCCorteSit', 'Tratamento PIS/Cofins', NFSeFrame1.edPCCorteSit)
     .Bind('DHEmi', builder.List.Field['DHEmi'].DisplayLabel, NFSeFrame1.edDhemi)
     .Bind('DhProc', NFSeFrame1.edDhProcessamento)
     //.Bind('TomadorId', 'Tomador do Serviço', NFSeFrame1.DPSPartPrincipalFrame1.edCpfCnpj)

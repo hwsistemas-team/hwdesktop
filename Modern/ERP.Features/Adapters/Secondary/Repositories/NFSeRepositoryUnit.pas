@@ -89,7 +89,8 @@ uses
   StrUtils, //Math,
   TipoServicoEtdUnit,
   DFeTypesUnit, TipoRegraTributoDFeEnumUnit, TipoServicoFactoryUnit, BaseRepositoryUnit, IntegerNullableUnit,
-  NumberServiceUnit, StringNullableUnit, DateAndTimeNullableUnit, StringServiceUnit, EnumServiceUnit;
+  NumberServiceUnit, StringNullableUnit, DateAndTimeNullableUnit, StringServiceUnit, EnumServiceUnit,
+  DecisaoCortePisCofinsTypesUnit;
 
 const
   SituacaoNFSeEnumStr: array[SituacaoNFSeEnum] of string = (
@@ -222,6 +223,7 @@ begin
     .ByName( 'PC_PALIQCOFINS', Input.PCPAliqCofins )
     .ByName( 'PC_VPIS', Input.PCVPis )
     .ByName( 'PC_VCOFINS', Input.PCVCofins )
+    .ByName( 'PC_CORTE_SIT', IntegerNullable.CreateOrNull( Ord( Input.PCCorteSit )))
     .ByName( 'TPRETPISCOFINS', Ord( Input.TpRetPisCofins ))
     .ByName( 'VRETIRRF', Input.VRetIrrf )
     .ByName( 'VRETCSLL', Input.VRetCsll )
@@ -283,6 +285,7 @@ begin
     .ByName( 'PC_PALIQCOFINS', Input.PCPAliqCofins )
     .ByName( 'PC_VPIS', Input.PCVPis )
     .ByName( 'PC_VCOFINS', Input.PCVCofins )
+    .ByName( 'PC_CORTE_SIT', IntegerNullable.CreateOrNull( Ord( Input.PCCorteSit )))
     .ByName( 'TPRETPISCOFINS', Ord( Input.TpRetPisCofins ))
     .ByName( 'VRETIRRF', Input.VRetIrrf )
     .ByName( 'VRETCSLL', Input.VRetCsll )
@@ -1061,6 +1064,7 @@ function NFSeRepository.CreateItemFromQuery(Q: QueryResult; const RefNFSe: TArra
 var
   tomador, prestador: NFSeParticipanteEtd;
   NaturezaEmissao: NaturezaEmissaoNFSeEnum;
+  ValorCorte: Integer;
 begin
   tomador := nil;
   prestador := nil;
@@ -1156,6 +1160,16 @@ begin
   );
 
   Result.XInfComp := Q.FieldAsStringNullable('xinfcomp');
+  if Q.FieldIsNull('pc_corte_sit') then
+    Result.PCCorteSit := sccNenhuma
+  else
+  begin
+    ValorCorte := Q.FieldAsInteger('pc_corte_sit');
+    if (ValorCorte >= Ord(sccPendente)) and (ValorCorte <= Ord(sccAnterior)) then
+      Result.PCCorteSit := TSituacaoConferenciaCorte(ValorCorte)
+    else
+      Result.PCCorteSit := sccNenhuma;
+  end;
 end;
 
 function NFSeRepository.CreateNFSeEventoModelFromQuery(Q: QueryResult): NFSeEventoModel;
@@ -1219,7 +1233,7 @@ begin
     'n.dcompet, n.clocprestacao, n.finnfse, n.cindop, n.tpoper, n.tpentegov, n.inddest, n.ccnae, n.clc116, ' +
     'n.ctribnac, n.ctribmun, n.xdescserv, n.xinfcomp, n.cnbs, n.vserv, n.vdescincond, n.tribissqn, n.tpretissqn, n.iss_paliq, ' +
     'n.iss_vbc, n.viss, n.pc_cst, n.pc_vbcpiscofins, n.pc_paliqpis, n.pc_paliqcofins, n.pc_vpis, n.pc_vcofins, ' +
-    'n.tpretpiscofins, n.vretirrf, n.vretcsll, n.vretcp, n.vretpis, n.vretcofins, n.ptottribfed, n.ptottribest, ' +
+    'n.pc_corte_sit, n.tpretpiscofins, n.vretirrf, n.vretcsll, n.vretcp, n.vretpis, n.vretcofins, n.ptottribfed, n.ptottribest, ' +
     'n.ptottribmun, n.indtottrib, n.ptottribsn, n.nlote, n.nprotocolo, n.chave_nfse, n.dhproc, n.cstat, n.nnfse, ' +
     'n.ndfse, n.vliq, n.vtotnf, n.predutor, n.vtotalret, n.canc_origem, n.dhcanc, n.cverificacao, ' +
 //    'p.id p_id, p.tipo_part p_tipo_part, p.cpfcnpj p_cpfcnpj, p.nif p_nif, p.cnaonif p_cnaonif, p.im p_im, ' +
@@ -1383,7 +1397,7 @@ begin
     'SITUACAO, NATUREZA_EMISSAO, TPAMB, DHEMI, VERAPLIC, SERIE, NDPS, DCOMPET, CLOCPRESTACAO, FINNFSE, CINDOP, ' +
     'TPOPER, TPENTEGOV, INDDEST, CCNAE, CLC116, CTRIBNAC, CTRIBMUN, XDESCSERV, XINFCOMP, CNBS, VSERV, VDESCINCOND, TRIBISSQN, ' +
     'TPRETISSQN, ISS_PALIQ, ISS_VBC, VISS, PC_CST, PC_VBCPISCOFINS, PC_PALIQPIS, PC_PALIQCOFINS, PC_VPIS, ' +
-    'PC_VCOFINS, TPRETPISCOFINS, VRETIRRF, VRETCSLL, VRETCP, VRETPIS, VRETCOFINS, PTOTTRIBFED, PTOTTRIBEST, ' +
+    'PC_VCOFINS, PC_CORTE_SIT, TPRETPISCOFINS, VRETIRRF, VRETCSLL, VRETCP, VRETPIS, VRETCOFINS, PTOTTRIBFED, PTOTTRIBEST, ' +
     'PTOTTRIBMUN, INDTOTTRIB, PTOTTRIBSN, VLIQ, VTOTNF, VTOTALRET, ' +
     IfThen(ComEmissaoPortal,
     'NNFSE, CHAVE_NFSE, DHPROC, '
@@ -1396,7 +1410,7 @@ begin
     ':LAYOUT_NFSE, :SITUACAO, :NATUREZA_EMISSAO, :TPAMB, :DHEMI, :VERAPLIC, :SERIE, :NDPS, :DCOMPET, :CLOCPRESTACAO, ' +
     ':FINNFSE, :CINDOP, :TPOPER, :TPENTEGOV, :INDDEST, :CCNAE, :CLC116, :CTRIBNAC, :CTRIBMUN, :XDESCSERV, :XINFCOMP, :CNBS, ' +
     ':VSERV, :VDESCINCOND, :TRIBISSQN, :TPRETISSQN, :ISS_PALIQ, :ISS_VBC, :VISS, :PC_CST, :PC_VBCPISCOFINS, ' +
-    ':PC_PALIQPIS, :PC_PALIQCOFINS, :PC_VPIS, :PC_VCOFINS, :TPRETPISCOFINS, :VRETIRRF, :VRETCSLL, :VRETCP, :VRETPIS, ' +
+    ':PC_PALIQPIS, :PC_PALIQCOFINS, :PC_VPIS, :PC_VCOFINS, :PC_CORTE_SIT, :TPRETPISCOFINS, :VRETIRRF, :VRETCSLL, :VRETCP, :VRETPIS, ' +
     ':VRETCOFINS, :PTOTTRIBFED, :PTOTTRIBEST, :PTOTTRIBMUN, :INDTOTTRIB, :PTOTTRIBSN, :VLIQ, :VTOTNF, :VTOTALRET, ' +
     IfThen(ComEmissaoPortal,
     ':NNFSE, :CHAVE_NFSE, :DHPROC, '
@@ -1417,7 +1431,7 @@ begin
     'XDESCSERV = :XDESCSERV, XINFCOMP = :XINFCOMP, CNBS = :CNBS, VSERV = :VSERV, VDESCINCOND = :VDESCINCOND, TRIBISSQN = :TRIBISSQN, ' +
     'TPRETISSQN = :TPRETISSQN, ISS_PALIQ = :ISS_PALIQ, ISS_VBC = :ISS_VBC, VISS = :VISS, PC_CST = :PC_CST, ' +
     'PC_VBCPISCOFINS = :PC_VBCPISCOFINS, PC_PALIQPIS = :PC_PALIQPIS, PC_PALIQCOFINS = :PC_PALIQCOFINS, ' +
-    'PC_VPIS = :PC_VPIS, PC_VCOFINS = :PC_VCOFINS, TPRETPISCOFINS = :TPRETPISCOFINS, VRETIRRF = :VRETIRRF, ' +
+    'PC_VPIS = :PC_VPIS, PC_VCOFINS = :PC_VCOFINS, PC_CORTE_SIT = :PC_CORTE_SIT, TPRETPISCOFINS = :TPRETPISCOFINS, VRETIRRF = :VRETIRRF, ' +
     'VRETCSLL = :VRETCSLL, VRETCP = :VRETCP, VRETPIS = :VRETPIS, VRETCOFINS = :VRETCOFINS, ' +
     'PTOTTRIBFED = :PTOTTRIBFED, PTOTTRIBEST = :PTOTTRIBEST, PTOTTRIBMUN = :PTOTTRIBMUN, INDTOTTRIB = :INDTOTTRIB, ' +
     'PTOTTRIBSN = :PTOTTRIBSN, VLIQ = :VLIQ, VTOTNF = :VTOTNF, VTOTALRET = :VTOTALRET, ' +

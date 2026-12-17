@@ -16,7 +16,8 @@ uses
   NFSeTypesUnit,
   NFSeParticipanteEtdUnit,
   NFSeSubstEtdUnit,
-  DFeTypesUnit;
+  DFeTypesUnit,
+  DecisaoCortePisCofinsTypesUnit;
 
 type
   NFSeEtd = class(EntityBase)
@@ -96,6 +97,7 @@ type
     FDestIbsCbs: NFSeParticipanteEtd;
     FServico: TipoServicoEtd;
     FSubstituida: NFSeSubstEtd;
+    FPCCorteSit: TSituacaoConferenciaCorte;
 
     procedure SetTomador(const Value: NFSeParticipanteEtd);
     procedure SetPrestador(const Value: NFSeParticipanteEtd);
@@ -279,6 +281,7 @@ type
     property DestIbsCbs: NFSeParticipanteEtd read FDestIbsCbs write SetDestIbsCbs;
     property Servico: TipoServicoEtd read FServico write SetServico;
     property Substituida: NFSeSubstEtd read FSubstituida write SetSubstituida;
+    property PCCorteSit: TSituacaoConferenciaCorte read FPCCorteSit write FPCCorteSit;
     property ParticipantePrincipal: NFSeParticipanteEtd read GetParticipantePrincipal write SetParticipantePrincipal;
   end;
 
@@ -295,6 +298,7 @@ constructor NFSeEtd.Create();
 begin
   inherited Create;
   FXInfComp := StringNullable.NullInstance();
+  FPCCorteSit := sccNenhuma;
 end;
 
 constructor NFSeEtd.Create(
@@ -797,6 +801,7 @@ begin
     );
 
     NFSeEtd(Result).XInfComp := FXInfComp;
+    NFSeEtd(Result).PCCorteSit := FPCCorteSit;
   end;
 end;
 
@@ -848,6 +853,7 @@ begin
       and Self.PCPAliqCofins.IsEqualTo(Other.PCPAliqCofins)
       and Self.PCVPis.IsEqualTo(Other.PCVPis)
       and Self.PCVCofins.IsEqualTo(Other.PCVCofins)
+      and (Self.PCCorteSit = Other.PCCorteSit)
       and (Self.TpRetPisCofins = Other.TpRetPisCofins)
       and Self.VRetIrrf.IsEqualTo(Other.VRetIrrf)
       and Self.VRetCsll.IsEqualTo(Other.VRetCsll)

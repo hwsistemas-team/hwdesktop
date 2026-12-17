@@ -10,7 +10,8 @@ uses
   NFSeEtdUnit,
   NFSeTypesUnit,
   StringNullableUnit,
-  IntegerNullableUnit;
+  IntegerNullableUnit,
+  DateAndTimeNullableUnit;
 
 type
   [TestFixture]
@@ -42,6 +43,7 @@ begin
   Result.Situacao := sdpsRascunho;
   Result.NaturezaEmissao := nemtPrestadorWS;
   Result.CodCliente := IntegerNullable.Create(10);
+  Result.DCompet := DateNullable.Create(EncodeDate(2026, 6, 15));
   Result.XInfComp := StringNullable.CreateOrNull(AXInfComp);
 end;
 

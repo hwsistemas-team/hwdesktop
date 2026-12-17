@@ -54,13 +54,20 @@ begin
 	try
 		Tributos := FCalcularTributos.Executar( CalculoTributosNFSeInput.Create( Nota, True, True ));
 		try
+      if Tributos.Bloqueado then
+        Tributos.Validacoes.RaiseIfNotIsValid();
+
       FCalculoAplicador.AplicarCalculo( Nota, Tributos, True, True );
     finally
 			Tributos.Free();
 		end;
 
-	except on E: Exception do
-    raise EValidacaoNegocio.Create( 'Erro de execução: ' + E.Message );
+	except
+    on EValidacaoNegocio do
+      raise;
+
+    on E: Exception do
+      raise EValidacaoNegocio.Create( 'Erro de execução: ' + E.Message );
 	end;
 end;
 

@@ -418,6 +418,7 @@
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalPadraoRegistryUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Entities\Fiscal\MarcoFiscalEtdUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Types\Fiscal\MarcoFiscalTypesUnit.pas"/>
+        <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Types\Fiscal\DecisaoCortePisCofinsTypesUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Constants\Fiscal\MarcoFiscalConstantsUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Adapters\Secondary\Repositories\MarcoFiscalRepositoryUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Types\Sincronizacao\SincronizacaoTypesUnit.pas"/>

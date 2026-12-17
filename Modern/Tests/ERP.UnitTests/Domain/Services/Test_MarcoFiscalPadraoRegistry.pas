@@ -19,6 +19,9 @@ type
     procedure DeveRetornarPadraoDaNt2026005SnComDatasAprovadas;
 
     [Test]
+    procedure DeveRetornarPadraoDoCortePisCofinsComDatasDeProducaoEHomologacao;
+
+    [Test]
     procedure DeveRetornarFalsoParaChaveDesconhecida;
 
     [Test]
@@ -56,6 +59,20 @@ begin
   Assert.AreEqual(EncodeDate(2026, 12, 1), Padrao.VigenciaHomologacao);
   Assert.AreEqual('2027-03-01', FormatDateTime('yyyy-mm-dd', Padrao.VigenciaProducao));
   Assert.AreEqual('2026-12-01', FormatDateTime('yyyy-mm-dd', Padrao.VigenciaHomologacao));
+end;
+
+procedure TTestMarcoFiscalPadraoRegistry.DeveRetornarPadraoDoCortePisCofinsComDatasDeProducaoEHomologacao;
+var
+  Padrao: MarcoFiscalPadrao;
+begin
+  Assert.IsTrue(MarcoFiscalPadraoRegistry.TentarObter(
+    ChaveMarcoFiscal.Create(CHAVE_PISCOFINS_EXTINCAO_CORTE), Padrao));
+
+  Assert.AreEqual(CHAVE_PISCOFINS_EXTINCAO_CORTE, Padrao.Chave);
+  Assert.AreEqual(EncodeDate(2027, 1, 1), Padrao.VigenciaProducao);
+  Assert.AreEqual(EncodeDate(2027, 1, 1), Padrao.VigenciaHomologacao);
+  Assert.AreEqual('2027-01-01', FormatDateTime('yyyy-mm-dd', Padrao.VigenciaProducao));
+  Assert.AreEqual('2027-01-01', FormatDateTime('yyyy-mm-dd', Padrao.VigenciaHomologacao));
 end;
 
 procedure TTestMarcoFiscalPadraoRegistry.DeveRetornarFalsoParaChaveDesconhecida;

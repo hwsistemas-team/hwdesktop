@@ -61,7 +61,7 @@ type
     procedure ValidarOrdensServico(ItensFiscais: OSItemFiscalEtdlList);
     procedure MarcarOSComoProcessada(const Grupo: NFSeAgrupamentoOS; const NFSeId: string);
     procedure RegistrarRelacionamento(const Grupo: NFSeAgrupamentoOS; const NFSeId: string);
-    procedure CalcularTributosNFSe(Nota: NFSeModel);
+    function CalcularTributosNFSe(Nota: NFSeModel; const Identificacao: string): Boolean;
     function ObterNFSeExistente(const NFSeId: string): NFSeModel;
     function SalvarDpsNFSe(DPS: NFSeEtd; const ASerie: string): NFSeEtd;
   public
@@ -89,7 +89,8 @@ uses
   Classes, ValidacaoItemOutputUnit, CodigosErroValidacao, UpdatePedvendaVinculoNFSeCommandsUnit, NFSeOSEtdUnit,
   CalculoTributosNFSeOutputUnit, CalculoTributosNFSeInputUnit, CurrencyNullableUnit,
   StringServiceUnit, ITransactionUnit, IEntityValidatorUnit, NFSeTypesUnit, TributoDFeOrigemEnumUnit,
-  ValidacaoNFSeFactoryUnit, EmitirLoteNFSeCommandUnit, NFSeAtualizarSituacaoTypesUnit, ValidationEntityOutputUnit;
+  ValidacaoNFSeFactoryUnit, EmitirLoteNFSeCommandUnit, NFSeAtualizarSituacaoTypesUnit, ValidationEntityOutputUnit,
+  ArrayServiceUnit;
 
 { CriarEmitirNFSeAgrupadasUseCase }
 
@@ -155,7 +156,14 @@ begin
   try try
     Nota.NFSe.AplicarAtribuirServico(Nota.NFSe.Servico);
 
-    CalcularTributosNFSe(Nota);
+    if not CalcularTributosNFSe(
+      Nota, IfThen(Nota.NFSe.NDps.HasValue, 'DPS/RPS ' + IntToStr(Nota.NFSe.NDps.Value), 'NFS-e em digitação')
+    ) then
+    begin
+      Nota.Free();
+      Result := nil;
+      Exit;
+    end;
 
     if not Nota.NFSe.IsEqualTo(Clone.NFSe) then
     begin
@@ -278,25 +286,35 @@ begin
   end;
 end;
 
-procedure CriarEmitirNFSeAgrupadasUseCase.CalcularTributosNFSe(Nota: NFSeModel);
+function CriarEmitirNFSeAgrupadasUseCase.CalcularTributosNFSe(Nota: NFSeModel; const Identificacao: string): Boolean;
+const
+  MSG_TRIBUTOS_NAO_CALCULADOS =
+    '%s: os tributos não puderam ser calculados e a NFS-e não será gravada nem enviada para emissão.';
 var
 	Tributos: CalculoTributosNFSeOutput;
   TribInput: CalculoTributosNFSeInput;
   NFSe: NFSeEtd;
-  I: Integer;
 begin
+  Result := True;
+
 	try
 		Tributos := FCalcularTributos.Executar( CalculoTributosNFSeInput.Create( Nota, True, True ));
 		try
       FCalculoAplicador.AplicarCalculo( Nota, Tributos, True, True );
 
-      if Tributos.Validacoes.IsValid then
-        for I := 0 to Length(Tributos.Validacoes.Validacoes) - 1 do
-          FValidacoes.Add(Tributos.Validacoes.Validacoes[I]);
+      if Tributos.Bloqueado then
+      begin
+        Result := False;
+        FValidacoes.AddDistinct( MSG_TRIBUTOS_NAO_CALCULADOS, [ Identificacao ] );
+      end;
 
+      FValidacoes.Add(Tributos.Validacoes);
     finally
 			Tributos.Free();
 		end;
+
+    if not Result then
+      Exit;
 
     // Trantando dados que podem dar falha na validacao
     if Nota.NFSe.IsPadraoNacional() then
@@ -308,7 +326,11 @@ begin
     end;
 
 	except on E: Exception do
+  begin
+    Result := False;
+    FValidacoes.AddDistinct( MSG_TRIBUTOS_NAO_CALCULADOS, [ Identificacao ] );
     FValidacoes.Add('Erro de execução: ' + E.Message);
+  end;
 	end;
 end;
 
@@ -409,11 +431,14 @@ var
   GerarPdf: Boolean;
   Nota: NFSeModel;
   Notas: NFSeModelList;
+  NFSeIDsComFalha: TStringList;
   emitirResult: EmissaoLoteNFSeOutput;
 begin
   OsItensComNF := OSItemFiscalEtdlList.Create(False);
   OsItensSemNF := OSItemFiscalEtdlList.Create(False);
   Notas := NFSeModelList.Create();
+  NFSeIDsComFalha := TStringList.Create();
+  NFSeIDsComFalha.CaseSensitive := True;
   OSItens := FOSRepo.ListarItensFiscaisOS( Input.NumerosOS );
   transaction := FConnection.BeginTransaction();
   try try
@@ -449,9 +474,18 @@ begin
     // 6. Adiciona a lista de processamento as notas restantes que ainda não foram adicionadas
     for I := 0 to OsItensComNF.Count - 1 do
     begin
+      if NFSeIDsComFalha.IndexOf(OsItensComNF.Items[I].NFSeId.Value) >= 0 then
+        Continue;
+
       Nota := Notas.Find(OsItensComNF.Items[I].NFSeId.Value);
       if Nota = nil then
-        Notas.Add(ObterNFSeExistente(OsItensComNF.Items[I].NFSeId.Value));
+      begin
+        Nota := ObterNFSeExistente(OsItensComNF.Items[I].NFSeId.Value);
+        if Nota <> nil then
+          Notas.Add(Nota)
+        else
+          NFSeIDsComFalha.Add(OsItensComNF.Items[I].NFSeId.Value);
+      end;
     end;
 
     SetLength(NFSeCriadas, Notas.Count);
@@ -513,6 +547,7 @@ begin
     OSItens.Free();
     OsItensComNF.Free();
     OsItensSemNF.Free();
+    NFSeIDsComFalha.Free();
     Notas.Free();
   end;
 end;
@@ -647,7 +682,24 @@ begin
     Nota.NFSe.DCompet.SetValue( Date() );
 
   // 3. Calculando os Tributos da Nota Fiscal
-  CalcularTributosNFSe(Nota);
+  if not CalcularTributosNFSe(
+    Nota, 'O.S. ' + StringService.Join(', ', ArrayService.IntArrayToStringArray(Grupo.OSIDs))
+  ) then
+  begin
+    if NFSeID = '' then
+      Nota.Free()
+    else
+    begin
+      Notas.Remove(Nota);
+      // O ID bloqueado sai de toda a execução, inclusive da releitura do passo 6
+      for I := ComNF.Count - 1 downto 0 do
+        if (not ComNF.Items[I].NFSeId.IsNullOrWhiteSpace) and (ComNF.Items[I].NFSeId.Value = NFSeID) then
+          ComNF.Delete(I);
+    end;
+
+    Result := 0;
+    Exit;
+  end;
 
   // 4. Criando e Salvando NFSe no banco de dados
   Nota.NFSe := SalvarDpsNFSe( Nota.NFSe, ConfigNFSe.Serie );

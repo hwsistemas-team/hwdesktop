@@ -295,6 +295,7 @@ uses
   MarcoFiscalPadraoRegistryUnit in '..\Modern\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalPadraoRegistryUnit.pas',
   MarcoFiscalEtdUnit in '..\Modern\ERP.Features\Core\Domain\Entities\Fiscal\MarcoFiscalEtdUnit.pas',
   MarcoFiscalTypesUnit in '..\Modern\ERP.Features\Core\Domain\Types\Fiscal\MarcoFiscalTypesUnit.pas',
+  DecisaoCortePisCofinsTypesUnit in '..\Modern\ERP.Features\Core\Domain\Types\Fiscal\DecisaoCortePisCofinsTypesUnit.pas',
   MarcoFiscalConstantsUnit in '..\Modern\ERP.Features\Core\Domain\Constants\Fiscal\MarcoFiscalConstantsUnit.pas',
   MarcoFiscalRepositoryUnit in '..\Modern\ERP.Features\Adapters\Secondary\Repositories\MarcoFiscalRepositoryUnit.pas',
   SincronizacaoTypesUnit in '..\Modern\ERP.Features\Core\Domain\Types\Sincronizacao\SincronizacaoTypesUnit.pas',

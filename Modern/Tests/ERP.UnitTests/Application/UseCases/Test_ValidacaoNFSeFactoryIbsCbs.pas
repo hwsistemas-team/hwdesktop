@@ -10,6 +10,7 @@ uses
   ValidationEntityOutputUnit,
   NFSeEtdUnit,
   NFSeTypesUnit,
+  DecisaoCortePisCofinsTypesUnit,
   StringNullableUnit,
   IntegerNullableUnit,
   DateAndTimeNullableUnit;
@@ -88,6 +89,27 @@ type
 
     [Test]
     procedure DeveIgnorarCIndOpPreenchidoQuandoAtivacaoDesligada;
+
+    [Test]
+    procedure DeveExigirCompetenciaNoSalvarRascunho;
+
+    [Test]
+    procedure DeveExigirCompetenciaNaEmissaoPeloWebService;
+
+    [Test]
+    procedure DeveExigirCompetenciaNaEmissaoPeloPortal;
+
+    [Test]
+    procedure NaoDeveExigirCompetenciaQuandoPreenchida;
+
+    [Test]
+    procedure DeveExigirCompetenciaQuandoDataZerada;
+
+    [Test]
+    procedure DeveBloquearEmissaoQuandoCorteDoPisCofinsEstiverPendente;
+
+    [Test]
+    procedure DevePermitirEmissaoQuandoCorteDoPisCofinsNaoEstiverPendente;
   end;
 
 implementation
@@ -100,6 +122,7 @@ begin
   Result.LayoutNFSe := lytNacionalComIbsCbs;
   Result.CodCliente := IntegerNullable.Create(1);
   Result.CodServico := IntegerNullable.Create(1);
+  Result.DCompet := DateNullable.Create(EncodeDate(2026, 6, 15));
   Result.CTribNac := StringNullable.Create('010701');
   Result.XDescServ := StringNullable.Create('Serviço prestado');
 end;
@@ -585,6 +608,160 @@ begin
     Assert.IsTrue(Validador.IsValid());
   finally
     Contexto.Free;
+    NFSe.Free;
+  end;
+end;
+
+procedure TTestValidacaoNFSeFactoryIbsCbs.DeveExigirCompetenciaNoSalvarRascunho;
+var
+  NFSe: NFSeEtd;
+  Saida: ValidationEntityOutput;
+begin
+  NFSe := CriarNFSe(sdpsRascunho);
+  try
+    NFSe.DCompet := DateNullable.NullInstance();
+    Saida := ValidacaoNFSeFactory.BuildSalvarRascunho(NFSe).Result();
+
+    Assert.IsTrue(ContemValidacao(Saida, 'DCompet'));
+    Assert.IsTrue(Pos('Compet', DetalheValidacao(Saida, 'DCompet')) > 0, DetalheValidacao(Saida, 'DCompet'));
+  finally
+    NFSe.Free;
+  end;
+end;
+
+procedure TTestValidacaoNFSeFactoryIbsCbs.DeveExigirCompetenciaNaEmissaoPeloWebService;
+var
+  NFSe: NFSeEtd;
+  Validador: IEntityValidator;
+begin
+  NFSe := CriarNFSe(sdpsRascunho);
+  try
+    NFSe.DCompet := DateNullable.NullInstance();
+    Validador := ValidacaoNFSeFactory.BuildEmitirNoWebService(NFSe);
+
+    Assert.IsFalse(Validador.IsValid());
+    Assert.IsTrue(ContemValidacao(Validador.Result(), 'DCompet'));
+  finally
+    NFSe.Free;
+  end;
+end;
+
+procedure TTestValidacaoNFSeFactoryIbsCbs.DeveExigirCompetenciaNaEmissaoPeloPortal;
+var
+  NFSe: NFSeEtd;
+begin
+  NFSe := CriarNFSe(sdpsRascunho);
+  try
+    NFSe.DCompet := DateNullable.NullInstance();
+
+    Assert.IsTrue(ContemValidacao(ValidacaoNFSeFactory.BuildEmitirNoPortal(NFSe).Result(), 'DCompet'));
+  finally
+    NFSe.Free;
+  end;
+end;
+
+procedure TTestValidacaoNFSeFactoryIbsCbs.NaoDeveExigirCompetenciaQuandoPreenchida;
+var
+  NFSe: NFSeEtd;
+begin
+  NFSe := CriarNFSe(sdpsRascunho);
+  try
+    Assert.IsFalse(ContemValidacao(ValidacaoNFSeFactory.BuildSalvarRascunho(NFSe).Result(), 'DCompet'));
+    Assert.IsFalse(ContemValidacao(ValidacaoNFSeFactory.BuildEmitirNoWebService(NFSe).Result(), 'DCompet'));
+    Assert.IsFalse(ContemValidacao(ValidacaoNFSeFactory.BuildEmitirNoPortal(NFSe).Result(), 'DCompet'));
+  finally
+    NFSe.Free;
+  end;
+end;
+
+procedure TTestValidacaoNFSeFactoryIbsCbs.DeveExigirCompetenciaQuandoDataZerada;
+const
+  MENSAGEM_COMPETENCIA = 'Competência de preenchimento obrigatório';
+var
+  NFSe: NFSeEtd;
+  Saida: ValidationEntityOutput;
+  Layout: LayoutNFSeEnum;
+begin
+  NFSe := CriarNFSe(sdpsRascunho);
+  try
+    for Layout := lytPrefeitura to lytNacionalComIbsCbs do
+    begin
+      NFSe.LayoutNFSe := Layout;
+      NFSe.DCompet := DateNullable.Create(0);
+
+      Saida := ValidacaoNFSeFactory.BuildSalvarRascunho(NFSe).Result();
+      Assert.IsTrue(ContemValidacao(Saida, 'DCompet'), 'Salvar rascunho ' + IntToStr(Ord(Layout)));
+      Assert.AreEqual(MENSAGEM_COMPETENCIA, DetalheValidacao(Saida, 'DCompet'));
+
+      Saida := ValidacaoNFSeFactory.BuildEmitirNoWebService(NFSe).Result();
+      Assert.IsTrue(ContemValidacao(Saida, 'DCompet'), 'Emissao WebService ' + IntToStr(Ord(Layout)));
+      Assert.AreEqual(MENSAGEM_COMPETENCIA, DetalheValidacao(Saida, 'DCompet'));
+
+      Saida := ValidacaoNFSeFactory.BuildEmitirNoPortal(NFSe).Result();
+      Assert.IsTrue(ContemValidacao(Saida, 'DCompet'), 'Emissao Portal ' + IntToStr(Ord(Layout)));
+      Assert.AreEqual(MENSAGEM_COMPETENCIA, DetalheValidacao(Saida, 'DCompet'));
+
+      NFSe.DCompet := DateNullable.Create(-1);
+      Saida := ValidacaoNFSeFactory.BuildSalvarRascunho(NFSe).Result();
+      Assert.IsTrue(ContemValidacao(Saida, 'DCompet'), 'Data negativa ' + IntToStr(Ord(Layout)));
+      Assert.AreEqual(MENSAGEM_COMPETENCIA, DetalheValidacao(Saida, 'DCompet'));
+
+      NFSe.DCompet := DateNullable.Create(EncodeDate(2026, 6, 15));
+      Assert.IsFalse(ContemValidacao(ValidacaoNFSeFactory.BuildSalvarRascunho(NFSe).Result(), 'DCompet'),
+        'Salvar rascunho ' + IntToStr(Ord(Layout)));
+      Assert.IsFalse(ContemValidacao(ValidacaoNFSeFactory.BuildEmitirNoWebService(NFSe).Result(), 'DCompet'),
+        'Emissao WebService ' + IntToStr(Ord(Layout)));
+      Assert.IsFalse(ContemValidacao(ValidacaoNFSeFactory.BuildEmitirNoPortal(NFSe).Result(), 'DCompet'),
+        'Emissao Portal ' + IntToStr(Ord(Layout)));
+    end;
+  finally
+    NFSe.Free;
+  end;
+end;
+
+procedure TTestValidacaoNFSeFactoryIbsCbs.DeveBloquearEmissaoQuandoCorteDoPisCofinsEstiverPendente;
+var
+  NFSe: NFSeEtd;
+  Validador: IEntityValidator;
+  Saida: ValidationEntityOutput;
+begin
+  NFSe := CriarNFSe(sdpsRascunho);
+  try
+    NFSe.PCCorteSit := sccPendente;
+    Validador := ValidacaoNFSeFactory.BuildEmitirNoWebService(NFSe);
+    Saida := Validador.Result();
+
+    Assert.IsFalse(Validador.IsValid());
+    Assert.IsTrue(ContemValidacao(Saida, 'PCCorteSit'));
+    Assert.AreEqual(
+      'Esta NFS-e substitui uma NFS-e de 2026 e tem competência a partir do corte do PIS/Cofins. ' +
+      'Informe o tratamento do PIS/Cofins (Normal 2027 ou Fato gerador anterior) antes de emitir.',
+      DetalheValidacao(Saida, 'PCCorteSit'));
+  finally
+    NFSe.Free;
+  end;
+end;
+
+procedure TTestValidacaoNFSeFactoryIbsCbs.DevePermitirEmissaoQuandoCorteDoPisCofinsNaoEstiverPendente;
+var
+  NFSe: NFSeEtd;
+  Validador: IEntityValidator;
+  Situacao: TSituacaoConferenciaCorte;
+begin
+  NFSe := CriarNFSe(sdpsRascunho);
+  try
+    for Situacao := sccNenhuma to sccAnterior do
+    begin
+      if Situacao = sccPendente then
+        Continue;
+
+      NFSe.PCCorteSit := Situacao;
+      Validador := ValidacaoNFSeFactory.BuildEmitirNoWebService(NFSe);
+
+      Assert.IsTrue(Validador.IsValid(), 'Situacao ' + IntToStr(Ord(Situacao)));
+      Assert.IsFalse(ContemValidacao(Validador.Result(), 'PCCorteSit'), 'Situacao ' + IntToStr(Ord(Situacao)));
+    end;
+  finally
     NFSe.Free;
   end;
 end;

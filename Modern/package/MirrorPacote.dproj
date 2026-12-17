@@ -220,6 +220,10 @@
         <DCCReference Include="..\ERP.Features\Core\Domain\Ports\IMarcoFiscalRepositoryUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\IMarcoFiscalVigenciaResolverUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalVigenciaResolverUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Domain\Types\Fiscal\DecisaoCortePisCofinsTypesUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\IDecisaoCortePisCofinsServiceUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\DecisaoCortePisCofinsServiceUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\CalculadoraFiscalLimitesUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalPadraoRegistryUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Entities\Fiscal\MarcoFiscalEtdUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Types\Fiscal\MarcoFiscalTypesUnit.pas"/>

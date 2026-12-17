@@ -11,6 +11,7 @@ uses
   TributoDFeContextEtdUnit,
   CalculoTotaisNFSeTypes,
 	CurrencyNullableUnit,
+  DecisaoCortePisCofinsTypesUnit,
   ValidacaoOutputUnit;
 
 type
@@ -23,6 +24,10 @@ type
     FTribAprox: TributoNFSeAproximadosOutput;
     FTributoDFe: TributoDFeContextEtd;
     FValidacoes: ValidacaoOutput;
+    FDecisaoCorte: DecisaoCortePisCofins;
+    FSituacaoConferenciaCorte: TSituacaoConferenciaCorte;
+    FPisCofinsZerados: Boolean;
+    FBloqueado: Boolean;
 	public
 		constructor Create(
       const ATotaisNFSe: CalculoTotaisNFSeResult;
@@ -31,7 +36,11 @@ type
 			ARetenFederal: TributoNFSeRetenFederalOutput;
       ATribAprox: TributoNFSeAproximadosOutput;
       ATributoDFe: TributoDFeContextEtd;
-      AValidacoes: ValidacaoOutput
+      AValidacoes: ValidacaoOutput;
+      const ADecisaoCorte: DecisaoCortePisCofins;
+      ASituacaoConferenciaCorte: TSituacaoConferenciaCorte;
+      APisCofinsZerados: Boolean;
+      ABloqueado: Boolean
 		);
 		destructor Destroy; override;
 
@@ -42,6 +51,10 @@ type
     property TribAprox: TributoNFSeAproximadosOutput read FTribAprox;
     property TributoDFe: TributoDFeContextEtd read FTributoDFe;
     property Validacoes: ValidacaoOutput read FValidacoes;
+    property DecisaoCorte: DecisaoCortePisCofins read FDecisaoCorte;
+    property SituacaoConferenciaCorte: TSituacaoConferenciaCorte read FSituacaoConferenciaCorte;
+    property PisCofinsZerados: Boolean read FPisCofinsZerados;
+    property Bloqueado: Boolean read FBloqueado;
   end;
 
 implementation
@@ -55,7 +68,11 @@ constructor CalculoTributosNFSeOutput.Create(
 	ARetenFederal: TributoNFSeRetenFederalOutput;
   ATribAprox: TributoNFSeAproximadosOutput;
   ATributoDFe: TributoDFeContextEtd;
-  AValidacoes: ValidacaoOutput
+  AValidacoes: ValidacaoOutput;
+  const ADecisaoCorte: DecisaoCortePisCofins;
+  ASituacaoConferenciaCorte: TSituacaoConferenciaCorte;
+  APisCofinsZerados: Boolean;
+  ABloqueado: Boolean
 );
 begin
   FTotaisNFSe := ATotaisNFSe;
@@ -65,6 +82,10 @@ begin
   FTribAprox := ATribAprox;
   FTributoDFe := ATributoDFe;
   FValidacoes := AValidacoes;
+  FDecisaoCorte := ADecisaoCorte;
+  FSituacaoConferenciaCorte := ASituacaoConferenciaCorte;
+  FPisCofinsZerados := APisCofinsZerados;
+  FBloqueado := ABloqueado;
 end;
 
 destructor CalculoTributosNFSeOutput.Destroy;

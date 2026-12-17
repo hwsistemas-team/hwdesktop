@@ -72,6 +72,7 @@ uses
   IProgressObserverUnit,
   CriarEmitirNFSeAgrupadasUseCaseUnit,
   ICalcularTributosNFSeServiceUnit,
+  IDecisaoCortePisCofinsServiceUnit,
   IResolverRegraFiscalIbsCbsServiceUnit,
   ObterConfiguracaoNFSeUseCaseUnit,
   IEmitirNFSeServiceUnit,
@@ -126,6 +127,7 @@ type
   private
     function CreateObterConfiguracaoNFSeService(): IConfiguracaoNFSeService;
     function CreateResolverRegraFiscalIbsCbsService(): IResolverRegraFiscalIbsCbsService;
+    function CreateDecisaoCortePisCofinsService(): IDecisaoCortePisCofinsService;
     function CreateCalcularTributosNFSeService(): ICalcularTributosNFSeService;
     function CreatePrepararNFSeParaEmissaoService(): IPrepararNFSeParaEmissaoService;
     function CreateEmitirNFSeService(): IEmitirNFSeService;
@@ -309,7 +311,7 @@ uses
   ICalcularAjusteRedBenefPcServiceUnit, ConsolidadorContextoFiscalPcServiceUnit, CalcularAjusteRedBenefPcServiceUnit,
   AplicadorRedBenefPcServiceUnit, IAplicadorRedBenefPcServiceUnit, RegistrarAjusteRedBenefPcUseCaseUnit,
   ITokenDecryptorUnit, DFeDLLAdapterUnit, ITokenEncryptorUnit, IMarcoFiscalVigenciaResolverUnit,
-  MarcoFiscalVigenciaResolverUnit, SetupUnit, IErrorLoggerUnit,
+  MarcoFiscalVigenciaResolverUnit, SetupUnit, IErrorLoggerUnit, DecisaoCortePisCofinsServiceUnit,
   CalcularBCIbsCbsUseCaseUnit, CalculaTributoUseCaseUnit, FiscalCalculosFactoryUnit,
   IParametrizacaoSimplesNacionalRepositoryUnit,
   ParametrizacaoSimplesNacionalRepositoryUnit, FiscalCalculosSNFactoryUnit;
@@ -435,6 +437,16 @@ begin
   Result := CalcularTotaisNFSeUseCase.Create( CalculoTotais );
 end;
 
+function ErpFeaturesFactory.CreateDecisaoCortePisCofinsService: IDecisaoCortePisCofinsService;
+begin
+  Result := DecisaoCortePisCofinsService.Create(
+    MarcoFiscalVigenciaResolver.Create(
+      ErpFeaturesRepoContainer.GetInstance().MarcoFiscalRepo,
+      AppSetup().ErrorLogger
+    )
+  );
+end;
+
 function ErpFeaturesFactory.CreateCalcularTributosNFSeService: ICalcularTributosNFSeService;
 var
 	CalcularISSQN: ICalcularISSQNService;
@@ -467,7 +479,9 @@ begin
     FSharedFactory.CreateCalculadorROCService(),
     FSharedFactory.CreateCalculadorBaseCalculoService(),
     CalcularTriAproximados,
-    CreateResolverRegraFiscalIbsCbsService()
+    CreateResolverRegraFiscalIbsCbsService(),
+    CreateDecisaoCortePisCofinsService(),
+    ErpFeaturesRepoContainer.GetInstance().NFSeRepo
 	);
 end;
 
@@ -505,7 +519,9 @@ begin
     FSharedFactory.CreateCalculadorROCService(),
     FSharedFactory.CreateCalculadorBaseCalculoService(),
     CalcularTriAproximados,
-    CreateResolverRegraFiscalIbsCbsService()
+    CreateResolverRegraFiscalIbsCbsService(),
+    CreateDecisaoCortePisCofinsService(),
+    ErpFeaturesRepoContainer.GetInstance().NFSeRepo
 	);
 
   CalculoAplicador := NFSeCalculoAplicadorService.Create();

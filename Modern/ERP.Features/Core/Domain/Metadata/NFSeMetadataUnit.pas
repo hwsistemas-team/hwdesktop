@@ -85,6 +85,7 @@ begin
   Result.RegisterField('PCPAliqCofins', 'PC_PALIQCOFINS', 'Alíquota COFINS (%)');
   Result.RegisterField('PCVPis', 'PC_VPIS', 'Valor PIS');
   Result.RegisterField('PCVCofins', 'PC_VCOFINS', 'Valor COFINS');
+  Result.RegisterField('PCCorteSit', 'PC_CORTE_SIT', 'Situação do corte PIS/COFINS');
   Result.RegisterField('TpRetPisCofins', 'TPRETPISCOFINS', 'Tipo Retenção PIS/COFINS');
 
   // Retenções
