@@ -7,7 +7,7 @@ uses
   StdCtrls, IdSMTP, IdMessage, IdText, IdAttachmentFile, IdSSLOpenSSL, IdReplySMTP,
   IdExplicitTLSClientServerBase, IdIOHandler, Provider, Dialogs, DBCtrls, Math,
   clientes_end_doc_add_class, cep_class, uClassesMigRegistros, rotas_entr_class, SyncObjs,
-  clientes_trib_ad_class, produtos_trib_pf_class, Contnrs, uDadosIni;
+  clientes_trib_ad_class, produtos_trib_pf_class, Contnrs, uDadosIni, TipoRetencaoFederalPJEnumUnit;
 
 type
   TGerarEnviarNF						    = function (pNped: Integer; pTipo: string; pCodNF: Integer; pNumNF: Integer; pSerieNF: string; pExibirMensagem: Boolean): boolean;
@@ -1028,9 +1028,9 @@ type
     vSaldoCC: Double;
     vValorCC: Double;
     vCodClienteDest: Integer;
-    vCodEmpTransf, vCodTransf: Integer; 
+    vCodEmpTransf, vCodTransf: Integer;
   end;
-  
+
   TCadClientesTribAd = class(TProdutos_trib_pf_classList)
   private
     FOwner: TCadClientes;
@@ -1257,6 +1257,8 @@ type
     function getCodClienteEmpresas(vCpfCnpj, vCodEmpresa: string): integer;
     function AlnDir(Num: string; Tam: Integer): string;
     procedure ClienteAfterScroll(DataSet: TDataSet);
+    function GetRetencoesFederaisNFS: TipoRetencaoFederalPJEnumSet;
+    procedure SetRetencoesFederaisNFS(Value: TipoRetencaoFederalPJEnumSet);
   protected
     FpossivelCli : boolean;
   public
@@ -1446,6 +1448,7 @@ type
     property tribAd: TCadClientesTribAd read FtribAd write FtribAd;
     property Contato: TCadClientesContatos read FContato write FContato;
     property ContatoMsg: TCadClientesContatoMsg read FContatoMsg write FContatoMsg;
+    property RetencoesFederaisNFS: TipoRetencaoFederalPJEnumSet read GetRetencoesFederaisNFS write SetRetencoesFederaisNFS;
   var
   	 vAtualizarCli: RAtualizarCli;
     possuiDebito, possuiVale: boolean;
@@ -1534,7 +1537,7 @@ type
 
   end;
 
-  
+
   TPrecTabC = class(TDataSet_OOP)
   private
   public
@@ -1813,12 +1816,12 @@ uses
   uDtmAtivo, SysUtils, Forms, Windows, UDtmClientes,
   Variants, UDetalheRec, UDetalheRecMod, uCadPadrao, uSituacaoCaixa, UClassesCadastrosBasicos,
   uPadrao, Funcoes, DateUtils, uAgendamentos, UCrm40, FileCtrl, IBCustomDataSet,
-  IdUserPassProvider, IdSASL_CRAM_MD5, IdSASLPlain, IdSASLLogin, IdSASLSKey, 
+  IdUserPassProvider, IdSASL_CRAM_MD5, IdSASLPlain, IdSASLLogin, IdSASLSKey,
   IdSASLOTP, IdSASLAnonymous, IdSASLExternal, uCheckCheck, uCadContratosClientes, StrUtils,
   uEditHw, uEnviarContratosClientes, uClassesMig, uValeResgateTroca, uCadPedidoCompraClienteNfe, hw_utils,
   ShlObj, config_sistema_class, PedVendaProd_Model, formpagamento_class,
   PedVendaServ_Model, boletas_class, hw_win_utils, hw_pdf_utils, hw_print_utils,
-  CallerNFSeFeaturesUnit, ContainerUnit, RetencoesNFSeDaOSOutputUnit,     
+  CallerNFSeFeaturesUnit, ContainerUnit, RetencoesNFSeDaOSOutputUnit,
   Query_OOP, UConsultarDocumento, hw_doc_utils, ObterRetencoesNFSeDaOSUseCaseUnit;
 
 function CompactarArquivosMD5(
@@ -2010,7 +2013,7 @@ begin
     ' VW_CONTRATOS_CL.VALOR_TOTAL, VW_CONTRATOS_CL.TOT_ACRESCIMO, VW_CONTRATOS_CL.TOT_DESCONTO, ' +
     ' VW_CONTRATOS_CL.TOT_PROD, VW_CONTRATOS_CL.TOT_SERV, ' +
     ' VW_CONTRATOS_CL.TOT_PROD_TERC, VW_CONTRATOS_CL.TOT_SERV_TERC, ' +
-    ' VW_CONTRATOS_CL.TOT_FORMPAG, VW_CONTRATOS_CL.TOT_BOLETAS, ' +	
+    ' VW_CONTRATOS_CL.TOT_FORMPAG, VW_CONTRATOS_CL.TOT_BOLETAS, ' +
     ' VW_CONTRATOS_CL.STATUS_PED, VW_CONTRATOS_CL.TIPO_OS, ' +
     ' COALESCE(VW_CONTRATOS_CL.GERAR_NFS, ''S'') GERAR_NFS, ' +
     ' COALESCE(VW_CONTRATOS_CL.GERAR_NF, ''S'') GERAR_NF, ' +
@@ -2624,7 +2627,7 @@ begin
       vretcp     := vretcp     + queryCons.fcurr('vretcp', -2);
 
 
-      
+
 
       {retNFSeOS := Container.GetInstance().ErpFeaturesFactory.CreateObterRetencoesNFSeDaOSUseCase().Executar(pNumOs);
 
@@ -2746,7 +2749,7 @@ begin
                   end;
 
                 2: // Registro 2 para Produto
-                  begin     
+                  begin
                     if queryCons.fcurr('valordoc', -2) = VTotProdutos then
                       queryExec.SQL(
                         ' update formpagamento set valordoc = :valordoc ' +
@@ -2977,7 +2980,7 @@ begin
 
       if (pProdServ = 'S') and (vValorIssRetidoNFSe <= 0) then
         Exit
-      else if (pProdServ = 'P') and (vValorIssRetidoNFe <= 0) then           
+      else if (pProdServ = 'P') and (vValorIssRetidoNFe <= 0) then
       	Exit;
 
       // Boleto impresso
@@ -3666,7 +3669,7 @@ function TEnviarContratosClientes.enviarImprimir(
   pGerarZipArrayOrigem: arrayorigem;
   pIncReg: Integer; pTotReg: Integer;
   pHint: string;
-  pHandleDllNF: THandle; 
+  pHandleDllNF: THandle;
   var pImprimiu: Boolean; var pEnviou: Boolean; var pGerouZip: Boolean): Boolean;
 type
   TArrayString = array of string;
@@ -3778,7 +3781,7 @@ begin
             vDadosIni.vDirArqLocacao := '';
 
             vStringListAnexosTmp.Clear;
-            
+
             if not vDadosIni.imprimirReciboLocacao(
               buscas,
               pNumOS,
@@ -3797,7 +3800,7 @@ begin
 
               for I := 0 to vStringListAnexos.Count - 1 do
                 pStringListAnexosRecLoc.Add(vStringListAnexos[I]);
-              
+
               if trim(vDadosIni.vDirArqLocacao) <> '' then
               	 vGerouArrayOrigem := vGerouArrayOrigem + [cReciboLoc];
             end;
@@ -3844,7 +3847,7 @@ begin
           vDadosIni.abreStatusProcessamento('', pHint + ' - ' + IntToStr(pIncReg) + '/' + IntToStr(pTotReg) + ' (Preparando NF)');
 
           vStringListAnexosTmp.Clear;
-          
+
           if not ImprimirNFGerarPDF(
             pHandleDllNF,
             vCodNF,
@@ -4050,7 +4053,7 @@ begin
             vDadosIni.fechaStatusProcessamento;
           end;
         end;
-      end;      
+      end;
 
       vDataHoraBanco := vDadosIni.getDataHoraBanco(buscas);
 
@@ -4981,7 +4984,7 @@ begin
         if vStringListAnexosBol.Count > 0 then
         begin
           vDadosIni.abreStatusProcessamento('', 'Montando arquivo (*.zip) - Boleto - ' + IntToStr(vStringListAnexosBol.Count));
-          
+
           SetLength(vArrayAnexosBol, 0);
           for I := 0 to vStringListAnexosBol.Count - 1 do
           begin
@@ -5118,7 +5121,7 @@ begin
       if trim(vTemp) <> '' then
         Application.MessageBox(PChar('Arquivo(s) *.zip gerado(s) com sucesso !' + #13 + #13 +
         	 vtemp), 'Informação');
-    end;      
+    end;
   except
     on e: exception do
     begin
@@ -5196,7 +5199,7 @@ begin
           	Copy(buscas.FieldByName('htmlboleto').AsString,
             	Pos('|', buscas.FieldByName('htmlboleto').AsString) + 1,
             	Length(buscas.FieldByName('htmlboleto').AsString)), ANamePDF);
-              
+
         	if FileExists(ANamePDF) then
             Result.Add(ANamePDF);
         end;
@@ -5287,7 +5290,7 @@ begin
         and (trim(buscas.FieldByName('xml_nfe').AsString) <> '') then
       begin
         vChaveNF := trim(buscas.FieldByName('chave_nfe').AsString);
-                        
+
         SetLength(Anfs, 1);
         Anfs[0] := pCodNF;
 
@@ -6362,7 +6365,7 @@ begin
  frmValeResgateTroca.tsOpcaoValeTroca.TabVisible := vDadosIni.vProgFid.vHabilitarProgFid;
 
  frmValeResgateTroca.Label356.Visible         := vDadosIni.vProgFid.vHabilitarProgFid;
- 
+
  frmValeResgateTroca.Label358.Visible         := vDadosIni.vProgFid.vHabilitarProgFid;
  frmValeResgateTroca.EditHwPontosVale.Visible := vDadosIni.vProgFid.vHabilitarProgFid;
  frmValeResgateTroca.lbValorVale.Visible      := vDadosIni.vProgFid.vHabilitarProgFid;
@@ -6754,7 +6757,7 @@ begin
 
           if SqlOpen(' select cod_localidade from localidade ' +
             ' where cod_localidade = ' + IntToStr(vCodLocalidade) +
-            ' and cod_empresa = ' + vDadosIni.codEmpresa + 
+            ' and cod_empresa = ' + vDadosIni.codEmpresa +
             ' and ativo = 1 ', buscas).IsEmpty then
               raiseExceptionCreate('Localidade não encontrado', 'EdCodLocalidade');
         end;
@@ -6864,7 +6867,7 @@ begin
           if vCodClienteEmissao > 0 then
             if SqlOpen(' select cod_cliente from clientes ' +
               ' where cod_cliente = ' + IntToStr(vCodClienteEmissao) +
-              ' and cod_empresa = ' + vDadosIni.codEmpresa + 
+              ' and cod_empresa = ' + vDadosIni.codEmpresa +
               ' and ativo = 1 ', buscas).IsEmpty then
                 raiseExceptionCreate('Cliente Emissão NFe não encontrado', 'EdCodClienteEmissao');
         end;
@@ -7453,7 +7456,7 @@ begin
         ' WHERE COD_EMPRESA = ' + vDadosIni.codEmpresa +
         ' AND COD_CONVENIO = ' + IntToStr(dataset.FieldByName('COD_CLIENTE').AsInteger) +
         ' AND COD_TAB_PRECO <> ' + IntToStr(dataset.FieldByName('COD_TAB_PRECO').AsInteger);
-      buscas.ExecSQL;  
+      buscas.ExecSQL;
     end;
   end;
 
@@ -7462,7 +7465,7 @@ end;
 function TCadClientes.atualizarDataDefinicaoClasse: boolean;
 begin
   Result := false;
-  
+
   try
     SqlExec(' update empresa set data_def_classe = %s' +
             ' where cod_empresa = %d',
@@ -7539,7 +7542,7 @@ begin
     end;
 
     codEmpresas := '(';
-    
+
     fTempEmpresas.IndexFieldNames := 'COD_EMPRESA';
     fTempEmpresas.First;
     try
@@ -7597,7 +7600,7 @@ begin
     buscas.open;
     SituacaoCaixa[1] := format('%n', [buscas.FieldByName('TOTALPAGO').asfloat]);
     vtpg := buscas.FieldByName('TOTALPAGO').asfloat;
-    
+
     buscas.Close;
     buscas.SQL.Text := ' select sum(coalesce(controle_cheque.valor_ch, 0)) as TotalChequeAberto from controle_cheque ' +
       ' inner join controles on ' +
@@ -8207,7 +8210,7 @@ begin
 
     if dataSet.FieldByName('EST_CODIGO_UF').IsNull then
   	  raiseExceptionCreate('UF de cobrança não informado.' + chr(13) + 'Campo Requerido.', 'DBLookupComboBox3');
- 
+
   except
     on e: Exception do
     begin
@@ -9073,7 +9076,7 @@ begin
   if vtransabccliente.InTransaction then
     vtransabccliente.Commit;
   CommitaTransacao;
- 
+
   //Calcula A Curva ABC de lucratividade do cliente
 
   ClasseCli.buscas.Close;
@@ -10039,7 +10042,7 @@ begin
 
     if trim(DataSet.FieldByName('ANO_NASCIMENTO').AsString) = '' then
   		DataSet.FieldByName('ANO_NASCIMENTO').AsString := FormatDateTime('yyyy', DataSet.FieldByName('DATA_NASC').AsDateTime);
-  end;  
+  end;
 end;
 
 function TCadClientes.delete: boolean;
@@ -10602,7 +10605,7 @@ begin
   DtmClientes.RdpFichaCliente.CaptionSetup := 'Relatório de Clientes';
   DtmClientes.RdpFichaCliente.TitulodoRelatorio := 'Relatório de Clientes';
   vDadosIni._LimparVarSendEmail;
-  DtmClientes.RdpFichaCliente.OnSendMail := vDadosini._SendMailRdPrint; 
+  DtmClientes.RdpFichaCliente.OnSendMail := vDadosini._SendMailRdPrint;
   DtmClientes.RdpFichaCliente.OpcoesPreview.Preview := true;
   DtmClientes.RdpFichaCliente.FonteTamanhoPadrao := S17cpp;
   DtmClientes.RdpFichaCliente.TamanhoQteColunas := 80;
@@ -12130,6 +12133,36 @@ begin
 
 end;
 
+function TCadClientes.GetRetencoesFederaisNFS: TipoRetencaoFederalPJEnumSet;
+var
+  retComb: TipoCombinacaoRetencaoFederalPJEnum;
+begin
+  Result := [];
+
+  if (DataSet = nil) or not DataSet.Active or DataSet.IsEmpty
+    or (fnull('RET_FED_NFS_SET') and (fint('RET_FED_NFS') = 0)) then
+    Exit;
+
+  if fnull('RET_FED_NFS_SET') then
+  begin
+    retComb := TipoCombinacaoRetencaoFederalPJEnum(fint('RET_FED_NFS'));
+    case retComb of
+      trfComIrPisCofinsCSLL: Result := [trfIRRF, trfPIS, trfCOFINS, trfCSLL];
+      trfComPisCofinsCSLL  : Result := [trfPIS, trfCOFINS, trfCSLL];
+      trfComIR             : Result := [trfIRRF];
+      else                   Result := [];
+    end;
+  end
+  else
+    Result := CardinalToRetencoes(fint('RET_FED_NFS_SET'))
+end;
+
+procedure TCadClientes.SetRetencoesFederaisNFS(Value: TipoRetencaoFederalPJEnumSet);
+begin
+  if (DataSet <> nil) and DataSet.Active and (DataSet.State in [dsEdit, dsInsert]) then
+    Dataset.FieldbyName('RET_FED_NFS_SET').AsInteger := RetencoesToCardinal(Value);
+end;
+
 function TCadClientes.clienteNaLixeira(CodCli: integer): boolean;
 begin
   Result := true;
@@ -12384,7 +12417,7 @@ begin
     dataSet.FieldByName('COD_CLIENTE').AsInteger := Gencodigo('CLIENTES', DtmClientes.SpIncCodigo,
       vDadosIni.codEmpresa);
     dataSet.FieldByName('TIPVCLIENTE').AsString := IfThen(trim(vDadosIni.vCliente.vTipoVendaPadrao) <> '',
-    	  Copy(trim(vDadosIni.vCliente.vTipoVendaPadrao), 1, 1), 'V');;
+    	  Copy(trim(vDadosIni.vCliente.vTipoVendaPadrao), 1, 1), 'V');
     dataSet.FieldByName('US_CAD_CLI').AsInteger := vDadosIni.vCodUsuario;
     dataSet.FieldByName('COD_EMPRESA').AsInteger := strtoint(vDadosIni.codEmpresa);
     dataSet.FieldByName('DATA_CADASTRO').AsDateTime := date;
@@ -12683,7 +12716,7 @@ begin
   	    	' where codigo_tipo = ' + IntToStr(dataSet.FieldByName('CODIGO_TIPO').AsInteger), buscas);
 
         if buscas.FieldByName('CODIGO_TIPO').AsInteger > 0 then
-	        dataSet.FieldByName('DESC_TP_CLIENTE').AsString := trim(buscas.FieldByName('DESCRICAO_TIPO').AsString);	
+	        dataSet.FieldByName('DESC_TP_CLIENTE').AsString := trim(buscas.FieldByName('DESCRICAO_TIPO').AsString);
       end;
     end;
     if vDadosIni.vCliente.vConfCPF then
@@ -12703,7 +12736,7 @@ begin
     dataSet.FieldByName('DATA_CADASTRO').AsDateTime := date;
     dataSet.FieldByName('ATIVO').AsInteger := 1;
     dataSet.FieldByName('COD_PAIS').AsInteger := 1058;
-    
+
     buscas.Close;
     buscas.SQL.Text := 'select padrao_consumidor_final from empresa' +
       ' where cod_empresa = ' + vDadosIni.codEmpresa;
@@ -12746,7 +12779,7 @@ begin
         ' and cond_padrao_cl_vnd = ''S'' ' +
         ' order by cod_cond_pag ';
       buscas.Open;
-      
+
       vTemp := '';
       buscas.First;
       while not buscas.Eof do
@@ -12768,7 +12801,7 @@ begin
         ' and cond_padrao_cl_prest = ''S'' ' +
         ' order by cod_cond_pag ';
       buscas.Open;
-      
+
       vTemp := '';
       buscas.First;
       while not buscas.Eof do
@@ -12872,7 +12905,7 @@ begin
         vbuscas.ParamByName('NOME_TABELA').AsString := 'CLIENTES';
         vbuscas.ParamByName('CAMPO').AsString := DtmClientes.CdsClientes.Fields[I].FieldName;
         vbuscas.Open;
-        
+
         if not vbuscas.IsEmpty then
         begin
           vbuscas.Close;
@@ -12952,11 +12985,11 @@ begin
 
     if Application.MessageBox('Deseja redefinir senha do cliente?', 'Confirmação', MB_YESNO + MB_ICONQUESTION + MB_DEFBUTTON2) = IDNO then
       Exit;
-      
+
     if not vDadosIni.PesqPros('CLI298', 'CONSULTA', '', 'CLIENTES',
   	   dataSet.FieldByName('COD_CLIENTE').AsString, buscas, true) then
         Exit;
-                   
+
     if not hwc_cad_usuario_senha(
       Format(';databaseName=%s;empresaid=%s;silent=false;userHW=HW;userLevel=10',
                [vDadosIni.vBancoHW, vDadosIni.codEmpresa]),
@@ -13026,7 +13059,7 @@ begin
         if i <> 0 then
           DtmClientes.RdpFichaCliente.Novapagina;
         CabecalhoRelFichaFinCli(CodigosEmpresa[i], dataIni, DataFin);
-        
+
         buscas.Close;
         buscas.SQL.Text := ' select nome_ctrl from controles ' +
         	' where codigo_ctrl in ' + ControlesSelec +
@@ -13109,7 +13142,7 @@ begin
         DtmClientes.RdpFichaCliente.imp(linha, 40, 'Valor da Ultima Compra :');
         DtmClientes.RdpFichaCliente.imp(linha, 67, alndir(format('%n', [valorDoc]), 8));
         linha := linha + 1;
-        
+
         buscas.close;
         buscas.sql.text := ' select count(*) from controle_creditos cc ' +
           ' inner join controles co on cc.codigo_ctrl = co.codigo_ctrl and cc.codigo_emp = co.codigo_emp ' +
@@ -13152,7 +13185,7 @@ begin
         buscas.close;
         buscas.sql.text := ' select count(*) from controle_creditos cc ' +
           ' inner join controles co on cc.codigo_ctrl = co.codigo_ctrl and cc.codigo_emp = co.codigo_emp ' +
-          ' inner join clientes cl on cl.cod_cliente = cc.cod_cliente and cl.cod_empresa = cc.codigo_emp ' + 
+          ' inner join clientes cl on cl.cod_cliente = cc.cod_cliente and cl.cod_empresa = cc.codigo_emp ' +
           ' where cc.cod_cliente = :vcod ' +
           ' and cc.datq_c > cc.data_venc_c ' +
           ' and cc.data_rec_c >= :vdat1 ' +
@@ -14082,7 +14115,7 @@ begin
 
     if vtmpDataSet.IsEmpty then
       Exit;
-      
+
     if vDadosIni.abreForm('Possiveis clientes. Selecione para continuar', pPanel, [ofAutoSize]) then
       if vtmpDataSet.FieldByName('Codigo').AsInteger > 0 then
       begin
@@ -14348,7 +14381,7 @@ begin
 	    if (trim(dataSet.FieldByName('email').AsString) = '') and (CupomDescontoCliente.dataSet.RecordCount > 0) then
       	raiseExceptionCreate('Empresa utiliza o E-Commerce: '+ #13 + #13 +
         	'Para sincronizar os cupons de desconto com E-Commerce é necessário informar o e-mail', 'DBEdit126');
-          
+
     if Trim(dataSet.FieldByName('email').AsString) <> '' then
     begin
       vEmails := StringReplace(LowerCase(Trim(dataSet.FieldByName('email').AsString)), ',', ';', [rfReplaceAll]);
@@ -14464,7 +14497,7 @@ var
         Break;
       end;
   end;
-  
+
   {$ENDREGION}
 
 begin
@@ -14687,7 +14720,7 @@ begin
           'CPF/CNPJ: ' + buscas.FieldByName('cpfcgc').AsString + #13 + #13 +
           'Deseja mover o registro da lixeira para o cadastro de clientes?';
         if Application.MessageBox(PChar(vMensagem), 'Confirmação', MB_ICONQUESTION + MB_YESNO) = IDYES then
-        begin  
+        begin
           Cancel;
           montaSelect('SELECT ' + Fsql_campos + ' FROM CLIENTES ' +
             Fsql_inner +
@@ -14712,7 +14745,7 @@ begin
       end;
     end
     else // edicao
-    begin 
+    begin
       buscas2.Close;
       buscas2.SQL.Text := 'select cpfcgc from clientes' +
         ' where cod_cliente = ' + IntToStr(dataSet.FieldByName('cod_cliente').AsInteger) +
@@ -14788,7 +14821,7 @@ begin
       end;
     end
     else // edicao
-    begin 
+    begin
       buscas2.Close;
       buscas2.SQL.Text := 'select cpfcgc from clientes' +
         ' where cod_cliente = ' + IntToStr(dataSet.FieldByName('cod_cliente').AsInteger) +
@@ -14843,7 +14876,7 @@ begin
 	  if Length(trim(pCpfCgc)) <> 11 then
   		exit;
 
-  pCelular  := vDadosIni.apenasNumeros(pCelular);  
+  pCelular  := vDadosIni.apenasNumeros(pCelular);
 
   vListEmail := TStringList.create;
   if Pos(';', pEmail) > 0 then
@@ -15305,7 +15338,7 @@ begin
     if not dataSet.Active then
       Exit;
 
-   	checkUnCheckAllRows(True); 
+   	checkUnCheckAllRows(True);
     {
     dataSet.DisableControls;
     dataSet.First;
@@ -15331,7 +15364,7 @@ begin
 
   if not vDadosIni.PesqPros('CLI269', 'MARCAR EMPRESA', '', 'CLIENTES', '', buscas, true) then
     exit;
-    
+
 	try
     vDadosIni.abreStatusProcessamento('', 'Aguarde. Selecionando todos os registros');
     fTempEmpresas.DisableControls;
@@ -15934,7 +15967,7 @@ begin
    if Trim(vCampoTemp) <> '' then
    begin
      vCons.valor := UpperCase(trim(vCons.valor));
-     
+
      vCondicaoTmp := trim(vCons.condicao);
      if vCondicaoTmp = 'Igual' then
        vCondicaoTmp := '='
@@ -16124,7 +16157,7 @@ begin
       vCons.condicaoAd := 'Começa'
     else
       vCons.condicaoAd := '=';
-      
+
     for I := 0 to dataSet.FieldCount - 1 do
     begin
       if Dataset.Fields[I].FieldKind = fkData then
@@ -16220,7 +16253,7 @@ begin
     if not dataSet.Active then
       Exit;
 
-    checkUnCheckAllRows(False); 
+    checkUnCheckAllRows(False);
     {
     dataSet.DisableControls;
     dataSet.First;
@@ -16246,7 +16279,7 @@ begin
 
   if not vDadosIni.PesqPros('CLI270', 'DESMARCAR EMPRESA', '', 'CLIENTES', '', buscas, true) then
     exit;
-    
+
 	try
     vDadosIni.abreStatusProcessamento('', 'Aguarde. Desfazendo a seleção de todos os registros');
     fTempEmpresas.DisableControls;
@@ -16263,7 +16296,7 @@ begin
 
       vDadosIni.GravaAuditoria('CLI270', 'DESMARCAR EMPRESA', '',
       	'CLIENTES', IntToStr(fTempEmpresas.FieldByName('COD_EMPRESA').AsInteger), buscas);
-      
+
       fTempEmpresas.Next;
     end;
     fTempEmpresas.First;
@@ -16706,7 +16739,7 @@ begin
                   IdSMTP.Port := 25  //ou 587 em alguns servidores
                 else  IdSMTP.Port := vDadosIni.vEmp.vSmtpporta_cobranca;
               end;
-              
+
               if vDadosIni.vEmp.vEmailUsaAutenticacao then
               begin
                 IdSMTP.AuthType := atSASL;
@@ -20856,7 +20889,7 @@ begin
     fTempContratos.FieldByName('GERAR_NF').DisplayLabel := 'Gerar NF';
     fTempContratos.FieldByName('GERAR_REC_LOC').DisplayLabel := 'Gerar Recibo Locacao';
     fTempContratos.FieldByName('GERAR_BOLETO').DisplayLabel := 'Gerar Boleto';
-    
+
 //    fTempContratos.FieldByName('COD_SERVICO').DisplayLabel := 'Cod Tp Contrato';
     TFloatField(fTempContratos.FieldByName('VALOR_CRED_ABERTO')).DisplayFormat  := '#0.00';
     TFloatField(fTempContratos.FieldByName('VALOR_CHQ_ABERTO')).DisplayFormat   := '#0.00';
@@ -21735,7 +21768,7 @@ begin
 
       Application.MessageBox(pchar(e.Message), 'Atenção', 0 + 64);
       registraErro(e.Message + ' - SQL: ' + buscas.SQL.Text);
-      
+
       vDadosIni.GravaAuditoria('CLI205', 'GERAR CONTRATOS', 'FALHA', 'CLIENTES_COM_CONTRATO', '', buscas);
     end;
   end;
@@ -23619,7 +23652,7 @@ begin
      end;
    finally
      fTempContratos.Filtered := False;
-  
+
      if Assigned(vConf) then
        FreeAndNil(vConf);
 
@@ -23811,7 +23844,7 @@ var
 begin
   try
   	vContrSel := 0;
-    
+
     vDadosIni.abreStatusProcessamento('', 'Aguarde. Desfazendo a seleção de todos os registros');
     DtSet.DisableControls;
 
@@ -23872,7 +23905,7 @@ begin
   if DtSet.FieldByName('SEL').AsString = 'S' then
   begin
   	vContrSel := vContrSel - 1;
-    
+
     DtSet.FieldByName('SEL').AsString := '';
   end
   else
@@ -23903,7 +23936,7 @@ begin
   else
   begin
   	vContrSel := vContrSel + 1;
-    
+
     DtSet.Edit;
     DtSet.FieldByName('SEL').AsString := 'S';
     DtSet.Post;
@@ -24067,7 +24100,7 @@ begin
 
       frmGeradorOSFormasBoletas.RadioGroup1.ItemIndex                       := vDadosIni.vGeradorFaturamentoContratos.vOrdem;
 
-      frmGeradorOSFormasBoletas.RadioGroup1.Enabled                         := False; 
+      frmGeradorOSFormasBoletas.RadioGroup1.Enabled                         := False;
 
     finally
       if Assigned(vConf) then
@@ -24251,10 +24284,10 @@ end;
 
 function TContratosComClientes.ajustarValorContratos(pValorAjuste: Double): Boolean;
 begin
-  try	
+  try
     vDadosIni.abreStatusProcessamento('', 'Ajustando contratos...');
     fTempAjuste.DisableControls;
-    
+
     fTempAjuste.First;
     while not fTempAjuste.Eof do
     begin
@@ -24264,7 +24297,7 @@ begin
         RoundTo(fTempAjuste.FieldByName('VALOR_PROD').AsFloat, -2);
       fTempAjuste.FieldByName('PERC_REAJUSTE').AsFloat := pValorAjuste;
       fTempAjuste.Post;
-    
+
       fTempAjuste.Next;
     end;
 
@@ -24273,7 +24306,7 @@ begin
     vDadosIni.fechaStatusProcessamento;
     fTempAjuste.EnableControls;
   end;
-  
+
 end;
 
 function TContratosComClientes.atribuirValorContrato: Double;
@@ -24332,7 +24365,7 @@ var
   vsalvar_a_cada_reg: Integer;
 begin
 	vSQL := '';
-  
+
 	if not vDadosIni.PesqPros('CLI263', 'ATUALIZAR', '', 'CLIENTES_COM_CONTRATO', '', buscas, False) then
     Exit;
 
@@ -24536,7 +24569,7 @@ begin
       	raiseExceptionCreate('Nenhum opção selecionada!', '');
 
       vinc_a_cada_reg := 0;
-      
+
       try
         fTempListaContratos.DisableControls;
         fTempListaContratos.First;
@@ -24706,7 +24739,7 @@ begin
       dataSet.Close;
       dataSet.CommandText := vSQL;
       dataSet.Open;
-      
+
       vDadosIni.GravaAuditoria('CLI263', 'ATUALIZAR',	'SUCESSO', 'CLIENTES_COM_CONTRATO', '', buscas);
 
       Result := true;
@@ -25101,7 +25134,7 @@ begin
   		rContratos.vSqlAdicional := rContratos.vSqlAdicional + ' COALESCE(CLIENTES_COM_CONTRATO.ASSINATURA_VINDI_ID, 0) <= 0 '
     else if rContratos.vPagOnline then
     	rContratos.vSqlAdicional := rContratos.vSqlAdicional + ' CLIENTES_COM_CONTRATO.ASSINATURA_VINDI_ID > 0 ';
-  end;                                                                                                         
+  end;
 end;
 
 function TContratosComClientes.confirmarAjusteContratos: Boolean;
@@ -25219,7 +25252,7 @@ begin
   fRelCab := TIBQuery(DtmClientes.qrContratosRel);
   fRelDetalhes := TIBQuery(DtmClientes.qrContratosDetalhesRel);
 
-  dataSet.FieldByName('obs').OnGetText := OBSERVACAOGetText; 
+  dataSet.FieldByName('obs').OnGetText := OBSERVACAOGetText;
 
   fTempAjuste := TClientDataSet.Create(nil);
   fTempAjuste.Close;
@@ -25885,7 +25918,7 @@ begin
   try
     vDadosIni.abreStatusProcessamento('', 'Aguarde. Selecionando todos os registros');
     DtSet.DisableControls;
-    
+
     DtSet.First;
     while not DtSet.Eof do
     begin
@@ -26551,7 +26584,7 @@ begin
     end;
 
     frmCadContratosClientes.ComboBox10.ItemIndex := 0;
-    
+
     vDadosIni.abreForm('Relatórios', frmCadContratosClientes.pnContratoRelatorios, [ofAutoSize, ofEscapeExit, ofAlignAllClientWinCtrl]);
 
   finally
@@ -26715,7 +26748,7 @@ begin
 	  dataSet.Refresh;
 
   except on E: Exception do
-    begin                                                                      
+    begin
       Result := False;
       vDadosIni.GravaAuditoria('CLI176', 'EXCLUIR', 'FALHA', 'CLIENTES_COM_CONTRATO',
       	vDadosIni.IfThen(vCodContrato > 0, IntToStr(vCodContrato), ''), buscas);
@@ -27147,7 +27180,7 @@ destructor TRedistribuirCarteiras.Destroy;
 begin
   vColabOr.Free;
   vColabDest.Free;
-  
+
   vColabOr := nil;
   vColabDest := nil;
   inherited;
@@ -27460,7 +27493,7 @@ function TCheckCheck.clienteTipoConsulta(pCodCliente: integer): string;
 begin
 	try
     Result := '';
-    
+
     buscas.Close;
     buscas.SQL.Text := 'SELECT COALESCE(C.CNSCHECKCHECK, '''') CNSCHECKCHECK FROM CLIENTES C WHERE C.COD_CLIENTE = :COD_CLIENTE AND C.COD_EMPRESA = :COD_EMPRESA';
     buscas.ParamByName('COD_CLIENTE').AsInteger := pCodCliente;
@@ -27476,7 +27509,7 @@ begin
   	Result := '';
 		registraErro(e.Message);
     Application.MessageBox(pchar('Erro: ' + E.Message), 'Atenção', 0 + 64 );
-  end;  
+  end;
   end;
 end;
 
@@ -27524,7 +27557,7 @@ begin
 
       if not vDadosIni.PesqPros('CHK002', 'EFETUAR CONSULTA CHECK CHECK', '', 'CLIENTES', IntToStr(pCodCliente), buscas, True) then
         Exit;
-      
+
       Result := consultaCheckCheck(pCodCliente, StrToInt(vDadosIni.codEmpresa), pValor, pTipoConsulta , False);
 
       if Result then
@@ -27557,18 +27590,18 @@ begin
 
     if buscas.IsEmpty then
     	Exit;
-      
+
     if ((buscas.FieldByName('IDPL_CHECKCHECK').AsString = '')
     or (buscas.FieldByName('CDACESSO_CHECKCHECK').AsString = '')
     or (buscas.FieldByName('PWS_CHECKCHECK').AsString = '')) then
     	Exit;
 
-    Result := True;    
+    Result := True;
   except on E: Exception do
   begin
   	Result := False;
 		registraErro(e.Message);
-    Application.MessageBox(pchar('Erro: ' + E.Message), 'Atenção', 0 + 64 );  
+    Application.MessageBox(pchar('Erro: ' + E.Message), 'Atenção', 0 + 64 );
   end;
   end;
 end;
@@ -27582,7 +27615,7 @@ begin
 			Exit;
 
     if dataSet.FieldByName('ACAO_CONSULTA').AsString = 'LIBERADO' then
-			Exit;    
+			Exit;
 
     if Trim(dataSet.FieldByName('USUARIO_LIBEROU').AsString) <> '' then
     	Exit;
@@ -28422,7 +28455,7 @@ begin
          vDadosIni.FusoDate;//iniciando o valor da data para usar abaixo
 
          vDadosIni.vDataHora := vDadosIni.getDataBanco(buscas);
-  
+
          buscasEmp := TIBQuery.Create(Application);
          buscasEmp.Database := buscas.Database;
          buscasEmp.Transaction := buscas.Transaction;
@@ -28449,7 +28482,7 @@ begin
            vRecordPagGrid,
            vMaxPagGrid,
            vRecordCount);
-           
+
          FrmCadClientes.Label354.Caption := FormatFloat('#,##0', vSaldoCC);
          FrmCadClientes.Label356.Visible :=
          	 vDadosIni.IfThen(vDadosIni.vProgFid.vHabilitarProgFid,
@@ -28528,7 +28561,7 @@ begin
                  Result := false;
                  exit;
                end;
-               
+
                vDadosIni.vTempValorValesTroca := vDadosIni.vTempValorValesTroca +
                		vResgateValeCupom.dataSet.FieldByName('pontos').AsFloat;
                if not vsel then vsel := true;
@@ -28652,7 +28685,7 @@ begin
                   ' and cs.value1_f = 1), 0) = 1 ' +
                   ' order by 1, 2, 3 ';
                buscasEmp.ParamByName('CPFCGC').AsString := pCPFCGC;
-               buscasEmp.ParamByName('COD_EMPRESA').AsInteger := StrToInt(vDadosIni.codEmpresa); 
+               buscasEmp.ParamByName('COD_EMPRESA').AsInteger := StrToInt(vDadosIni.codEmpresa);
                buscasEmp.Open;
 
 							 vpontosrestante := vPontosVale;
@@ -28790,7 +28823,7 @@ begin
                    if vDadosIni.vProgFid.vHabilitarProgFid then
                      dataSet.FieldByName('DESCRICAO').AsString := 'VALE ' + FloatToStr(vpontoslancamentos) + ' PTS'
                    else if vDadosIni.vCashback.vHabilitarCashback then
-                     dataSet.FieldByName('DESCRICAO').AsString := 'VALE R$ ' + FormatFloat('#,##0.00', vvalorlancamentos); 
+                     dataSet.FieldByName('DESCRICAO').AsString := 'VALE R$ ' + FormatFloat('#,##0.00', vvalorlancamentos);
 
                    if vDadosIni.vProgFid.vHabilitarProgFid then
                    begin
@@ -28820,10 +28853,10 @@ begin
                  	 break
                  else if (vvalorrestante <= 0) and (vDadosIni.vCashback.vHabilitarCashback) then
                    break;
-                    
+
                  buscasEmp.Next;
                end;
-               
+
                Result := dataSet.ChangeCount >= 1;
 
                if dataSet.ChangeCount = 0 then
@@ -28838,7 +28871,7 @@ begin
                SqlOpen(' select cod_cliente, nome_cliente, cpfcgc from clientes ' +
                  ' where cod_cliente = ' + IntToStr(pCodCliente) +
                  ' and cod_empresa = ' + vDadosIni.codEmpresa, buscas2);
-                                                       
+
                buscas.Close;
                buscas.SQL.Text := ' INSERT INTO VALE_CUPONS ( ' +
                   ' CODIGO, ERP_API, COD_EMPRESA, NOME, CPF, CARTAO, PONTOS, VALOR, ' +
@@ -29538,7 +29571,7 @@ begin
 
   vCodTransf := 0;
   vCodEmpTransf := 0;
-  
+
   dataSet.FieldByName('COD_EMPRESA').AsInteger := strToInt(vDadosIni.codEmpresa);
   dataSet.FieldByName('COD_EMP_RESP').AsInteger := strToInt(vDadosIni.codEmpresa);
   dataSet.FieldByName('COD_CLIENTE').AsInteger := pCodCliente;
@@ -29579,7 +29612,7 @@ begin
     FrmCadClientes.labelCPFCNPJLanc.Caption := buscas.FieldByName('cgc_emp').AsString;
 
     SqlOpen(' select cpfcgc from clientes ' +
-    	' where cod_cliente = ' + IntToStr(dataSet.FieldByName('COD_CLIENTE').AsInteger) + 
+    	' where cod_cliente = ' + IntToStr(dataSet.FieldByName('COD_CLIENTE').AsInteger) +
       ' and cod_empresa = ' + vDadosIni.codEmpresa);
 
     // Atualizar saldo conta corrente
@@ -29618,7 +29651,7 @@ begin
      'CONTA_CORRENTE_PROG_FIDELIDADE', vTransSaldoProgFid.dataSet.FieldByName('CODIGO').AsString, buscas, true) then
     Exit;
 
-    if not (vTransSaldoProgFid.dataSet.State in [dsInsert, dsEdit]) then    
+    if not (vTransSaldoProgFid.dataSet.State in [dsInsert, dsEdit]) then
       vTransSaldoProgFid.dataSet.Edit;
     vTransSaldoProgFid.dataSet.FieldByName('PENDENTE').AsString := 'N';
     vTransSaldoProgFid.dataSet.Post;
@@ -29690,7 +29723,7 @@ begin
 
     if (trim(dataSet.FieldByName('TIPO').AsString) = 'DÉBITO')
       and (dataSet.FieldByName('COD_EMP_DEST').AsInteger > 0) then
-    begin         
+    begin
       // Atualizar saldo conta corrente
       vDadosIni.atualizarSaldoCC(
       	pCodCliente,
@@ -29711,7 +29744,7 @@ begin
           'Saldo disponível: ' + FormatFloat('#,##0', vSaldoCC) + #13 +
           'Valor a transferir: ' +FormatFloat('#,##0', dataSet.FieldByName('PONTOS').AsFloat), 'DBEdit202');
     end;
-    
+
     // Buscas dados taxa conversão
     vDadosIni.buscasdadostaxaConv(buscas);
     dataSet.FieldByName('COD_TAXA_PROG_FID').AsInteger := buscas.FieldByName('CODIGO').AsInteger;
@@ -29719,7 +29752,7 @@ begin
     dataSet.FieldByName('DATA_VENC_PROG').AsDateTime := vDadosIni.getDataBanco(buscas) + buscas.FieldByName('PERIODO_VENC_PONTOS').AsInteger;
     dataSet.FieldByName('VALOR').AsFloat := dataSet.FieldByName('PONTOS').AsFloat * dataSet.FieldByName('PERC_PROG_FID').AsFloat;
     dataSet.FieldByName('DATA').AsDateTime := vDadosIni.getDataBanco(buscas);
-    dataSet.FieldByName('DATA_LANC').AsDateTime := vDadosIni.getDataBanco(buscas); 
+    dataSet.FieldByName('DATA_LANC').AsDateTime := vDadosIni.getDataBanco(buscas);
 
     if dataSet.State in [dsInsert] then
       dataSet.FieldByName('CODIGO').AsInteger := Gencodigo('CONTA_CORRENTE_PROG_FIDELIDADE', DtmClientes.SpIncCodigo,
@@ -29945,7 +29978,7 @@ begin
       Application.MessageBox(pchar('Saldo da conta corrente do cliente está unificado, ' +
       	' não é necessário transferir'), 'Atenção', MB_ICONERROR + MB_OK);
       exit;
-    end;  
+    end;
 
   except
     on e: exception do
@@ -29970,7 +30003,7 @@ begin
      if not vDadosIni.abreForm('Transferir saldo entre empresa:', FrmCadClientes.pnTranfSaldo,
        [ofAlignAllClientWinCtrl, ofEscapeExit]) then
        exit;
-       
+
   except
     on e: Exception do
     begin
@@ -29992,9 +30025,9 @@ begin
      'CONTA_CORRENTE_PROG_FIDELIDADE', '', buscas, true) then
       Exit;
 
-     vTransSaldoProgFid.dataSet.FieldByName('DESCRICAO').DisplayWidth := 70; 
+     vTransSaldoProgFid.dataSet.FieldByName('DESCRICAO').DisplayWidth := 70;
      vTransSaldoProgFid.abreTransSaldoProgFid(pCodCliente);
-     
+
      if not vDadosIni.abreForm('Visualizar/Confirmar transferência de saldo:', FrmCadClientes.pnTransferenciasSaldo,
        [ofAlignAllClientWinCtrl, ofEscapeExit]) then
        exit;
@@ -30135,7 +30168,7 @@ begin
   fTempValeTroca.FieldByName('TOT_PONTOS').AsFloat := fTempValeTroca.FieldByName('PONTOS').AsFloat *
     fTempValeTroca.FieldByName('QTDE').AsFloat;
   fTempValeTroca.Post;
-                                   
+
   ObterTotal_pontos(pLabel, pLabel2, vDadosIni.vTempPontosResgateTroca, vDadosIni.vTempValorResgateTroca);
 end;
 
@@ -30441,7 +30474,7 @@ begin
     dataSet.AfterScroll := nil;
     for I := Low(FarrayRotas) to High(FarrayRotas) do
       FarrayRotas[I].Salvar;
-      
+
     for I := Low(FarrayTribAd) to High(FarrayTribAd) do
       FarrayTribAd[I].Salvar;
   end;
@@ -30521,7 +30554,7 @@ begin
     end;
 
   if Assigned(FEndScroll) then
-    FEndScroll;  
+    FEndScroll;
 end;
 
 function TCadClientesEndDocAdd.Delete: Boolean;
@@ -30558,10 +30591,10 @@ begin
 
   if Assigned(FlkBairro) then
     FreeAndNil(FlkBairro);
-    
+
   if Assigned(FlkPais) then
     FreeAndNil(FlkPais);
-    
+
   if Assigned(FlkIndIEDest) then
     FreeAndNil(FlkIndIEDest);
   inherited;
@@ -30582,7 +30615,7 @@ begin
         Frotas := FarrayRotas[I];
         Break;
       end;
-      
+
     for I := Low(FarrayTribAd) to High(FarrayTribAd) do
       if FarrayTribAd[I].dest_seqid = f_int('seqid') then
       begin
@@ -30631,15 +30664,15 @@ begin
     Result := inherited Post;
     if Result and (Assigned(Frotas)) then
       Frotas.Salvar;
-      
+
     if Result and (Assigned(FtribAd)) then
       FtribAd.Salvar;
-    
+
 
   except on E: Exception do
     begin
       registraErro('TCadClientesEndDocAdd.Post Erro: ' + e.Message);
-      vDadosIni.ShowErro('Erro ao salvar dados' + #13 + #13 + E.Message);    
+      vDadosIni.ShowErro('Erro ao salvar dados' + #13 + #13 + E.Message);
     end;
   end;
 end;
@@ -30948,7 +30981,7 @@ begin
                      [cod_rota, cod_empresa, FOwner.f_int('cod_cliente'), Fdest_seqid]), FOwner.buscas);
   finally
     FreeAndNil(AlistDel);
-    FreeAndNil(AlistInsert);    
+    FreeAndNil(AlistInsert);
   end;
 end;
 
@@ -31005,7 +31038,7 @@ begin
     FconsPerfis.dataSet.Close;
     FconsPerfis.FreeDbComponents(True);
     FreeAndNil(FconsPerfis);
-  end;  
+  end;
   inherited;
 end;
 
@@ -31103,7 +31136,7 @@ begin
                      [FOwner.f_int('cod_cliente'), cod_empresa, Fdest_seqid, cod_trib_pf]));
   finally
     FreeAndNil(AlistDel);
-    FreeAndNil(AlistInsert);    
+    FreeAndNil(AlistInsert);
   end;
 end;
 
@@ -31117,7 +31150,7 @@ begin
     ' and vl.cod_empresa in (case when (empg.cod_empresa > 0) then empg.cod_empresa else ' + vDadosIni.codEmpresa + ' end) ' +
     IfThen(pUtilizados, ' and vl.ndoc > 0  ',  ' and coalesce(vl.ndoc, 0) = 0 ') +
     ' order by vl.datahora ');
-  TFloatField(dataSet.FieldByName('VALOR')).DisplayFormat := '#,##0.00';  
+  TFloatField(dataSet.FieldByName('VALOR')).DisplayFormat := '#,##0.00';
 end;
 
 constructor TResgateValeCupom.create;
@@ -31140,13 +31173,13 @@ begin
   	vtemp := ' cl.cod_cliente = ' + IntToStr(pCodCliente);
   	vtemp2 := ' and emp.cod_empresa = ' + vDadosIni.codEmpresa;
   end;
-  
+
   Result := montaSelect(' select (emp.cod_empresa || '' - '' || trim(coalesce(emp.identificacao_emp, ''''))) identificacao_emp, ' +
   	' coalesce(( ' +
     '    select sum(case when (trim(cc.tipo) = ''CRÉDITO'') then cc.pontos else (-1) * cc.pontos end) pontos ' +
     ' 	 from conta_corrente_prog_fidelidade cc ' +
     ' 	 inner join clientes cl on cl.cod_cliente = cc.cod_cliente and cl.cod_empresa = cc.cod_empresa ' +
-    ' 	 where ' + vtemp + 
+    ' 	 where ' + vtemp +
     '		 and cc.data_venc_prog >= ' + vDadosIni.FusoDateFb +
     ' 	 and coalesce(cc.cod_emp_resp, cc.cod_empresa) = emp.cod_empresa), 0) saldo ' +
     ' from empresa emp ' +
@@ -31214,7 +31247,7 @@ begin
   FOwner := AOwer;
   FTipo := TTipo_Contato.Create(dtmAtivo.bancoHw);
   TableName := 'CLIENTES_CONTATO';
-  FID := 0 - 999999; 
+  FID := 0 - 999999;
 end;
 
 function TCadClientesContatos.DataAudit: string;
@@ -31229,7 +31262,7 @@ begin
   if Sender.FieldName = 'ID' then
     Text := IfThen(fint('ID') < 0 , '0', fstr('id'))
   else if Sender.FieldName = 'TIPO_ID' then
-    if FTipo.Active then    
+    if FTipo.Active then
     begin
     	if fint('tipo_id') <= 0 then
       	Text :=  ''
@@ -31237,7 +31270,7 @@ begin
       begin
       FTipo.dataSet.Locate('ID', fint('tipo_id'), []);
       Text := FTipo.fstr('tipo');
-    end;  
+    end;
 end;
 end;
 
@@ -31316,7 +31349,7 @@ begin
   except on E: Exception do
     begin
       registraErro('TCadClientesContatos.Post Erro: ' + e.Message);
-      vDadosIni.ShowErro('Erro ao salvar dados' + #13 + #13 + E.Message);    
+      vDadosIni.ShowErro('Erro ao salvar dados' + #13 + #13 + E.Message);
     end;
   end;
 end;
@@ -31363,7 +31396,7 @@ begin
     RollBackTransacao;
     Auditor.Falha.Salvar.GravarMensagem('');
     Result := False;
-  end;  
+  end;
 end;
 
 function TTipo_Contato.Post: Boolean;
@@ -31399,7 +31432,7 @@ begin
       RollBackTransacao;
       Auditor.Salvar.Falha.GravarMensagem(fstr('tipo'));
       registraErro('TTipo_Contato.Post Erro: ' + e.Message);
-      vDadosIni.ShowErro('Erro ao salvar dados' + #13 + #13 + E.Message);    
+      vDadosIni.ShowErro('Erro ao salvar dados' + #13 + #13 + E.Message);
     end;
   end;
 end;
@@ -31915,7 +31948,7 @@ begin
     vCOD_PROD := '';
     nGradeSelecionada := 0;
     vCOD_GRADE := 0;
-    
+
     Result := true;
     vStatusEdicao := false;
     GradeNoCodigo := false;
@@ -32806,7 +32839,7 @@ begin
     vCOD_PROD := '';
     nGradeSelecionada := 0;
     vCOD_GRADE := 0;
-    
+
     Result := true;
     vStatusEdicao := false;
     GradeNoCodigo := false;
@@ -34047,7 +34080,7 @@ begin
       Result := inherited Apply
     else
       Result := True;
-    
+
     FtempContatoMsgTipoContato.Next;
   end;
 end;
@@ -34289,4 +34322,3 @@ begin
 end;
 
 end.
-

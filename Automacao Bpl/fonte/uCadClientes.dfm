@@ -9897,7 +9897,7 @@ inherited FrmCadClientes: TFrmCadClientes
                   Left = 0
                   Top = 377
                   Width = 888
-                  Height = 49
+                  Height = 56
                   Align = alTop
                   Caption = 'Dados para emiss'#227'o de NFSe'
                   TabOrder = 1
@@ -9975,7 +9975,26 @@ inherited FrmCadClientes: TFrmCadClientes
                     DataField = 'RET_FED_NFS'
                     DataSource = DtmClientes.dsClientes
                     DropDownWidth = 250
+                    Enabled = False
+                    Visible = False
                     TabOrder = 2
+                  end
+                  object cklRetencoes: TCheckListBox
+                    Left = 617
+                    Top = 16
+                    Width = 198
+                    Height = 34
+                    Hint = 'Reten'#231#245'es federais para NFSe'
+                    OnClickCheck = cklRetencoesClickCheck
+                    Columns = 3
+                    ItemHeight = 13
+                    Items.Strings = (
+                      'IRRF'
+                      'PIS'
+                      'COFINS'
+                      'CSLL'
+                      'CP')
+                    TabOrder = 3
                   end
                 end
               end
@@ -12160,8 +12179,6 @@ inherited FrmCadClientes: TFrmCadClientes
             inherited Panel2: TPanel
               Width = 892
               Height = 110
-              ExplicitLeft = 1
-              ExplicitTop = 35
               ExplicitWidth = 892
               ExplicitHeight = 110
               inherited SpeedButton1: TSpeedButton
@@ -15056,7 +15073,7 @@ inherited FrmCadClientes: TFrmCadClientes
                     Left = 0
                     Top = 0
                     Width = 871
-                    Height = 607
+                    Height = 620
                     Align = alTop
                     BevelOuter = bvNone
                     TabOrder = 0
@@ -15809,8 +15826,8 @@ inherited FrmCadClientes: TFrmCadClientes
                       OnClick = SpeedButton76Click
                     end
                     object Label397: TLabel
-                      Left = 262
-                      Top = 435
+                      Left = 515
+                      Top = 589
                       Width = 93
                       Height = 13
                       Hint = 'Reten'#231#227'o dos tributos federais: IR, CSLL, PIS e COFINS para NFSe'
@@ -16082,7 +16099,7 @@ inherited FrmCadClientes: TFrmCadClientes
                       Height = 21
                       DataField = 'NFE_IDESTRANGEIRO'
                       DataSource = DtmClientes.dsClientes
-                      TabOrder = 33
+                      TabOrder = 32
                     end
                     object DBEdit148: TDBEdit
                       Left = 193
@@ -16093,7 +16110,7 @@ inherited FrmCadClientes: TFrmCadClientes
                       DataField = 'NFE_AUTXML'
                       DataSource = DtmClientes.dsClientes
                       Enabled = False
-                      TabOrder = 34
+                      TabOrder = 33
                     end
                     object DBEdit183: TDBEdit
                       Left = 694
@@ -16129,7 +16146,7 @@ inherited FrmCadClientes: TFrmCadClientes
                       Height = 216
                       BevelOuter = bvNone
                       BorderWidth = 6
-                      TabOrder = 35
+                      TabOrder = 34
                       Visible = False
                       object Panel46: TPanel
                         Left = 6
@@ -16165,7 +16182,7 @@ inherited FrmCadClientes: TFrmCadClientes
                           ImageIndex = -1
                           OnClick = btgoup_rotaentItems0Click
                         end>
-                      TabOrder = 36
+                      TabOrder = 35
                       OnButtonClicked = btgoup_rotaent_complButtonClicked
                     end
                     object btgoup_trib_pref_sim: TButtonGroup
@@ -16179,7 +16196,7 @@ inherited FrmCadClientes: TFrmCadClientes
                           Caption = '[ID:5][41-5102][CONVENIO PRODUTOR RURAL ES]'
                           ImageIndex = -1
                         end>
-                      TabOrder = 37
+                      TabOrder = 36
                       OnButtonClicked = btgoup_trib_pref_comButtonClicked
                     end
                     object ed_finalidade_sim: TDBLookupComboBox
@@ -16189,7 +16206,7 @@ inherited FrmCadClientes: TFrmCadClientes
                       Height = 21
                       DataField = 'FINALIDADEID'
                       DataSource = DtmClientes.dsClientes
-                      TabOrder = 40
+                      TabOrder = 41
                     end
                     object eds_issretido: TDBLookupComboBox
                       Left = 193
@@ -16198,7 +16215,7 @@ inherited FrmCadClientes: TFrmCadClientes
                       Height = 21
                       DataField = 'ISS_RETIDO'
                       DataSource = DtmClientes.dsClientes
-                      TabOrder = 38
+                      TabOrder = 37
                     end
                     object DBLookupComboBoxEnviarNot: TDBLookupComboBox
                       Left = 361
@@ -16217,7 +16234,7 @@ inherited FrmCadClientes: TFrmCadClientes
                       Height = 21
                       DataField = 'TIPO_OBRA_NFSE'
                       DataSource = DtmClientes.dsClientes
-                      TabOrder = 39
+                      TabOrder = 38
                     end
                     object DBLookupComboBoxGerarPontos: TDBLookupComboBox
                       Left = 694
@@ -16236,7 +16253,7 @@ inherited FrmCadClientes: TFrmCadClientes
                       Height = 21
                       DataField = 'REC_NOT'
                       DataSource = DtmClientes.dsClientes
-                      TabOrder = 41
+                      TabOrder = 42
                     end
                     object DBLookupComboBox59: TDBLookupComboBox
                       Left = 361
@@ -16272,15 +16289,17 @@ inherited FrmCadClientes: TFrmCadClientes
                       OnKeyDown = edCodCliFatKeyDown
                     end
                     object eds_retfed_nfs: TDBLookupComboBox
-                      Left = 361
-                      Top = 432
+                      Left = 638
+                      Top = 586
                       Width = 156
                       Height = 21
                       Hint = 'Reten'#231#227'o dos tributos federais: IR, CSLL, PIS e COFINS para NFSe'
                       DataField = 'RET_FED_NFS'
                       DataSource = DtmClientes.dsClientes
                       DropDownWidth = 250
-                      TabOrder = 32
+                      Enabled = False
+                      Visible = False
+                      TabOrder = 39
                     end
                     object DBLookupComboBox60: TDBLookupComboBox
                       Left = 694
@@ -16293,6 +16312,23 @@ inherited FrmCadClientes: TFrmCadClientes
                       DataField = 'BARRAMENTO_AUTOMATICO'
                       DataSource = DtmClientes.dsClientes
                       TabOrder = 16
+                    end
+                    object cklRetencoesS: TCheckListBox
+                      Left = 611
+                      Top = 584
+                      Width = 198
+                      Height = 34
+                      Hint = 'Reten'#231#245'es federais para NFSe'
+                      OnClickCheck = cklRetencoesClickCheck
+                      Columns = 3
+                      ItemHeight = 13
+                      Items.Strings = (
+                        'IRRF'
+                        'PIS'
+                        'COFINS'
+                        'CSLL'
+                        'CP')
+                      TabOrder = 40
                     end
                   end
                 end

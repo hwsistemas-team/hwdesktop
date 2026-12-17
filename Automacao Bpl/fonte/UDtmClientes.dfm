@@ -1127,8 +1127,14 @@ object DtmClientes: TDtmClientes
       Size = 130
     end
     object CdsClientesRET_FED_NFS: TSmallintField
+      Tag = 1
       DisplayLabel = 'Reten'#231#227'o Federal(NFSe)'
       FieldName = 'RET_FED_NFS'
+    end
+    object CdsClientesRET_FED_NFS_SET: TSmallintField
+      Tag = 1
+      DisplayLabel = 'Reten'#231#227'o Federais(NFSe)'
+      FieldName = 'RET_FED_NFS_SET'
     end
     object CdsClientesBARRAMENTO_AUTOMATICO: TStringField
       DisplayLabel = 'Barramento Automatico'
