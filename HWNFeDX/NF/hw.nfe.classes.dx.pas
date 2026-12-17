@@ -3254,8 +3254,11 @@ begin
           {$REGION 'DFeReferenciado'}
           if not Adet.chave_nfe_ref.IsEmpty() then
           begin
-            DFeReferenciado.chaveAcesso := Adet.chave_nfe_ref;
-            DFeReferenciado.nItem := Adet.nitem_nfe_ref
+            with DFeReferenciado.New do
+            begin
+              chaveAcesso := Adet.chave_nfe_ref;
+              nItem := Adet.nitem_nfe_ref
+            end;
           end;
           {$ENDREGION}
         end;
