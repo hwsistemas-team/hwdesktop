@@ -1414,6 +1414,7 @@ type
     cdsEnviarContratosClientesTOT_FORMPAG: TFloatField;
     CdsClientesOBS_REQ_OS: TStringField;
     CdsClientesRET_FED_NFS: TSmallintField;
+    CdsClientesRET_FED_NFS_SET: TSmallintField;
     cdsGeradorOSSTATUS_GERADOR: TStringField;
     CdsClientesBARRAMENTO_AUTOMATICO: TStringField;
     cdsContratoClNFS: TStringField;

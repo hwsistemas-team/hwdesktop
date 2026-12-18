@@ -189,12 +189,6 @@ constructor ClienteEtd.Create(
   AAtivo: StatusRegistroEnum;
   AMunicipio: MunicipioEtd
 );
-  function CardinalToRetencoes(Value: Cardinal): TipoRetencaoFederalPJEnumSet;
-  begin
-    Move(Value, Result, SizeOf(Cardinal));
-  end;
-var
-  C: Cardinal;
 begin
   Create();
   FCodCliente := ACodCliente;
@@ -263,7 +257,7 @@ begin
     AMunicipio := nil
   else
     AMunicipio := MunicipioEtd(FMunicipio.Clone());
-  
+
   if Self = nil then
     Result := nil
   else
