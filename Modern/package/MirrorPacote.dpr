@@ -132,6 +132,7 @@ uses
   DecisaoCortePisCofinsTypesUnit in '..\ERP.Features\Core\Domain\Types\Fiscal\DecisaoCortePisCofinsTypesUnit.pas',
   IDecisaoCortePisCofinsServiceUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\IDecisaoCortePisCofinsServiceUnit.pas',
   DecisaoCortePisCofinsServiceUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\DecisaoCortePisCofinsServiceUnit.pas',
+  AliquotasNominaisServiceUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\AliquotasNominaisServiceUnit.pas',
   CalculadoraFiscalLimitesUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\CalculadoraFiscalLimitesUnit.pas',
   MarcoFiscalPadraoRegistryUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalPadraoRegistryUnit.pas',
   MarcoFiscalEtdUnit in '..\ERP.Features\Core\Domain\Entities\Fiscal\MarcoFiscalEtdUnit.pas',

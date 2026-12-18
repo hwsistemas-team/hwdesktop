@@ -102,6 +102,7 @@ uses
   AliquotasSimplesTypesUnit,
   SituacaoTributariaEtdUnit,
   TipoTributoEnumUnit,
+  AliquotasNominaisServiceUnit,
   ExigenciaGruposRtcServiceUnit;
 
 function DescricaoErroMotor(const AErro: ErroDetalhe): string;
@@ -570,6 +571,7 @@ begin
       CurrencyNullable.Create(BaseCalculo),
       AInput.Item.Quantidade,
       AInput.Item.Unidade);
+    CalcInput.AliquotasNominais := AliquotasNominaisService.Obter(AInput.Documento.DataDocumento);
     SetLength(ItensInput, 1);
     ItensInput[0] := CalcInput;
 

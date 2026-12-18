@@ -31,6 +31,7 @@ uses
   IAplicarRegrasTributosNFSeServiceUnit,
   DecisaoCortePisCofinsTypesUnit,
   IDecisaoCortePisCofinsServiceUnit,
+  AliquotasNominaisServiceUnit,
   INFSeRepositoryUnit;
 
 type
@@ -459,6 +460,7 @@ begin
       CurrencyNullable.Create(1),
       ''
     );
+    calcInput.AliquotasNominais := AliquotasNominaisService.Obter(dataCalcRtc);
     SetLength(itensInput, 1);
     itensInput[0] := calcInput;
 
