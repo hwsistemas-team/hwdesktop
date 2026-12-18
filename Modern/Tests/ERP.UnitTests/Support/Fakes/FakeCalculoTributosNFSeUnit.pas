@@ -84,6 +84,7 @@ begin
       scpDataAusente, 0, '', fmfNenhuma, DataVigencia.NullInstance, 'teste'),
     sccNenhuma,
     False,
+    False,
     Bloqueado);
 end;
 

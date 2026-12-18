@@ -311,6 +311,8 @@
         <DCCReference Include="..\ERP.Features\Core\Application\Services\NFSe\NFSExecutorCoordinatorUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Application\Services\NFSe\ParametrosFiscaisNFSeServiceUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Application\Services\NFSe\PrepararNFSeParaEmissaoServiceUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Domain\Services\NFSe\IAjustarRetencaoPisCofinsNFSeServiceUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Domain\Services\NFSe\AjustarRetencaoPisCofinsNFSeServiceUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Application\Services\NFSe\Commands\EmitirLoteNFSeCommandUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Application\Services\NFSe\Commands\EmitirNFSeCommandUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Application\Services\NFSe\Commands\ParametrosFiscaisNFSeCommandUnit.pas"/>

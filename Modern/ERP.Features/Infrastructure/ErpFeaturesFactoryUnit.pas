@@ -306,6 +306,7 @@ uses
   NFSeAgrupamentoServiceUnit, EmitirNFSeServiceUnit, INFSeCalculoAplicadorServiceUnit, NFSeCalculoAplicadorServiceUnit,
   AtualizarSituacaoNFSeServiceUnit, NFSExecutorLegadoUnit, NFSExecutorNovoUnit, INFSExecutorUnit,
   CriarAnexosEmailUseCaseUnit, PrepararNFSeParaEmissaoServiceUnit, ParametrosFiscaisNFSeServiceUnit,
+  IAjustarRetencaoPisCofinsNFSeServiceUnit, AjustarRetencaoPisCofinsNFSeServiceUnit,
   IAplicarRegrasTributosNFSeServiceUnit, AplicarRegrasTributosNFSeServiceUnit, IRatearRetencoesNFSeOSServiceUnit,
   RatearRetencoesNFSeOSServiceUnit, OperacaoPassivelDeRedBenefPcUseCaseUnit, IConsolidadorContextoFiscalPcServiceUnit,
   ICalcularAjusteRedBenefPcServiceUnit, ConsolidadorContextoFiscalPcServiceUnit, CalcularAjusteRedBenefPcServiceUnit,
@@ -559,7 +560,8 @@ begin
     Agrupamento,
     CalcularISSQN,
     CalcularRetenFederal,
-    AplicarRegrasTributos
+    AplicarRegrasTributos,
+    CreateDecisaoCortePisCofinsService()
   );
 end;
 
@@ -849,7 +851,15 @@ begin
 end;
 
 function ErpFeaturesFactory.CreatePrepararNFSeParaEmissaoService: IPrepararNFSeParaEmissaoService;
+var
+  AplicarRegrasTributos: IAplicarRegrasTributosNFSeService;
+  AjustarRetencaoPisCofins: IAjustarRetencaoPisCofinsNFSeService;
 begin
+  AplicarRegrasTributos := AplicarRegrasTributosNFSeService.Create();
+  AjustarRetencaoPisCofins := AjustarRetencaoPisCofinsNFSeService.Create(
+    CreateDecisaoCortePisCofinsService(),
+    AplicarRegrasTributos
+  );
 	Result := PrepararNFSeParaEmissaoService.Create(
 		ErpFeaturesRepoContainer.GetInstance().NFSeRepo,
 		ErpFeaturesRepoContainer.GetInstance().PedVendaRepo,
@@ -859,7 +869,8 @@ begin
     MarcoFiscalVigenciaResolver.Create(
       ErpFeaturesRepoContainer.GetInstance().MarcoFiscalRepo,
       AppSetup().ErrorLogger
-    )
+    ),
+    AjustarRetencaoPisCofins
   );
 end;
 

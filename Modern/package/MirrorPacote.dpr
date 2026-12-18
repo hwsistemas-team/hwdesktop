@@ -220,6 +220,8 @@ uses
   NFSExecutorCoordinatorUnit in '..\ERP.Features\Core\Application\Services\NFSe\NFSExecutorCoordinatorUnit.pas',
   ParametrosFiscaisNFSeServiceUnit in '..\ERP.Features\Core\Application\Services\NFSe\ParametrosFiscaisNFSeServiceUnit.pas',
   PrepararNFSeParaEmissaoServiceUnit in '..\ERP.Features\Core\Application\Services\NFSe\PrepararNFSeParaEmissaoServiceUnit.pas',
+  IAjustarRetencaoPisCofinsNFSeServiceUnit in '..\ERP.Features\Core\Domain\Services\NFSe\IAjustarRetencaoPisCofinsNFSeServiceUnit.pas',
+  AjustarRetencaoPisCofinsNFSeServiceUnit in '..\ERP.Features\Core\Domain\Services\NFSe\AjustarRetencaoPisCofinsNFSeServiceUnit.pas',
   EmitirLoteNFSeCommandUnit in '..\ERP.Features\Core\Application\Services\NFSe\Commands\EmitirLoteNFSeCommandUnit.pas',
   EmitirNFSeCommandUnit in '..\ERP.Features\Core\Application\Services\NFSe\Commands\EmitirNFSeCommandUnit.pas',
   ParametrosFiscaisNFSeCommandUnit in '..\ERP.Features\Core\Application\Services\NFSe\Commands\ParametrosFiscaisNFSeCommandUnit.pas',

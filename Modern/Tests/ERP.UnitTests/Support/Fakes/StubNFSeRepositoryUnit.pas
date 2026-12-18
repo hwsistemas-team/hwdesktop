@@ -26,6 +26,10 @@ type
     FGetNFSeCalled: Boolean;
     FLastNFSeId: string;
     FLastEmpresaId: Integer;
+    FAlterarNFSeParaEmissaoPermitido: Boolean;
+    FAlterarNFSeParaEmissaoFalha: Boolean;
+    FAlterarNFSeParaEmissaoChamadas: Integer;
+    FUltimoAlterarNFSeParaEmissao: NFSeEtd;
     procedure UnexpectedCall(const AMethod: string);
   public
     constructor Create;
@@ -78,6 +82,12 @@ type
     property GetNFSeCalled: Boolean read FGetNFSeCalled;
     property LastNFSeId: string read FLastNFSeId;
     property LastEmpresaId: Integer read FLastEmpresaId;
+    property AlterarNFSeParaEmissaoPermitido: Boolean
+      read FAlterarNFSeParaEmissaoPermitido write FAlterarNFSeParaEmissaoPermitido;
+    property AlterarNFSeParaEmissaoFalha: Boolean
+      read FAlterarNFSeParaEmissaoFalha write FAlterarNFSeParaEmissaoFalha;
+    property AlterarNFSeParaEmissaoChamadas: Integer read FAlterarNFSeParaEmissaoChamadas;
+    property UltimoAlterarNFSeParaEmissao: NFSeEtd read FUltimoAlterarNFSeParaEmissao;
   end;
 
 implementation
@@ -111,7 +121,13 @@ begin
 end;
 function TNFSeRepositoryStub.AlterarNFSeParaEmissao(Input: NFSeEtd): NFSeEtd;
 begin
-  UnexpectedCall('AlterarNFSeParaEmissao');
+  Inc(FAlterarNFSeParaEmissaoChamadas);
+  FUltimoAlterarNFSeParaEmissao := Input;
+  if not FAlterarNFSeParaEmissaoPermitido then
+    UnexpectedCall('AlterarNFSeParaEmissao');
+  if FAlterarNFSeParaEmissaoFalha then
+    raise Exception.Create('Falha simulada ao alterar NFSe para emissao');
+  Result := Input;
 end;
 function TNFSeRepositoryStub.AlterarNFSeEmitidaNoPortal(Input: NFSeEtd): NFSeEtd;
 begin

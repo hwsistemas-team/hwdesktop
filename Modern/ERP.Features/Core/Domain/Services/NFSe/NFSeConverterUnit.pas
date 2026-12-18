@@ -7,6 +7,8 @@ uses
   INFSeConverterUnit,
   ACBrNFSeXInterface,
   ACBrNFSeXNotasFiscais,
+  ACBrNFSeXConversao,
+  NFSeTypesUnit,
   NFSeModelUnit,
   TributoDFeContextEtdUnit,
   DpsEmitirModelUnit;
@@ -18,6 +20,7 @@ type
     FNota: TNotaFiscal;
     procedure EvitarRejeicoesPadraoNacional();
     function DevePreencherPAliq(): Boolean;
+    function MapearTpRetPisCofins(const ATipo: TipoRetencaoPisCofinsEnum): TtpRetPisCofins;
   public
     procedure ConverterParaACBr(
       const DpsEmitir: DpsEmitirModel;
@@ -33,8 +36,8 @@ implementation
 
 uses
   MaskUtils,
-  ACBrNFSeXClass, ACBrNFSeXConversao, ACBrDFe.Conversao,
-  NFSeTypesUnit, TipoComunsUnit, NFSeEtdUnit, DFeTypesUnit, DpsEmitirIbsCbsNacionalModelUnit, TributoDFeIbsCbsEtdUnit,
+  ACBrNFSeXClass, ACBrDFe.Conversao,
+  TipoComunsUnit, NFSeEtdUnit, DFeTypesUnit, DpsEmitirIbsCbsNacionalModelUnit, TributoDFeIbsCbsEtdUnit,
   TributoDFeOrigemEnumUnit, StringNullableUnit, StringServiceUnit, CurrencyNullableUnit, DoubleNullableUnit,
   TributoDFeGrupoIbsCbsEtdUnit, TributoDFeCredPresOpIbsCbsEtdUnit, NumberServiceUnit, TributoDFeIbsCbsTribRegEtdUnit,
   TributoDFeIbsCbsCompraGovEtdUnit, EstadosServiceUnit;
@@ -224,19 +227,12 @@ begin
         tribFed.pAliqCofins := DPS.PCPAliqCofins.Value;
         tribFed.vPis := DPS.PCVPis.Value;
         tribFed.vCofins := DPS.PCVCofins.Value;
-
-        case Dps.TpRetPisCofins of
-          trpiscofinscsllNaoRetido       : tribFed.tpRetPisCofins := TtpRetPisCofins.trpiscofinscsllNaoRetido;
-          trpcRetido                     : tribFed.tpRetPisCofins := TtpRetPisCofins.trpcRetido;
-          trpcNaoRetido                  : tribFed.tpRetPisCofins := TtpRetPisCofins.trpcNaoRetido;
-          trpiscofinscsllRetido          : tribFed.tpRetPisCofins := TtpRetPisCofins.trpiscofinscsllRetido;
-          trpiscofinsRetidocsllNaoRetido : tribFed.tpRetPisCofins := TtpRetPisCofins.trpiscofinsRetidocsllNaoRetido;
-          trPisRetidoCofinsCsllNaoRetido : tribFed.tpRetPisCofins := TtpRetPisCofins.trPisRetidoCofinsCsllNaoRetido;
-          trCofinsRetidoPisCsllNaoRetido : tribFed.tpRetPisCofins := TtpRetPisCofins.trCofinsRetidoPisCsllNaoRetido;
-          trCofinsCsllRetidoPisNaoRetido : tribFed.tpRetPisCofins := TtpRetPisCofins.trCofinsCsllRetidoPisNaoRetido;
-          trCsllRetidoPisCofinsNaoRetido : tribFed.tpRetPisCofins := TtpRetPisCofins.trCsllRetidoPisCofinsNaoRetido;
-          trPisCsllRetidoCofinsNaoRetido : tribFed.tpRetPisCofins := TtpRetPisCofins.trPisCsllRetidoCofinsNaoRetido;
-        end;
+        tribFed.tpRetPisCofins := MapearTpRetPisCofins( Dps.TpRetPisCofins );
+      end
+      else if (DPS.VRetPis.Value + DPS.VRetCofins.Value + DPS.VRetCsll.Value) > 0 then
+      begin
+        tribFed.CST := ACBrNFSeXConversao.cst00;
+        tribFed.tpRetPisCofins := MapearTpRetPisCofins( Dps.TpRetPisCofins );
       end;
 
       if DpsEmitir.PreferirAliqSNaoIbpt then
@@ -422,6 +418,24 @@ begin
       lytNacionalComIbsCbs:
         EvitarRejeicoesPadraoNacional();
     end;
+  end;
+end;
+
+function NFSeConverter.MapearTpRetPisCofins(const ATipo: TipoRetencaoPisCofinsEnum): TtpRetPisCofins;
+begin
+  case ATipo of
+    trpiscofinscsllNaoRetido       : Result := TtpRetPisCofins.trpiscofinscsllNaoRetido;
+    trpcRetido                     : Result := TtpRetPisCofins.trpcRetido;
+    trpcNaoRetido                  : Result := TtpRetPisCofins.trpcNaoRetido;
+    trpiscofinscsllRetido          : Result := TtpRetPisCofins.trpiscofinscsllRetido;
+    trpiscofinsRetidocsllNaoRetido : Result := TtpRetPisCofins.trpiscofinsRetidocsllNaoRetido;
+    trPisRetidoCofinsCsllNaoRetido : Result := TtpRetPisCofins.trPisRetidoCofinsCsllNaoRetido;
+    trCofinsRetidoPisCsllNaoRetido : Result := TtpRetPisCofins.trCofinsRetidoPisCsllNaoRetido;
+    trCofinsCsllRetidoPisNaoRetido : Result := TtpRetPisCofins.trCofinsCsllRetidoPisNaoRetido;
+    trCsllRetidoPisCofinsNaoRetido : Result := TtpRetPisCofins.trCsllRetidoPisCofinsNaoRetido;
+    trPisCsllRetidoCofinsNaoRetido : Result := TtpRetPisCofins.trPisCsllRetidoCofinsNaoRetido;
+  else
+    Result := TtpRetPisCofins.trpiscofinscsllNaoRetido;
   end;
 end;
 

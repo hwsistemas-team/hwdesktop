@@ -26,7 +26,8 @@ type
     FValidacoes: ValidacaoOutput;
     FDecisaoCorte: DecisaoCortePisCofins;
     FSituacaoConferenciaCorte: TSituacaoConferenciaCorte;
-    FPisCofinsZerados: Boolean;
+    FPisCofinsPropriosZerados: Boolean;
+    FPisCofinsRetidosZerados: Boolean;
     FBloqueado: Boolean;
 	public
 		constructor Create(
@@ -39,7 +40,8 @@ type
       AValidacoes: ValidacaoOutput;
       const ADecisaoCorte: DecisaoCortePisCofins;
       ASituacaoConferenciaCorte: TSituacaoConferenciaCorte;
-      APisCofinsZerados: Boolean;
+      APisCofinsPropriosZerados: Boolean;
+      APisCofinsRetidosZerados: Boolean;
       ABloqueado: Boolean
 		);
 		destructor Destroy; override;
@@ -53,7 +55,8 @@ type
     property Validacoes: ValidacaoOutput read FValidacoes;
     property DecisaoCorte: DecisaoCortePisCofins read FDecisaoCorte;
     property SituacaoConferenciaCorte: TSituacaoConferenciaCorte read FSituacaoConferenciaCorte;
-    property PisCofinsZerados: Boolean read FPisCofinsZerados;
+    property PisCofinsPropriosZerados: Boolean read FPisCofinsPropriosZerados;
+    property PisCofinsRetidosZerados: Boolean read FPisCofinsRetidosZerados;
     property Bloqueado: Boolean read FBloqueado;
   end;
 
@@ -71,7 +74,8 @@ constructor CalculoTributosNFSeOutput.Create(
   AValidacoes: ValidacaoOutput;
   const ADecisaoCorte: DecisaoCortePisCofins;
   ASituacaoConferenciaCorte: TSituacaoConferenciaCorte;
-  APisCofinsZerados: Boolean;
+  APisCofinsPropriosZerados: Boolean;
+  APisCofinsRetidosZerados: Boolean;
   ABloqueado: Boolean
 );
 begin
@@ -84,7 +88,8 @@ begin
   FValidacoes := AValidacoes;
   FDecisaoCorte := ADecisaoCorte;
   FSituacaoConferenciaCorte := ASituacaoConferenciaCorte;
-  FPisCofinsZerados := APisCofinsZerados;
+  FPisCofinsPropriosZerados := APisCofinsPropriosZerados;
+  FPisCofinsRetidosZerados := APisCofinsRetidosZerados;
   FBloqueado := ABloqueado;
 end;
 

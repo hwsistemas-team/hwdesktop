@@ -34,7 +34,7 @@ type
     FTribAprox: TributoNFSeAproximadosOutput;
 
     procedure CriarSaida(
-      AEstado: TSituacaoConferenciaCorte; AZerados, ABloqueado: Boolean
+      AEstado: TSituacaoConferenciaCorte; APropriosZerados, ARetidosZerados, ABloqueado: Boolean
     );
     function PisCofinsZerado: TributoNFSePisCofinsOutput;
     function PisCofinsCalculado: TributoNFSePisCofinsOutput;
@@ -54,13 +54,16 @@ type
     procedure DeveGravarPCCorteSitDaSaida;
 
     [Test]
-    procedure DeveZerarPisCofinsSemTocarIssRetencoesETpRetPisCofinsForaDoLegado;
+    procedure DeveAplicarPisCofinsProprioSemTocarRetencaoForaDoLegado;
 
     [Test]
-    procedure DeveAplicarLegadoComPisCofinsZerados;
+    procedure DeveAplicarRetencaoSemLegadoQuandoRetidosZerados;
 
     [Test]
     procedure NaoDeveAlterarPisCofinsForaDoLegadoSemZerados;
+
+    [Test]
+    procedure DeveAplicarLegadoComPisCofinsZerados;
 
     [Test]
     procedure DeveAplicarLegadoComPisCofinsCalculados;
@@ -93,6 +96,7 @@ begin
   FNFSe.VIss := CurrencyNullable.Create(2);
   FNFSe.VRetPis := CurrencyNullable.Create(5);
   FNFSe.VRetCofins := CurrencyNullable.Create(15);
+  FNFSe.VRetCsll := CurrencyNullable.Create(7);
   FNFSe.TpRetPisCofins := trpcRetido;
   FNFSe.PCCst := StringNullable.Create('01');
   FNFSe.PCVBcPisCofins := CurrencyNullable.Create(100);
@@ -138,11 +142,11 @@ begin
 end;
 
 procedure TTestNFSeCalculoAplicadorService.CriarSaida(
-  AEstado: TSituacaoConferenciaCorte; AZerados, ABloqueado: Boolean);
+  AEstado: TSituacaoConferenciaCorte; APropriosZerados, ARetidosZerados, ABloqueado: Boolean);
 var
   PisCofins: TributoNFSePisCofinsOutput;
 begin
-  if AZerados then
+  if APropriosZerados then
     PisCofins := PisCofinsZerado
   else
     PisCofins := PisCofinsCalculado;
@@ -167,7 +171,8 @@ begin
     DecisaoCortePisCofins.Create(
       scpExtinto, 0, '', fmfPadraoFonte, DataVigencia.NullInstance, 'teste'),
     AEstado,
-    AZerados,
+    APropriosZerados,
+    ARetidosZerados,
     ABloqueado);
 end;
 
@@ -189,7 +194,7 @@ var
 begin
   Antes := NFSeEtd(FNFSe.Clone());
   try
-    CriarSaida(sccNormal2027, True, True);
+    CriarSaida(sccNormal2027, True, True, True);
 
     AplicarCalculo(True);
 
@@ -210,7 +215,7 @@ begin
   begin
     FreeAndNil(FSaida);
     FreeAndNil(FTribAprox);
-    CriarSaida(Estado, False, False);
+    CriarSaida(Estado, False, False, False);
 
     AplicarCalculo(True);
 
@@ -218,9 +223,9 @@ begin
   end;
 end;
 
-procedure TTestNFSeCalculoAplicadorService.DeveZerarPisCofinsSemTocarIssRetencoesETpRetPisCofinsForaDoLegado;
+procedure TTestNFSeCalculoAplicadorService.DeveAplicarPisCofinsProprioSemTocarRetencaoForaDoLegado;
 begin
-  CriarSaida(sccNormal2027, True, False);
+  CriarSaida(sccNormal2027, True, False, False);
 
   AplicarCalculo(False);
 
@@ -238,6 +243,7 @@ begin
   AssertMoeda(100, FNFSe.IssVBC.Value, 'Base do ISS da nota');
   AssertMoeda(5, FNFSe.VRetPis.Value, 'PIS retido da nota');
   AssertMoeda(15, FNFSe.VRetCofins.Value, 'Cofins retido da nota');
+  AssertMoeda(7, FNFSe.VRetCsll.Value, 'CSLL retida da nota');
   Assert.IsTrue(FNFSe.TpRetPisCofins = trpcRetido);
 
   AssertMoeda(900, FNFSe.VLiq.Value, 'Valor liquido atualizado');
@@ -245,9 +251,48 @@ begin
   AssertMoeda(70, FNFSe.VTotalRet.Value, 'Total de retencoes atualizado');
 end;
 
+procedure TTestNFSeCalculoAplicadorService.DeveAplicarRetencaoSemLegadoQuandoRetidosZerados;
+begin
+  CriarSaida(sccNormal2027, False, True, False);
+
+  AplicarCalculo(False);
+
+  Assert.IsTrue(FNFSe.TpRetPisCofins = trpcNaoRetido);
+  AssertMoeda(8, FNFSe.VRetPis.Value, 'PIS retido aplicado');
+  AssertMoeda(9, FNFSe.VRetCofins.Value, 'Cofins retida aplicada');
+  AssertMoeda(11, FNFSe.VRetCsll.Value, 'CSLL retida aplicada');
+  Assert.IsTrue(FNFSe.PCCorteSit = sccNormal2027);
+
+  Assert.AreEqual('01', FNFSe.PCCst.Value);
+  AssertMoeda(3, FNFSe.PCVPis.Value, 'PIS proprio da nota');
+  AssertMoeda(14, FNFSe.PCVCofins.Value, 'Cofins propria da nota');
+  Assert.IsTrue(FNFSe.TribIssQn = tiOperacaoTributavel);
+  Assert.IsTrue(FNFSe.TpRetIssQn = trNaoRetido);
+  AssertMoeda(2, FNFSe.VIss.Value, 'ISS da nota');
+  AssertMoeda(900, FNFSe.VLiq.Value, 'Valor liquido atualizado');
+  AssertMoeda(950, FNFSe.VTotNf.Value, 'Total da nota atualizado');
+  AssertMoeda(70, FNFSe.VTotalRet.Value, 'Total de retencoes atualizado');
+end;
+
+procedure TTestNFSeCalculoAplicadorService.NaoDeveAlterarPisCofinsForaDoLegadoSemZerados;
+begin
+  CriarSaida(sccNenhuma, False, False, False);
+
+  AplicarCalculo(False);
+
+  AssertMoeda(3, FNFSe.PCVPis.Value, 'PIS da nota');
+  AssertMoeda(14, FNFSe.PCVCofins.Value, 'Cofins da nota');
+  Assert.AreEqual('01', FNFSe.PCCst.Value);
+  AssertMoeda(5, FNFSe.VRetPis.Value, 'PIS retido da nota');
+  AssertMoeda(15, FNFSe.VRetCofins.Value, 'Cofins retido da nota');
+  AssertMoeda(7, FNFSe.VRetCsll.Value, 'CSLL retida da nota');
+  Assert.IsTrue(FNFSe.TpRetPisCofins = trpcRetido);
+  AssertMoeda(2, FNFSe.VIss.Value, 'ISS da nota');
+end;
+
 procedure TTestNFSeCalculoAplicadorService.DeveAplicarLegadoComPisCofinsZerados;
 begin
-  CriarSaida(sccNormal2027, True, False);
+  CriarSaida(sccNormal2027, True, False, False);
 
   AplicarCalculo(True);
 
@@ -257,25 +302,14 @@ begin
   Assert.IsTrue(FNFSe.TpRetIssQn = trRetidoPeloTomador);
   AssertMoeda(10, FNFSe.VIss.Value, 'ISS aplicado');
   AssertMoeda(8, FNFSe.VRetPis.Value, 'PIS retido aplicado');
+  AssertMoeda(9, FNFSe.VRetCofins.Value, 'Cofins retida aplicada');
+  AssertMoeda(11, FNFSe.VRetCsll.Value, 'CSLL retida aplicada');
   Assert.IsTrue(FNFSe.TpRetPisCofins = trpcNaoRetido);
-end;
-
-procedure TTestNFSeCalculoAplicadorService.NaoDeveAlterarPisCofinsForaDoLegadoSemZerados;
-begin
-  CriarSaida(sccNenhuma, False, False);
-
-  AplicarCalculo(False);
-
-  AssertMoeda(3, FNFSe.PCVPis.Value, 'PIS da nota');
-  AssertMoeda(14, FNFSe.PCVCofins.Value, 'Cofins da nota');
-  Assert.AreEqual('01', FNFSe.PCCst.Value);
-  Assert.IsTrue(FNFSe.TpRetPisCofins = trpcRetido);
-  AssertMoeda(2, FNFSe.VIss.Value, 'ISS da nota');
 end;
 
 procedure TTestNFSeCalculoAplicadorService.DeveAplicarLegadoComPisCofinsCalculados;
 begin
-  CriarSaida(sccAnterior, False, False);
+  CriarSaida(sccAnterior, False, False, False);
 
   AplicarCalculo(True);
 
@@ -284,20 +318,23 @@ begin
   AssertMoeda(200, FNFSe.PCVBcPisCofins.Value, 'Base aplicada');
   Assert.AreEqual('02', FNFSe.PCCst.Value);
   Assert.IsTrue(FNFSe.TpRetPisCofins = trpcNaoRetido);
+  AssertMoeda(8, FNFSe.VRetPis.Value, 'PIS retido aplicado');
+  AssertMoeda(9, FNFSe.VRetCofins.Value, 'Cofins retida aplicada');
+  AssertMoeda(11, FNFSe.VRetCsll.Value, 'CSLL retida aplicada');
   Assert.IsTrue(FNFSe.PCCorteSit = sccAnterior);
 end;
 
 procedure TTestNFSeCalculoAplicadorService.NaoDeveAlterarACompetenciaDaNota;
 begin
   FNFSe.DCompet := DateNullable.Create(EncodeDate(2026, 12, 31));
-  CriarSaida(sccPendente, True, False);
+  CriarSaida(sccPendente, True, False, False);
 
   AplicarCalculo(True);
   Assert.IsTrue(FNFSe.DCompet.IsEqualTo(DateNullable.Create(EncodeDate(2026, 12, 31))));
 
   FreeAndNil(FSaida);
   FreeAndNil(FTribAprox);
-  CriarSaida(sccNenhuma, False, False);
+  CriarSaida(sccNenhuma, False, False, False);
 
   AplicarCalculo(False);
   Assert.IsTrue(FNFSe.DCompet.IsEqualTo(DateNullable.Create(EncodeDate(2026, 12, 31))));
@@ -307,13 +344,13 @@ procedure TTestNFSeCalculoAplicadorService.DeveGravarPendenteEConservarPisCofins
 begin
   FNFSe.PCCorteSit := sccNenhuma;
   FNFSe.DCompet := DateNullable.Create(EncodeDate(2027, 1, 1));
-  CriarSaida(sccPendente, False, False);
+  CriarSaida(sccPendente, False, False, False);
 
   AplicarCalculo(True);
 
   Assert.IsTrue(FNFSe.PCCorteSit = sccPendente);
   AssertMoeda(6, FNFSe.PCVPis.Value, 'PIS proprio preservado no calculo completo');
-  AssertMoeda(28, FNFSe.PCVCofins.Value, 'Cofins proprio preservado no calculo completo');
+  AssertMoeda(28, FNFSe.PCVCofins.Value, 'Cofins propria preservada no calculo completo');
   Assert.AreEqual('02', FNFSe.PCCst.Value);
   Assert.IsTrue(FNFSe.DCompet.IsEqualTo(DateNullable.Create(EncodeDate(2027, 1, 1))));
 end;

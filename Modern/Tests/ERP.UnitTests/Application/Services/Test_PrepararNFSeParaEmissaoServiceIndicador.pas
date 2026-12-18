@@ -31,6 +31,16 @@ uses
   StubTributosDFeRepositoryUnit,
   StubTratamentoClassificacaoRepositoryUnit,
   StubSituacaoTributariaRepositoryUnit,
+  CurrencyNullableUnit,
+  IAjustarRetencaoPisCofinsNFSeServiceUnit,
+  AjustarRetencaoPisCofinsNFSeServiceUnit,
+  IAplicarRegrasTributosNFSeServiceUnit,
+  AplicarRegrasTributosNFSeServiceUnit,
+  IDecisaoCortePisCofinsServiceUnit,
+  DecisaoCortePisCofinsTypesUnit,
+  FakeDecisaoCortePisCofinsServiceUnit,
+  ValidacaoNFSeFactoryUnit,
+  IEntityValidatorUnit,
   MarcoFiscalTypesUnit,
   MarcoFiscalConstantsUnit,
   FakeMarcoFiscalVigenciaResolverUnit;
@@ -45,8 +55,16 @@ type
     FSituacaoRepo: TSituacaoTributariaRepositoryStub;
     FResolver: TFakeMarcoFiscalVigenciaResolver;
     FService: IPrepararNFSeParaEmissaoService;
+    FDecisaoFake: TFakeDecisaoCortePisCofinsService;
+    FDecisao: IDecisaoCortePisCofinsService;
+    FAjustar: IAjustarRetencaoPisCofinsNFSeService;
 
     function CriarNFSe(const ASituacao: SituacaoNFSeEnum): NFSeEtd;
+    function CriarNFSeComRetencao(
+      const ASituacao: SituacaoNFSeEnum;
+      const ATipo: TipoRetencaoPisCofinsEnum
+    ): NFSeEtd;
+    procedure AssertMoeda(const AEsperado, AAtual: Currency; const AMensagem: string);
     function CriarTributo(const ACst, ACClassTrib: string; const ACredPres: string = '';
       const ATribRegular: string = ''; ADiferimento: Boolean = False): TributoDFeContextEtd;
     function CriarSituacao(const ACst: string; AInGrupoIbsCbs: Boolean): SituacaoTributariaEtd;
@@ -117,6 +135,27 @@ type
 
     [Test]
     procedure DeveResolverComADataLocalDeExecucao;
+
+    [Test]
+    procedure DeveAlterarNFSeParaEmissaoUmaVezParaRascunhoComRetencaoEDecisaoExtinta;
+
+    [Test]
+    procedure DeveAlterarNFSeParaEmissaoUmaVezParaRejeicaoComRetencaoEDecisaoExtinta;
+
+    [Test]
+    procedure NaoDeveAlterarSemRetencaoComDecisaoExtinta;
+
+    [Test]
+    procedure NaoDeveAlterarQuandoDecisaoNaoExtinta;
+
+    [Test]
+    procedure NaoDeveAlterarNotaEmSituacaoQueNaoPrepara;
+
+    [Test]
+    procedure DeveAjustarAntesDaValidacaoPermitindoEmissaoComTipoCoerente;
+
+    [Test]
+    procedure DevePropagarExcecaoQuandoPersistenciaFalha;
   end;
 
 implementation
@@ -126,6 +165,8 @@ const
   EMPRESA_ID = 1;
   CST_IBSCBS = '200';
   CCLASS_TRIB = '200001';
+  ORIGEM_RETENCAO_EMISSAO =
+    'Data atual (reten' + #231 + #227 + 'o de PIS/Cofins no momento da emiss' + #227 + 'o)';
 
 procedure TTestPrepararNFSeParaEmissaoServiceIndicador.Setup;
 begin
@@ -134,14 +175,22 @@ begin
   FTratamentoRepo := TTratamentoClassificacaoRepositoryStub.Create;
   FSituacaoRepo := TSituacaoTributariaRepositoryStub.Create;
   FResolver := TFakeMarcoFiscalVigenciaResolver.Create;
+  FDecisaoFake := TFakeDecisaoCortePisCofinsService.Create;
+  FDecisao := FDecisaoFake;
+  FAjustar := AjustarRetencaoPisCofinsNFSeService.Create(
+    FDecisao, AplicarRegrasTributosNFSeService.Create
+  );
   FService := PrepararNFSeParaEmissaoService.Create(
-    FNFSeRepo, nil, FTributosRepo, FTratamentoRepo, FSituacaoRepo, FResolver
+    FNFSeRepo, nil, FTributosRepo, FTratamentoRepo, FSituacaoRepo, FResolver, FAjustar
   );
 end;
 
 procedure TTestPrepararNFSeParaEmissaoServiceIndicador.TearDown;
 begin
   FService := nil;
+  FAjustar := nil;
+  FDecisao := nil;
+  FDecisaoFake := nil;
   FSituacaoRepo.Free;
   FTratamentoRepo.Free;
   FTributosRepo.Free;
@@ -163,6 +212,34 @@ begin
   Result.CodServico := IntegerNullable.Create(1);
   Result.CTribNac := StringNullable.Create('010701');
   Result.XDescServ := StringNullable.Create('Servico prestado');
+end;
+
+function TTestPrepararNFSeParaEmissaoServiceIndicador.CriarNFSeComRetencao(
+  const ASituacao: SituacaoNFSeEnum;
+  const ATipo: TipoRetencaoPisCofinsEnum
+): NFSeEtd;
+begin
+  Result := CriarNFSe(ASituacao);
+  Result.LayoutNFSe := lytNacionalSemIbsCbs;
+  Result.VServ := CurrencyNullable.Create(1000);
+  Result.VDescIncond := CurrencyNullable.Create(0);
+  Result.TpRetPisCofins := ATipo;
+  Result.VRetPis := CurrencyNullable.Create(5);
+  Result.VRetCofins := CurrencyNullable.Create(10);
+  Result.VRetCsll := CurrencyNullable.Create(20);
+  Result.VRetIrrf := CurrencyNullable.Create(15);
+  Result.VRetCP := CurrencyNullable.Create(0);
+  Result.VLiq := CurrencyNullable.Create(950);
+  Result.VTotNf := CurrencyNullable.Create(950);
+  Result.VTotalRet := CurrencyNullable.Create(50);
+  Result.PCCorteSit := sccNenhuma;
+end;
+
+procedure TTestPrepararNFSeParaEmissaoServiceIndicador.AssertMoeda(
+  const AEsperado, AAtual: Currency; const AMensagem: string);
+begin
+  Assert.IsTrue(AEsperado = AAtual,
+    AMensagem + ': esperado ' + CurrToStr(AEsperado) + ' e obtido ' + CurrToStr(AAtual));
 end;
 
 function TTestPrepararNFSeParaEmissaoServiceIndicador.CriarTributo(
@@ -622,6 +699,215 @@ begin
     Resultado.NFSe.Free;
   end;
 end;
+
+procedure TTestPrepararNFSeParaEmissaoServiceIndicador.DeveAlterarNFSeParaEmissaoUmaVezParaRascunhoComRetencaoEDecisaoExtinta;
+var
+  NFSe: NFSeEtd;
+  Resultado: PreparacaoNFSeResult;
+  DataAntes, DataDepois: TDate;
+begin
+  FDecisaoFake.ConfigurarSituacao(scpExtinto);
+  FNFSeRepo.AlterarNFSeParaEmissaoPermitido := True;
+  NFSe := CriarNFSeComRetencao(sdpsRascunho, trpiscofinscsllRetido);
+  FNFSeRepo.NFSeToReturn := NFSe;
+  DataAntes := Date;
+
+  Resultado := FService.Preparar(NFSE_ID, EMPRESA_ID, CriarConfiguracao);
+
+  DataDepois := Date;
+  try
+    Assert.AreEqual(1, FNFSeRepo.AlterarNFSeParaEmissaoChamadas);
+    Assert.IsTrue(FNFSeRepo.UltimoAlterarNFSeParaEmissao = Resultado.NFSe);
+    Assert.IsFalse(FNFSeRepo.UltimoAlterarNFSeParaEmissao.VRetPis.HasValue);
+    Assert.IsFalse(FNFSeRepo.UltimoAlterarNFSeParaEmissao.VRetCofins.HasValue);
+    Assert.IsTrue(FNFSeRepo.UltimoAlterarNFSeParaEmissao.TpRetPisCofins = trCsllRetidoPisCofinsNaoRetido);
+    Assert.AreEqual(1, FDecisaoFake.Chamadas);
+    Assert.IsTrue((FDecisaoFake.UltimaDataFatoGerador = DataAntes) or
+      (FDecisaoFake.UltimaDataFatoGerador = DataDepois));
+    Assert.IsTrue(FDecisaoFake.UltimaDataIndicio = 0);
+    Assert.AreEqual(ORIGEM_RETENCAO_EMISSAO, FDecisaoFake.UltimaOrigemData);
+    Assert.IsTrue(Resultado.NFSe.VRetPis.IsNull);
+    Assert.IsTrue(Resultado.NFSe.VRetCofins.IsNull);
+    AssertMoeda(20, Resultado.NFSe.VRetCsll.Value, 'CSLL preservada');
+    Assert.IsTrue(Resultado.NFSe.TpRetPisCofins = trCsllRetidoPisCofinsNaoRetido);
+    AssertMoeda(965, Resultado.NFSe.VLiq.Value, 'Valor liquido');
+    AssertMoeda(965, Resultado.NFSe.VTotNf.Value, 'Valor total da NF');
+    AssertMoeda(35, Resultado.NFSe.VTotalRet.Value, 'Total de retencoes');
+    Assert.IsTrue(Resultado.Validacoes.IsValid);
+  finally
+    Resultado.NFSe.Free;
+  end;
+end;
+
+procedure TTestPrepararNFSeParaEmissaoServiceIndicador.DeveAlterarNFSeParaEmissaoUmaVezParaRejeicaoComRetencaoEDecisaoExtinta;
+var
+  NFSe: NFSeEtd;
+  Resultado: PreparacaoNFSeResult;
+begin
+  FDecisaoFake.ConfigurarSituacao(scpExtinto);
+  FNFSeRepo.AlterarNFSeParaEmissaoPermitido := True;
+  NFSe := CriarNFSeComRetencao(sdpsRejeicao, trpiscofinscsllRetido);
+  FNFSeRepo.NFSeToReturn := NFSe;
+
+  Resultado := FService.Preparar(NFSE_ID, EMPRESA_ID, CriarConfiguracao);
+
+  try
+    Assert.AreEqual(1, FNFSeRepo.AlterarNFSeParaEmissaoChamadas);
+    Assert.IsTrue(FNFSeRepo.UltimoAlterarNFSeParaEmissao = Resultado.NFSe);
+    Assert.IsFalse(FNFSeRepo.UltimoAlterarNFSeParaEmissao.VRetPis.HasValue);
+    Assert.IsFalse(FNFSeRepo.UltimoAlterarNFSeParaEmissao.VRetCofins.HasValue);
+    Assert.IsTrue(FNFSeRepo.UltimoAlterarNFSeParaEmissao.TpRetPisCofins = trCsllRetidoPisCofinsNaoRetido);
+    Assert.IsTrue(Resultado.NFSe.Situacao = sdpsRejeicao);
+    Assert.IsTrue(Resultado.NFSe.VRetPis.IsNull);
+    Assert.IsTrue(Resultado.NFSe.VRetCofins.IsNull);
+    AssertMoeda(20, Resultado.NFSe.VRetCsll.Value, 'CSLL preservada');
+    Assert.IsTrue(Resultado.NFSe.TpRetPisCofins = trCsllRetidoPisCofinsNaoRetido);
+    AssertMoeda(965, Resultado.NFSe.VLiq.Value, 'Valor liquido');
+    AssertMoeda(965, Resultado.NFSe.VTotNf.Value, 'Valor total da NF');
+    AssertMoeda(35, Resultado.NFSe.VTotalRet.Value, 'Total de retencoes');
+    Assert.IsTrue(Resultado.Validacoes.IsValid);
+  finally
+    Resultado.NFSe.Free;
+  end;
+end;
+
+procedure TTestPrepararNFSeParaEmissaoServiceIndicador.NaoDeveAlterarSemRetencaoComDecisaoExtinta;
+var
+  NFSe: NFSeEtd;
+  Resultado: PreparacaoNFSeResult;
+begin
+  FDecisaoFake.ConfigurarSituacao(scpExtinto);
+  FNFSeRepo.AlterarNFSeParaEmissaoPermitido := True;
+  NFSe := CriarNFSeComRetencao(sdpsRascunho, trpiscofinscsllNaoRetido);
+  NFSe.VRetPis := CurrencyNullable.NullInstance;
+  NFSe.VRetCofins := CurrencyNullable.NullInstance;
+  FNFSeRepo.NFSeToReturn := NFSe;
+
+  Resultado := FService.Preparar(NFSE_ID, EMPRESA_ID, CriarConfiguracao);
+
+  try
+    Assert.AreEqual(0, FNFSeRepo.AlterarNFSeParaEmissaoChamadas);
+    Assert.AreEqual(1, FDecisaoFake.Chamadas);
+    Assert.IsTrue(Resultado.NFSe.VRetPis.IsNull);
+    Assert.IsTrue(Resultado.NFSe.VRetCofins.IsNull);
+    AssertMoeda(20, Resultado.NFSe.VRetCsll.Value, 'CSLL preservada');
+    Assert.IsTrue(Resultado.NFSe.TpRetPisCofins = trpiscofinscsllNaoRetido);
+    AssertMoeda(950, Resultado.NFSe.VLiq.Value, 'Valor liquido');
+    AssertMoeda(50, Resultado.NFSe.VTotalRet.Value, 'Total de retencoes');
+    Assert.IsTrue(Resultado.Validacoes.IsValid);
+  finally
+    Resultado.NFSe.Free;
+  end;
+end;
+
+procedure TTestPrepararNFSeParaEmissaoServiceIndicador.NaoDeveAlterarQuandoDecisaoNaoExtinta;
+var
+  NFSe: NFSeEtd;
+  Resultado: PreparacaoNFSeResult;
+begin
+  FNFSeRepo.AlterarNFSeParaEmissaoPermitido := True;
+  NFSe := CriarNFSeComRetencao(sdpsRascunho, trpiscofinscsllRetido);
+  FNFSeRepo.NFSeToReturn := NFSe;
+
+  Resultado := FService.Preparar(NFSE_ID, EMPRESA_ID, CriarConfiguracao);
+
+  try
+    Assert.AreEqual(0, FNFSeRepo.AlterarNFSeParaEmissaoChamadas);
+    Assert.AreEqual(1, FDecisaoFake.Chamadas);
+    AssertMoeda(5, Resultado.NFSe.VRetPis.Value, 'PIS preservado');
+    AssertMoeda(10, Resultado.NFSe.VRetCofins.Value, 'Cofins preservada');
+    AssertMoeda(20, Resultado.NFSe.VRetCsll.Value, 'CSLL preservada');
+    Assert.IsTrue(Resultado.NFSe.TpRetPisCofins = trpiscofinscsllRetido);
+    AssertMoeda(950, Resultado.NFSe.VLiq.Value, 'Valor liquido');
+    AssertMoeda(50, Resultado.NFSe.VTotalRet.Value, 'Total de retencoes');
+    Assert.IsTrue(Resultado.Validacoes.IsValid);
+  finally
+    Resultado.NFSe.Free;
+  end;
+end;
+
+procedure TTestPrepararNFSeParaEmissaoServiceIndicador.NaoDeveAlterarNotaEmSituacaoQueNaoPrepara;
+var
+  Situacoes: array[0..3] of SituacaoNFSeEnum;
+  I: Integer;
+  NFSe: NFSeEtd;
+  Resultado: PreparacaoNFSeResult;
+begin
+  FDecisaoFake.ConfigurarSituacao(scpExtinto);
+  FNFSeRepo.AlterarNFSeParaEmissaoPermitido := True;
+  Situacoes[0] := sdpsEmissao;
+  Situacoes[1] := sdpsEmProcessamento;
+  Situacoes[2] := sdpsAutorizada;
+  Situacoes[3] := sdpsCancelada;
+
+  for I := 0 to High(Situacoes) do
+  begin
+    NFSe := CriarNFSeComRetencao(Situacoes[I], trpiscofinscsllRetido);
+    FNFSeRepo.NFSeToReturn := NFSe;
+    Resultado := FService.Preparar(NFSE_ID, EMPRESA_ID, CriarConfiguracao);
+    try
+      Assert.AreEqual(0, FNFSeRepo.AlterarNFSeParaEmissaoChamadas, 'Alterar em situacao ' + IntToStr(I));
+      Assert.IsTrue(Resultado.NFSe.VRetPis.HasValue);
+      Assert.IsTrue(Resultado.NFSe.VRetCofins.HasValue);
+      AssertMoeda(5, Resultado.NFSe.VRetPis.Value, 'PIS preservado');
+      AssertMoeda(10, Resultado.NFSe.VRetCofins.Value, 'Cofins preservada');
+      Assert.IsTrue(Resultado.NFSe.TpRetPisCofins = trpiscofinscsllRetido);
+    finally
+      Resultado.NFSe.Free;
+    end;
+  end;
+  Assert.AreEqual(0, FDecisaoFake.Chamadas);
+end;
+
+procedure TTestPrepararNFSeParaEmissaoServiceIndicador.DeveAjustarAntesDaValidacaoPermitindoEmissaoComTipoCoerente;
+var
+  NFSe: NFSeEtd;
+  Resultado: PreparacaoNFSeResult;
+  ValidadorInicial: IEntityValidator;
+begin
+  FDecisaoFake.ConfigurarSituacao(scpExtinto);
+  FNFSeRepo.AlterarNFSeParaEmissaoPermitido := True;
+  NFSe := CriarNFSeComRetencao(sdpsRascunho, trpiscofinscsllRetido);
+  NFSe.VRetCofins := CurrencyNullable.NullInstance;
+  ValidadorInicial := ValidacaoNFSeFactory.BuildEmitirNoWebService(NFSe);
+  Assert.IsFalse(ValidadorInicial.IsValid);
+  FNFSeRepo.NFSeToReturn := NFSe;
+
+  Resultado := FService.Preparar(NFSE_ID, EMPRESA_ID, CriarConfiguracao);
+
+  try
+    Assert.AreEqual(1, FNFSeRepo.AlterarNFSeParaEmissaoChamadas);
+    Assert.IsTrue(Resultado.Validacoes.IsValid);
+    Assert.IsTrue(Resultado.NFSe.VRetPis.IsNull);
+    Assert.IsTrue(Resultado.NFSe.VRetCofins.IsNull);
+    AssertMoeda(20, Resultado.NFSe.VRetCsll.Value, 'CSLL preservada');
+    Assert.IsTrue(Resultado.NFSe.TpRetPisCofins = trCsllRetidoPisCofinsNaoRetido);
+  finally
+    Resultado.NFSe.Free;
+  end;
+end;
+
+procedure TTestPrepararNFSeParaEmissaoServiceIndicador.DevePropagarExcecaoQuandoPersistenciaFalha;
+var
+  NFSe: NFSeEtd;
+begin
+  FDecisaoFake.ConfigurarSituacao(scpExtinto);
+  FNFSeRepo.AlterarNFSeParaEmissaoPermitido := True;
+  FNFSeRepo.AlterarNFSeParaEmissaoFalha := True;
+  NFSe := CriarNFSeComRetencao(sdpsRascunho, trpiscofinscsllRetido);
+  FNFSeRepo.NFSeToReturn := NFSe;
+
+  Assert.WillRaise(
+    procedure
+    begin
+      FService.Preparar(NFSE_ID, EMPRESA_ID, CriarConfiguracao);
+    end,
+    Exception
+  );
+  Assert.AreEqual(1, FNFSeRepo.AlterarNFSeParaEmissaoChamadas);
+  Assert.AreEqual(1, FDecisaoFake.Chamadas);
+end;
+
 
 initialization
   TDUnitX.RegisterTestFixture(TTestPrepararNFSeParaEmissaoServiceIndicador);

@@ -3,7 +3,7 @@ unit NFSeFrameUnit;
 interface
 
 uses
-  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms, 
+  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, Mask, StdCtrls, ExtCtrls, ComboBoxMunicipiosFrameUnit, Buttons, hw_audit_utils,
   uEditHw, ComCtrls, NFSeEtdUnit, ComboBoxRegrasFiscaisFrameUnit, NFSeModelUnit, TributoDFeContextEtdUnit,
   ComboBoxOpInternasFrameUnit, OperacaoInternaEtdUnit, NFSeParticipanteFrameUnit, NFSeTributosDFeFrameUnit,
@@ -283,6 +283,7 @@ type
     procedure MapPisCofinsToState;
     procedure MapPisCofinsToForm;
     procedure MapCompetenciaToState;
+    procedure MapRetencoesToForm();
     procedure ProcessarAlteracaoCompetenciaPendente;
     procedure MapConferenciaCorteToForm;
     procedure SelecionadoCampoFiscalNFSe(Campo: TFormCorrelFiscalCampo; const Value: string);
@@ -321,7 +322,7 @@ const
     'Fato gerador anterior (tratamento de 2026)'
   );
 
-{$R *.dfm}   
+{$R *.dfm}
 
 { TDPSFrame }
 
@@ -382,7 +383,7 @@ begin
   NFSeTributosDFeFrame1.CalculoCallBack := NFSeTributosDFeFrameCalculoCallBack;
 
   FState := nil;
-  FSnapShot := nil; 
+  FSnapShot := nil;
 
 end;
 
@@ -421,7 +422,7 @@ begin
     FNFSe.DhEmi := DateTimeNullable.Create(dh);
     lbDhemi.Caption := edDhemi.Text;
     HandleRegraFiscal();
-  end;  
+  end;
 end;
 
 procedure TNFSeFrame.edTipoEnteGovChange(Sender: TObject);
@@ -820,14 +821,8 @@ begin
 
     MapPisCofinsToForm();
     MapConferenciaCorteToForm();
-    edRetPISCOFINS.ItemIndex := Ord(FNFSe.TpRetPisCofins);
+    MapRetencoesToForm();
 
-    edret_virrf.UpdateValue(FNFSe.VRetIrrf.Value, FNFSe.VRetIrrf.IsNull);
-    edret_vcsll.UpdateValue(FNFSe.VRetCsll.Value, FNFSe.VRetCsll.IsNull);
-    edret_vcp.UpdateValue(FNFSe.VRetCP.Value, FNFSe.VRetCP.IsNull);
-    edret_vpis.UpdateValue(FNFSe.VRetPis.Value, FNFSe.VRetPis.IsNull);
-    edret_vcofins.UpdateValue(FNFSe.VRetCofins.Value, FNFSe.VRetCofins.IsNull);
-    
     edvtrib_indtot.Checked := FNFSe.IndTotTrib = ynYes;
     edvtrib_pfed.UpdateValue( FNFSe.PTotTribFed.Value, FNFSe.PTotTribFed.IsNull );
     edvtrib_pest.UpdateValue( FNFSe.PTotTribEst.Value, FNFSe.PTotTribEst.IsNull );
@@ -861,6 +856,11 @@ begin
 
     MapPisCofinsToForm();
     MapConferenciaCorteToForm();
+    MapRetencoesToForm();
+
+    edVLIQ.UpdateValue( FNFSe.VLiq.Value, FNFSe.VLiq.IsNull );
+    edTotNF.UpdateValue( FNFSe.VTotNf.Value, FNFSe.VTotNf.IsNull );
+    edTotRet.UpdateValue( FNFSe.VTotalRet.Value, FNFSe.VTotalRet.IsNull );
 
   except on E: Exception do
 		UIUtils.HandleError(E);
@@ -962,7 +962,7 @@ begin
     Result := False;
     Exit;
   end;
-  
+
   DPSForm := Self.GetDPS();
   try
     Result :=  not DPSForm.IsEqualTo(FSnapShot);
@@ -991,7 +991,7 @@ begin
 end;
 
 procedure TNFSeFrame.linkInformarTribManualClick(Sender: TObject);
-begin   
+begin
   if (Length(FOSList) > 0)
     and not FAuditor.Processo('NFS044', FSnapShot.NFSe.GetAuditLabel(), FSnapShot.NFSe.GetAuditKey())
       .Alterar.Permitido() then
@@ -1070,9 +1070,9 @@ begin
 
               edTipoEnteGov.ItemIndex := Ord(FNFSe.TpEnteGov);
               edTpFornecimento.ItemIndex := Ord(FNFSe.TpOper);
-              
+
               SetupParticipantePrincipal();
-                                       
+
               if not FNFSe.CodCliente.IsNull and (FNFSe.CodCliente.Value <> codClienteOld)  then
                 HandleCalculosFiscais();
             end;
@@ -1090,7 +1090,7 @@ begin
                 HandleCalculosFiscais();
             end;
 
-          tprtDestIbsCbs: 
+          tprtDestIbsCbs:
             begin
               FNFSe.DestIbsCbs := NFSeParticipanteFactory.Executar( FNFSe.Id, Tipo, CL );
               FNFSe.DestIbsCbsId := IntegerNullable.Create(CL.CodCliente);
@@ -1148,7 +1148,7 @@ begin
     tabIntermediario.Caption := Format('  %s  ', [TipoPartDpesEnumStr[tprtIntermediario]]);
     linkRemoverIntermediario.Visible := False;
 
-    // O intermediario pode influenciar na retencao, recalcula por conta disso 
+    // O intermediario pode influenciar na retencao, recalcula por conta disso
     HandleCalculosFiscais();
   end
   else if Sender = linkRemoverDestIbcCbs then
@@ -1323,6 +1323,17 @@ begin
   edPCCorteSit.ItemIndex := Ord(FNFSe.PCCorteSit) - Ord(sccPendente);
 end;
 
+procedure TNFSeFrame.MapRetencoesToForm;
+begin
+  edRetPISCOFINS.ItemIndex := Ord(FNFSe.TpRetPisCofins);
+
+  edret_virrf.UpdateValue(FNFSe.VRetIrrf.Value, FNFSe.VRetIrrf.IsNull);
+  edret_vcsll.UpdateValue(FNFSe.VRetCsll.Value, FNFSe.VRetCsll.IsNull);
+  edret_vcp.UpdateValue(FNFSe.VRetCP.Value, FNFSe.VRetCP.IsNull);
+  edret_vpis.UpdateValue(FNFSe.VRetPis.Value, FNFSe.VRetPis.IsNull);
+  edret_vcofins.UpdateValue(FNFSe.VRetCofins.Value, FNFSe.VRetCofins.IsNull);
+end;
+
 procedure TNFSeFrame.NFSeTributosDFeFrameCalculoCallBack(Sender: TObject);
 begin
   HandleCalculosFiscais();
@@ -1380,7 +1391,7 @@ begin
         edCNBS.Text := Value;
       end;
 
-    cfCIndOp:  
+    cfCIndOp:
       begin
         FNFSe.CIndOp.SetValue(Value);
         edcIndOp.Text := Value;
@@ -1494,7 +1505,7 @@ begin
     edTpFornecimento.ItemIndex := Ord(FNFSe.TpOper);
     edTipoEnteGov.ItemIndex := Ord(FNFSe.TpEnteGov);
     ckIndDest.Checked := FNFSe.IndDest = Ord(ynYes);
-  end;  
+  end;
 
   //Tomador
   tabPartPrincipal.Caption := IfThen( FNFSe.IsEmissaoPropria(), 'Tomador', 'Prestador');
@@ -1532,7 +1543,7 @@ begin
   SetupServico();
 
   edInfCompl.Lines.Text := FNFSe.XInfComp.Value;
-     
+
   // Valores
   edVServ.UpdateValue( FNFSe.VServ.Value, FNFSe.VServ.IsNull );
   edVServ2.UpdateValue( FNFSe.VServ.Value, FNFSe.VServ.IsNull );
@@ -1601,7 +1612,7 @@ begin
   if FNFSe.Substituida <> nil then
   begin
     if FNFSe.IsPadraoNacional() then
-    begin                                  
+    begin
       UIUtils.Populate( edSubCMotivo.Items, MotivoSubstituicaoEnumStr );
 
       edSubCMotivo.Style := csDropDownList;
@@ -1741,8 +1752,8 @@ begin
     IC := DpsEmitirIbsCbsNacionalModel.Create
   else
     IC := FState.IbsCbsNacional;
-  try   
-    
+  try
+
     edTipoRegra.ItemIndex := Ord(IC.TipoRegra);
 
     ComboBoxRegrasFiscaisFrame1.Setup( IC.RegraFiscalId.Value );
@@ -1799,7 +1810,7 @@ begin
     edCTribNac.Text := FNFSe.CTribNac.Value;
     edCTribMun.Text := FNFSe.CTribMun.Value;
     edCNBS.Text := FNFSe.CNBS.Value;
-    edDiscriminacao.Lines.Text := FNFSe.XDescServ.Value;    
+    edDiscriminacao.Lines.Text := FNFSe.XDescServ.Value;
   end;
 end;
 
@@ -1897,7 +1908,7 @@ begin
       FNFSe.CCNAE := TS.CNAE;
       FNFSe.CLC116 := TS.CodLC116;
       FNFSe.CTribNac := TS.CTribNac;
-      FNFSe.CTribMun := TS.CTribMun;     
+      FNFSe.CTribMun := TS.CTribMun;
       FNFSe.CNBS := TS.CNBS;
       FNFSe.IssPAliq := TS.AliqISS;
       if TS.CIndOp.HasValue then

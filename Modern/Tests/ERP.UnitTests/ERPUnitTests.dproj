@@ -181,6 +181,8 @@
         <DCCReference Include="Application\UseCases\Test_ValidacaoNFSeFactoryIbsCbs.pas"/>
         <DCCReference Include="Support\Fakes\FakeCalculoTributosNFSeUnit.pas"/>
         <DCCReference Include="Application\UseCases\Test_RemoverNFSeOSUseCase.pas"/>
+        <DCCReference Include="Application\UseCases\Test_ChecarPossivelRetencaoNFSeUseCase.pas"/>
+        <DCCReference Include="Application\UseCases\Test_SubstituicaoNFSeVirada.pas"/>
         <DCCReference Include="..\..\ERP.Features\Core\Application\InputPorts\NFSe\CriarNFSeAgrupadasInputUnit.pas"/>
         <DCCReference Include="..\..\ERP.Features\Core\Domain\Types\DFe\ResultadoOperacaoDFeUnit.pas"/>
         <DCCReference Include="..\..\Fiscal.Calculos\Core\Domain\Constants\CodigosErroValidacao.pas"/>
@@ -190,7 +192,9 @@
         <DCCReference Include="Application\Services\Test_PrepararNFSeParaEmissaoServiceIndicador.pas"/>
         <DCCReference Include="Application\Services\Test_ConformidadeCalculadoraPisCofins.pas"/>
         <DCCReference Include="Domain\Services\Test_NFSeCalculoAplicadorService.pas"/>
+        <DCCReference Include="Domain\Services\Test_AjustarRetencaoPisCofinsNFSeService.pas"/>
         <DCCReference Include="Domain\Services\Test_NFSeConverterIbsCbs.pas"/>
+        <DCCReference Include="Domain\Services\Test_NFSeConverterPisCofinsXml.pas"/>
         <DCCReference Include="Contracts\Test_HwNextCallFormat.pas"/>
         <DCCReference Include="Support\Fakes\FakeErrorLoggerUnit.pas"/>
         <DCCReference Include="Support\Fakes\FakeMarcoFiscalRepositoryUnit.pas"/>

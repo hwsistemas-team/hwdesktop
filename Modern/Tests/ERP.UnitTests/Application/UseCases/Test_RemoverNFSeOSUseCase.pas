@@ -13,6 +13,7 @@ uses
   NFSeModelUnit,
   NFSeEtdUnit,
   NFSeOSEtdUnit,
+  NFSeTypesUnit,
   IPedVendaRepositoryUnit,
   OSItemFiscalEtdUnit,
   TipoComunsUnit,
@@ -69,8 +70,8 @@ type
     FAplicador: INFSeCalculoAplicadorService;
     FUseCase: IRemoverNFSeOSUseCase;
 
-    procedure Montar(ACalculoBloqueado: Boolean);
-    function CriarNFSe: NFSeEtd;
+    procedure Montar(ACalculoBloqueado: Boolean; ASituacao: SituacaoNFSeEnum = sdpsRascunho);
+    function CriarNFSe(ASituacao: SituacaoNFSeEnum = sdpsRascunho): NFSeEtd;
   public
     [Setup]
     procedure Setup;
@@ -86,13 +87,15 @@ type
 
     [Test]
     procedure DeveRemoverEConfirmarQuandoCalculoNaoBloqueado;
+
+    [Test]
+    procedure NaoDeveCalcularNemAlterarQuandoNFSeNaoEstaEmDigitacao;
   end;
 
 implementation
 
 uses
   EValidacaoNegocioUnit,
-  NFSeTypesUnit,
   CurrencyNullableUnit,
   ValidacaoOutputUnit;
 
@@ -193,22 +196,22 @@ begin
   FTransactionState.Free;
 end;
 
-procedure TTestRemoverNFSeOSUseCase.Montar(ACalculoBloqueado: Boolean);
+procedure TTestRemoverNFSeOSUseCase.Montar(ACalculoBloqueado: Boolean; ASituacao: SituacaoNFSeEnum);
 begin
   FCalculoFake := TFakeCalcularTributosNFSeService.Create(ACalculoBloqueado);
   FCalculo := FCalculoFake;
 
-  FNFSeRepo.NFSeToReturn := CriarNFSe;
+  FNFSeRepo.NFSeToReturn := CriarNFSe(ASituacao);
 
   FUseCase := RemoverNFSeOSUseCase.Create(
     FConnection, FNFSeRepo, FTributosRepo, FOSRepo, FCalculo, FAplicador);
 end;
 
-function TTestRemoverNFSeOSUseCase.CriarNFSe: NFSeEtd;
+function TTestRemoverNFSeOSUseCase.CriarNFSe(ASituacao: SituacaoNFSeEnum): NFSeEtd;
 begin
   Result := NFSeEtd.Create();
   Result.Id := NFSE_ID;
-  Result.Situacao := sdpsRascunho;
+  Result.Situacao := ASituacao;
   Result.NaturezaEmissao := nemtPrestadorWS;
   Result.LayoutNFSe := lytPrefeitura;
   Result.VServ := CurrencyNullable.Create(100);
@@ -266,6 +269,27 @@ begin
   Assert.AreEqual(1, FOSRepo.RemoverVinculoChamadas);
   Assert.IsTrue(FTransactionState.CommitCalled);
   Assert.IsFalse(FTransactionState.RollbackCalled);
+end;
+
+procedure TTestRemoverNFSeOSUseCase.NaoDeveCalcularNemAlterarQuandoNFSeNaoEstaEmDigitacao;
+begin
+  Montar(False, sdpsAutorizada);
+
+  Assert.WillRaise(
+    procedure
+    begin
+      FUseCase.Executar(NFSE_ID, NUMERO_OS, EMPRESA_ID);
+    end,
+    EValidacaoNegocio);
+
+  Assert.AreEqual(0, FCalculoFake.Chamadas);
+  Assert.AreEqual(0, FAplicadorFake.Chamadas);
+  Assert.AreEqual(0, FNFSeRepo.AlterarChamadas);
+  Assert.AreEqual(0, FNFSeRepo.RemoverRelacionamentoChamadas);
+  Assert.AreEqual(0, FOSRepo.RemoverVinculoChamadas);
+  Assert.IsTrue(FTransactionState.RollbackCalled);
+  Assert.IsFalse(FTransactionState.CommitCalled);
+  Assert.IsTrue(FTransactionState.TransactionDestroyed);
 end;
 
 initialization

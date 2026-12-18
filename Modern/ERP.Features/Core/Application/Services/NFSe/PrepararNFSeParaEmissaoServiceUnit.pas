@@ -5,6 +5,7 @@ interface
 
 uses
   IPrepararNFSeParaEmissaoServiceUnit,
+  IAjustarRetencaoPisCofinsNFSeServiceUnit,
   INFSeRepositoryUnit,
   IEntityValidatorUnit,
   ValidacaoNFSeFactoryUnit,
@@ -25,6 +26,7 @@ type
     FTratamentoClassificacaoRepo: ITratamentoClassificacaoRepository;
     FSituacaoTributariaRepo: ISituacaoTributariaRepository;
     FMarcoFiscalResolver: IMarcoFiscalVigenciaResolver;
+    FAjustarRetencaoPisCofins: IAjustarRetencaoPisCofinsNFSeService;
 
     function ObterDataReferencia(const NFSe: NFSeEtd): DateNullable;
     function ResolverIndicadorGrupoIbsCbs(const NFSe: NFSeEtd;
@@ -38,7 +40,8 @@ type
       TributosDFeRepo: ITributosDFeRepository;
       TratamentoClassificacaoRepo: ITratamentoClassificacaoRepository;
       SituacaoTributariaRepo: ISituacaoTributariaRepository;
-      MarcoFiscalResolver: IMarcoFiscalVigenciaResolver
+      MarcoFiscalResolver: IMarcoFiscalVigenciaResolver;
+      AjustarRetencaoPisCofins: IAjustarRetencaoPisCofinsNFSeService
     );
 
     function Preparar(
@@ -63,7 +66,8 @@ constructor PrepararNFSeParaEmissaoService.Create(
   TributosDFeRepo: ITributosDFeRepository;
   TratamentoClassificacaoRepo: ITratamentoClassificacaoRepository;
   SituacaoTributariaRepo: ISituacaoTributariaRepository;
-  MarcoFiscalResolver: IMarcoFiscalVigenciaResolver
+  MarcoFiscalResolver: IMarcoFiscalVigenciaResolver;
+  AjustarRetencaoPisCofins: IAjustarRetencaoPisCofinsNFSeService
 );
 begin
   FNFSeRepo := NFSeRepo;
@@ -72,12 +76,13 @@ begin
   FTratamentoClassificacaoRepo := TratamentoClassificacaoRepo;
   FSituacaoTributariaRepo := SituacaoTributariaRepo;
   FMarcoFiscalResolver := MarcoFiscalResolver;
+  FAjustarRetencaoPisCofins := AjustarRetencaoPisCofins;
 end;
 
 function PrepararNFSeParaEmissaoService.Preparar(const NFSeId: string; EmpresaId: Integer;
   const Config: ConfiguracaoNFSeModel): PreparacaoNFSeResult;
 var
-  NFSe: NFSeEtd;
+  NFSe, NotaAlterada: NFSeEtd;
   nfseOS: NFSeOSEtdList;
   Validacoes: ValidationEntityOutput;
   Validator: IEntityValidator;
@@ -115,6 +120,21 @@ begin
       Validacoes.Add('situacao', 'NFSe já se encontra em uma situação final');
       Result := PreparacaoNFSeResult.Create( NFSe, Validacoes );
       Exit;
+    end;
+
+    if FAjustarRetencaoPisCofins.Executar(NFSe) then
+    begin
+      try
+        NotaAlterada := FNFSeRepo.AlterarNFSeParaEmissao(NFSe);
+      except
+        NFSe.Free;
+        raise;
+      end;
+      if NotaAlterada <> NFSe then
+      begin
+        NFSe.Free;
+        NFSe := NotaAlterada;
+      end;
     end;
 
     // Se não tem número RPS/DPS, gera um

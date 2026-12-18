@@ -685,6 +685,8 @@ contains
   InicializarDpsServiceUnit in '..\ERP.Features\Core\Application\Services\NFSe\InicializarDpsServiceUnit.pas',
   IPrepararNFSeParaEmissaoServiceUnit in '..\ERP.Features\Core\Application\Services\NFSe\IPrepararNFSeParaEmissaoServiceUnit.pas',
   PrepararNFSeParaEmissaoServiceUnit in '..\ERP.Features\Core\Application\Services\NFSe\PrepararNFSeParaEmissaoServiceUnit.pas',
+  IAjustarRetencaoPisCofinsNFSeServiceUnit in '..\ERP.Features\Core\Domain\Services\NFSe\IAjustarRetencaoPisCofinsNFSeServiceUnit.pas',
+  AjustarRetencaoPisCofinsNFSeServiceUnit in '..\ERP.Features\Core\Domain\Services\NFSe\AjustarRetencaoPisCofinsNFSeServiceUnit.pas',
   ConsultarEmissaoNFSeUseCaseUnit in '..\ERP.Features\Core\Application\UseCases\NFSe\ConsultarEmissaoNFSeUseCaseUnit.pas',
   UpdatePedvendaVinculoDpsNFSeCommandUnit in '..\ERP.Features\Core\Application\OutputPorts\Models\PedVenda\UpdatePedvendaVinculoDpsNFSeCommandUnit.pas',
   UpdatePedvendaVinculoNFSeSubstituidaCommandUnit in '..\ERP.Features\Core\Application\OutputPorts\Models\PedVenda\UpdatePedvendaVinculoNFSeSubstituidaCommandUnit.pas',

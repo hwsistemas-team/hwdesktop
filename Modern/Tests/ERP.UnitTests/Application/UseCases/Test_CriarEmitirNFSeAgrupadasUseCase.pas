@@ -189,6 +189,12 @@ type
 
     [Test]
     procedure NaoDeveReprocessarNotaExistenteComDuasLinhasAposBloqueioNoPasso6;
+
+    [Test]
+    procedure NaoDeveRecalcularNotaExistenteForaDeDigitacaoNoLote;
+
+    [Test]
+    procedure NaoDeveRecalcularNotaExistenteForaDeDigitacaoNaMesclagem;
   end;
 
 implementation
@@ -847,6 +853,73 @@ begin
   Assert.IsTrue(ContemMensagem(Resultado, 'NFS-e em digita'), 'Identificacao da nota existente');
   Assert.IsTrue(ContemMensagem(Resultado, MSG_CALCULO_BLOQUEADO), 'Motivo do bloqueio na mensagem');
   Assert.AreEqual(1, ContarMensagens(Resultado, 'NFS-e em digita'), 'Mensagem do bloqueio nao deve ser duplicada');
+  Assert.IsTrue(FTransactionState.CommitCalled);
+  Assert.IsFalse(FTransactionState.RollbackCalled);
+end;
+
+procedure TTestCriarEmitirNFSeAgrupadasUseCase.NaoDeveRecalcularNotaExistenteForaDeDigitacaoNoLote;
+var
+  NotaExistente: NFSeEtd;
+  Resultado: EmissaoLoteNFSeOutput;
+  Numeros: TArrayInteger;
+begin
+  FOSRepo.AdicionarItem(CriarItemOS(10, 1, 'NFSE-EXISTENTE'));
+  NotaExistente := CriarNFSe('NFSE-EXISTENTE');
+  NotaExistente.Situacao := sdpsAutorizada;
+  FNFSeRepo.ConfigurarNFSeExistente(NotaExistente);
+  FAgrupamentoFake.Configurar(nil);
+  Montar(TFakeCalcularTributosNFSeService.Create(False));
+
+  SetLength(Numeros, 1);
+  Numeros[0] := 10;
+  Resultado := Executar(Numeros);
+
+  Assert.AreEqual(0, FCalculoFake.Chamadas);
+  Assert.AreEqual(1, FNFSeRepo.GetNFSeChamadas);
+  Assert.AreEqual(0, FNFSeRepo.CriarChamadas);
+  Assert.AreEqual(0, FNFSeRepo.AlterarChamadas);
+  Assert.AreEqual(0, FNFSeRepo.RelacionamentoChamadas);
+  Assert.AreEqual(0, FOSRepo.VincularChamadas);
+  Assert.AreEqual(1, Length(Resultado.NFSeIDs));
+  Assert.AreEqual('NFSE-EXISTENTE', Resultado.NFSeIDs[0]);
+  Assert.AreEqual(0, Resultado.TotalNotasCriadas);
+  Assert.IsTrue(Resultado.Validacoes.IsValid());
+  Assert.IsTrue(FTransactionState.CommitCalled);
+  Assert.IsFalse(FTransactionState.RollbackCalled);
+end;
+
+procedure TTestCriarEmitirNFSeAgrupadasUseCase.NaoDeveRecalcularNotaExistenteForaDeDigitacaoNaMesclagem;
+var
+  NotaExistente: NFSeEtd;
+  Grupos: NFSeAgrupamentosOS;
+  Resultado: EmissaoLoteNFSeOutput;
+  Numeros: TArrayInteger;
+begin
+  FOSRepo.AdicionarItem(CriarItemOS(10, 1, 'NFSE-EXISTENTE'));
+  FOSRepo.AdicionarItem(CriarItemOS(20, 1, ''));
+  NotaExistente := CriarNFSe('NFSE-EXISTENTE');
+  NotaExistente.Situacao := sdpsAutorizada;
+  FNFSeRepo.ConfigurarNFSeExistente(NotaExistente);
+  SetLength(Grupos, 1);
+  Grupos[0] := CriarGrupo(20, 1, '0107');
+  FAgrupamentoFake.Configurar(Grupos);
+  Montar(TFakeCalcularTributosNFSeService.Create(False));
+
+  SetLength(Numeros, 2);
+  Numeros[0] := 10;
+  Numeros[1] := 20;
+  Resultado := Executar(Numeros);
+
+  Assert.AreEqual(1, FNFSeRepo.GetNFSeChamadas);
+  Assert.AreEqual(1, FCalculoFake.Chamadas, 'Somente a nota nova deve ser calculada');
+  Assert.AreEqual(0, FNFSeRepo.AlterarChamadas, 'A nota autorizada nao deve ser alterada');
+  Assert.AreEqual(1, FNFSeRepo.CriarChamadas);
+  Assert.AreEqual(1, FNFSeRepo.AtualizarNumeroChamadas);
+  Assert.AreEqual(1, FNFSeRepo.RelacionamentoChamadas);
+  Assert.AreEqual(1, FOSRepo.VincularChamadas);
+  Assert.AreEqual(2, Length(Resultado.NFSeIDs));
+  Assert.AreEqual(1, Resultado.TotalNotasCriadas);
+  Assert.IsTrue(Resultado.Validacoes.IsValid());
   Assert.IsTrue(FTransactionState.CommitCalled);
   Assert.IsFalse(FTransactionState.RollbackCalled);
 end;

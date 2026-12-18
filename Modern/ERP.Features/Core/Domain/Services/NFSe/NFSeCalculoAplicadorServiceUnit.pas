@@ -47,10 +47,6 @@ begin
     FNFSe.VRetIrrf := Calculo.RetenFederal.ValorIRRF;
     FNFSe.VRetCsll := Calculo.RetenFederal.ValorCSLL;
     FNFSe.VRetCP := Calculo.RetenFederal.ValorCP;
-    FNFSe.VRetPis := Calculo.RetenFederal.ValorPIS;
-    FNFSe.VRetCofins := Calculo.RetenFederal.ValorCOFINS;
-
-    FNFSe.TpRetPisCofins := Calculo.PISCOFINS.TipoRetencao;
 
     // Ficou setando tudo, o usuario ve e pode decidir alterar o IndTotTrib
     FNFSe.PTotTribFed.SetValue( Calculo.TribAprox.PTotTribFed );
@@ -59,7 +55,7 @@ begin
     FNFSe.PTotTribSN.SetValue( Calculo.TribAprox.PTotTribSN );
   end;
 
-  if ATributosLegados or Calculo.PisCofinsZerados then
+  if ATributosLegados or Calculo.PisCofinsPropriosZerados then
   begin
     FNFSe.PCCst := Calculo.PISCOFINS.CST;
     FNFSe.PCVBcPisCofins := Calculo.PISCOFINS.BaseCalculo;
@@ -67,6 +63,15 @@ begin
     FNFSe.PCPAliqCofins := Calculo.PISCOFINS.PCofins;
     FNFSe.PCVPis := Calculo.PISCOFINS.VPis;
     FNFSe.PCVCofins := Calculo.PISCOFINS.VCofins;
+  end;
+
+  if ATributosLegados or Calculo.PisCofinsRetidosZerados then
+  begin
+    FNFSe.TpRetPisCofins := Calculo.PISCOFINS.TipoRetencao;
+
+    FNFSe.VRetPis := Calculo.RetenFederal.ValorPIS;
+    FNFSe.VRetCofins := Calculo.RetenFederal.ValorCOFINS;
+    FNFSe.VRetCsll := Calculo.RetenFederal.ValorCSLL;
   end;
 
   if ATributosRTC then

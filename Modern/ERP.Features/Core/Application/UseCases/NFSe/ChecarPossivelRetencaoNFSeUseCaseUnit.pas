@@ -5,7 +5,8 @@ interface
 uses
   IParametrosFiscaisNFSeServiceUnit, IPedVendaRepositoryUnit, INFSeAgrupamentoServiceUnit, IConfiguracaoNFSeServiceUnit,
   ISessionContextUnit, ICalcularRetenFederalServiceUnit, ICalcularISSQNServiceUnit,
-  IAplicarRegrasTributosNFSeServiceUnit;
+  IAplicarRegrasTributosNFSeServiceUnit, ConfiguracaoNFSeModelUnit,
+  IDecisaoCortePisCofinsServiceUnit, TipoComunsUnit;
 
 type
   IChecarPossivelRetencaoNFSeUseCase = interface
@@ -23,6 +24,7 @@ type
 		FCalcularISSQN: ICalcularISSQNService;
 		FCalcularRetebFed: ICalcularRetenFederalService;
     FAplicarRegrasTributos: IAplicarRegrasTributosNFSeService;
+    FDecisaoCorte: IDecisaoCortePisCofinsService;
   public
     constructor Create(
       Session: ISessionContext;
@@ -32,7 +34,8 @@ type
       AgrupamentosOrdemServ: INFSeAgrupamentoService;
       CalcularISSQN: ICalcularISSQNService;
       CalcularRetebFed: ICalcularRetenFederalService;
-      AplicarRegrasTributos: IAplicarRegrasTributosNFSeService
+      AplicarRegrasTributos: IAplicarRegrasTributosNFSeService;
+      DecisaoCorte: IDecisaoCortePisCofinsService
     );
     function Executar(NumeroOS: Integer): Boolean;
   end;
@@ -40,8 +43,9 @@ type
 implementation
 
 uses
-  OSItemFiscalEtdUnit, TipoComunsUnit, ArrayServiceUnit, ConfiguracaoNFSeModelUnit, ParametrosFiscaisNFSeCommandUnit,
-  NFSeTypesUnit, CalculoISSQNResultUnit, CalculoRetenFederalInputUnit, CalculoRetenFederalResultUnit;
+  SysUtils, OSItemFiscalEtdUnit, ArrayServiceUnit, ParametrosFiscaisNFSeCommandUnit,
+  NFSeTypesUnit, CalculoISSQNResultUnit, CalculoRetenFederalInputUnit, CalculoRetenFederalResultUnit,
+  DecisaoCortePisCofinsTypesUnit;
 
 { ChecarPossivelRetencaoNFSeUseCase }
 
@@ -53,7 +57,8 @@ constructor ChecarPossivelRetencaoNFSeUseCase.Create(
   AgrupamentosOrdemServ: INFSeAgrupamentoService;
   CalcularISSQN: ICalcularISSQNService;
 	CalcularRetebFed: ICalcularRetenFederalService;
-  AplicarRegrasTributos: IAplicarRegrasTributosNFSeService
+  AplicarRegrasTributos: IAplicarRegrasTributosNFSeService;
+  DecisaoCorte: IDecisaoCortePisCofinsService
 );
 begin
   FSession := Session;
@@ -64,6 +69,7 @@ begin
   FCalcularISSQN := CalcularISSQN;
   FCalcularRetebFed := CalcularRetebFed;
   FAplicarRegrasTributos := AplicarRegrasTributos;
+  FDecisaoCorte := DecisaoCorte;
 end;
 
 function ChecarPossivelRetencaoNFSeUseCase.Executar(NumeroOS: Integer): Boolean;
@@ -74,6 +80,8 @@ var
   ParamsResult: ParametrosFiscaisNFSeResult;
   issqnResult: CalculoISSQNResult;
   retenResult: CalculoRetenFederalResult;
+  DecisaoCorte: DecisaoCortePisCofins;
+  AliqPis, AliqCofins: Currency;
   ValorLiquido: Currency;
   I: Integer;
 begin
@@ -108,10 +116,22 @@ begin
       end;
     end;
 
+    DecisaoCorte := FDecisaoCorte.Decidir(
+      Date, 'Data atual (pré-checagem de retenção)', 0
+    );
+
+    AliqPis := ParamsResult.AliqRetPis;
+    AliqCofins := ParamsResult.AliqCofins;
+    if DecisaoCorte.Situacao = scpExtinto then
+    begin
+      AliqPis := 0;
+      AliqCofins := 0;
+    end;
+
     retenResult := FCalcularRetebFed.Executar( CalculoRetenFederalInput.Create(
       ValorLiquido,
-      ParamsResult.AliqRetPis,
-      ParamsResult.AliqCofins,
+      AliqPis,
+      AliqCofins,
       ParamsResult.AliqRetIrrf,
       ParamsResult.AliqRetCsll,
       ParamsResult.AliqRetCP
