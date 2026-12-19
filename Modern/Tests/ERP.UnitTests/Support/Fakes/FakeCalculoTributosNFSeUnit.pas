@@ -46,7 +46,6 @@ implementation
 uses
   CalculoTotaisNFSeTypes,
   DecisaoCortePisCofinsTypesUnit,
-  MarcoFiscalTypesUnit,
   ValidacaoOutputUnit;
 
 { TFakeCalcularTributosNFSeService }
@@ -80,12 +79,9 @@ begin
     CalculoTotaisNFSeResult.Create(0, 0, 0),
     nil, nil, nil, nil, nil,
     Validacoes,
-    DecisaoCortePisCofins.Create(
-      scpDataAusente, 0, '', fmfNenhuma, DataVigencia.NullInstance, 'teste'),
     sccNenhuma,
     False,
-    False,
-    Bloqueado);
+    False);
 end;
 
 { TFakeCalculoAplicadorService }

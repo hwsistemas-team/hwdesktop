@@ -1048,6 +1048,9 @@ begin
   if not (ADataSet.State in [dsEdit, dsInsert]) then
     Exit;
 
+  if AData <= 0 then
+    Exit;
+
   resultado := Container.GetInstance().ErpFeaturesFactory
     .CreateResolverRegimeDocumentoUseCase().Executar(AEmpresaId,
       StrToIntDef(ACrt, 0), AData,

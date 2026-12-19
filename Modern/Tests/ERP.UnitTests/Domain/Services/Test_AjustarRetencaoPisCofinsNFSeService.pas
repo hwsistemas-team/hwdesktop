@@ -158,8 +158,7 @@ implementation
 const
   NFSE_ID = 'NFSE-AJUSTE-RETENCAO';
   EMPRESA_ID = 1;
-  ORIGEM_RETENCAO_EMISSAO =
-    'Data atual (retenção de PIS/Cofins no momento da emissão)';
+
 
 { TAplicarRegrasTributosSpy }
 
@@ -303,8 +302,7 @@ begin
 
   DataDepois := Date;
   Assert.AreEqual(1, FDecisaoFake.Chamadas);
-  AssertDecididoComDataAtual(DataAntes, DataDepois);
-  Assert.AreEqual(ORIGEM_RETENCAO_EMISSAO, FDecisaoFake.UltimaOrigemData);
+  Assert.IsTrue(FDecisaoFake.UltimaDataFatoGerador = EncodeDate(2026, 12, 15));
   Assert.IsTrue(FDecisaoFake.UltimaDataIndicio = 0);
 end;
 
@@ -706,8 +704,7 @@ begin
   Assert.IsNotNull(FNFSe.Substituida);
   Assert.AreEqual('NFS355030821122233300018100001000000000000001', FNFSe.Substituida.Chave.Value);
   Assert.AreEqual(1, FDecisaoFake.Chamadas);
-  AssertDecididoComDataAtual(DataAntes, DataDepois);
-  Assert.AreEqual(ORIGEM_RETENCAO_EMISSAO, FDecisaoFake.UltimaOrigemData);
+  Assert.IsTrue(FDecisaoFake.UltimaDataFatoGerador = EncodeDate(2026, 12, 15));
   Assert.IsTrue(FDecisaoFake.UltimaDataIndicio = 0);
 end;
 
@@ -760,7 +757,7 @@ begin
   FDecisaoFake.ConfigurarSituacao(scpAplica);
   Assert.IsFalse(FServico.Executar(FNFSe));
 
-  FDecisaoFake.ConfigurarSituacao(scpMarcoIndisponivel);
+  FDecisaoFake.ConfigurarSituacao(scpIndicioArt408);
   Assert.IsFalse(FServico.Executar(FNFSe));
 
   AssertMoeda(5, FNFSe.VRetPis.Value, 'PIS mantido');

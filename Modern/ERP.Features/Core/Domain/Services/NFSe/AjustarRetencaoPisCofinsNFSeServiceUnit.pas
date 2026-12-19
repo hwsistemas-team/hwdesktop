@@ -24,7 +24,7 @@ type
 implementation
 
 uses
-  SysUtils,
+  SysUtils, TipoComunsUnit,
   DecisaoCortePisCofinsTypesUnit,
   CalculoRetenFederalResultUnit,
   TipoRetencaoFederalPJEnumUnit,
@@ -41,20 +41,22 @@ end;
 
 function AjustarRetencaoPisCofinsNFSeService.Executar(const ANFSe: NFSeEtd): Boolean;
 var
-  Decisao: DecisaoCortePisCofins;
   RemovidoPisCofins, RemovidoCsll, Removido: Currency;
   RetencoesFederais: CalculoRetenFederalResult;
   NovoTotalRet: Currency;
+  dataEmissao: TDate;
 begin
   Result := False;
 
   if (ANFSe = nil) or (not ANFSe.EstaEmDigitacao) or (not ANFSe.IsEmissaoSistema) then
     Exit;
 
-  Decisao := FDecisaoCorte.Decidir(
-    Date, 'Data atual (retenção de PIS/Cofins no momento da emissão)', 0
-  );
-  if Decisao.Situacao <> scpExtinto then
+  if (ANFSe.DhEmi.HasValue) and (ANFSe.DhEmi.Value > 0) then
+    dataEmissao := ANFSe.DhEmi.Value
+  else
+    dataEmissao := Date;
+
+  if FDecisaoCorte.Decidir(dataEmissao) <> scpExtinto then
     Exit;
 
   if not ((ANFSe.VRetPis.Value > 0) or (ANFSe.VRetCofins.Value > 0)

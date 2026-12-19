@@ -16,7 +16,6 @@ uses
   TributoNFSeRetenFederalOutputUnit,
   TributoNFSeAproximadosOutputUnit,
   DecisaoCortePisCofinsTypesUnit,
-  MarcoFiscalTypesUnit,
   CurrencyNullableUnit,
   StringNullableUnit,
   DateAndTimeNullableUnit,
@@ -34,7 +33,7 @@ type
     FTribAprox: TributoNFSeAproximadosOutput;
 
     procedure CriarSaida(
-      AEstado: TSituacaoConferenciaCorte; APropriosZerados, ARetidosZerados, ABloqueado: Boolean
+      AEstado: TSituacaoConferenciaCorte; APropriosZerados, ARetidosZerados: Boolean
     );
     function PisCofinsZerado: TributoNFSePisCofinsOutput;
     function PisCofinsCalculado: TributoNFSePisCofinsOutput;
@@ -46,9 +45,6 @@ type
 
     [TearDown]
     procedure TearDown;
-
-    [Test]
-    procedure NaoDeveAlterarANotaQuandoSaidaBloqueada;
 
     [Test]
     procedure DeveGravarPCCorteSitDaSaida;
@@ -142,7 +138,7 @@ begin
 end;
 
 procedure TTestNFSeCalculoAplicadorService.CriarSaida(
-  AEstado: TSituacaoConferenciaCorte; APropriosZerados, ARetidosZerados, ABloqueado: Boolean);
+  AEstado: TSituacaoConferenciaCorte; APropriosZerados, ARetidosZerados: Boolean);
 var
   PisCofins: TributoNFSePisCofinsOutput;
 begin
@@ -168,12 +164,9 @@ begin
     FTribAprox,
     nil,
     ValidacaoOutput.Create(),
-    DecisaoCortePisCofins.Create(
-      scpExtinto, 0, '', fmfPadraoFonte, DataVigencia.NullInstance, 'teste'),
     AEstado,
     APropriosZerados,
-    ARetidosZerados,
-    ABloqueado);
+    ARetidosZerados);
 end;
 
 procedure TTestNFSeCalculoAplicadorService.AplicarCalculo(ATributosLegados: Boolean);
@@ -188,25 +181,6 @@ begin
     AMensagem + ': esperado ' + CurrToStr(AEsperado) + ' e obtido ' + CurrToStr(AAtual));
 end;
 
-procedure TTestNFSeCalculoAplicadorService.NaoDeveAlterarANotaQuandoSaidaBloqueada;
-var
-  Antes: NFSeEtd;
-begin
-  Antes := NFSeEtd(FNFSe.Clone());
-  try
-    CriarSaida(sccNormal2027, True, True, True);
-
-    AplicarCalculo(True);
-
-    Assert.IsTrue(FNFSe.IsEqualTo(Antes));
-    Assert.IsTrue(FNFSe.PCCorteSit = sccPendente);
-    AssertMoeda(3, FNFSe.PCVPis.Value, 'PIS da nota');
-    AssertMoeda(111, FNFSe.VLiq.Value, 'Valor liquido da nota');
-  finally
-    Antes.Free();
-  end;
-end;
-
 procedure TTestNFSeCalculoAplicadorService.DeveGravarPCCorteSitDaSaida;
 var
   Estado: TSituacaoConferenciaCorte;
@@ -215,7 +189,7 @@ begin
   begin
     FreeAndNil(FSaida);
     FreeAndNil(FTribAprox);
-    CriarSaida(Estado, False, False, False);
+    CriarSaida(Estado, False, False);
 
     AplicarCalculo(True);
 
@@ -225,7 +199,7 @@ end;
 
 procedure TTestNFSeCalculoAplicadorService.DeveAplicarPisCofinsProprioSemTocarRetencaoForaDoLegado;
 begin
-  CriarSaida(sccNormal2027, True, False, False);
+  CriarSaida(sccNormal2027, True, False);
 
   AplicarCalculo(False);
 
@@ -253,7 +227,7 @@ end;
 
 procedure TTestNFSeCalculoAplicadorService.DeveAplicarRetencaoSemLegadoQuandoRetidosZerados;
 begin
-  CriarSaida(sccNormal2027, False, True, False);
+  CriarSaida(sccNormal2027, False, True);
 
   AplicarCalculo(False);
 
@@ -276,7 +250,7 @@ end;
 
 procedure TTestNFSeCalculoAplicadorService.NaoDeveAlterarPisCofinsForaDoLegadoSemZerados;
 begin
-  CriarSaida(sccNenhuma, False, False, False);
+  CriarSaida(sccNenhuma, False, False);
 
   AplicarCalculo(False);
 
@@ -292,7 +266,7 @@ end;
 
 procedure TTestNFSeCalculoAplicadorService.DeveAplicarLegadoComPisCofinsZerados;
 begin
-  CriarSaida(sccNormal2027, True, False, False);
+  CriarSaida(sccNormal2027, True, False);
 
   AplicarCalculo(True);
 
@@ -309,7 +283,7 @@ end;
 
 procedure TTestNFSeCalculoAplicadorService.DeveAplicarLegadoComPisCofinsCalculados;
 begin
-  CriarSaida(sccAnterior, False, False, False);
+  CriarSaida(sccAnterior, False, False);
 
   AplicarCalculo(True);
 
@@ -327,14 +301,14 @@ end;
 procedure TTestNFSeCalculoAplicadorService.NaoDeveAlterarACompetenciaDaNota;
 begin
   FNFSe.DCompet := DateNullable.Create(EncodeDate(2026, 12, 31));
-  CriarSaida(sccPendente, True, False, False);
+  CriarSaida(sccPendente, True, False);
 
   AplicarCalculo(True);
   Assert.IsTrue(FNFSe.DCompet.IsEqualTo(DateNullable.Create(EncodeDate(2026, 12, 31))));
 
   FreeAndNil(FSaida);
   FreeAndNil(FTribAprox);
-  CriarSaida(sccNenhuma, False, False, False);
+  CriarSaida(sccNenhuma, False, False);
 
   AplicarCalculo(False);
   Assert.IsTrue(FNFSe.DCompet.IsEqualTo(DateNullable.Create(EncodeDate(2026, 12, 31))));
@@ -344,7 +318,7 @@ procedure TTestNFSeCalculoAplicadorService.DeveGravarPendenteEConservarPisCofins
 begin
   FNFSe.PCCorteSit := sccNenhuma;
   FNFSe.DCompet := DateNullable.Create(EncodeDate(2027, 1, 1));
-  CriarSaida(sccPendente, False, False, False);
+  CriarSaida(sccPendente, False, False);
 
   AplicarCalculo(True);
 

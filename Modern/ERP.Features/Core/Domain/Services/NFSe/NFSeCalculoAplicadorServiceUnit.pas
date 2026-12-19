@@ -25,9 +25,6 @@ procedure NFSeCalculoAplicadorService.AplicarCalculo(var Nota: NFSeModel; const 
 var
   FNFSe: NFSeEtd;
 begin
-  if Calculo.Bloqueado then
-    Exit;
-
   FNFSe := Nota.NFSe;
 
   FNFSe.PCCorteSit := Calculo.SituacaoConferenciaCorte;

@@ -45,7 +45,6 @@ uses
   SysUtils,
   DateUtils,
   MarcoFiscalEtdUnit,
-  MarcoFiscalConstantsUnit,
   MarcoFiscalPadraoRegistryUnit;
 
 constructor MarcoFiscalVigenciaResolver.Create(
@@ -83,41 +82,18 @@ function MarcoFiscalVigenciaResolver.Resolver(
   const ADataExecucao: TDate
 ): ResultadoVigenciaFiscal;
 var
-  DataExecucao: TDate;
   DataMarco: TDate;
   Marco: MarcoFiscalEtd;
   Padrao: MarcoFiscalPadrao;
 begin
-  DataExecucao := ADataExecucao;
-
-  if DataExecucao <= 0 then
-    DataExecucao := Date;
-
-  if DataExecucao <= 0 then
-  begin
-    Result := ResultadoVigenciaFiscal.Create(
-      fmfNenhuma, amaInativaAntesDoMarco, DataVigencia.NullInstance,
-      'Sem data de execucao para avaliar o marco fiscal.'
+  if ADataExecucao <= 0 then
+    raise Exception.CreateFmt(
+      'Data de execução inválida para avaliar o marco fiscal "%s".',
+      [AChave.Valor]
     );
-    Exit;
-  end;
 
-  Marco := nil;
-
+  Marco := FRepository.ObterPorChave(AChave.Valor);
   try
-    try
-      Marco := FRepository.ObterPorChave(AChave.Valor);
-    except
-      on E: Exception do
-      begin
-        if Assigned(FLogger) then
-          FLogger.LogError(Format('%s: falha ao ler o marco fiscal %s: %s',
-            [MARCO_FISCAL_LOG_PREFIX, AChave.Valor, E.Message]));
-
-        Marco := nil;
-      end;
-    end;
-
     if Assigned(Marco) and Marco.ValidoParaGate then
     begin
       if AAmbiente.Tipo = aeProducao then
@@ -126,7 +102,7 @@ begin
         DataMarco := Marco.VigenciaHomologacao;
 
       Result := CriarResultado(
-        fmfLocal, DataMarco, DataExecucao, 'Marco fiscal local.'
+        fmfLocal, DataMarco, ADataExecucao, 'Marco fiscal local.'
       );
       Exit;
     end;
@@ -139,14 +115,14 @@ begin
         DataMarco := Padrao.VigenciaHomologacao;
 
       Result := CriarResultado(
-        fmfPadraoFonte, DataMarco, DataExecucao, 'Padrao de fonte do marco fiscal.'
+        fmfPadraoFonte, DataMarco, ADataExecucao, 'Padrao de fonte do marco fiscal.'
       );
       Exit;
     end;
 
-    Result := ResultadoVigenciaFiscal.Create(
-      fmfNenhuma, amaInativaAntesDoMarco, DataVigencia.NullInstance,
-      'Sem marco fiscal local ou padrao de fonte para a chave informada.'
+    raise Exception.CreateFmt(
+      'Marco fiscal "%s" não encontrado no banco nem no registro padrão.',
+      [AChave.Valor]
     );
   finally
     Marco.Free;

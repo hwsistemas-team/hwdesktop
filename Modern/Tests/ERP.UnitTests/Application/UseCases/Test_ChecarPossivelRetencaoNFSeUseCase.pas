@@ -130,11 +130,6 @@ type
     [Test]
     procedure DeveIndicarRetencaoQuandoDecisaoAplicaEHaPis;
 
-    [Test]
-    procedure DeveManterComportamentoDe2026QuandoDataAusente;
-
-    [Test]
-    procedure DeveManterComportamentoDe2026QuandoMarcoIndisponivel;
 
     [Test]
     procedure DeveManterComportamentoDe2026QuandoIndicioArt408;
@@ -374,7 +369,6 @@ begin
   Assert.AreEqual(1, FOSRepo.ListarChamadas);
   Assert.AreEqual(1, FDecisaoFake.Chamadas);
   AssertDecididoComDataAtual(DataAntes, DataDepois);
-  Assert.AreEqual('Data atual (pré-checagem de retenção)', FDecisaoFake.UltimaOrigemData);
   Assert.IsTrue(FDecisaoFake.UltimaDataIndicio = 0);
 end;
 
@@ -456,37 +450,6 @@ begin
   AssertDecididoComDataAtual(DataAntes, DataDepois);
 end;
 
-procedure TTestChecarPossivelRetencaoNFSeUseCase.DeveManterComportamentoDe2026QuandoDataAusente;
-var
-  DataAntes, DataDepois: TDate;
-  Parametros: ParametrosFiscaisNFSeResult;
-begin
-  FDecisaoFake.ConfigurarSituacao(scpDataAusente);
-  Parametros := CriarParametros(
-    1.65, 7.6, 0, 0, 0, False,
-    [trfPIS], trNaoRetido, 5
-  );
-  DataAntes := Date;
-  FUseCase := CriarCaso(False, EncodeDate(2026, 12, 15), 1000, Parametros);
-
-  Assert.IsTrue(FUseCase.Executar(NUMERO_OS));
-  DataDepois := Date;
-  AssertDecididoComDataAtual(DataAntes, DataDepois);
-end;
-
-procedure TTestChecarPossivelRetencaoNFSeUseCase.DeveManterComportamentoDe2026QuandoMarcoIndisponivel;
-var
-  Parametros: ParametrosFiscaisNFSeResult;
-begin
-  FDecisaoFake.ConfigurarSituacao(scpMarcoIndisponivel);
-  Parametros := CriarParametros(
-    1.65, 7.6, 0, 0, 0, False,
-    [trfPIS], trNaoRetido, 5
-  );
-  FUseCase := CriarCaso(False, EncodeDate(2026, 12, 15), 1000, Parametros);
-
-  Assert.IsTrue(FUseCase.Executar(NUMERO_OS));
-end;
 
 procedure TTestChecarPossivelRetencaoNFSeUseCase.DeveManterComportamentoDe2026QuandoIndicioArt408;
 var

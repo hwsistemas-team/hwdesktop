@@ -302,7 +302,7 @@ begin
 		try
       FCalculoAplicador.AplicarCalculo( Nota, Tributos, True, True );
 
-      if Tributos.Bloqueado then
+      if not Tributos.Validacoes.IsValid() then
       begin
         Result := False;
         FValidacoes.AddDistinct( MSG_TRIBUTOS_NAO_CALCULADOS, [ Identificacao ] );

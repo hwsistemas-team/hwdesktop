@@ -796,6 +796,12 @@ begin
 	try
     MapFormToState();
 
+    if not FNFSe.DCompet.HasValue or (FNFSe.DCompet.Value <= 0) then
+    begin
+      UIUtils.HintInfo(edDataPrestacao, 'Os cálculos fiscais não serão executados até a data da prestação do serviço ser preenchida');
+      Exit;
+    end;
+
 		validCalc := Container.GetInstance().ErpFeaturesFactory.CreateCalcularTributosNFSeUseCase()
 			.Executar( CalculoTributosNFSeInput.Create( FState, True, True ));
     try
@@ -841,6 +847,13 @@ var
 begin
   try
     MapCompetenciaToState();
+
+    if not FNFSe.DCompet.HasValue or (FNFSe.DCompet.Value <= 0) then
+    begin
+      UIUtils.HintInfo(edDataPrestacao, 'Os cálculos fiscais não serão executados até a data da prestação do serviço ser preenchida');
+      Exit;
+    end;
+    
     MapPisCofinsToState();
 
 		validCalc := Container.GetInstance().ErpFeaturesFactory.CreateCalcularTributosNFSeUseCase()

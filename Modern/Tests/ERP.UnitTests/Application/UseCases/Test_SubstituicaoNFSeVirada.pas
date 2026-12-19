@@ -155,7 +155,6 @@ const
   NFSE_ID = 'NFSE-ORIGINAL-2026';
   EMPRESA_ID = 1;
   CHAVE_ORIGINAL = 'NFS355030821122233300018100001000000000000001';
-  ORIGEM_RETENCAO_DATA_ATUAL = 'Data atual (reten' + #231 + #227 + 'o de PIS/Cofins)';
 
 { TParametrosFiscaisStub }
 
@@ -352,7 +351,7 @@ begin
     FModelo.NFSe.Substituida.CMotivo := StringNullable.Create('1');
     FModelo.NFSe.Substituida.XMotivo := StringNullable.Create('Substituicao de NFS-e de 2026');
   end;
-  FDecisaoFake.ConfigurarSituacaoPorOrigem(ORIGEM_RETENCAO_DATA_ATUAL, scpExtinto);
+  FDecisaoFake.ConfigurarSituacaoRetencao(scpExtinto);
   FDecisaoFake.ConfigurarSituacao(scpIndicioArt408);
   ConfigurarRetencoes;
   FModelo.NFSe.PCCst := StringNullable.Create('01');
@@ -440,8 +439,6 @@ begin
 
   Calcular(True);
 
-  Assert.IsTrue(FSaida.DecisaoCorte.Situacao = scpAplica);
-  Assert.IsFalse(FSaida.Bloqueado);
   Assert.IsFalse(FSaida.PisCofinsPropriosZerados);
   Assert.IsFalse(FSaida.PisCofinsRetidosZerados);
   Assert.IsTrue(FSaida.SituacaoConferenciaCorte = sccNenhuma);
@@ -474,7 +471,6 @@ begin
   Calcular(True);
   DataDepois := Date;
 
-  Assert.IsTrue(FSaida.DecisaoCorte.Situacao = scpIndicioArt408);
   Assert.IsTrue(FSaida.SituacaoConferenciaCorte = sccPendente);
   Assert.IsTrue(FModelo.NFSe.PCCorteSit = sccPendente);
   Assert.IsFalse(FSaida.PisCofinsPropriosZerados);
@@ -487,13 +483,10 @@ begin
   AssertMoeda(15, FSaida.RetenFederal.ValorIRRF.Value, 'IRRF retido preservado');
   Assert.IsTrue(FSaida.PISCOFINS.TipoRetencao = trCsllRetidoPisCofinsNaoRetido);
   Assert.AreEqual(2, FDecisaoFake.Chamadas);
-  Assert.IsTrue((FDecisaoFake.PrimeiraDataFatoGerador = DataAntes) or
-    (FDecisaoFake.PrimeiraDataFatoGerador = DataDepois));
-  Assert.AreEqual(ORIGEM_RETENCAO_DATA_ATUAL, FDecisaoFake.PrimeiraOrigemData);
+  Assert.IsTrue(FDecisaoFake.PrimeiraDataFatoGerador = EncodeDate(2027, 1, 10));
   Assert.IsTrue(FDecisaoFake.PrimeiraDataIndicio = 0);
   Assert.IsTrue(FDecisaoFake.UltimaDataFatoGerador = EncodeDate(2027, 1, 10));
   Assert.IsTrue(FDecisaoFake.UltimaDataIndicio = EncodeDate(2026, 12, 15));
-  Assert.IsTrue(Pos('dCompet', FDecisaoFake.UltimaOrigemData) > 0);
 
   Validador := ValidacaoNFSeFactory.BuildEmitirNoWebService(FModelo.NFSe);
   SaidaValidacao := Validador.Result();
@@ -512,7 +505,6 @@ begin
   FModelo.NFSe.PCCorteSit := sccNormal2027;
   Calcular(True);
 
-  Assert.IsTrue(FSaida.DecisaoCorte.Situacao = scpIndicioArt408);
   Assert.IsTrue(FSaida.SituacaoConferenciaCorte = sccNormal2027);
   Assert.IsTrue(FSaida.PisCofinsPropriosZerados);
   Assert.IsTrue(FSaida.PisCofinsRetidosZerados);
@@ -540,7 +532,6 @@ begin
   FModelo.NFSe.PCCorteSit := sccAnterior;
   Calcular(True);
 
-  Assert.IsTrue(FSaida.DecisaoCorte.Situacao = scpIndicioArt408);
   Assert.IsTrue(FSaida.SituacaoConferenciaCorte = sccAnterior);
   Assert.IsFalse(FSaida.PisCofinsPropriosZerados);
   Assert.IsTrue(FSaida.PisCofinsRetidosZerados);
@@ -576,7 +567,6 @@ begin
 
   Calcular(True);
 
-  Assert.IsTrue(FSaida.DecisaoCorte.Situacao = scpAplica);
   Assert.IsTrue(FDecisaoFake.UltimaDataFatoGerador = EncodeDate(2026, 12, 15));
   Assert.IsTrue(FDecisaoFake.UltimaDataIndicio = EncodeDate(2026, 12, 15));
   Assert.IsTrue(FModelo.NFSe.DCompet.Value = EncodeDate(2026, 12, 15));

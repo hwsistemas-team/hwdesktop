@@ -44,16 +44,19 @@ type
     procedure DeveUsarPadraoQuandoLinhaLocalInvalida;
 
     [Test]
-    procedure DeveRetornarNenhumaQuandoNaoHaFonte;
+    procedure DeveLevantarExcecaoQuandoDataExecucaoInvalida;
 
     [Test]
-    procedure DeveUsarPadraoQuandoLeituraFalhaENaoLevantar;
+    procedure DeveLevantarExcecaoQuandoNaoExisteNoBancoNemNoPadrao;
+
+    [Test]
+    procedure DevePropagarExcecaoQuandoLeituraDoRepositorioFalha;
 
     [Test]
     procedure DeveAceitarLoggerNulo;
 
     [Test]
-    procedure DeveInformarDiagnosticoDeFallbackESemFonte;
+    procedure DeveInformarDiagnosticoDeFallback;
 
     [Test]
     procedure DeveUsarPadraoDoCortePisCofinsEmProducaoEHomologacao;
@@ -166,30 +169,47 @@ begin
   Assert.AreEqual(EncodeDate(2026, 12, 7), Resultado.DataMarco.Valor);
 end;
 
-procedure TTestMarcoFiscalVigenciaResolver.DeveRetornarNenhumaQuandoNaoHaFonte;
-var
-  Resultado: ResultadoVigenciaFiscal;
+procedure TTestMarcoFiscalVigenciaResolver.DeveLevantarExcecaoQuandoDataExecucaoInvalida;
 begin
-  Resultado := Resolver('CAPACIDADE.SEM.PADRAO',
-    AmbienteExecucao.Producao, EncodeDate(2026, 12, 7));
+  Assert.WillRaise(
+    procedure
+    begin
+      Resolver(CHAVE_NFSE_NT009_CINDOP, AmbienteExecucao.Producao, 0);
+    end,
+    Exception);
 
-  Assert.IsFalse(Resultado.Ativa);
-  Assert.IsTrue(Resultado.SemFonte);
-  Assert.IsFalse(Resultado.DataMarco.HasValue);
+  Assert.WillRaise(
+    procedure
+    begin
+      Resolver(CHAVE_NFSE_NT009_CINDOP, AmbienteExecucao.Producao, -1);
+    end,
+    Exception);
+
+  Assert.AreEqual(0, FRepository.ChamadasLeitura);
 end;
 
-procedure TTestMarcoFiscalVigenciaResolver.DeveUsarPadraoQuandoLeituraFalhaENaoLevantar;
-var
-  Resultado: ResultadoVigenciaFiscal;
+procedure TTestMarcoFiscalVigenciaResolver.DeveLevantarExcecaoQuandoNaoExisteNoBancoNemNoPadrao;
+begin
+  Assert.WillRaise(
+    procedure
+    begin
+      Resolver('CAPACIDADE.SEM.PADRAO',
+        AmbienteExecucao.Producao, EncodeDate(2026, 12, 7));
+    end,
+    Exception);
+end;
+
+procedure TTestMarcoFiscalVigenciaResolver.DevePropagarExcecaoQuandoLeituraDoRepositorioFalha;
 begin
   FRepository.FalharLeitura := True;
 
-  Resultado := Resolver(CHAVE_NFSE_NT009_CINDOP,
-    AmbienteExecucao.Producao, EncodeDate(2026, 12, 7));
-
-  Assert.IsTrue(Resultado.UsouPadraoFonte);
-  Assert.IsTrue(Resultado.Ativa);
-  Assert.IsTrue(FLogger.Contem('falha ao ler o marco fiscal'));
+  Assert.WillRaise(
+    procedure
+    begin
+      Resolver(CHAVE_NFSE_NT009_CINDOP,
+        AmbienteExecucao.Producao, EncodeDate(2026, 12, 7));
+    end,
+    Exception);
 end;
 
 procedure TTestMarcoFiscalVigenciaResolver.DeveAceitarLoggerNulo;
@@ -198,7 +218,6 @@ var
   Resultado: ResultadoVigenciaFiscal;
 begin
   ResolverSemLogger := MarcoFiscalVigenciaResolver.Create(FRepository, nil);
-  FRepository.FalharLeitura := True;
 
   Resultado := ResolverSemLogger.Resolver(
     ChaveMarcoFiscal.Create(CHAVE_NFSE_NT009_CINDOP),
@@ -207,15 +226,11 @@ begin
   Assert.IsTrue(Resultado.UsouPadraoFonte);
 end;
 
-procedure TTestMarcoFiscalVigenciaResolver.DeveInformarDiagnosticoDeFallbackESemFonte;
+procedure TTestMarcoFiscalVigenciaResolver.DeveInformarDiagnosticoDeFallback;
 var
   Resultado: ResultadoVigenciaFiscal;
 begin
   Resultado := Resolver(CHAVE_NFSE_NT009_CINDOP,
-    AmbienteExecucao.Producao, EncodeDate(2026, 12, 7));
-  Assert.IsTrue(Resultado.Diagnostico <> '');
-
-  Resultado := Resolver('CAPACIDADE.SEM.PADRAO',
     AmbienteExecucao.Producao, EncodeDate(2026, 12, 7));
   Assert.IsTrue(Resultado.Diagnostico <> '');
 end;

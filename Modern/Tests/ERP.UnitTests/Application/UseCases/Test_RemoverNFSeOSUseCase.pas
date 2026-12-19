@@ -80,10 +80,7 @@ type
     procedure TearDown;
 
     [Test]
-    procedure DeveAbortarEExecutarRollbackQuandoCalculoBloqueado;
-
-    [Test]
-    procedure NaoDevePrefixarMensagemDaValidacaoDeNegocio;
+    procedure DeveRemoverEConfirmarMesmoComValidacaoNoCalculo;
 
     [Test]
     procedure DeveRemoverEConfirmarQuandoCalculoNaoBloqueado;
@@ -217,43 +214,19 @@ begin
   Result.VServ := CurrencyNullable.Create(100);
 end;
 
-procedure TTestRemoverNFSeOSUseCase.DeveAbortarEExecutarRollbackQuandoCalculoBloqueado;
+procedure TTestRemoverNFSeOSUseCase.DeveRemoverEConfirmarMesmoComValidacaoNoCalculo;
 begin
   Montar(True);
 
-  Assert.WillRaise(
-    procedure
-    begin
-      FUseCase.Executar(NFSE_ID, NUMERO_OS, EMPRESA_ID);
-    end,
-    EValidacaoNegocio);
+  FUseCase.Executar(NFSE_ID, NUMERO_OS, EMPRESA_ID);
 
   Assert.AreEqual(1, FCalculoFake.Chamadas);
-  Assert.AreEqual(0, FAplicadorFake.Chamadas);
-  Assert.AreEqual(0, FNFSeRepo.AlterarChamadas);
-  Assert.AreEqual(0, FNFSeRepo.RemoverRelacionamentoChamadas);
-  Assert.AreEqual(0, FOSRepo.RemoverVinculoChamadas);
-  Assert.IsTrue(FTransactionState.RollbackCalled);
-  Assert.IsFalse(FTransactionState.CommitCalled);
-  Assert.IsTrue(FTransactionState.TransactionDestroyed);
-end;
-
-procedure TTestRemoverNFSeOSUseCase.NaoDevePrefixarMensagemDaValidacaoDeNegocio;
-var
-  Mensagem: string;
-begin
-  Montar(True);
-  Mensagem := '';
-
-  try
-    FUseCase.Executar(NFSE_ID, NUMERO_OS, EMPRESA_ID);
-  except
-    on E: EValidacaoNegocio do
-      Mensagem := E.Message;
-  end;
-
-  Assert.IsTrue(Pos(MSG_CALCULO_BLOQUEADO, Mensagem) > 0, 'Mensagem: ' + Mensagem);
-  Assert.AreEqual(0, Pos('Erro de execu', Mensagem), 'Mensagem: ' + Mensagem);
+  Assert.AreEqual(1, FAplicadorFake.Chamadas);
+  Assert.AreEqual(1, FNFSeRepo.AlterarChamadas);
+  Assert.AreEqual(1, FNFSeRepo.RemoverRelacionamentoChamadas);
+  Assert.AreEqual(1, FOSRepo.RemoverVinculoChamadas);
+  Assert.IsTrue(FTransactionState.CommitCalled);
+  Assert.IsFalse(FTransactionState.RollbackCalled);
 end;
 
 procedure TTestRemoverNFSeOSUseCase.DeveRemoverEConfirmarQuandoCalculoNaoBloqueado;

@@ -80,7 +80,6 @@ var
   ParamsResult: ParametrosFiscaisNFSeResult;
   issqnResult: CalculoISSQNResult;
   retenResult: CalculoRetenFederalResult;
-  DecisaoCorte: DecisaoCortePisCofins;
   AliqPis, AliqCofins: Currency;
   ValorLiquido: Currency;
   I: Integer;
@@ -116,13 +115,9 @@ begin
       end;
     end;
 
-    DecisaoCorte := FDecisaoCorte.Decidir(
-      Date, 'Data atual (pré-checagem de retenção)', 0
-    );
-
     AliqPis := ParamsResult.AliqRetPis;
     AliqCofins := ParamsResult.AliqCofins;
-    if DecisaoCorte.Situacao = scpExtinto then
+    if FDecisaoCorte.Decidir(Date) = scpExtinto then
     begin
       AliqPis := 0;
       AliqCofins := 0;

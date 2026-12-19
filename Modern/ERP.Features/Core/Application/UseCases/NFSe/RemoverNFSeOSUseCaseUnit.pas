@@ -54,9 +54,6 @@ begin
 	try
 		Tributos := FCalcularTributos.Executar( CalculoTributosNFSeInput.Create( Nota, True, True ));
 		try
-      if Tributos.Bloqueado then
-        Tributos.Validacoes.RaiseIfNotIsValid();
-
       FCalculoAplicador.AplicarCalculo( Nota, Tributos, True, True );
     finally
 			Tributos.Free();

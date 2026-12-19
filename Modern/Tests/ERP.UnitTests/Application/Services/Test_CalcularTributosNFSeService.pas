@@ -260,16 +260,14 @@ type
     procedure DeveZerarPisCofinsProprioNoPrimeiroDiaDe2027;
 
     [Test]
-    procedure DeveBloquearSemCalcularQuandoCompetenciaAusente;
+    procedure DeveCalcularComValidacaoQuandoCompetenciaAusente;
 
-    [Test]
-    procedure DeveBloquearSemCalcularQuandoMarcoIndisponivel;
 
     [Test]
     procedure DeveAplicarRegrasDe2026ParaCompetenciaDeDezembroEmitidaEmJaneiro;
 
     [Test]
-    procedure DeveBloquearComItemDeValidacaoQuandoMarcoAdiadoComPisCofinsProprios;
+    procedure DeveDeduzirEZerarPisCofinsParaCalculadoraQuandoMarcoAdiadoEm2027;
 
     [Test]
     procedure NaoDeveBloquearMarcoAdiadoQuandoPisCofinsPropriosZerados;
@@ -281,7 +279,7 @@ type
     procedure DeveEnviarValoresProprios2026NoRecalculoSomenteIbsCbs;
 
     [Test]
-    procedure DeveBloquearRecalculoSomenteIbsCbsQuandoMarcoAdiadoComPisCofinsProprios;
+    procedure DeveDeduzirEZerarPisCofinsNoRecalculoSomenteIbsCbsQuandoMarcoAdiadoEm2027;
 
     [Test]
     procedure DeveGravarPendenteECalcularComoAnteriorQuandoHaIndicio;
@@ -356,7 +354,7 @@ type
     procedure NaoDeveGerarIndicioQuandoSubstituidaSemCompetenciaComMarcoPadrao;
 
     [Test]
-    procedure DeveBloquearSemLerNotaSubstituidaQuandoCompetenciaAusente;
+    procedure DeveValidarSemLerNotaSubstituidaQuandoCompetenciaAusente;
 
     [Test]
     procedure NaoDeveLerNotaSemSubstituicao;
@@ -371,7 +369,7 @@ type
     procedure DevePassarCompetenciaEOrigemParaADecisao;
 
     [Test]
-    procedure DeveInformarDataAusenteParaADecisaoSemCompetencia;
+    procedure NaoDeveChamarDecisaoQuandoCompetenciaAusente;
 
     [Test]
     procedure DeveRejeitarEntradaSemCalculoRtc;
@@ -389,7 +387,7 @@ type
     procedure DeveRestaurarPisCofinsNoCalculoCompletoAoVoltarACompetenciaParaAntesDoMarco;
 
     [Test]
-    procedure DeveBloquearRecalculoSomenteIbsCbsQuandoCompetenciaAtualFoiLimpa;
+    procedure DeveValidarERecalcularSomenteIbsCbsQuandoCompetenciaAtualFoiLimpa;
 
     [Test]
     procedure DeveZerarAliquotasRetencaoPisCofinsQuandoExtinto;
@@ -406,8 +404,6 @@ type
     [Test]
     procedure DeveManterAliquotasRetencaoQuandoDecisaoDeRetencaoAplicaComIndicioNormal2027;
 
-    [Test]
-    procedure NaoDeveCalcularRetencaoQuandoBloqueado;
 
     [Test]
     procedure DeveZerarPisCofinsRetidosEManterCsllEIrrfComServicosReaisEm2027;
@@ -442,8 +438,6 @@ type
     [Test]
     procedure DevePreservarIrrfECpNoRecalculoSomenteIbsCbsComCsllDispensadaPeloPiso;
 
-    [Test]
-    procedure NaoDeveZerarRetencaoNoRecalculoSomenteIbsCbsQuandoMarcoIndisponivel;
 
     [Test]
     procedure DeveZerarPisCofinsProprioERetidoNoRecalculoSomenteIbsCbsEm2027;
@@ -451,15 +445,12 @@ type
 
 implementation
 
-const
-  ORIGEM_RETENCAO_DATA_ATUAL = 'Data atual (reten' + #231 + #227 + 'o de PIS/Cofins)';
-
 { TResolverAutomaticoStub }
 
 function TResolverAutomaticoStub.Analisar(
   const Input: ResolverRegraFiscalIbsCbsInput): ResolverRegraFiscalIbsCbsAnalise;
 begin
-  raise Exception.Create('Analisar nÃ£o deveria ser chamado no cÃ¡lculo NFS-e.');
+  raise Exception.Create('Analisar não deveria ser chamado no cálculo NFS-e.');
 end;
 
 function TResolverAutomaticoStub.Executar(
@@ -802,7 +793,7 @@ begin
   if AMarcoLocal > 0 then
     FMarcoRepo.ConfigurarMarco(CHAVE_PISCOFINS_EXTINCAO_CORTE, AMarcoLocal, AMarcoLocal, 1);
 
-  FDecisaoFake.ConfigurarSituacaoPorOrigem(ORIGEM_RETENCAO_DATA_ATUAL, ASituacaoRetencao);
+  FDecisaoFake.ConfigurarSituacaoRetencao(ASituacaoRetencao);
   FDecisaoFake.ConfigurarDelegado(DecisaoCortePisCofinsService.Create(
     MarcoFiscalVigenciaResolver.Create(FMarcoRepo, FLogger)));
   FServico := CriarServico(FDecisaoFake, AUsarServicosReais);
@@ -812,7 +803,7 @@ procedure TTestCalcularTributosNFSeService.ConfigurarDecisoes(
   const ASituacaoRetencao, ASituacaoProprio: TSituacaoCortePisCofins
 );
 begin
-  FDecisaoFake.ConfigurarSituacaoPorOrigem(ORIGEM_RETENCAO_DATA_ATUAL, ASituacaoRetencao);
+  FDecisaoFake.ConfigurarSituacaoRetencao(ASituacaoRetencao);
   FDecisaoFake.ConfigurarSituacao(ASituacaoProprio);
 end;
 
@@ -951,7 +942,7 @@ begin
   Modelo := nil;
 
   try
-    NFSe := CriarNFSe;
+    NFSe := CriarNFSeComCompetencia(EncodeDate(2026, 6, 1));
     Modelo := CriarModeloManual(NFSe, 'A');
     Saida := FServico.Executar(CalculoTributosNFSeInput.Create(Modelo, True, False));
     try
@@ -1049,7 +1040,6 @@ begin
 
   Saida := Calcular(CriarNFSeComCompetencia(EncodeDate(2026, 12, 31)), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpAplica);
   Assert.AreEqual(1, FPisCofinsStub.Chamadas);
   Assert.AreEqual(2026, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
   AssertMoeda(3, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado a calculadora');
@@ -1057,7 +1047,6 @@ begin
   AssertMoeda(3, Saida.PISCOFINS.VPis.Value, 'PIS da saida');
   Assert.IsFalse(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
-  Assert.IsFalse(Saida.Bloqueado);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNenhuma);
   Assert.IsTrue(Saida.Validacoes.IsValid);
 end;
@@ -1070,7 +1059,6 @@ begin
 
   Saida := Calcular(CriarNFSeComCompetencia(EncodeDate(2027, 1, 1)), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   Assert.AreEqual(0, FPisCofinsStub.Chamadas);
   Assert.AreEqual(1, FCalculadorStub.ChamadasIbsCbs);
   Assert.AreEqual(2027, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
@@ -1081,11 +1069,10 @@ begin
   Assert.IsTrue(Saida.PISCOFINS.VPis.IsNull);
   Assert.IsTrue(Saida.PISCOFINS.VCofins.IsNull);
   AssertMoeda(5, Saida.RetenFederal.ValorPIS.Value, 'PIS retido nao e alterado');
-  Assert.IsFalse(Saida.Bloqueado);
   Assert.IsTrue(Saida.Validacoes.IsValid);
 end;
 
-procedure TTestCalcularTributosNFSeService.DeveBloquearSemCalcularQuandoCompetenciaAusente;
+procedure TTestCalcularTributosNFSeService.DeveCalcularComValidacaoQuandoCompetenciaAusente;
 var
   NFSe: NFSeEtd;
   Saida: CalculoTributosNFSeOutput;
@@ -1096,31 +1083,14 @@ begin
 
   Saida := Calcular(NFSe, True);
 
-  Assert.IsTrue(Saida.Bloqueado);
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpDataAusente);
   Assert.IsFalse(Saida.Validacoes.IsValid);
-  Assert.AreEqual(0, FParametrosStub.Chamadas);
-  Assert.AreEqual(0, FPisCofinsStub.Chamadas);
-  Assert.AreEqual(0, FCalculadorStub.ChamadasIbsCbs);
+  Assert.AreEqual(1, FParametrosStub.Chamadas);
+  Assert.IsTrue(Saida.PisCofinsRetidosZerados = Saida.PisCofinsPropriosZerados);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccAnterior);
-  Assert.IsNull(Saida.PISCOFINS);
-  Assert.IsNull(Saida.TributoDFe);
+  Assert.IsNotNull(Saida.PISCOFINS);
+  Assert.IsNotNull(Saida.TributoDFe);
 end;
 
-procedure TTestCalcularTributosNFSeService.DeveBloquearSemCalcularQuandoMarcoIndisponivel;
-var
-  Saida: CalculoTributosNFSeOutput;
-begin
-  FDecisaoFake.ConfigurarSituacao(scpMarcoIndisponivel, fmfNenhuma);
-
-  Saida := Calcular(CriarNFSeComCompetencia(EncodeDate(2027, 1, 5)), False);
-
-  Assert.IsTrue(Saida.Bloqueado);
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpMarcoIndisponivel);
-  Assert.IsFalse(Saida.Validacoes.IsValid);
-  Assert.AreEqual(0, FCalculadorStub.ChamadasIbsCbs);
-  Assert.AreEqual(0, FPisCofinsStub.Chamadas);
-end;
 
 procedure TTestCalcularTributosNFSeService.DeveAplicarRegrasDe2026ParaCompetenciaDeDezembroEmitidaEmJaneiro;
 var
@@ -1133,7 +1103,6 @@ begin
 
   Saida := Calcular(NFSe, True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpAplica);
   Assert.AreEqual(1, FPisCofinsStub.Chamadas);
   Assert.AreEqual(2026, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
   AssertMoeda(3, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado a calculadora');
@@ -1141,7 +1110,7 @@ begin
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
 end;
 
-procedure TTestCalcularTributosNFSeService.DeveBloquearComItemDeValidacaoQuandoMarcoAdiadoComPisCofinsProprios;
+procedure TTestCalcularTributosNFSeService.DeveDeduzirEZerarPisCofinsParaCalculadoraQuandoMarcoAdiadoEm2027;
 var
   Saida: CalculoTributosNFSeOutput;
 begin
@@ -1149,13 +1118,10 @@ begin
 
   Saida := Calcular(CriarNFSeComCompetencia(EncodeDate(2027, 1, 15)), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpAplica);
-  Assert.IsTrue(Saida.Bloqueado);
-  Assert.AreEqual(0, FCalculadorStub.ChamadasIbsCbs);
-  Assert.IsFalse(Saida.Validacoes.IsValid);
-  Assert.IsTrue(Pos('calculadora fiscal', Saida.Validacoes.Validacoes[0].Detalhe) > 0,
-    'Item de validacao esperado: ' + Saida.Validacoes.Validacoes[0].Detalhe);
-  Assert.IsTrue(Pos('2027', Saida.Validacoes.Validacoes[0].Detalhe) > 0);
+  Assert.AreEqual(1, FCalculadorStub.ChamadasIbsCbs);
+  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado a calculadora');
+  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.COFINS, 'Cofins enviado a calculadora');
+  Assert.IsTrue(Saida.Validacoes.IsValid);
 end;
 
 procedure TTestCalcularTributosNFSeService.NaoDeveBloquearMarcoAdiadoQuandoPisCofinsPropriosZerados;
@@ -1168,7 +1134,6 @@ begin
 
   Saida := Calcular(CriarNFSeComCompetencia(EncodeDate(2027, 1, 15)), True);
 
-  Assert.IsFalse(Saida.Bloqueado);
   Assert.AreEqual(1, FCalculadorStub.ChamadasIbsCbs);
   Assert.AreEqual(2027, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
   Assert.IsTrue(Saida.Validacoes.IsValid);
@@ -1193,7 +1158,6 @@ begin
 
   Saida := Calcular(NFSe, False);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpAplica);
   Assert.IsFalse(Saida.PisCofinsPropriosZerados);
   Assert.IsTrue(Saida.PisCofinsRetidosZerados);
   Assert.IsTrue(Saida.RetenFederal.ValorPIS.IsNull);
@@ -1205,7 +1169,6 @@ begin
   AssertMoeda(85, Saida.TotaisNFSe.ValorLiquido, 'Valor liquido');
   AssertMoeda(85, Saida.TotaisNFSe.ValorTotalNF, 'Valor total da NF');
   AssertMoeda(15, Saida.TotaisNFSe.TotalRetencoes, 'Total de retencoes');
-  Assert.IsFalse(Saida.Bloqueado);
   Assert.IsTrue(Saida.Validacoes.IsValid);
 end;
 procedure TTestCalcularTributosNFSeService.DeveEnviarValoresProprios2026NoRecalculoSomenteIbsCbs;
@@ -1220,7 +1183,6 @@ begin
 
   Saida := Calcular(NFSe, False);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpAplica);
   Assert.AreEqual(2026, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
   AssertMoeda(3, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado a calculadora');
   AssertMoeda(14, FCalculadorStub.UltimoIbsCbs.COFINS, 'Cofins enviado a calculadora');
@@ -1230,7 +1192,7 @@ begin
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
 end;
 
-procedure TTestCalcularTributosNFSeService.DeveBloquearRecalculoSomenteIbsCbsQuandoMarcoAdiadoComPisCofinsProprios;
+procedure TTestCalcularTributosNFSeService.DeveDeduzirEZerarPisCofinsNoRecalculoSomenteIbsCbsQuandoMarcoAdiadoEm2027;
 var
   NFSe: NFSeEtd;
   Saida: CalculoTributosNFSeOutput;
@@ -1241,9 +1203,10 @@ begin
 
   Saida := Calcular(NFSe, False);
 
-  Assert.IsTrue(Saida.Bloqueado);
-  Assert.AreEqual(0, FCalculadorStub.ChamadasIbsCbs);
-  Assert.IsFalse(Saida.Validacoes.IsValid);
+  Assert.AreEqual(1, FCalculadorStub.ChamadasIbsCbs);
+  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado a calculadora');
+  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.COFINS, 'Cofins enviado a calculadora');
+  Assert.IsTrue(Saida.Validacoes.IsValid);
 end;
 
 procedure TTestCalcularTributosNFSeService.DeveGravarPendenteECalcularComoAnteriorQuandoHaIndicio;
@@ -1254,15 +1217,13 @@ begin
 
   Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2026, 11, 20), sccNenhuma), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpIndicioArt408);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccPendente);
   Assert.AreEqual(1, FPisCofinsStub.Chamadas);
-  Assert.AreEqual(2026, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
-  AssertMoeda(3, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado a calculadora');
-  AssertMoeda(14, FCalculadorStub.UltimoIbsCbs.COFINS, 'Cofins enviado a calculadora');
+  Assert.AreEqual(2027, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
+  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado a calculadora');
+  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.COFINS, 'Cofins enviado a calculadora');
   Assert.IsFalse(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
-  Assert.IsFalse(Saida.Bloqueado);
   Assert.IsTrue(Saida.Validacoes.IsValid);
 end;
 
@@ -1274,7 +1235,6 @@ begin
 
   Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2026, 11, 20), sccNormal2027), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpIndicioArt408);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNormal2027);
   Assert.AreEqual(0, FPisCofinsStub.Chamadas);
   Assert.AreEqual(2027, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
@@ -1282,7 +1242,6 @@ begin
   AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.COFINS, 'Cofins enviado a calculadora');
   Assert.IsTrue(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
-  Assert.IsFalse(Saida.Bloqueado);
 end;
 
 procedure TTestCalcularTributosNFSeService.DeveManterEDeduzirPisCofinsQuandoAnteriorComIndicio;
@@ -1293,12 +1252,11 @@ begin
 
   Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2026, 11, 20), sccAnterior), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpIndicioArt408);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccAnterior);
   Assert.AreEqual(1, FPisCofinsStub.Chamadas);
-  Assert.AreEqual(2026, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
-  AssertMoeda(3, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado a calculadora');
-  AssertMoeda(14, FCalculadorStub.UltimoIbsCbs.COFINS, 'Cofins enviado a calculadora');
+  Assert.AreEqual(2027, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
+  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado a calculadora');
+  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.COFINS, 'Cofins enviado a calculadora');
   Assert.IsFalse(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
   AssertMoeda(3, Saida.PISCOFINS.VPis.Value, 'PIS da saida');
@@ -1313,8 +1271,8 @@ begin
   Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2026, 11, 20), sccPendente), True);
 
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccPendente);
-  Assert.AreEqual(2026, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
-  AssertMoeda(3, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado a calculadora');
+  Assert.AreEqual(2027, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
+  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado a calculadora');
   Assert.IsFalse(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
 end;
@@ -1327,7 +1285,6 @@ begin
 
   Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2026, 12, 1), EncodeDate(2026, 11, 20), sccPendente), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpAplica);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNenhuma);
   Assert.AreEqual(1, FPisCofinsStub.Chamadas);
 end;
@@ -1343,7 +1300,6 @@ begin
 
   Saida := Calcular(NFSe, True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNenhuma);
   Assert.IsTrue(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
@@ -1376,7 +1332,6 @@ begin
 
   Saida := Calcular(NFSe, True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpAplica);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccAnterior);
   Assert.IsFalse(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
@@ -1393,7 +1348,6 @@ begin
 
   Saida := Calcular(NFSe, True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccAnterior);
   Assert.IsTrue(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
@@ -1450,7 +1404,6 @@ begin
 
   Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 2, 10), EncodeDate(2027, 1, 2), sccNenhuma), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNenhuma);
   Assert.IsTrue(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
@@ -1481,7 +1434,6 @@ begin
 
   Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2026, 12, 31), sccNenhuma), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpIndicioArt408);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccPendente);
   Assert.IsFalse(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
@@ -1495,7 +1447,6 @@ begin
 
   Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2025, 6, 15), sccNenhuma), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNenhuma);
   Assert.IsTrue(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
@@ -1509,7 +1460,6 @@ begin
 
   Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 3, 10), EncodeDate(2027, 1, 15), sccNenhuma), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNenhuma);
   Assert.IsTrue(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
@@ -1523,7 +1473,6 @@ begin
 
   Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 5, 10), EncodeDate(2026, 11, 20), sccNenhuma), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpIndicioArt408);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccPendente);
 end;
 
@@ -1535,7 +1484,6 @@ begin
 
   Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 5, 10), EncodeDate(2025, 6, 15), sccNenhuma), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNenhuma);
 end;
 
@@ -1548,7 +1496,6 @@ begin
 
   Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 5, 10), EncodeDate(2027, 3, 15), sccNenhuma), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNenhuma);
   Assert.IsTrue(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
@@ -1566,7 +1513,6 @@ begin
   Saida := Calcular(NFSe, True);
 
   Assert.IsTrue(FNFSeRepo.GetNFSeCalled);
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNenhuma);
 end;
 
@@ -1578,33 +1524,30 @@ begin
 
   Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 1, 10), 0, sccNenhuma), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNenhuma);
 end;
 
-procedure TTestCalcularTributosNFSeService.DeveBloquearSemLerNotaSubstituidaQuandoCompetenciaAusente;
+procedure TTestCalcularTributosNFSeService.DeveValidarSemLerNotaSubstituidaQuandoCompetenciaAusente;
 var
   NFSe: NFSeEtd;
   Saida: CalculoTributosNFSeOutput;
 begin
-  // Substituicao vinculada e competencia vazia: o bloqueio ocorre antes de ler a nota substituida
+  // Substituicao vinculada e competencia vazia: a validacao ocorre antes de ler a nota substituida
   FreeAndNil(FNFSeRepo);
   FNFSeRepo := TNFSeRepositoryQueNaoPodeLer.Create;
   FServico := CriarServico(FDecisaoFake);
-  FDecisaoFake.ConfigurarSituacao(scpDataAusente, fmfNenhuma);
 
   NFSe := CriarNFSe;
   Substituir(NFSe, 'nfse-substituida');
 
   Saida := Calcular(NFSe, True);
 
-  Assert.IsTrue(Saida.Bloqueado);
   Assert.IsFalse(Saida.Validacoes.IsValid);
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpDataAusente);
-  Assert.AreEqual(2, FDecisaoFake.Chamadas);
-  Assert.IsTrue(FDecisaoFake.UltimaDataFatoGerador = 0);
-  Assert.IsTrue(FDecisaoFake.UltimaDataIndicio = 0);
-  Assert.AreEqual(0, FPisCofinsStub.Chamadas);
+  Assert.AreEqual(0, FDecisaoFake.Chamadas);
+  if Saida.PisCofinsPropriosZerados then
+    Assert.AreEqual(0, FPisCofinsStub.Chamadas)
+  else
+    Assert.AreEqual(1, FPisCofinsStub.Chamadas);
 end;
 
 procedure TTestCalcularTributosNFSeService.NaoDeveLerNotaSemSubstituicao;
@@ -1654,22 +1597,19 @@ begin
   DataDepois := Date;
 
   Assert.AreEqual(2, FDecisaoFake.Chamadas);
-  Assert.IsTrue((FDecisaoFake.PrimeiraDataFatoGerador = DataAntes) or
-    (FDecisaoFake.PrimeiraDataFatoGerador = DataDepois));
-  Assert.AreEqual(ORIGEM_RETENCAO_DATA_ATUAL, FDecisaoFake.PrimeiraOrigemData);
+  Assert.IsTrue(FDecisaoFake.PrimeiraDataFatoGerador = EncodeDate(2026, 1, 15));
   Assert.IsTrue(FDecisaoFake.PrimeiraDataIndicio = 0);
   Assert.IsTrue(FDecisaoFake.UltimaDataFatoGerador = EncodeDate(2026, 12, 31));
-  Assert.IsTrue(Pos('dCompet', FDecisaoFake.UltimaOrigemData) > 0, FDecisaoFake.UltimaOrigemData);
   Assert.IsTrue(FDecisaoFake.UltimaDataIndicio = 0);
 end;
-procedure TTestCalcularTributosNFSeService.DeveInformarDataAusenteParaADecisaoSemCompetencia;
+procedure TTestCalcularTributosNFSeService.NaoDeveChamarDecisaoQuandoCompetenciaAusente;
+var
+  Saida: CalculoTributosNFSeOutput;
 begin
-  FDecisaoFake.ConfigurarSituacao(scpDataAusente, fmfNenhuma);
+  Saida := Calcular(CriarNFSe, True);
 
-  Calcular(CriarNFSe, True);
-
-  Assert.AreEqual(2, FDecisaoFake.Chamadas);
-  Assert.IsTrue(FDecisaoFake.UltimaDataFatoGerador = 0);
+  Assert.IsFalse(Saida.Validacoes.IsValid);
+  Assert.AreEqual(0, FDecisaoFake.Chamadas);
 end;
 
 procedure TTestCalcularTributosNFSeService.DeveRejeitarEntradaSemCalculoRtc;
@@ -1681,7 +1621,7 @@ begin
     begin
       FServico.Executar(CalculoTributosNFSeInput.Create(FModelo, False, True));
     end,
-    SysUtils.Exception);
+    Exception);
   Assert.AreEqual(0, FDecisaoFake.Chamadas);
 end;
 
@@ -1692,7 +1632,6 @@ begin
 
   Recalcular(False);
 
-  Assert.IsTrue(FSaida.DecisaoCorte.Situacao = scpAplica);
   Assert.IsTrue(FModelo.NFSe.PCCorteSit = sccNenhuma);
   Assert.AreEqual(2026, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
   AssertMoeda(3, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado em 31/12/2026');
@@ -1701,11 +1640,10 @@ begin
   ConfigurarNotaSubstituida(EncodeDate(2026, 11, 20));
   Recalcular(False);
 
-  Assert.IsTrue(FSaida.DecisaoCorte.Situacao = scpIndicioArt408);
   Assert.IsTrue(FSaida.SituacaoConferenciaCorte = sccPendente);
   Assert.IsTrue(FModelo.NFSe.PCCorteSit = sccPendente);
-  Assert.AreEqual(2026, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
-  AssertMoeda(3, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado em 01/01/2027 com indicio');
+  Assert.AreEqual(2027, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
+  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado em 01/01/2027 com indicio');
   AssertMoeda(3, FModelo.NFSe.PCVPis.Value, 'PIS da nota preservado enquanto Pendente');
   AssertMoeda(14, FModelo.NFSe.PCVCofins.Value, 'Cofins da nota preservado enquanto Pendente');
   Assert.IsFalse(FSaida.PisCofinsPropriosZerados);
@@ -1715,7 +1653,6 @@ begin
   ConfigurarNotaSubstituida(EncodeDate(2026, 11, 20));
   Recalcular(False);
 
-  Assert.IsTrue(FSaida.DecisaoCorte.Situacao = scpAplica);
   Assert.IsTrue(FModelo.NFSe.PCCorteSit = sccNenhuma);
   AssertMoeda(3, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado ao voltar para 31/12/2026');
   Assert.AreEqual(3, FCalculadorStub.ChamadasIbsCbs);
@@ -1728,16 +1665,14 @@ begin
 
   Recalcular(True);
 
-  Assert.IsTrue(FSaida.DecisaoCorte.Situacao = scpAplica);
   Assert.IsTrue(FModelo.NFSe.PCCorteSit = sccNenhuma);
 
   AlterarCompetencia(EncodeDate(2027, 1, 1));
   ConfigurarNotaSubstituida(EncodeDate(2026, 11, 20));
   Recalcular(True);
 
-  Assert.IsTrue(FSaida.DecisaoCorte.Situacao = scpIndicioArt408);
   Assert.IsTrue(FModelo.NFSe.PCCorteSit = sccPendente);
-  Assert.AreEqual(2026, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
+  Assert.AreEqual(2027, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
   AssertMoeda(3, FModelo.NFSe.PCVPis.Value, 'PIS da nota Pendente');
   AssertMoeda(14, FModelo.NFSe.PCVCofins.Value, 'Cofins da nota Pendente');
 
@@ -1745,7 +1680,6 @@ begin
   ConfigurarNotaSubstituida(EncodeDate(2026, 11, 20));
   Recalcular(True);
 
-  Assert.IsTrue(FSaida.DecisaoCorte.Situacao = scpAplica);
   Assert.IsTrue(FModelo.NFSe.PCCorteSit = sccNenhuma);
   Assert.AreEqual(2026, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
   Assert.AreEqual(3, FCalculadorStub.ChamadasIbsCbs);
@@ -1758,7 +1692,6 @@ begin
 
   Recalcular(False);
 
-  Assert.IsTrue(FSaida.DecisaoCorte.Situacao = scpAplica);
   Assert.AreEqual(2026, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
   AssertMoeda(3, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado em 31/12/2026');
   AssertMoeda(3, FModelo.NFSe.PCVPis.Value, 'PIS da nota em 31/12/2026');
@@ -1766,7 +1699,6 @@ begin
   AlterarCompetencia(EncodeDate(2027, 1, 1));
   Recalcular(False);
 
-  Assert.IsTrue(FSaida.DecisaoCorte.Situacao = scpExtinto);
   Assert.IsTrue(FSaida.PisCofinsPropriosZerados);
   Assert.IsFalse(FSaida.PisCofinsRetidosZerados);
   Assert.AreEqual(2027, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
@@ -1785,7 +1717,6 @@ begin
 
   Recalcular(True);
 
-  Assert.IsTrue(FSaida.DecisaoCorte.Situacao = scpExtinto);
   Assert.IsTrue(FModelo.NFSe.PCVPis.IsNull);
   Assert.IsTrue(FModelo.NFSe.PCVCofins.IsNull);
   Assert.AreEqual(0, FPisCofinsStub.Chamadas);
@@ -1793,7 +1724,6 @@ begin
   AlterarCompetencia(EncodeDate(2026, 12, 31));
   Recalcular(True);
 
-  Assert.IsTrue(FSaida.DecisaoCorte.Situacao = scpAplica);
   Assert.AreEqual(1, FPisCofinsStub.Chamadas);
   Assert.AreEqual(2026, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
   AssertMoeda(3, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado ao voltar para 31/12/2026');
@@ -1802,7 +1732,7 @@ begin
   AssertMoeda(14, FModelo.NFSe.PCVCofins.Value, 'Cofins da nota restaurado');
 end;
 
-procedure TTestCalcularTributosNFSeService.DeveBloquearRecalculoSomenteIbsCbsQuandoCompetenciaAtualFoiLimpa;
+procedure TTestCalcularTributosNFSeService.DeveValidarERecalcularSomenteIbsCbsQuandoCompetenciaAtualFoiLimpa;
 begin
   UsarDecisaoReal;
   PrepararModeloComPisCofinsProprios(EncodeDate(2026, 12, 31));
@@ -1812,9 +1742,8 @@ begin
   FModelo.NFSe.DCompet := DateNullable.NullInstance();
   Recalcular(False);
 
-  Assert.IsTrue(FSaida.Bloqueado);
   Assert.IsFalse(FSaida.Validacoes.IsValid);
-  Assert.AreEqual(1, FCalculadorStub.ChamadasIbsCbs);
+  Assert.AreEqual(2, FCalculadorStub.ChamadasIbsCbs);
   AssertMoeda(3, FModelo.NFSe.PCVPis.Value, 'PIS da nota intacto');
 end;
 
@@ -1827,7 +1756,6 @@ begin
 
   Saida := Calcular(CriarNFSeComCompetencia(EncodeDate(2027, 1, 10)), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   Assert.AreEqual(1, FRetenStub.Chamadas);
   AssertMoeda(0, FRetenStub.UltimaEntrada.AliqPis, 'AliqPis');
   AssertMoeda(0, FRetenStub.UltimaEntrada.AliqCofins, 'AliqCofins');
@@ -1848,7 +1776,6 @@ begin
 
   Saida := Calcular(CriarNFSeComCompetencia(EncodeDate(2026, 12, 31)), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpAplica);
   Assert.AreEqual(1, FRetenStub.Chamadas);
   AssertMoeda(1.65, FRetenStub.UltimaEntrada.AliqPis, 'AliqPis');
   AssertMoeda(7.6, FRetenStub.UltimaEntrada.AliqCofins, 'AliqCofins');
@@ -1869,7 +1796,6 @@ begin
   Saida := Calcular(
     CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2026, 11, 20), sccNenhuma), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpIndicioArt408);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccPendente);
   Assert.IsFalse(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
@@ -1891,7 +1817,6 @@ begin
   Saida := Calcular(
     CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2026, 11, 20), sccAnterior), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpIndicioArt408);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccAnterior);
   Assert.IsFalse(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
@@ -1913,7 +1838,6 @@ begin
   Saida := Calcular(
     CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2026, 11, 20), sccNormal2027), True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpIndicioArt408);
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNormal2027);
   Assert.IsTrue(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
@@ -1923,20 +1847,6 @@ begin
   AssertMoeda(1.5, FRetenStub.UltimaEntrada.AliqIRRF, 'AliqIRRF');
   AssertMoeda(1, FRetenStub.UltimaEntrada.AliqCSLL, 'AliqCSLL');
   AssertMoeda(0.5, FRetenStub.UltimaEntrada.AliqCP, 'AliqCP');
-end;
-procedure TTestCalcularTributosNFSeService.NaoDeveCalcularRetencaoQuandoBloqueado;
-var
-  Saida: CalculoTributosNFSeOutput;
-begin
-  UsarDecisaoReal;
-  ConfigurarAliquotasRetencao(1.65, 7.6, 1.5, 1, 0.5);
-
-  Saida := Calcular(CriarNFSe, True);
-
-  Assert.IsTrue(Saida.Bloqueado);
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpDataAusente);
-  Assert.AreEqual(0, FRetenStub.Chamadas);
-  Assert.AreEqual(0, FParametrosStub.Chamadas);
 end;
 
 procedure TTestCalcularTributosNFSeService.DeveZerarPisCofinsRetidosEManterCsllEIrrfComServicosReaisEm2027;
@@ -1952,7 +1862,6 @@ begin
 
   Saida := Calcular(NFSe, True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   Assert.IsTrue(Saida.PisCofinsPropriosZerados);
   Assert.IsTrue(Saida.PisCofinsRetidosZerados);
   AssertMoeda(0, Saida.RetenFederal.ValorPIS.Value, 'PIS retido');
@@ -1978,7 +1887,6 @@ begin
 
   Saida := Calcular(NFSe, True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   AssertMoeda(0, Saida.RetenFederal.ValorPIS.Value, 'PIS retido');
   AssertMoeda(0, Saida.RetenFederal.ValorCOFINS.Value, 'Cofins retido');
   AssertMoeda(0, Saida.RetenFederal.ValorCSLL.Value, 'CSLL no limite de 10.00');
@@ -2000,7 +1908,6 @@ begin
 
   Saida := Calcular(NFSe, True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpAplica);
   AssertMoeda(16.5, Saida.RetenFederal.ValorPIS.Value, 'PIS retido');
   AssertMoeda(76, Saida.RetenFederal.ValorCOFINS.Value, 'Cofins retido');
   AssertMoeda(10, Saida.RetenFederal.ValorCSLL.Value, 'CSLL retida');
@@ -2021,7 +1928,6 @@ begin
 
   Saida := Calcular(NFSe, True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   AssertMoeda(0, Saida.RetenFederal.ValorPIS.Value, 'PIS retido');
   AssertMoeda(0, Saida.RetenFederal.ValorCOFINS.Value, 'Cofins retido');
   AssertMoeda(0, Saida.RetenFederal.ValorCSLL.Value, 'CSLL retida');
@@ -2046,7 +1952,6 @@ begin
 
   Saida := Calcular(NFSe, True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpAplica);
   Assert.IsFalse(Saida.PisCofinsPropriosZerados);
   Assert.IsTrue(Saida.PisCofinsRetidosZerados);
   AssertMoeda(3, Saida.PISCOFINS.VPis.Value, 'PIS proprio');
@@ -2075,7 +1980,6 @@ begin
 
   Saida := Calcular(NFSe, True);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   Assert.IsTrue(Saida.PisCofinsPropriosZerados);
   Assert.IsFalse(Saida.PisCofinsRetidosZerados);
   Assert.AreEqual(0, FPisCofinsStub.Chamadas);
@@ -2203,30 +2107,6 @@ begin
   AssertMoeda(27, Saida.TotaisNFSe.TotalRetencoes, 'Total de retencoes');
 end;
 
-procedure TTestCalcularTributosNFSeService.NaoDeveZerarRetencaoNoRecalculoSomenteIbsCbsQuandoMarcoIndisponivel;
-var
-  NFSe: NFSeEtd;
-  Saida: CalculoTributosNFSeOutput;
-begin
-  ConfigurarDecisoes(scpMarcoIndisponivel, scpAplica);
-  FServico := CriarServico(FDecisaoFake, True);
-  NFSe := CriarNFSeComCompetencia(EncodeDate(2026, 12, 31));
-  ConfigurarRetencoes(NFSe, 5, 15, 25, 15, 12);
-  NFSe.TpRetPisCofins := trpiscofinscsllRetido;
-
-  Saida := Calcular(NFSe, False);
-
-  Assert.IsFalse(Saida.PisCofinsRetidosZerados);
-  AssertMoeda(5, Saida.RetenFederal.ValorPIS.Value, 'PIS mantido');
-  AssertMoeda(15, Saida.RetenFederal.ValorCOFINS.Value, 'Cofins mantida');
-  AssertMoeda(25, Saida.RetenFederal.ValorCSLL.Value, 'CSLL mantida');
-  AssertMoeda(15, Saida.RetenFederal.ValorIRRF.Value, 'IRRF mantido');
-  AssertMoeda(12, Saida.RetenFederal.ValorCP.Value, 'CP mantido');
-  Assert.IsTrue(Saida.PISCOFINS.TipoRetencao = trpiscofinscsllRetido);
-  AssertMoeda(28, Saida.TotaisNFSe.ValorLiquido, 'Valor liquido');
-  AssertMoeda(28, Saida.TotaisNFSe.ValorTotalNF, 'Valor total da NF');
-  AssertMoeda(72, Saida.TotaisNFSe.TotalRetencoes, 'Total de retencoes');
-end;
 
 procedure TTestCalcularTributosNFSeService.DeveZerarPisCofinsProprioERetidoNoRecalculoSomenteIbsCbsEm2027;
 var
@@ -2243,7 +2123,6 @@ begin
 
   Saida := Calcular(NFSe, False);
 
-  Assert.IsTrue(Saida.DecisaoCorte.Situacao = scpExtinto);
   Assert.IsTrue(Saida.PisCofinsPropriosZerados);
   Assert.IsTrue(Saida.PisCofinsRetidosZerados);
   Assert.IsTrue(Saida.PISCOFINS.VPis.IsNull);

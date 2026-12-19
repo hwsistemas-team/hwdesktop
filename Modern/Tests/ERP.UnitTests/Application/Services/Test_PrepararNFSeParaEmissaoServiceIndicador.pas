@@ -165,8 +165,6 @@ const
   EMPRESA_ID = 1;
   CST_IBSCBS = '200';
   CCLASS_TRIB = '200001';
-  ORIGEM_RETENCAO_EMISSAO =
-    'Data atual (reten' + #231 + #227 + 'o de PIS/Cofins no momento da emiss' + #227 + 'o)';
 
 procedure TTestPrepararNFSeParaEmissaoServiceIndicador.Setup;
 begin
@@ -725,7 +723,6 @@ begin
     Assert.IsTrue((FDecisaoFake.UltimaDataFatoGerador = DataAntes) or
       (FDecisaoFake.UltimaDataFatoGerador = DataDepois));
     Assert.IsTrue(FDecisaoFake.UltimaDataIndicio = 0);
-    Assert.AreEqual(ORIGEM_RETENCAO_EMISSAO, FDecisaoFake.UltimaOrigemData);
     Assert.IsTrue(Resultado.NFSe.VRetPis.IsNull);
     Assert.IsTrue(Resultado.NFSe.VRetCofins.IsNull);
     AssertMoeda(20, Resultado.NFSe.VRetCsll.Value, 'CSLL preservada');
