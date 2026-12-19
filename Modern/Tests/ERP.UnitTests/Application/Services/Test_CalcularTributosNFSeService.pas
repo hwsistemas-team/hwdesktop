@@ -71,7 +71,6 @@ uses
   MarcoFiscalConstantsUnit,
   FakeDecisaoCortePisCofinsServiceUnit,
   FakeMarcoFiscalRepositoryUnit,
-  FakeErrorLoggerUnit,
   NFSeCalculoAplicadorServiceUnit,
   Classes;
 
@@ -189,7 +188,6 @@ type
     FDecisaoFake: TFakeDecisaoCortePisCofinsService;
     FNFSeRepo: TNFSeRepositoryStub;
     FMarcoRepo: TFakeMarcoFiscalRepository;
-    FLogger: TFakeErrorLogger;
     FManter: IInterfaceList;
     FServico: ICalcularTributosNFSeService;
     FModelo: NFSeModel;
@@ -737,7 +735,6 @@ begin
 
   FNFSeRepo := TNFSeRepositoryStub.Create;
   FMarcoRepo := TFakeMarcoFiscalRepository.Create;
-  FLogger := TFakeErrorLogger.Create;
 
   FServico := CriarServico(FDecisaoFake);
 end;
@@ -775,7 +772,6 @@ begin
   FResolverStub := nil;
   FreeAndNil(FNFSeRepo);
   FreeAndNil(FMarcoRepo);
-  FreeAndNil(FLogger);
   FreeAndNil(FRegrasRepo);
 end;
 
@@ -795,7 +791,7 @@ begin
 
   FDecisaoFake.ConfigurarSituacaoRetencao(ASituacaoRetencao);
   FDecisaoFake.ConfigurarDelegado(DecisaoCortePisCofinsService.Create(
-    MarcoFiscalVigenciaResolver.Create(FMarcoRepo, FLogger)));
+    MarcoFiscalVigenciaResolver.Create(FMarcoRepo)));
   FServico := CriarServico(FDecisaoFake, AUsarServicosReais);
 end;
 

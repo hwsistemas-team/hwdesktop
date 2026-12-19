@@ -10,15 +10,13 @@ uses
   IDecisaoCortePisCofinsServiceUnit,
   IMarcoFiscalVigenciaResolverUnit,
   DecisaoCortePisCofinsServiceUnit,
-  FakeMarcoFiscalRepositoryUnit,
-  FakeErrorLoggerUnit;
+  FakeMarcoFiscalRepositoryUnit;
 
 type
   [TestFixture]
   TTestDecisaoCortePisCofinsService = class
   private
     FRepository: TFakeMarcoFiscalRepository;
-    FLogger: TFakeErrorLogger;
     FResolver: IMarcoFiscalVigenciaResolver;
     FService: IDecisaoCortePisCofinsService;
 
@@ -83,8 +81,7 @@ uses
 procedure TTestDecisaoCortePisCofinsService.Setup;
 begin
   FRepository := TFakeMarcoFiscalRepository.Create;
-  FLogger := TFakeErrorLogger.Create;
-  FResolver := MarcoFiscalVigenciaResolver.Create(FRepository, FLogger);
+  FResolver := MarcoFiscalVigenciaResolver.Create(FRepository);
   FService := DecisaoCortePisCofinsService.Create(FResolver);
 end;
 
@@ -92,7 +89,6 @@ procedure TTestDecisaoCortePisCofinsService.TearDown;
 begin
   FService := nil;
   FResolver := nil;
-  FLogger.Free;
   FRepository.Free;
 end;
 
@@ -176,8 +172,7 @@ var
   Situacao: TSituacaoCortePisCofins;
 begin
   FakeResolver := TFakeMarcoFiscalVigenciaResolver.Create;
-  FakeResolver.ConfigurarResultado(ResultadoVigenciaFiscal.Create(
-    fmfLocal, amaInativaAntesDoMarco, DataVigencia.Create(EncodeDate(2027, 1, 1)), 'fake'));
+  FakeResolver.ConfigurarDataMarco(EncodeDate(2027, 1, 1));
   Servico := DecisaoCortePisCofinsService.Create(FakeResolver);
 
   Situacao := Servico.Decidir(EncodeDate(2026, 12, 31));
@@ -186,7 +181,6 @@ begin
   Assert.IsTrue(FakeResolver.Chamadas = 1);
   Assert.AreEqual(CHAVE_PISCOFINS_EXTINCAO_CORTE, FakeResolver.UltimaChave);
   Assert.IsTrue(FakeResolver.UltimoAmbiente.Tipo = aeProducao);
-  Assert.AreEqual(EncodeDate(2026, 12, 31), FakeResolver.UltimaData);
 end;
 
 procedure TTestDecisaoCortePisCofinsService.NaoDeveChamarResolverComDataAusenteUsandoFake;

@@ -39,26 +39,25 @@ function DecisaoCortePisCofinsService.Decidir(
   const ADataIndicio: TDate
 ): TSituacaoCortePisCofins;
 var
-  Resultado: ResultadoVigenciaFiscal;
+  DataMarco: TDate;
 begin
   if ADataFatoGerador <= 0 then
     raise Exception.Create(
       'Data do fato gerador inválida para decidir o corte de PIS/Cofins.'
     );
 
-  Resultado := FResolver.Resolver(
+  DataMarco := FResolver.Resolver(
     ChaveMarcoFiscal.Create(CHAVE_PISCOFINS_EXTINCAO_CORTE),
-    AmbienteExecucao.Producao,
-    ADataFatoGerador
+    AmbienteExecucao.Producao
   );
 
-  if not Resultado.Ativa then
+  if DateOf(ADataFatoGerador) < DataMarco then
   begin
     Result := scpAplica;
     Exit;
   end;
 
-  if (ADataIndicio > 0) and (DateOf(ADataIndicio) < Resultado.DataMarco.Valor) then
+  if (ADataIndicio > 0) and (DateOf(ADataIndicio) < DataMarco) then
   begin
     Result := scpIndicioArt408;
     Exit;

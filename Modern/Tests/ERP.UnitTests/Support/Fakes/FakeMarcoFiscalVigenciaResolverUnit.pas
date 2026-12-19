@@ -10,7 +10,8 @@ type
   TFakeMarcoFiscalVigenciaResolver = class(TInterfacedObject,
     IMarcoFiscalVigenciaResolver)
   private
-    FResultado: ResultadoVigenciaFiscal;
+    FAtiva: Boolean;
+    FDataMarco: TDate;
     FChamadas: Integer;
     FUltimaChave: string;
     FUltimoAmbiente: AmbienteExecucao;
@@ -20,15 +21,13 @@ type
   public
     constructor Create;
 
-    procedure ConfigurarResultado(const AResultado: ResultadoVigenciaFiscal);
-    procedure ConfigurarAtivacao(const AAtiva: Boolean;
-      const AFonte: TFonteMarcoFiscal = fmfPadraoFonte);
+    procedure ConfigurarDataMarco(const ADataMarco: TDate);
+    procedure ConfigurarAtivacao(const AAtiva: Boolean);
 
     function Resolver(
       const AChave: ChaveMarcoFiscal;
-      const AAmbiente: AmbienteExecucao;
-      const ADataExecucao: TDate
-    ): ResultadoVigenciaFiscal;
+      const AAmbiente: AmbienteExecucao
+    ): TDate;
 
     function EstaAtiva(
       const AChave: ChaveMarcoFiscal;
@@ -50,7 +49,8 @@ uses
 constructor TFakeMarcoFiscalVigenciaResolver.Create;
 begin
   inherited Create;
-  ConfigurarAtivacao(True, fmfPadraoFonte);
+  FAtiva := True;
+  FDataMarco := EncodeDate(2026, 11, 28);
 end;
 
 function TFakeMarcoFiscalVigenciaResolver.GetUltimaData: TDate;
@@ -58,45 +58,40 @@ begin
   Result := FUltimaData;
 end;
 
-procedure TFakeMarcoFiscalVigenciaResolver.ConfigurarAtivacao(
-  const AAtiva: Boolean; const AFonte: TFonteMarcoFiscal);
-var
-  Ativacao: TAtivacaoMarcoFiscal;
+procedure TFakeMarcoFiscalVigenciaResolver.ConfigurarDataMarco(
+  const ADataMarco: TDate);
 begin
-  if AAtiva then
-    Ativacao := amaAtiva
-  else
-    Ativacao := amaInativaAntesDoMarco;
-
-  ConfigurarResultado(ResultadoVigenciaFiscal.Create(AFonte, Ativacao,
-    DataVigencia.Create(EncodeDate(2026, 11, 28)), 'fake'));
+  FDataMarco := ADataMarco;
 end;
 
-procedure TFakeMarcoFiscalVigenciaResolver.ConfigurarResultado(
-  const AResultado: ResultadoVigenciaFiscal);
+procedure TFakeMarcoFiscalVigenciaResolver.ConfigurarAtivacao(
+  const AAtiva: Boolean);
 begin
-  FResultado := AResultado;
+  FAtiva := AAtiva;
 end;
 
 function TFakeMarcoFiscalVigenciaResolver.Resolver(
-  const AChave: ChaveMarcoFiscal; const AAmbiente: AmbienteExecucao;
-  const ADataExecucao: TDate): ResultadoVigenciaFiscal;
+  const AChave: ChaveMarcoFiscal;
+  const AAmbiente: AmbienteExecucao
+): TDate;
+begin
+  Inc(FChamadas);
+  FUltimaChave := AChave.Valor;
+  FUltimoAmbiente := AAmbiente;
+  Result := FDataMarco;
+end;
+
+function TFakeMarcoFiscalVigenciaResolver.EstaAtiva(
+  const AChave: ChaveMarcoFiscal;
+  const AAmbiente: AmbienteExecucao;
+  const ADataExecucao: TDate
+): Boolean;
 begin
   Inc(FChamadas);
   FUltimaChave := AChave.Valor;
   FUltimoAmbiente := AAmbiente;
   FUltimaData := ADataExecucao;
-  Result := FResultado;
-end;
-
-function TFakeMarcoFiscalVigenciaResolver.EstaAtiva(
-  const AChave: ChaveMarcoFiscal; const AAmbiente: AmbienteExecucao;
-  const ADataExecucao: TDate): Boolean;
-var
-  Resultado: ResultadoVigenciaFiscal;
-begin
-  Resultado := Resolver(AChave, AAmbiente, ADataExecucao);
-  Result := Resultado.Ativa;
+  Result := FAtiva;
 end;
 
 end.

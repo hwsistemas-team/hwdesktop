@@ -406,8 +406,7 @@ begin
 
   IniServicosNT009 := NFSeIniServicosNT009.Create(
     MarcoFiscalVigenciaResolver.Create(
-      ErpFeaturesRepoContainerDFe.GetInstance().MarcoFiscalRepo,
-      FErrorLogger
+      ErpFeaturesRepoContainerDFe.GetInstance().MarcoFiscalRepo
     )
   );
 
