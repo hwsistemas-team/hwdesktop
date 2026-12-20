@@ -57,6 +57,7 @@ uses
   uClasseConexao,
   uDadosIni,
   SituacaoNFeEnumUnit,
+  DecisaoCortePisCofinsTypesUnit,
   TributosDFeInMemoryHandler,
   TributoDFeContextEtdUnit,
   TributoDFeIbsCbsEtdUnit,
@@ -290,6 +291,7 @@ type
     function ExecutarAjusteMVA(mvaValue, aliqInterValue, aliqIntraValue: Double): Double;
     function isMercHandleable(): Boolean;
     procedure HandleItemTribCreate;
+    procedure ZerarPisCofinsItem;
   private
     FOwnerNF: THw_notafiscal_class;
     Fmerc   : TProdutos_class;
@@ -465,6 +467,7 @@ type
     function ajuste_estoque_montar(Aid_tmp, Acst_icms: string; Aitens: TEstoque_ajuste_itens_classList): THw_notafiscal_class;
     function complemento_restituicao_montar(Aid_tmp: string): THw_notafiscal_class;
     procedure AtualizarOperacaoInternaIdPorTipoVenda(const TipoVenda, TipoSigla: string);
+    function DeveZerarPisCofinsProprio: Boolean;
 
     function totais_somar: THw_notafiscal_class;
     function salvar(Acommit: Boolean = True): Boolean;
@@ -676,7 +679,9 @@ uses
   ResolverTributosRtcItemInputUnit,
   ResolverTributosRtcItemResultUnit,
   ResolverTributosRtcItemUseCaseUnit,
-  TipoRegraInclusaoServiceUnit;
+  TipoRegraInclusaoServiceUnit,
+  CalculadoraFiscalLimitesUnit,
+  IDecisaoCortePisCofinsServiceUnit;
 
 function hw_ibpt_produtos_get( Banco, Usuario, Senha: WideString; CodEmpresa: Integer;
   cnpj, ncm, uf: WideString; ex: Integer): Integer; stdcall; external 'hw.utils.dx.dll';
@@ -4738,6 +4743,49 @@ begin
   inherited;
 end;
 
+function EstadoCortePisCofinsNFe(const AValor: Variant): TSituacaoConferenciaCorte;
+var
+  Valor: Integer;
+begin
+  if VarIsNull(AValor) or VarIsEmpty(AValor) then
+  begin
+    Result := sccNenhuma;
+    Exit;
+  end;
+
+  Valor := StrToIntDef(VarToStr(AValor), 0);
+  if (Valor >= Ord(sccPendente)) and (Valor <= Ord(sccAnterior)) then
+    Result := TSituacaoConferenciaCorte(Valor)
+  else
+    Result := sccNenhuma;
+end;
+
+function THw_notafiscal_class.DeveZerarPisCofinsProprio: Boolean;
+var
+  DataEmissao: TDate;
+  EstadoAtual: TSituacaoConferenciaCorte;
+begin
+  Result := False;
+  DataEmissao := DateOf(data_contabil);
+
+  if DataEmissao <= 0 then
+  begin
+    Result := YearOf(Date) > 2026;
+    Exit;
+  end;
+
+  EstadoAtual := EstadoCortePisCofinsNFe(pc_corte_sit);
+  if Container.GetInstance().ErpFeaturesFactory
+       .CreateDecisaoCortePisCofinsService()
+       .Decidir(DataEmissao, 0) = scpExtinto then
+  begin
+    case EstadoAtual of
+      sccNenhuma, sccNormal2027: Result := True;
+      sccAnterior, sccPendente: Result := False;
+    end;
+  end;
+end;
+
 function THw_notafiscal_class.GetAnoFatoGerador: SmallInt;
 begin
   Result := YearOf(GetDhFatoGerador());
@@ -6266,6 +6314,35 @@ begin
   end;
 end;
 
+procedure THw_notafiscal_item_class.ZerarPisCofinsItem;
+begin
+  cst_pis           := '';
+  cst_cofins        := '';
+  base_pis          := 0;
+  base_cofins       := 0;
+  aliq_pis          := 0;
+  aliq_cofins       := 0;
+  quant_bc_pis      := 0;
+  quant_bc_cofins   := 0;
+  aliq_pis_quant    := 0;
+  aliq_cofins_quant := 0;
+  valor_pis         := 0;
+  valor_cofins      := 0;
+  valor_pis_st      := 0;
+  valor_cofins_st   := 0;
+  aliq_pis_st       := 0;
+  aliq_cofins_st    := 0;
+  base_pis_st       := 0;
+  base_cofins_st    := 0;
+  vpisdeson         := 0;
+  vcofinsdeson      := 0;
+  ppisdeson         := 0;
+  pcofinsdeson      := 0;
+  motdes_pc         := 0;
+  nat_rec           := '';
+  piscofins         := 0;
+end;
+
 procedure THw_notafiscal_item_class.calculo_piscofins_executar;
 var
   difalTrib: TIcmsUfDestTributavel;
@@ -6279,6 +6356,12 @@ begin
     if (TTipoCalculo(tipo_calc_pc) = tcNenhum) or
        ((TTipoCalculo(tipo_calc_pc) = tcParcial) and (not calcPISCOFINSActive)) then
       Exit;
+
+    if (TTipoCalculo(tipo_calc_pc) = tcCompleto) and FOwnerNF.DeveZerarPisCofinsProprio then
+    begin
+      ZerarPisCofinsItem;
+      Exit;
+    end;
 
     {$REGION 'obtendo valor do icms, pois o piscofins é feito antes por conta da desoneracao'}
     valorIcmsTmp := 0;
@@ -6572,6 +6655,7 @@ var
   resultado: ResolverTributosRtcItemResult;
   baseCalculo: BaseCalculoIbsCbsModel;
   anoFatoGerador: SmallInt;
+  valorPisCalculadora, valorCofinsCalculadora, valorBaseCalculadora: Currency;
   compraGov: CompraGovernamentalInput;
   tipoEmissao: TipoEmissaoRtc;
   tpRegimeDocumento: TipoRegimeIbsCbsSimples;
@@ -6663,9 +6747,26 @@ begin
   else
     anoFatoGerador := FOwnerNF.GetAnoFatoGerador();
 
+  valorPisCalculadora := valor_pis;
+  valorCofinsCalculadora := valor_cofins;
+  valorBaseCalculadora := valor_total;
+  // O corte do PIS/Cofins próprio usa a data de emissão (data_contabil),
+  // enquanto o ano enviado à calculadora usa a data do fato gerador
+  // (saída/entrega); o indício/estado não altera esse ano. Numa nota emitida
+  // em dez/2026 com saída em jan/2027 o item e o XML seguem 2026, mas a
+  // calculadora usará 2027: subtraem-se PIS/Cofins próprios do valor total
+  // para preservar a exclusão da base e enviam-se valores zero para a
+  // calculadora não rejeitar valores não zero, sem alterar o ano do IBS/CBS.
+  if anoFatoGerador >= ANO_LIMITE_PIS_COFINS_CALCULADORA then
+  begin
+    valorBaseCalculadora := valorBaseCalculadora - valorPisCalculadora - valorCofinsCalculadora;
+    valorPisCalculadora := 0;
+    valorCofinsCalculadora := 0;
+  end;
+
   baseCalculo := BaseCalculoIbsCbsModel.Create(
     {AnoFatoGerador} anoFatoGerador,
-    {ValorBem} valor_total,
+    {ValorBem} valorBaseCalculadora,
     {AjusteAcrescimos} ( rateio_seguro + rateio_outdesp ),
     {Juros} 0,
     {Multas} 0,
@@ -6676,8 +6777,8 @@ begin
     {DemaisImportancias} 0,
     {ICMS}   valor_icm,    // ICMS ST ainda nao definido como fica
     {ISS}    valor_iss,
-    {PIS}    valor_pis,    // PIS ST?
-    {COFINS} valor_cofins,  // COFINS ST?
+    {PIS}    valorPisCalculadora,    // PIS ST?
+    {COFINS} valorCofinsCalculadora,  // COFINS ST?
     {IPI} valor_ipi,
     {DescontoIncondicional} rateio_desconto);
 

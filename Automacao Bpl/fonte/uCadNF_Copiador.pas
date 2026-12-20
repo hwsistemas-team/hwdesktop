@@ -1089,6 +1089,8 @@ begin
         if Nota.fequals('natureza_nf', 'E') then
           Nota.CopiarRegimeDoFornecedor(Nota.CopiadorNF.ClipBoardNF.Nota.chave_nfe,
             Nota.CopiadorNF.ClipBoardNF.Nota.crt, Nota.CopiadorNF.ClipBoardNF.Nota.tpregimeibscbs);
+
+        Nota.dataSet.FieldByName('PC_CORTE_SIT').Clear;
       end;
 
     except on E: Exception do

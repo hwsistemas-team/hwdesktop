@@ -732,6 +732,7 @@ type
     function validaDadosItem: boolean;
     function validaDadosImportacao: Boolean;
     function validaInscricaoSuframa: Boolean;
+    function validaConferenciaCortePisCofins: Boolean;
     function _validaDadosExportacao: Boolean;
     function conferenciaCegaFechada: boolean;
     function validarAntecipacaoST: Boolean;
@@ -4792,6 +4793,12 @@ begin
     dataSet.FieldByName('aliq_cofins_quant').AsFloat := vrDadosItem.aliq_cofins_quant;
     dataSet.FieldByName('valor_pis_st').AsFloat      := vrDadosItem.valor_pis_st;
     dataSet.FieldByName('valor_cofins_st').AsFloat   := vrDadosItem.valor_cofins_st;
+    
+    dataSet.FieldByName('piscofins').AsFloat      := vrDadosItem.piscofins;
+    dataSet.FieldByName('aliq_pis_st').AsFloat    := vrDadosItem.aliq_pis_st;
+    dataSet.FieldByName('aliq_cofins_st').AsFloat := vrDadosItem.aliq_cofins_st;
+    dataSet.FieldByName('base_pis_st').AsFloat    := vrDadosItem.base_pis_st;
+    dataSet.FieldByName('base_cofins_st').AsFloat := vrDadosItem.base_cofins_st;
 
     dataSet.FieldByName('base_ii').AsFloat          := IfThen(Copy(fstr('codigo_nop'), 1, 1) = '3', vrDadosItem.base_ii);
     dataSet.FieldByName('valor_despadu_ii').AsFloat := IfThen(Copy(fstr('codigo_nop'), 1, 1) = '3', vrDadosItem.valor_despadu_ii);
@@ -16064,6 +16071,8 @@ begin
         exit;
       if not validaInscricaoSuframa then
         exit;
+      if not validaConferenciaCortePisCofins then
+        exit;
       if dataSet.FieldByName('tipo_nf').AsString = 'V' then
         if dataSet.FieldByName('natureza_nf').AsString = 'S' then
         begin
@@ -23687,6 +23696,7 @@ begin
     dataSet.FieldByName('INDINTERMED').AsString := '0';
     dataSet.FieldByName('IMPORT_XML').AsString := strDataVersion;
     dataSet.FieldByName('CONF_ISUF').AsString := '';
+    dataSet.FieldByName('PC_CORTE_SIT').Clear;
     dataSet.FieldByName('NFE_VERSAO').AsString := strVer400;
     dataSet.FieldByName('NFE_TPEMIS').AsString := IfThen(vDadosIni.vEmp.vNfe.danfeFormaEmissao = 'SVC', '6', '1');
     dataSet.FieldByName('NFE_TPAMB').AsString := IfThen(vDadosIni.vEmp.vNfe.webServiceAmbiente = 'Produção', '1', '2');
@@ -28776,7 +28786,7 @@ function TNFCab.nfe_autorizacao(AprintAfter, AsendMail, AcomBol, AonlySel: Boole
   tipoDANFe: string): boolean;
 var
   AstrEnvio, AstrPrint, AstrMail, AstrMessage: string;
-  Acod: Integer;
+    Acod: Integer;
   I: Integer;
 begin
   AstrEnvio := '';
@@ -28791,16 +28801,16 @@ begin
   else
     SetArrayOfcod_nf;
 
-  if not dllNFe.AutorizarNFe(FarrayOfcod_nf)  then
-    AstrEnvio := dllNFe.retornoStr.Text;
+    if not dllNFe.AutorizarNFe(FarrayOfcod_nf)  then
+      AstrEnvio := dllNFe.retornoStr.Text;
 
-  if AsendMail then
-    if not dllNFe.nfe_email(FarrayOfcod_nf, False, False, True, AcomBol, '', '') then
-     AstrMail := dllNFe.retornoStr.Text;
+    if AsendMail then
+      if not dllNFe.nfe_email(FarrayOfcod_nf, False, False, True, AcomBol, '', '') then
+       AstrMail := dllNFe.retornoStr.Text;
 
-  if AprintAfter then
-    if not dllNFe.nfe_imprimir(FarrayOfcod_nf, True, False, '', tipoDANFe) then
-     AstrPrint := dllNFe.retornoStr.Text;
+    if AprintAfter then
+      if not dllNFe.nfe_imprimir(FarrayOfcod_nf, True, False, '', tipoDANFe) then
+       AstrPrint := dllNFe.retornoStr.Text;
 
   AstrMessage := '';
   if AstrEnvio <> '' then
@@ -33462,6 +33472,18 @@ begin
     buscas.Close;
   end;
 
+end;
+
+function TNFCab.validaConferenciaCortePisCofins: Boolean;
+begin
+  Result := True;
+  if fequals('modelo_nf', '55') and fequals('emissao_propria', 'S') 
+    and GetEmEdicao() 
+    and fequals('pc_corte_sit', 1) then
+  begin
+    ShowAtencao('O tratamento de PIS/Cofins desta NF está Pendente. Informe ''Normal 2027'' ou ''Fato gerador anterior'' antes de emitir.');
+    Result := False;
+  end;
 end;
 
 function TNFCab.validaInscricaoSuframa: Boolean;
@@ -38517,6 +38539,7 @@ begin
   FOwner.dataSet.FieldByName('emissao_propria').OnChange    := nil;
   FOwner.dataSet.FieldByName('verificar_mud_cfop').OnChange := nil;
   FOwner.dataSet.FieldByName('finalidadeid').OnChange       := nil;
+  FOwner.dataSet.FieldByName('PC_CORTE_SIT').OnChange       := nil;
   FOwner.dataSet.FieldByName('freteconta_tr').OnChange      := nil;
 
   //FOwner.dataSet.FieldByName('EMISSAO_PROPRIA').OnGetText := nil;

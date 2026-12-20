@@ -301,6 +301,7 @@ type
     FTpRegimeIbsCbs: IntegerNullable;
     FVIbsSN: CurrencyNullable;
     FVCbsSN: CurrencyNullable;
+    FPcCorteSit: IntegerNullable;
   public
     constructor Create(); overload;
     constructor Create(
@@ -587,7 +588,8 @@ type
       const ATpimp: IntegerNullable;
       const ATpRegimeIbsCbs: IntegerNullable;
       const AVIbsSN: CurrencyNullable;
-      const AVCbsSN: CurrencyNullable
+      const AVCbsSN: CurrencyNullable;
+      const APcCorteSit: IntegerNullable
     ); overload;
 
     function Clone(): EntityBase; override;
@@ -876,6 +878,7 @@ type
     property TpRegimeIbsCbs: IntegerNullable read FTpRegimeIbsCbs;
     property VIbsSN: CurrencyNullable read FVIbsSN;
     property VCbsSN: CurrencyNullable read FVCbsSN;
+    property PcCorteSit: IntegerNullable read FPcCorteSit;
   end;
 
   NotaFiscalEtdList = class(TObjectList)
@@ -1179,7 +1182,8 @@ constructor NotaFiscalEtd.Create(
       const ATpimp: IntegerNullable;
       const ATpRegimeIbsCbs: IntegerNullable;
       const AVIbsSN: CurrencyNullable;
-      const AVCbsSN: CurrencyNullable
+      const AVCbsSN: CurrencyNullable;
+      const APcCorteSit: IntegerNullable
 );
 begin
   Create();
@@ -1467,6 +1471,7 @@ begin
   FTpRegimeIbsCbs := ATpRegimeIbsCbs;
   FVIbsSN := AVIbsSN;
   FVCbsSN := AVCbsSN;
+  FPcCorteSit := APcCorteSit;
 end;
 
 function NotaFiscalEtd.Clone(): EntityBase;
@@ -1758,7 +1763,8 @@ begin
       FTpimp,
       FTpRegimeIbsCbs,
       FVIbsSN,
-      FVCbsSN
+      FVCbsSN,
+      FPcCorteSit
     );
 end;
 

@@ -77,6 +77,7 @@ type
     Fnumero_tr               : string;
     Fcrt                     : string;
     Ftpregimeibscbs          : Variant;
+    Fpc_corte_sit            : Variant;
     Fresultado_envio         : string;
     Fdata_autorizacao        : Variant;
     Fsituacao_nfe            : string;
@@ -330,6 +331,7 @@ type
     property numero_tr               : string   read Fnumero_tr                write Fnumero_tr;
     property crt                     : string   read Fcrt                      write Fcrt;
     property tpregimeibscbs          : Variant  read Ftpregimeibscbs           write Ftpregimeibscbs;
+    property pc_corte_sit            : Variant  read Fpc_corte_sit             write Fpc_corte_sit;
     property resultado_envio         : string   read Fresultado_envio          write Fresultado_envio;
     property data_autorizacao        : Variant  read Fdata_autorizacao         write Fdata_autorizacao;
     property situacao_nfe            : string   read Fsituacao_nfe             write Fsituacao_nfe;
@@ -605,6 +607,7 @@ begin
     AddField('NUMERO_TR'               , fkString  , 15                            );
     AddField('CRT'                     , fkString  , 1  , True , False, False, True);
     AddField('TPREGIMEIBSCBS'          , fkInteger , 0  , True , False, False, True);
+    AddField('PC_CORTE_SIT'            , fkInteger , 0  , True , False, False, True);
     AddField('RESULTADO_ENVIO'         , fkString  , 30                            );
     AddField('DATA_AUTORIZACAO'        , fkDateTime                                );
     AddField('SITUACAO_NFE'            , fkString  , 40                            );

@@ -127,7 +127,6 @@ type
   private
     function CreateObterConfiguracaoNFSeService(): IConfiguracaoNFSeService;
     function CreateResolverRegraFiscalIbsCbsService(): IResolverRegraFiscalIbsCbsService;
-    function CreateDecisaoCortePisCofinsService(): IDecisaoCortePisCofinsService;
     function CreateCalcularTributosNFSeService(): ICalcularTributosNFSeService;
     function CreatePrepararNFSeParaEmissaoService(): IPrepararNFSeParaEmissaoService;
     function CreateEmitirNFSeService(): IEmitirNFSeService;
@@ -281,6 +280,9 @@ type
     // Nota Fiscal
     function CreateObterQuantidadePendenciasSefazUseCase(): IObterQuantidadePendenciasSefazUseCase;
     function CreateResolverManualmentePendenciaSefazUseCase(): IResolverManualmentePendenciaSefazUseCase;
+
+    // Corte PIS/Cofins
+    function CreateDecisaoCortePisCofinsService(): IDecisaoCortePisCofinsService;
 	end;
 
 implementation
