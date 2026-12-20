@@ -2111,7 +2111,7 @@ end;
 procedure TfrmCadNFCe.bt_v2_menu_pagamentoClick(Sender: TObject);
 begin
   inherited;
-  if NFCe.ffloat('vnf') = 0 then
+  if NFCe.ValorTotalNFCe = 0 then
     v2_titulo_alerta('Sem valor para pagar')
   else
   begin
@@ -2753,7 +2753,7 @@ begin
     btCancelaPagamento.Click; // reset
 
   //if not (NFCe.EmEmissaoEx and NFCe.ConfigNFCe.Pedido.AutorizarComPgtoAuto) then
-    if (NFCe.Pagamento.ValorTotal >= NFCe.ffloat('vnf')) and (NFCe.ConfigNFCe.Regras.EmitirAposCompletarPagamentos) then
+    if (NFCe.Pagamento.ValorTotal >= NFCe.ValorTotalNFCe) and (NFCe.ConfigNFCe.Regras.EmitirAposCompletarPagamentos) then
       btAtalhoEmitir.Click;
 end;
 
@@ -3312,13 +3312,13 @@ begin
     with NFCe.ValidacaoQualquerAlteracao do
       if not Permitido then
         v2_titulo_alerta('[NFCe está %s %s%s]', [Status, Situacao, IfThen(TpEmiss = '9', ' Em Contingência')])
-      else if RoundTo(NFCe.Pagamento.ValorTotal, -2) >= NFCe.ffloat('vnf', -2) then
+      else if RoundTo(NFCe.Pagamento.ValorTotal, -2) >= RoundTo(NFCe.ValorTotalNFCe, -2) then
         v2_titulo_alerta('Valor dos pagamentos já atingiu o valor da NFC')
       else
       begin
         v2_titulo_alerta('Pagamentos [' + NFCe.Pagamento.TipoPagamento.fstr('nome_ctrl') + ']');
         currpag_reset;
-        currpag.Valor := NFCe.ffloat('vnf') - NFCe.Pagamento.ValorTotal;
+        currpag.Valor := NFCe.ValorTotalNFCe - NFCe.Pagamento.ValorTotal;
         currpag_to_form_pagamento;
         v2_form_pagamento_configura;
         THackWinControl(pn_v2_pag_valores).SelectFirst;
@@ -4541,7 +4541,7 @@ begin
       v2_titulo_error(NFCe.Pagamento.vMensagemErro)
     else
     begin
-      if NFCe.Pagamento.ValorTotal >= NFCe.ffloat('vnf') then
+      if NFCe.Pagamento.ValorTotal >= NFCe.ValorTotalNFCe then
       begin
         if NFCe.ConfigNFCe.Regras.EmitirAposCompletarPagamentos then
           v2_emitir
@@ -4685,18 +4685,18 @@ procedure TfrmCadNFCe.EventoAtualizarTotalPagamento;
 begin
   if NFCe.EmissaoRapida then
   begin
-    lb_v2_pag_vnf.Caption        := StrNumber(NFCe.ffloat('vnf'));
+    lb_v2_pag_vnf.Caption        := StrNumber(NFCe.ValorTotalNFCe);
     lb_v2_pag_pgto.Caption       := StrNumber(NFCe.Pagamento.ValorTotal);
-    lb_v2_pag_falta.Caption      := StrNumber(Abs(NFCe.Pagamento.ValorTotal - NFCe.ffloat('vnf')));
-    lb_v2_pag_trocofalta.Caption := IfThen(NFCe.Pagamento.ValorTotal > NFCe.ffloat('vnf'), 'Troco  ', 'Falta  ');
-    pn_v2_pag_concluido.Visible  := (RoundTo(NFCe.Pagamento.ValorTotal, -2) >= NFCe.ffloat('vnf', -2)) and (NFCe.fdif('situacao_nfce', sitAutorizada));
+    lb_v2_pag_falta.Caption      := StrNumber(Abs(NFCe.Pagamento.ValorTotal - NFCe.ValorTotalNFCe));
+    lb_v2_pag_trocofalta.Caption := IfThen(NFCe.Pagamento.ValorTotal > NFCe.ValorTotalNFCe, 'Troco  ', 'Falta  ');
+    pn_v2_pag_concluido.Visible  := (RoundTo(NFCe.Pagamento.ValorTotal, -2) >= RoundTo(NFCe.ValorTotalNFCe, -2)) and (NFCe.fdif('situacao_nfce', sitAutorizada));
     pn_v2_pag_concluido.Top      := -1;
   end
   else
   begin
     edPagamentValorTotal.AsValue := NFCe.Pagamento.ValorTotal;
-    edValorQueFaltaPagamento.AsValue := Abs(NFCe.dataSet.FieldByName('vnf').AsFloat - edPagamentValorTotal.AsValue);
-    Panel38.Caption := IfThen((NFCe.dataSet.FieldByName('vnf').AsFloat - edPagamentValorTotal.AsValue) < 0, 'Troco', 'Falta');
+    edValorQueFaltaPagamento.AsValue := Abs(NFCe.ValorTotalNFCe - edPagamentValorTotal.AsValue);
+    Panel38.Caption := IfThen((NFCe.ValorTotalNFCe - edPagamentValorTotal.AsValue) < 0, 'Troco', 'Falta');
   end;
 end;
 

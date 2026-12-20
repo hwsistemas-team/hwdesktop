@@ -78,6 +78,7 @@ HWNFeDX/ERP-ACBr-*.groupproj
 Automacao Bpl/ERP-*.bdsgroup
 Automacao Bpl/hwdesktop-*.bdsgroup
 Ativos/dpk/manifest_crc.txt
+.vscode/GTEMP.pas
 
 # Permite Bpl - Diretório de saída de compilacao
 !/bpl/*.rpt

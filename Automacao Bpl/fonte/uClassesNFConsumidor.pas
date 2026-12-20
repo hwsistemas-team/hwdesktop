@@ -569,6 +569,9 @@ type
     function ValidarIcmsItensDocumentoEmissao(out AMensagem: string): Boolean;
     function DocumentoJaEmitido: Boolean;
     function ReaproveitaXmlAssinado: Boolean;
+    function AlinharDataEmissaoAoCorte(const ASituacao, ATpemis, ADigval: string;
+      const AUsuarioSolicitaContingencia: Boolean; out AAlinhou: Boolean): Boolean;
+    procedure AtualizarTroco;
     procedure SomarTotaisTributosRTC();
     procedure CertificarPreenchimentoCamposCorretamente(APostar: Boolean = True);
 
@@ -603,6 +606,7 @@ type
     function PermiteAlteracaoPagamento: Boolean;
     function PermiteEmissao(var Astatus: string; var Asituacao: string): Boolean;
     function ValidacaoQualquerAlteracao: RNFCe_Validacao;
+    function ValorTotalNFCe: Double;
     function Emitir(UsuarioSolicitaContingencia: Boolean = False): Boolean;
     function EmitirRejeitadas(): Integer;
     function EmitirArray(ArrayNFCe: ArrayInts; enviarContingencias: Boolean): Integer;
@@ -722,6 +726,7 @@ type
     procedure SetValorAproximadosDosTributos();
     procedure SetDadosFiscaisProduto();
     procedure SetDadosFiscaisServico;
+    procedure ZerarPisCofinsExtintos;
     procedure dataSetNFCeItemGetText(Sender: TField; var Text: string; DisplayText: Boolean);
     procedure CalcFieldsDataSet(DataSet: TDataSet);
     procedure AtualizarInfFrete;
@@ -957,6 +962,8 @@ uses uDtmNFConsumidor, uDtmAtivo, IBDatabase, Forms, Windows, SysUtils,
   IntegerNullableUnit,
   ValidacaoOutputUnit,
   MarcoFiscalTypesUnit,
+  IDecisaoCortePisCofinsServiceUnit,
+  DecisaoCortePisCofinsTypesUnit,
   SituacaoSimplesDocumentoTypesUnit,
   ResolverTributosRtcItemInputUnit,
   ResolverTributosRtcItemResultUnit,
@@ -966,6 +973,7 @@ uses uDtmNFConsumidor, uDtmAtivo, IBDatabase, Forms, Windows, SysUtils,
   ValidarIbsSimplesRegimeEmissaoServiceUnit;
 
 function CrtDaEmpresaNFCe: Integer; forward;
+function PisCofinsPropriosExtintos(const ADhEmi: TDateTime): Boolean; forward;
 
 const
   SQL_DEVOLUCAO =
@@ -1627,10 +1635,24 @@ var
   baseCalculo: BaseCalculoIbsCbsModel;
   erros: TArrayString;
   I: Integer;
+  vliq, pis, cofins: Currency;
 begin
+  if PisCofinsPropriosExtintos(Input.DhFatoGerador) then
+  begin
+    vliq := Input.ValorLiquido - Input.PIS - Input.COFINS;
+    pis := 0;
+    cofins := 0;
+  end
+  else
+  begin
+    vliq := Input.ValorLiquido;
+    pis := Input.PIS;
+    cofins := Input.COFINS;
+  end;
+
   baseCalculo := BaseCalculoIbsCbsModel.Create(
     {AnoFatoGerador} YearOf(Input.DhFatoGerador),
-    {ValorBem} Input.ValorLiquido,
+    {ValorBem} vliq,
     {AjusteAcrescimos} Input.Acrescimos,
     {Juros} 0,
     {Multas} 0,
@@ -1641,8 +1663,8 @@ begin
     {DemaisImportancias} 0,
     {ICMS}   Input.ICMS,
     {ISS}    Input.ISS,
-    {PIS}    Input.PIS,
-    {COFINS} Input.COFINS,
+    {PIS}    pis,
+    {COFINS} cofins,
     {IPI} 0,
     {DescontoIncondicional} 0);
 
@@ -2413,7 +2435,9 @@ begin
       begin
         Result := False;
         if not Silent then
-          ShowAtencao('Erro ao Atualizar Informações Fiscais dos Itens. Erro: %s', [e.Message]);
+          ShowAtencao('Erro ao Atualizar Informações Fiscais dos Itens. Erro: %s', [e.Message])
+        else
+          SetLastMessage('Erro ao Atualizar Informações Fiscais dos Itens. Erro: ' + e.Message);
         registraErro('TNFCe.AtualizarInformacoesFiscaisItens Erro: ' + e.Message);
       end;
     end;
@@ -3315,6 +3339,7 @@ var
   utilsInfCompl: TSpedInfComplUtils;
   infCompl: TInfComplementarModel;
   txtInfCpl: string;
+  pisCofinsExtintos: Boolean;
 begin
   if dataSet.IsEmpty then
     Exit;
@@ -3422,6 +3447,7 @@ begin
         nfcDest.data_cad := Date;
         nfcDest.data_mod := Date;
         nfcDest.dhemi := Now;
+        pisCofinsExtintos := PisCofinsPropriosExtintos(nfcDest.dhemi);
 
         queryCons.Table('nfce_item', '*')
           .Equals('cod_nfce', nfcOrig.cod_nfce)
@@ -3567,6 +3593,11 @@ begin
                 nfcItList.Items[iItCod].cofins_vcofins:= 0;
                 nfcItList.Items[iItCod].cofins_qbcprod:= 0;
                 nfcItList.Items[iItCod].cofins_valiqprod:= 0;
+                if pisCofinsExtintos then
+                begin
+                  nfcItList.Items[iItCod].pis_cst := '';
+                  nfcItList.Items[iItCod].cofins_cst := '';
+                end;
                 nfcItList.Items[iItCod].comb_pglp:= 0;
                 nfcItList.Items[iItCod].comb_pgnn:= 0;
                 nfcItList.Items[iItCod].comb_pgni:= 0;
@@ -4115,8 +4146,9 @@ var
   CodNFCeAutorizada, CodNFCeOriginal: Integer;
   TipoImpressao: Integer;//0: Consumidor
   Adicional, Astatus, Asituacao: string;
-  ContingEm2Vias, OkImprimir: Boolean;
+  ContingEm2Vias, OkImprimir, Alinhou, RecalculoOk: Boolean;
 begin
+  Result := False;
   FLastMessage := '';
   CodNFCeOriginal := 0;
   try
@@ -4126,34 +4158,75 @@ begin
       begin
         SetLastMessage('Nenhum pagamento informado');
         Exit;
-      end
-      else if RoundTo(Pagamento.ValorTotal, -2) < ffloat('vnf', -2) then
+      end;
+
+      if fequals('indpres', '4') and fempty('indintermed') then
       begin
-        SetLastMessage('Valor total dos pagamentos não pode ser inferior ao valor da NFC-e');
+        SetLastMessage('Indicador de presença igual a "4: Entrega domicílio" e indicador de Intermediador/Marketplace não preenchido');
         Exit;
       end
-      else
+      else if fequals('indintermed', '1') and fempty('infintermed_cnpj') then
       begin
-        if fequals('indpres', '4') and fempty('indintermed') then
+        SetLastMessage('Operação com Intermediador/Marketplace e cnpj do intermediador não informado');
+        Exit;
+      end
+      else if fequals('indintermed', '1') and fempty('infintermed_idcadinttran') then
+      begin
+        SetLastMessage('Operação com Intermediador/Marketplace e identificação no intermediador não informada');
+        Exit;
+      end
+      else if fequals('indintermed', '1') and (not cgc(fstr('infintermed_cnpj'))) then
+      begin
+        SetLastMessage('CNPJ do Intermediador/Marketplace inválido');
+        Exit;
+      end;
+
+      if fint('cod_nfce') > 0 then
+      begin
+        buscas.Close;
+        buscas.SQL.Text := 'select situacao_nfce, tpemis, digval, cod_nfce_conting from nfce' +
+          ' where cod_nfce = ' + IntToStr(fint('cod_nfce')) +
+          ' and cod_empresa = ' + IntToStr(fint('cod_empresa'));
+        buscas.Open;
+        if (not buscas.IsEmpty) and (buscas.FieldByName('cod_nfce_conting').AsInteger = 0) then
         begin
-          SetLastMessage('Indicador de presença igual a "4: Entrega domicílio" e indicador de Intermediador/Marketplace não preenchido');
-          Exit;
-        end
-        else if fequals('indintermed', '1') and fempty('infintermed_cnpj') then
-        begin
-          SetLastMessage('Operação com Intermediador/Marketplace e cnpj do intermediador não informado');
-          Exit;
-        end
-        else if fequals('indintermed', '1') and fempty('infintermed_idcadinttran') then
-        begin
-          SetLastMessage('Operação com Intermediador/Marketplace e identificação no intermediador não informada');
-          Exit;
-        end
-        else if fequals('indintermed', '1') and (not cgc(fstr('infintermed_cnpj'))) then
-        begin
-          SetLastMessage('CNPJ do Intermediador/Marketplace inválido');
-          Exit;
+          if not AlinharDataEmissaoAoCorte(
+            buscas.FieldByName('situacao_nfce').AsString,
+            buscas.FieldByName('tpemis').AsString,
+            buscas.FieldByName('digval').AsString,
+            UsuarioSolicitaContingencia,
+            Alinhou) then
+            Exit;
+
+          if Alinhou then
+          begin
+            if Itens.dataSet.IsEmpty then
+              RecalculoOk := SalvarECalcular(False)
+            else
+              RecalculoOk := AtualizarInformacoesFiscaisItens(True);
+
+            if not RecalculoOk then
+            begin
+              Cancel;
+              CancelUpdates;
+              RollBackTransacao;
+              if dataSet.Active and (not dataSet.IsEmpty) and (dataSet.State = dsBrowse) then
+                dataSet.Edit;
+              if Trim(FLastMessage) = '' then
+                SetLastMessage('Falha ao atualizar as informações fiscais dos itens da NFC-e');
+              Exit;
+            end;
+
+            Pagamento.dataSet.Refresh;
+            AtualizarTroco;
+          end;
         end;
+      end;
+
+      if RoundTo(Pagamento.ValorTotal, -2) < RoundTo(ValorTotalNFCe, -2) then
+      begin
+        SetLastMessage('Valor total dos pagamentos não pode ser inferior ao valor da NFC-e. Acesse a NFC-e e corrija os pagamentos.');
+        Exit;
       end;
 
       // Antes de emitir, revalida o cabecalho do regime para a data e o
@@ -4473,6 +4546,7 @@ var
   Motivo             : string;
   MotivoFatal        : string;
   NotaIncluida       : Boolean;
+  Alinhou            : Boolean;
   Tentativas         : Smallint;//aqui o sistema salva as tentativas, maximo 30
   CountSelecionadas  : Integer;
   CountAutorizada    : Integer;
@@ -4591,6 +4665,7 @@ begin
       for I := Low(Processamento.ArrayNFCE) to High(Processamento.ArrayNFCE) do
       begin
         NotaIncluida := False;
+        Alinhou := False;
         try
           filterStr('cod_nfce = %d', [Processamento.ArrayNFCE[I]]);
           if dataSet.IsEmpty then
@@ -4600,6 +4675,17 @@ begin
             (fint('cod_nfce_conting') = 0) then
           begin
             FLastMessage := '';
+            if not AlinharDataEmissaoAoCorte(fstr('situacao_nfce'),
+              fstr('tpemis'), fstr('digval'), False, Alinhou) then
+            begin
+              if Trim(FLastMessage) <> '' then
+                Motivo := FLastMessage
+              else
+                Motivo := 'Falha ao alinhar a data de emissão ao corte de PIS/Cofins';
+              RetirarNotaDoLote(Motivo);
+              Continue;
+            end;
+
             if not ResolverRegimeSimplesCabecalho(resultadoRegime) then
             begin
               if Trim(FLastMessage) <> '' then
@@ -4625,10 +4711,12 @@ begin
               Continue;
             end;
 
-            if AplicarRegimeSimplesCabecalho(resultadoRegime) then
+            if AplicarRegimeSimplesCabecalho(resultadoRegime) or
+              (Alinhou and Itens.dataSet.IsEmpty) then
             begin
               try
-                dataSet.Post;
+                if dataSet.State in [dsEdit, dsInsert] then
+                  dataSet.Post;
                 if Itens.dataSet.IsEmpty then
                 begin
                   if not ApplyChanges(False) then
@@ -4657,6 +4745,16 @@ begin
                   Motivo := FLastMessage
                 else
                   Motivo := 'Falha na validacao fiscal da NFC-e';
+              end
+              else
+              begin
+                Pagamento.AbreRegistros;
+                if Alinhou then
+                  AtualizarTroco;
+                if Pagamento.dataSet.IsEmpty then
+                  Motivo := 'Nenhum pagamento informado'
+                else if RoundTo(Pagamento.ValorTotal, -2) < RoundTo(ValorTotalNFCe, -2) then
+                  Motivo := 'Valor total dos pagamentos não pode ser inferior ao valor da NFC-e. Acesse a NFC-e e corrija os pagamentos.';
               end;
             end;
 
@@ -7522,6 +7620,82 @@ begin
     not fequals('situacao_nfce', sitRejeitada);
 end;
 
+function TNFCe.ValorTotalNFCe: Double;
+begin
+  Result := dataSet.FieldByName('vnf').AsFloat;
+  if vDadosIni.strIn(fstr('NFE_VERSAO'), [strVerVazio, strVer310]) then
+    Exit;
+  if (fdate('dhemi') >= EncodeDate(2027, 01, 01)) and
+     (not dataSet.FieldByName('vnftot').IsNull) and
+     (dataSet.FieldByName('vnftot').AsFloat > Result) then
+    Result := dataSet.FieldByName('vnftot').AsFloat;
+end;
+
+procedure TNFCe.AtualizarTroco;
+var
+  Troco: Double;
+begin
+  if MatchText(fstr('NFE_VERSAO'), [strVerVazio, strVer310]) then
+    Exit;
+  Troco := Pagamento.ValorTroco;
+  if RoundTo(ffloat('vtroco'), -2) = RoundTo(Troco, -2) then
+    Exit;
+  if dataSet.State = dsBrowse then
+    dataSet.Edit;
+  dataSet.FieldByName('vtroco').AsFloat := Troco;
+  if HouveAlteracao then
+  begin
+    Apply;
+    CommitaTransacao;
+  end;
+  if dataSet.State = dsBrowse then
+    dataSet.Edit;
+end;
+
+function TNFCe.AlinharDataEmissaoAoCorte(const ASituacao, ATpemis,
+  ADigval: string; const AUsuarioSolicitaContingencia: Boolean;
+  out AAlinhou: Boolean): Boolean;
+var
+  DataHoraBanco: TDateTime;
+begin
+  Result := True;
+  AAlinhou := False;
+  try
+    if AUsuarioSolicitaContingencia then
+      Exit;
+    if Trim(ATpemis) = '9' then
+      Exit;
+    if (Trim(ATpemis) = '') and (ConfigNFCe.Config.tpemis = 9) then
+      Exit;
+    if not vDadosIni.strIn(Trim(ASituacao), [sitVazio, sitRejeitada]) then
+      Exit;
+    if (Trim(ASituacao) = sitVazio) and (Trim(ADigval) <> '') then
+      Exit;
+    if (not dataSet.Active) or dataSet.IsEmpty then
+      Exit;
+
+    DataHoraBanco := vDadosIni.getDataHoraBanco(buscas);
+    if PisCofinsPropriosExtintos(DateOf(DataHoraBanco)) =
+       PisCofinsPropriosExtintos(DateOf(fdatet('dhemi'))) then
+      Exit;
+
+    if not (dataSet.State in [dsEdit, dsInsert]) then
+      dataSet.Edit;
+    dataSet.FieldByName('dhemi').AsDateTime := DataHoraBanco;
+    dataSet.Post;
+    AAlinhou := True;
+  except
+    on E: Exception do
+    begin
+      AAlinhou := False;
+      Result := False;
+      SetLastMessage('Não foi possível alinhar a data de emissão da NFC-e ' +
+        'ao corte de PIS/Cofins. ' + E.Message);
+      registraErro('TNFCe.AlinharDataEmissaoAoCorte Erro: ' + E.Message);
+    end;
+  end;
+end;
+
 function TNFCe.ValidarIcmsItensDocumentoEmissao(out AMensagem: string): Boolean;
 var
   ItensIcms: IcmsDocumentoNFCeItens;
@@ -7777,7 +7951,7 @@ begin
     Result := True;
 
     Codigo   := dataSet.FieldByName('cod_nfce').AsInteger;
-    AvNF_Old := dataSet.FieldByName('vnf').AsFloat;
+    AvNF_Old := ValorTotalNFCe;
     try
       CertificarPreenchimentoCamposCorretamente();
 
@@ -7839,7 +8013,7 @@ begin
           end;
           dataSet.Edit;
           Itens.dataSet.Refresh;
-          if AvNF_Old <> dataSet.FieldByName('vnf').AsFloat then
+          if AvNF_Old <> ValorTotalNFCe then
             if Assigned(Pagamento.PagamentoChange) then
               Pagamento.PagamentoChange;
 
@@ -8926,15 +9100,15 @@ begin
 //      raiseExceptionCreate('NFC-e ' + Trim(buscas.FieldByName('situacao_nfce').AsString), '');
 //
     Pagamento.dataSet.Refresh;
-    if vDadosIni.StrToFloatFormat(dataSet.FieldByName('vnf').AsFloat, 2) <= 0 then
+    if vDadosIni.StrToFloatFormat(ValorTotalNFCe, 2) <= 0 then
       raiseExceptionCreate('Valor total da NFC menor ou igual a 0,00', '');
     if vDadosIni.StrToFloatFormat(Pagamento.ValorTotal, 2) <= 0 then
       raiseExceptionCreate('Total de pagamentos menor ou igual a 0,00', '');
-    Diferenca := Pagamento.ValorTotal - dataSet.FieldByName('vnf').AsFloat;
-    if RoundTo(Pagamento.ValorTotal, -2) < RoundTo(dataSet.FieldByName('vnf').AsFloat, -2) then
-      raiseExceptionCreate('Valor total dos pagamentos menor que o valor da NFC', '')
+    Diferenca := Pagamento.ValorTotal - ValorTotalNFCe;
+    if RoundTo(Pagamento.ValorTotal, -2) < RoundTo(ValorTotalNFCe, -2) then
+      raiseExceptionCreate('Valor total dos pagamentos menor que o valor da NFC. Acesse a NFC-e e corrija os pagamentos.', '')
     else if fstrin('NFE_VERSAO', [strVerVazio, strVer310]) then
-      if RoundTo(Pagamento.ValorTotal, -2) > RoundTo(dataSet.FieldByName('vnf').AsFloat, -2) then
+      if RoundTo(Pagamento.ValorTotal, -2) > RoundTo(ValorTotalNFCe, -2) then
         raiseExceptionCreate('Valor total dos pagamentos maior que o valor da NFC', '');
 
     if (Dest.fempty('cnpjcpf')) and (ffloat('vnf') >= 10000) then
@@ -10098,6 +10272,9 @@ begin
     dataSet.FieldByName('cofins_valiqprod').AsFloat := FProd.ffloat('aliq_cofins_diferenciada');
   end;
 
+  if PisCofinsPropriosExtintos(NFCeAOwer.fdate('dhemi')) then
+    ZerarPisCofinsExtintos;
+
   dataSet.FieldByName('cean').AsString := '';
   buscas.Close;
   buscas.SQL.Text := 'select cod_barra from cod_barra' +
@@ -10239,6 +10416,19 @@ begin
   if dataSet.FieldByName('cofins_cst').AsString = '01' then
     dataSet.FieldByName('cofins_pcofins').AsFloat := vDadosIni.vEmp.vAliqCOFINS;
 
+  if PisCofinsPropriosExtintos(NFCeAOwer.fdate('dhemi')) then
+    ZerarPisCofinsExtintos;
+end;
+
+procedure TNFCe_Itens.ZerarPisCofinsExtintos;
+begin
+  // CST vazio faz a biblioteca omitir os grupos de PIS/Cofins no XML.
+  dataSet.FieldByName('pis_cst').AsString := '';
+  dataSet.FieldByName('cofins_cst').AsString := '';
+  dataSet.FieldByName('pis_ppis').AsFloat := 0;
+  dataSet.FieldByName('cofins_pcofins').AsFloat := 0;
+  dataSet.FieldByName('pis_valiqprod').AsFloat := 0;
+  dataSet.FieldByName('cofins_valiqprod').AsFloat := 0;
 end;
 
 procedure TNFCe_Itens.SetProd(const Value: TNFC_Produtos);
@@ -11463,12 +11653,12 @@ end;
 
 function TNFCe_Pagamentos.GetPagamentoConcluido: Boolean;
 begin
-  Result := RoundTo(ValorTotal, -2) >= NFCeAOwer.ffloat('vnf',0 -2);
+  Result := RoundTo(ValorTotal, -2) >= RoundTo(NFCeAOwer.ValorTotalNFCe, -2);
 end;
 
 function TNFCe_Pagamentos.GetValorTroco: Double;
 begin
-  Result := RoundTo(ValorTotal, -2) - NFCeAOwer.ffloat('vnf',0 -2);
+  Result := RoundTo(ValorTotal, -2) - RoundTo(NFCeAOwer.ValorTotalNFCe, -2);
   if Result < 0 then
     Result := 0;
 end;
@@ -11498,7 +11688,7 @@ begin
     if (Alteracao) and (dataSet.IsEmpty) then
       Exit;
 
-    if NFCeAOwer.dataSet.FieldByName('vnf').AsFloat <= 0 then
+    if NFCeAOwer.ValorTotalNFCe <= 0 then
       raiseExceptionCreate('Pagamento não pode ser incluído. NFC-e sem valor', '');
 
     if NFCeAOwer.Itens.dataSet.RecordCount = 0 then
@@ -11509,7 +11699,7 @@ begin
 
     if not Alteracao then
     begin
-      Diferenca := (ValorTotal + Valor) - NFCeAOwer.dataSet.FieldByName('vnf').AsFloat;
+      Diferenca := (ValorTotal + Valor) - NFCeAOwer.ValorTotalNFCe;
       if vDadosIni.strIn(NFCeAOwer.dataSet.FieldByName('NFE_VERSAO').AsString, [strVerVazio, strVer310]) then
         if RoundTo(Diferenca, -2) > 0 then
           raiseExceptionCreate('Valor total do pagamento não pode ser superior ao valor da NFC', 'edValorPagamento');
@@ -11604,7 +11794,7 @@ begin
         end;
 
       Diferenca := ((ValorTotal + Valor) - dataSet.FieldByName('vpag').AsFloat ) -
-        NFCeAOwer.dataSet.FieldByName('vnf').AsFloat;
+        NFCeAOwer.ValorTotalNFCe;
       if vDadosIni.strIn(NFCeAOwer.dataSet.FieldByName('NFE_VERSAO').AsString, [strVerVazio, strVer310]) then
         if vDadosIni.StrToFloatFormat(Diferenca, 2) > 0 then
           raiseExceptionCreate('Valor total do pagamento não pode ser superior ao valor da NFC', 'edValorPagamento');
@@ -11718,7 +11908,7 @@ begin
       Exit;
 
     secaoAtual := Self.dataSet.RecordCount + 1;
-    valorPendente := IfThen(NFCeAOwer.ffloat('vnf', -2) > Self.ValorTotal, NFCeAOwer.ffloat('vnf', -2) - Self.ValorTotal);
+    valorPendente := IfThen(RoundTo(NFCeAOwer.ValorTotalNFCe, -2) > Self.ValorTotal, RoundTo(NFCeAOwer.ValorTotalNFCe, -2) - Self.ValorTotal);
 
     Result := TNFCe_TransacaoCartao.Create;
     Result.Efetuada := False;                            
@@ -13515,6 +13705,40 @@ begin
     Result := 2
   else
     Result := 3;
+end;
+
+function PisCofinsPropriosExtintos(const ADhEmi: TDateTime): Boolean;
+var
+  situacao: TSituacaoCortePisCofins;
+  DataEmissao: TDateTime;
+begin
+  if ADhEmi > 0 then
+    DataEmissao := ADhEmi
+  else
+    DataEmissao := Date;
+
+  try
+    situacao := Container.GetInstance().ErpFeaturesFactory
+      .CreateDecisaoCortePisCofinsService().Decidir(
+        // A NFC-e não possui indício do art. 408.
+        DateOf(DataEmissao), 0);
+  except
+    on E: Exception do
+      raise Exception.Create(
+        'Não foi possível definir o tratamento de PIS/Cofins da NFC-e. ' +
+        E.Message);
+  end;
+
+  case situacao of
+    scpExtinto:
+      Result := True;
+    scpAplica:
+      Result := False;
+  else
+    raise Exception.Create(
+      'Não foi possível definir o tratamento de PIS/Cofins da NFC-e. ' +
+      'Situação inesperada do corte de PIS/Cofins.');
+  end;
 end;
 
 { TributoDFeOrquestradorInput }

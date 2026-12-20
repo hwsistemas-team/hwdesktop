@@ -127,7 +127,6 @@ type
   private
     function CreateObterConfiguracaoNFSeService(): IConfiguracaoNFSeService;
     function CreateResolverRegraFiscalIbsCbsService(): IResolverRegraFiscalIbsCbsService;
-    function CreateDecisaoCortePisCofinsService(): IDecisaoCortePisCofinsService;
     function CreateCalcularTributosNFSeService(): ICalcularTributosNFSeService;
     function CreatePrepararNFSeParaEmissaoService(): IPrepararNFSeParaEmissaoService;
     function CreateEmitirNFSeService(): IEmitirNFSeService;
@@ -272,7 +271,7 @@ type
     function CreateObterAjusteRedBenefPcPorIdUseCase(): IObterAjusteRedBenefPcPorIdUseCase;
     function CreateRemoverAjusteRedBenefPcUseCase(): IRemoverAjusteRedBenefPcUseCase;
 
-    // FiscalDFe, Inf Complementar
+    // Inf Complementar
     function CreateListarInfComplPorTipoPcUseCase(): IListarInfComplPorTipoPcUseCase;
 
     // Alertas DFe
@@ -281,6 +280,9 @@ type
     // Nota Fiscal
     function CreateObterQuantidadePendenciasSefazUseCase(): IObterQuantidadePendenciasSefazUseCase;
     function CreateResolverManualmentePendenciaSefazUseCase(): IResolverManualmentePendenciaSefazUseCase;
+
+    // Fiscal DFe
+    function CreateDecisaoCortePisCofinsService(): IDecisaoCortePisCofinsService;
 	end;
 
 implementation
