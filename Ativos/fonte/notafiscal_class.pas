@@ -300,6 +300,7 @@ type
     Ftpregimeibscbs          : Variant;
     Fvibssn                  : Variant;
     Fvcbssn                  : Variant;
+    Fpc_corte_sit            : Variant;
   public
     constructor Create;
     destructor Destroy; override;
@@ -590,6 +591,7 @@ type
     property tpregimeibscbs          : Variant   read Ftpregimeibscbs           write Ftpregimeibscbs;
     property vibssn                  : Variant   read Fvibssn                   write Fvibssn;
     property vcbssn                  : Variant   read Fvcbssn                   write Fvcbssn;
+    property pc_corte_sit            : Variant   read Fpc_corte_sit            write Fpc_corte_sit;
   end;
 
   TNotafiscal_classList = class(TObjectList)
@@ -627,6 +629,7 @@ begin
   Ftpregimeibscbs          := Null;
   Fvibssn                  := Null;
   Fvcbssn                  := Null;
+  Fpc_corte_sit            := Null;
 end;
 
 destructor TNotafiscal_class.Destroy;
@@ -687,7 +690,7 @@ begin
             ' @ibsuf_vdif, @ibsuf_vdevtrib, @vibsuf, @ibsmun_vdif, @ibsmun_vdevtrib, @vibsmun, @vibs, @ibs_vcredpres,' +
             ' @ibs_vcredprescondsus, @cbs_vdif, @cbs_vdevtrib, @vcbs, @cbs_vcredpres, @cbs_vcredprescondsus, @vibsmono,' +
             ' @vcbsmono, @vibsmonoreten, @vcbsmonoreten, @vibsmonoret, @vcbsmonoret, @vibsestcred, @vcbsestcred, @vis,' +
-            ' @tpimp, @cindop, @tpregimeibscbs, @vibssn, @vcbssn';
+            ' @tpimp, @cindop, @tpregimeibscbs, @vibssn, @vcbssn, @pc_corte_sit';
   if (Trim(Aalias) <> '') and (Trim(Aalias) <> ':') then
     Aalias := Trim(Aalias) + '.';
   Result := StringReplace(Result, '@', Aalias, [rfReplaceAll]);
@@ -989,6 +992,11 @@ begin
       Fvcbssn := Null
     else
       Fvcbssn := ADataSet.FieldByName('VCBSSN').AsFloat;
+
+    if ADataSet.FieldByName('PC_CORTE_SIT').IsNull then
+      Fpc_corte_sit := Null
+    else
+      Fpc_corte_sit := ADataSet.FieldByName('PC_CORTE_SIT').AsInteger;
   end
   else
   begin
@@ -1293,6 +1301,14 @@ begin
       else
         Fvcbssn := ADataSet.FieldByName('VCBSSN').AsFloat;
     end;
+
+    if Assigned(ADataSet.FindField('PC_CORTE_SIT')) then
+    begin
+      if ADataSet.FieldByName('PC_CORTE_SIT').IsNull then
+        Fpc_corte_sit := Null
+      else
+        Fpc_corte_sit := ADataSet.FieldByName('PC_CORTE_SIT').AsInteger;
+    end;
   end;
 end;
 
@@ -1594,6 +1610,11 @@ begin
       ADataSet.ParamByName('VCBSSN').Value := Null
     else
       ADataSet.ParamByName('VCBSSN').AsFloat := Fvcbssn;
+
+    if VarIsNull(Fpc_corte_sit) then
+      ADataSet.ParamByName('PC_CORTE_SIT').Value := Null
+    else
+      ADataSet.ParamByName('PC_CORTE_SIT').AsInteger := Fpc_corte_sit;
   end
   else
   begin
@@ -1897,6 +1918,14 @@ begin
         ADataSet.ParamByName('VCBSSN').Value := Null
       else
         ADataSet.ParamByName('VCBSSN').AsFloat := Fvcbssn;
+    end;
+
+    if Assigned(ADataSet.Params.FindParam('PC_CORTE_SIT')) then
+    begin
+      if VarIsNull(Fpc_corte_sit) then
+        ADataSet.ParamByName('PC_CORTE_SIT').Value := Null
+      else
+        ADataSet.ParamByName('PC_CORTE_SIT').AsInteger := Fpc_corte_sit;
     end;
   end;
 end;

@@ -2930,6 +2930,8 @@ type
     bt_alterar_campos_iss: TSpeedButton;
     SpeedButton41: TSpeedButton;
     ed_conf_isuf: TDBLookupComboBox;
+    ed_pc_corte_sit: TDBLookupComboBox;
+    lb_corte_pis_cofins: TLabel;
     Label710: TLabel;
     Label712: TLabel;
     ed_vtot_trib: TEditHw;
@@ -4529,6 +4531,7 @@ type
     procedure nota_event_change_tipo_desppf;
     procedure nota_event_change_consumidor_final;
     procedure nota_event_change_finalidadeid;
+    procedure ed_pc_corte_sitChange;
     procedure nota_event_change_emissao_propria;
     procedure AtualizarHabilitacaoRegimeSimples;
     procedure nota_event_change_verificar_mud_cfop;
@@ -4589,6 +4592,7 @@ type
     lkRetFed: TDadosLookUp_OOP;
     lkTipoGuiaTransito: TDadosLookUp_OOP;
     lkTpRegibeIBSCBS, lkCRT: TDadosLookUp_OOP;
+    lkPcCorteSit: TDadosLookUp_OOP;
   public
     habilitaCamposCadastroNotaFiscalOnShow: Boolean;
     //Funcoes de Controle do Formulario
@@ -8360,6 +8364,7 @@ begin
     end
     else
       checaContingencia := CadNf.fdif('nfe_tpemis', '9')
+        and (CadNf.fint('pc_corte_sit') <> 1)
         and CadNf.fequals('tpimp', Ord(fidSimplificadoTipo2))
         and CadNf.fequals('situacao_nfe', sitEnviando)
         and ContainsText(CadNf.fstr('descricaoerro'), 'ERRO HTTP:');
@@ -10190,6 +10195,9 @@ procedure TfrmCadNF.ResolverEmissaoEmContingencia(CodigoNF: Integer);
 var
   Erro: WideString;
 begin
+  if not CadNf.validaConferenciaCortePisCofins then
+    Exit;
+
   Screen.Cursor := crHourGlass;
   try try
 
@@ -10223,6 +10231,9 @@ procedure TfrmCadNF.ResolverPendenciaSefaz(CodigoNF: Integer);
 var
   erros: WideString;
 begin
+  if not CadNf.validaConferenciaCortePisCofins then
+    Exit;
+
   if not DFeHwLib.ResolverPendenciaNFeSefaz(CodigoNF, erros) then
     ShowErro(erros)
   else
@@ -13666,6 +13677,8 @@ begin
     FreeAndNil(lkTpRegibeIBSCBS);
   if Assigned(lkCRT) then
     FreeAndNil(lkCRT);
+  if Assigned(lkPcCorteSit) then
+    FreeAndNil(lkPcCorteSit);
   CadNf.changesF.disableAll;
   CadNf.Free;
   CadNf := nil;
@@ -15960,6 +15973,15 @@ begin
      '3 - Normal',
      '4 - Simples Nacional - MEI'], ed_crt);
 
+  if not Assigned(lkPcCorteSit) then
+    lkPcCorteSit := TDadosLookUp_OOP.create;
+  lkPcCorteSit.setDadosDataSetV(ftInteger,
+    [Null, 1, 2, 3],
+    ['',
+     'Pendente',
+     'Normal 2027 (PIS/Cofins zerados)',
+     'Fato gerador anterior (tratamento de 2026)'], ed_pc_corte_sit);
+
   if not Assigned(FlkColCidade) then
   begin
     FlkColCidade := TDadosLookUp_OOP.create;
@@ -16702,6 +16724,17 @@ begin
 end;
 
 procedure TfrmCadNF.nota_event_change_finalidadeid;
+begin
+  if (ActiveControl = BitBtn5) or (ActiveControl = BitBtn6) then
+    exit;
+
+  if not (CadNf.dataSet.State in [dsEdit, dsInsert]) then
+    exit;
+
+  CadNf.somaTotaisNF(True);
+end;
+
+procedure TfrmCadNF.ed_pc_corte_sitChange;
 begin
   if (ActiveControl = BitBtn5) or (ActiveControl = BitBtn6) then
     exit;

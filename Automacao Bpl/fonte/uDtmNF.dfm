@@ -3149,6 +3149,10 @@ object dtmNF: TdtmNF
       Precision = 18
       Size = 2
     end
+    object cdsNfPC_CORTE_SIT: TSmallintField
+      DisplayLabel = 'Situa'#231#227'o do corte PIS/COFINS'
+      FieldName = 'PC_CORTE_SIT'
+    end
   end
   object dsNf: TDataSource
     AutoEdit = False

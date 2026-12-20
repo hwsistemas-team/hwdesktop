@@ -4670,6 +4670,25 @@ inherited frmCadNF: TfrmCadNF
                               TabOrder = 66
                               OnEnter = campoEnterPerform
                             end
+                            object lb_corte_pis_cofins: TLabel
+                              Left = 194
+                              Top = 290
+                              Width = 100
+                              Height = 13
+                              Caption = 'Corte PIS/Cofins'
+                            end
+                            object ed_pc_corte_sit: TDBLookupComboBox
+                              Left = 194
+                              Top = 307
+                              Width = 143
+                              Height = 21
+                              DataField = 'PC_CORTE_SIT'
+                              DataSource = dtmNF.dsNf
+                              DropDownWidth = 360
+                              TabOrder = 72
+                              TabStop = False
+                              Enabled = True
+                            end
                           end
                         end
                         object tsnf_Transporte: TTabSheet
