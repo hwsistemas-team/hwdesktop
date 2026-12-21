@@ -1018,7 +1018,8 @@ uses
   ValidarTotaisTributacaoSimplesServiceUnit,
   ValidarIbsSimplesRegimeEmissaoServiceUnit, ResolverRegraFiscalIbsCbsTypesUnit,
   OperacaoFiscalCondicaoEtdUnit, ObterAtividadeSimplesEmitenteUseCaseUnit,
-  ValidarDevolucaoGruposRtcServiceUnit;
+  ValidarDevolucaoGruposRtcServiceUnit, CustoEntradaRtcTypesUnit,
+  CustoEntradaRtcServiceUnit;
 
 function  Compactar(Caminho,Caption: PChar): PChar; stdcall; external 'Compacta.dll';
 
@@ -1030,6 +1031,31 @@ begin
     Result := '2'
   else
     Result := '3';
+end;
+
+function ResolverApuracaoCustoRtc(AEmpresaId: Integer;
+  ADataDocumento: TDate): ApuracaoAdquirente;
+var
+  Crt: Integer;
+  Resultado: ResultadoRegimeDocumento;
+  Situacao: SituacaoSimplesDocumento;
+begin
+  Crt := StrToIntDef(CrtDoRegimeEmpresa, 0);
+  if Crt = 3 then
+  begin
+    // CRT 3 não consulta o regime do Simples: IBS e CBS ficam regulares.
+    Result.Ibs := matRegular;
+    Result.Cbs := matRegular;
+    Exit;
+  end;
+
+  Resultado := Container.GetInstance().ErpFeaturesFactory
+    .CreateResolverRegimeDocumentoUseCase().Executar(AEmpresaId, Crt,
+      ADataDocumento, AmbienteExecucao.DeProducao(
+        vDadosIni.vEmp.vNfe.webServiceAmbiente = 'Produção'), True,
+      trisNaoInformado, False);
+  Situacao := Resultado.Situacao;
+  Result := CustoEntradaRtcService.ApuracaoDaSituacao(Situacao);
 end;
 
 function AplicarRegimeSimplesDocumento(ADataSet: TDataSet; AEmpresaId: Integer;
@@ -13076,6 +13102,11 @@ var
   ListaErros, ListaAlerta: TStrings;
   I: Integer;
   AntST: TNFItem_AntecipacaoST;
+  vEntradaRtc: EntradaCustoRtc;
+  vResultadoRtc: ResultadoCustoRtc;
+  vContextoRtc: TributoDFeContextEtd;
+  vApuracaoRtc: ApuracaoAdquirente;
+  vApuracaoResolvida: Boolean;
 begin
   Result := False;
   try
@@ -13121,6 +13152,7 @@ begin
     ListaErros.Clear;
     ListaAlerta := TStringList.Create;
     ListaAlerta.Clear;
+    vApuracaoResolvida := False;
     vItem.dataSet.First;
     while not vItem.dataSet.Eof do
     begin
@@ -13300,6 +13332,38 @@ begin
           vValorContabil                  := vValorContabil                  - ((vItem.ffloat('valor_pis') + vItem.ffloat('valor_cofins')) / vItem.QtdeCalcCusto);
           vValorPr_Cusc_prod              := vValorPr_Cusc_prod              - ((vItem.ffloat('valor_pis') + vItem.ffloat('valor_cofins')) / vItem.QtdeCalcCusto);
         end;
+
+        vEntradaRtc := EntradaCustoRtc.Nova;
+        vEntradaRtc.DataCompetencia := fdate('data_contabil');
+        vEntradaRtc.Quantidade := vItem.QtdeCalcCusto;
+        vEntradaRtc.DespesasAduaneiras := vItem.ffloat('valor_despadu_ii');
+        vEntradaRtc.Iof := vItem.ffloat('valor_iof_ii');
+        if not vItem.fempty('dfe_trib_id') then
+        begin
+          vContextoRtc := vItem.FTributos.GetItem(vItem.fstr('dfe_trib_id'));
+          try
+            CustoEntradaRtcService.PreencherTributos(vContextoRtc, vEntradaRtc);
+            if CustoEntradaRtcService.PrecisaApuracao(vEntradaRtc) then
+            begin
+              if not vApuracaoResolvida then
+              begin
+                vApuracaoRtc := ResolverApuracaoCustoRtc(fint('cod_empresa'),
+                  fdate('data_contabil'));
+                vApuracaoResolvida := True;
+              end;
+              vEntradaRtc.Apuracao := vApuracaoRtc;
+            end;
+          finally
+            vContextoRtc.Free;
+          end;
+        end;
+        vResultadoRtc := CustoEntradaRtcService.Calcular(vEntradaRtc);
+        vValorReposicao := vValorReposicao + vResultadoRtc.AcrescimoRtc +
+          vResultadoRtc.AjusteImportacao;
+        vValorContabil := vValorContabil + vResultadoRtc.AcrescimoRtc +
+          vResultadoRtc.AjusteImportacao - vResultadoRtc.CreditoRtc;
+        vValorPr_Cusc_prod := vValorPr_Cusc_prod + vResultadoRtc.AcrescimoRtc +
+          vResultadoRtc.AjusteImportacao - vResultadoRtc.CreditoRtc;
 
         vItem.dataSet.Edit;
 
