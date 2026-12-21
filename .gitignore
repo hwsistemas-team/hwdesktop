@@ -124,3 +124,6 @@ scripts/database/schema/.export-*/
 
 ### Permite exclusivos especificos.
 !/Hw Gestor/fontes/html.res
+# Added by code-review-graph
+.code-review-graph/
+.ai/context/code-review-graph.md

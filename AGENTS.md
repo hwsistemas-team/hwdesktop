@@ -37,6 +37,10 @@ When a Workflow requires role separation, follow .ai/agents/README.md and
 Before every delegation, resolve and record routing as that protocol requires; it
 reads .ai/local/orchestration.md when present, and a summary does not replace it.
 
+When Code Review Graph is available and useful for the task, follow
+[the local graph guidance](.ai/context/code-review-graph.md). If the file does
+not exist, it means it is not available.
+
 For Modern/ work, read Modern/AGENTS.md. For Next/ work or a Modern source marked
 with a Next compatibility header, read Next/AGENTS.md. For Modern and Next Delphi
 sources, load .ai/rules/delphi-coding-standards.md according to its path scope.
@@ -69,6 +73,9 @@ Tool directories (.kilo/, .opencode/, .agents/ and other generated adapters) are
 discovery bridges, not independent sources of project rules or procedures.
 
 ## Compatibility and operations
+
+For local agent tools that require Python, use the executable specified by
+`HW_AGENT_PYTHON`. If the variable is unset, use Python from `PATH`.
 
 Much of HWDESKTOP targets Delphi 2006/Win32; selected DLLs use Rio 10.3.3. Identify
 each affected project's compiler and source boundary. A Rio consumer does not make
