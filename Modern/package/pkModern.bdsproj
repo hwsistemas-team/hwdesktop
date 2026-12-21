@@ -572,7 +572,9 @@
     ..\ERP.Features\Core\Domain\Services\TributosDFe\TributosDFeServiceTypes.pas;
     ..\ERP.Features\Core\Domain\Services\TributosDFe\TributosDFeSerivceUnit.pas;
     ..\ERP.Features\Core\Domain\Types\Fiscal\SituacaoSimplesDocumentoTypesUnit.pas;
+    ..\ERP.Features\Core\Domain\Types\Fiscal\CustoEntradaRtcTypesUnit.pas;
     ..\ERP.Features\Core\Domain\Services\TributosDFe\SituacaoSimplesDocumentoServiceUnit.pas;
+    ..\ERP.Features\Core\Domain\Services\TributosDFe\CustoEntradaRtcServiceUnit.pas;
     ..\ERP.Features\Core\Domain\Services\TributosDFe\ExigenciaGruposRtcServiceUnit.pas;
     ..\ERP.Features\Core\Domain\Services\TributosDFe\TipoRegraInclusaoServiceUnit.pas;
     ..\ERP.Features\Core\Domain\Services\TributosDFe\TributacaoSimplesMapperUnit.pas;

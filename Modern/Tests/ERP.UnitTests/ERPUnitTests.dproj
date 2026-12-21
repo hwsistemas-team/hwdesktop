@@ -241,6 +241,7 @@
         <DCCReference Include="Application\UseCases\TributosDFe\Test_ObterAtividadeSimplesEmitenteUseCase.pas"/>
         <DCCReference Include="Domain\Services\TributosDFe\Test_SituacaoSimplesDocumentoService.pas"/>
         <DCCReference Include="Domain\Services\TributosDFe\Test_ExigenciaGruposRtcService.pas"/>
+        <DCCReference Include="Domain\Services\TributosDFe\Test_CustoEntradaRtcService.pas"/>
         <DCCReference Include="Domain\Services\TributosDFe\Test_TipoRegraInclusaoService.pas"/>
         <DCCReference Include="Domain\Services\TributosDFe\Test_TributacaoSimplesMapper.pas"/>
         <DCCReference Include="Domain\Services\TributosDFe\Test_ValidarTotaisTributacaoSimplesService.pas"/>

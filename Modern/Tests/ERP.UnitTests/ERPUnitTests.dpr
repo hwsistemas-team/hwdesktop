@@ -69,6 +69,7 @@ uses
   Test_ObterAtividadeSimplesEmitenteUseCase in 'Application\UseCases\TributosDFe\Test_ObterAtividadeSimplesEmitenteUseCase.pas',
   Test_SituacaoSimplesDocumentoService in 'Domain\Services\TributosDFe\Test_SituacaoSimplesDocumentoService.pas',
   Test_ExigenciaGruposRtcService in 'Domain\Services\TributosDFe\Test_ExigenciaGruposRtcService.pas',
+  Test_CustoEntradaRtcService in 'Domain\Services\TributosDFe\Test_CustoEntradaRtcService.pas',
   Test_TipoRegraInclusaoService in 'Domain\Services\TributosDFe\Test_TipoRegraInclusaoService.pas',
   Test_TributacaoSimplesMapper in 'Domain\Services\TributosDFe\Test_TributacaoSimplesMapper.pas',
   Test_ValidarTotaisTributacaoSimplesService in 'Domain\Services\TributosDFe\Test_ValidarTotaisTributacaoSimplesService.pas',
