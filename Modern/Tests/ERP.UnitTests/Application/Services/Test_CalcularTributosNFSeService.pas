@@ -71,6 +71,7 @@ uses
   MarcoFiscalConstantsUnit,
   FakeDecisaoCortePisCofinsServiceUnit,
   FakeMarcoFiscalRepositoryUnit,
+  FakeMarcoFiscalCacheUnit,
   NFSeCalculoAplicadorServiceUnit,
   Classes;
 
@@ -791,7 +792,7 @@ begin
 
   FDecisaoFake.ConfigurarSituacaoRetencao(ASituacaoRetencao);
   FDecisaoFake.ConfigurarDelegado(DecisaoCortePisCofinsService.Create(
-    MarcoFiscalVigenciaResolver.Create(FMarcoRepo)));
+    MarcoFiscalVigenciaResolver.Create(FMarcoRepo, TFakeMarcoFiscalCache.Create)));
   FServico := CriarServico(FDecisaoFake, AUsarServicosReais);
 end;
 

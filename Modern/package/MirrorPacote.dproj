@@ -220,6 +220,13 @@
         <DCCReference Include="..\ERP.Features\Core\Domain\Ports\IMarcoFiscalRepositoryUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\IMarcoFiscalVigenciaResolverUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalVigenciaResolverUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\IMarcoFiscalCacheUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalCacheUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Domain\Ports\ISincronizacaoEstadoRepositoryUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Domain\Ports\ISincronizacaoLockServiceUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Domain\Ports\ISincronizacaoConfiguracaoProviderUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Adapters\Secondary\Repositories\SincronizacaoRotinaRepositoryUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Adapters\Secondary\Services\MarcoFiscalSincronizacaoConfiguracaoUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Types\Fiscal\DecisaoCortePisCofinsTypesUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\IDecisaoCortePisCofinsServiceUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\DecisaoCortePisCofinsServiceUnit.pas"/>

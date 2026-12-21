@@ -415,6 +415,13 @@
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Ports\IMarcoFiscalRepositoryUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Services\Fiscal\IMarcoFiscalVigenciaResolverUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalVigenciaResolverUnit.pas"/>
+        <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Services\Fiscal\IMarcoFiscalCacheUnit.pas"/>
+        <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalCacheUnit.pas"/>
+        <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Ports\ISincronizacaoEstadoRepositoryUnit.pas"/>
+        <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Ports\ISincronizacaoLockServiceUnit.pas"/>
+        <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Ports\ISincronizacaoConfiguracaoProviderUnit.pas"/>
+        <DCCReference Include="..\Modern\ERP.Features\Adapters\Secondary\Repositories\SincronizacaoRotinaRepositoryUnit.pas"/>
+        <DCCReference Include="..\Modern\ERP.Features\Adapters\Secondary\Services\MarcoFiscalSincronizacaoConfiguracaoUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalPadraoRegistryUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Entities\Fiscal\MarcoFiscalEtdUnit.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Types\Fiscal\MarcoFiscalTypesUnit.pas"/>

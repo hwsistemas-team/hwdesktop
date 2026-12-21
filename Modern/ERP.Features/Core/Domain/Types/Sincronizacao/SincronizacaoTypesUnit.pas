@@ -93,6 +93,9 @@ type
       const AUltimaSincronizacao, AUltimaTentativa: TDateTime;
       const AResultado: string): TSincronizacaoEstado; static;
 
+    function ProximaExecucaoPrevista(
+      const AConfig: TConfiguracaoRotinaSincronizacao): TDateTime;
+
     property Cursor: SmallInt read FCursor;
     property UltimaSincronizacao: TDateTime read FUltimaSincronizacao;
     property UltimaTentativa: TDateTime read FUltimaTentativa;
@@ -110,6 +113,9 @@ function TipoResultadoSincronizacaoToString(
   const ATipo: TTipoResultadoSincronizacao): string;
 
 implementation
+
+uses
+  DateUtils;
 
 { TResultadoSincronizacao }
 
@@ -199,6 +205,25 @@ begin
   Result.FUltimaSincronizacao := AUltimaSincronizacao;
   Result.FUltimaTentativa := AUltimaTentativa;
   Result.FResultado := AResultado;
+end;
+
+function TSincronizacaoEstado.ProximaExecucaoPrevista(
+  const AConfig: TConfiguracaoRotinaSincronizacao): TDateTime;
+var
+  UltimaTentativaFalhou: Boolean;
+begin
+  // Resultado so desempata quando os instantes da tentativa e do sucesso coincidem.
+  UltimaTentativaFalhou := (FUltimaTentativa > FUltimaSincronizacao) or
+    ((FUltimaSincronizacao > 0) and
+     (FUltimaTentativa = FUltimaSincronizacao) and
+     (FResultado = 'falha'));
+
+  if UltimaTentativaFalhou then
+    Result := IncMinute(FUltimaTentativa, AConfig.FrequenciaFalhaMinutos)
+  else if FUltimaSincronizacao <= 0 then
+    Result := 0
+  else
+    Result := IncMinute(FUltimaSincronizacao, AConfig.FrequenciaSucessoMinutos);
 end;
 
 function ModoSincronizacaoFromString(const AValor: string;

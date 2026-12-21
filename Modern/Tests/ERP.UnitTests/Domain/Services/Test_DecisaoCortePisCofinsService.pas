@@ -76,12 +76,14 @@ implementation
 uses
   MarcoFiscalVigenciaResolverUnit,
   FakeMarcoFiscalVigenciaResolverUnit,
+  FakeMarcoFiscalCacheUnit,
   MarcoFiscalConstantsUnit;
 
 procedure TTestDecisaoCortePisCofinsService.Setup;
 begin
   FRepository := TFakeMarcoFiscalRepository.Create;
-  FResolver := MarcoFiscalVigenciaResolver.Create(FRepository);
+  FResolver := MarcoFiscalVigenciaResolver.Create(FRepository,
+    TFakeMarcoFiscalCache.Create);
   FService := DecisaoCortePisCofinsService.Create(FResolver);
 end;
 

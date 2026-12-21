@@ -202,12 +202,14 @@
         <DCCReference Include="Support\Fakes\FakeSincronizacaoEstadoRepositoryUnit.pas"/>
         <DCCReference Include="Support\Fakes\FakeContextoSincronizacaoUnit.pas"/>
         <DCCReference Include="Support\Fakes\FakeSincronizacaoLockServiceUnit.pas"/>
+        <DCCReference Include="Support\Fakes\FakeMarcoFiscalCacheUnit.pas"/>
         <DCCReference Include="Support\Fakes\FakeMarcoFiscalVigenciaResolverUnit.pas"/>
         <DCCReference Include="Support\Fakes\FakeDecisaoCortePisCofinsServiceUnit.pas"/>
         <DCCReference Include="Domain\Types\Test_MarcoFiscalTypes.pas"/>
         <DCCReference Include="Domain\Types\Test_SincronizacaoTypes.pas"/>
         <DCCReference Include="Domain\Services\Test_MarcoFiscalPadraoRegistry.pas"/>
         <DCCReference Include="Domain\Services\Test_MarcoFiscalVigenciaResolver.pas"/>
+        <DCCReference Include="Domain\Services\Test_MarcoFiscalCache.pas"/>
         <DCCReference Include="Domain\Services\Test_DecisaoCortePisCofinsService.pas"/>
         <DCCReference Include="Adapters\Test_MarcoFiscalApiReader.pas"/>
         <DCCReference Include="Adapters\Test_MarcoFiscalApiReaderOrigem.pas"/>

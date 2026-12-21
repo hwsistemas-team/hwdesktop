@@ -8,7 +8,9 @@ uses
   MarcoFiscalTypesUnit,
   IMarcoFiscalVigenciaResolverUnit,
   MarcoFiscalVigenciaResolverUnit,
-  FakeMarcoFiscalRepositoryUnit;
+  ISincronizacaoEstadoRepositoryUnit,
+  FakeMarcoFiscalRepositoryUnit,
+  FakeSincronizacaoEstadoRepositoryUnit;
 
 type
   [TestFixture]
@@ -16,7 +18,10 @@ type
   private
     FRepository: TFakeMarcoFiscalRepository;
     FResolver: IMarcoFiscalVigenciaResolver;
+    FEstado: TFakeSincronizacaoEstadoRepository;
+    FEstadoIntf: ISincronizacaoEstadoRepository;
 
+    function CriarResolverComCache: IMarcoFiscalVigenciaResolver;
     function Resolver(const AChave: string;
       const AAmbiente: AmbienteExecucao): TDate;
     function EstaAtiva(const AChave: string;
@@ -60,23 +65,46 @@ type
 
     [Test]
     procedure DevePrevalecerMarcoLocalSobrePadraoDoCortePisCofins;
+
+    [Test]
+    procedure DeveReutilizarVigenciasDoCacheSemNovaLeitura;
+
+    [Test]
+    procedure DeveGuardarNoCacheOPadraoDeMarcoAusenteNoBanco;
+
+    [Test]
+    procedure DeveLerDoBancoQuandoEstadoDaSincronizacaoFalha;
   end;
 
 implementation
 
 uses
-  MarcoFiscalConstantsUnit;
+  MarcoFiscalConstantsUnit,
+  MarcoFiscalCacheUnit,
+  FakeMarcoFiscalCacheUnit,
+  MarcoFiscalSincronizacaoConfiguracaoUnit;
 
 procedure TTestMarcoFiscalVigenciaResolver.Setup;
 begin
   FRepository := TFakeMarcoFiscalRepository.Create;
-  FResolver := MarcoFiscalVigenciaResolver.Create(FRepository);
+  FResolver := MarcoFiscalVigenciaResolver.Create(FRepository,
+    TFakeMarcoFiscalCache.Create);
+  FEstado := TFakeSincronizacaoEstadoRepository.Create;
+  FEstadoIntf := FEstado;
 end;
 
 procedure TTestMarcoFiscalVigenciaResolver.TearDown;
 begin
   FResolver := nil;
+  FEstadoIntf := nil;
+  FEstado := nil;
   FRepository.Free;
+end;
+
+function TTestMarcoFiscalVigenciaResolver.CriarResolverComCache: IMarcoFiscalVigenciaResolver;
+begin
+  Result := MarcoFiscalVigenciaResolver.Create(FRepository,
+    TMarcoFiscalCache.Create(FEstadoIntf, TMarcoFiscalSincronizacaoConfiguracao.Create));
 end;
 
 function TTestMarcoFiscalVigenciaResolver.Resolver(const AChave: string;
@@ -220,6 +248,56 @@ begin
     Resolver(CHAVE_PISCOFINS_EXTINCAO_CORTE, AmbienteExecucao.Homologacao));
   Assert.IsTrue(EstaAtiva(CHAVE_PISCOFINS_EXTINCAO_CORTE,
     AmbienteExecucao.Homologacao, EncodeDate(2027, 3, 1)));
+end;
+
+procedure TTestMarcoFiscalVigenciaResolver.DeveReutilizarVigenciasDoCacheSemNovaLeitura;
+var
+  ResolverComCache: IMarcoFiscalVigenciaResolver;
+  Chave: ChaveMarcoFiscal;
+begin
+  FRepository.ConfigurarMarco(CHAVE_NFSE_NT009_CINDOP,
+    EncodeDate(2026, 12, 7), EncodeDate(2026, 11, 28), 42);
+  ResolverComCache := CriarResolverComCache;
+  Chave := ChaveMarcoFiscal.Create(CHAVE_NFSE_NT009_CINDOP);
+
+  Assert.AreEqual(EncodeDate(2026, 12, 7),
+    ResolverComCache.Resolver(Chave, AmbienteExecucao.Producao));
+  Assert.AreEqual(EncodeDate(2026, 11, 28),
+    ResolverComCache.Resolver(Chave, AmbienteExecucao.Homologacao));
+  Assert.AreEqual(1, FRepository.ChamadasLeitura);
+end;
+
+procedure TTestMarcoFiscalVigenciaResolver.DeveGuardarNoCacheOPadraoDeMarcoAusenteNoBanco;
+var
+  ResolverComCache: IMarcoFiscalVigenciaResolver;
+  Chave: ChaveMarcoFiscal;
+begin
+  ResolverComCache := CriarResolverComCache;
+  Chave := ChaveMarcoFiscal.Create(CHAVE_PISCOFINS_EXTINCAO_CORTE);
+
+  Assert.AreEqual(EncodeDate(2027, 1, 1),
+    ResolverComCache.Resolver(Chave, AmbienteExecucao.Producao));
+  Assert.AreEqual(EncodeDate(2027, 1, 1),
+    ResolverComCache.Resolver(Chave, AmbienteExecucao.Producao));
+  Assert.AreEqual(1, FRepository.ChamadasLeitura);
+end;
+
+procedure TTestMarcoFiscalVigenciaResolver.DeveLerDoBancoQuandoEstadoDaSincronizacaoFalha;
+var
+  ResolverComCache: IMarcoFiscalVigenciaResolver;
+  Chave: ChaveMarcoFiscal;
+begin
+  FRepository.ConfigurarMarco(CHAVE_NFSE_NT009_CINDOP,
+    EncodeDate(2026, 12, 7), EncodeDate(2026, 11, 28), 42);
+  FEstado.FalharLeitura := True;
+  ResolverComCache := CriarResolverComCache;
+  Chave := ChaveMarcoFiscal.Create(CHAVE_NFSE_NT009_CINDOP);
+
+  Assert.AreEqual(EncodeDate(2026, 12, 7),
+    ResolverComCache.Resolver(Chave, AmbienteExecucao.Producao));
+  Assert.AreEqual(EncodeDate(2026, 12, 7),
+    ResolverComCache.Resolver(Chave, AmbienteExecucao.Producao));
+  Assert.AreEqual(2, FRepository.ChamadasLeitura);
 end;
 
 initialization

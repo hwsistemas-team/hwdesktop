@@ -444,7 +444,8 @@ function ErpFeaturesFactory.CreateDecisaoCortePisCofinsService: IDecisaoCortePis
 begin
   Result := DecisaoCortePisCofinsService.Create(
     MarcoFiscalVigenciaResolver.Create(
-      ErpFeaturesRepoContainer.GetInstance().MarcoFiscalRepo
+      ErpFeaturesRepoContainer.GetInstance().MarcoFiscalRepo,
+      ErpFeaturesRepoContainer.GetInstance().MarcoFiscalCache
     )
   );
 end;
@@ -868,7 +869,8 @@ begin
 		FiscalRepoContainer.GetInstance().TratamentoClassificacaoRepo,
 		FiscalRepoContainer.GetInstance().SituacaoTributariaRepo,
     MarcoFiscalVigenciaResolver.Create(
-      ErpFeaturesRepoContainer.GetInstance().MarcoFiscalRepo
+      ErpFeaturesRepoContainer.GetInstance().MarcoFiscalRepo,
+      ErpFeaturesRepoContainer.GetInstance().MarcoFiscalCache
     ),
     AjustarRetencaoPisCofins
   );
@@ -1302,7 +1304,8 @@ begin
   Result := ResolverRegimeDocumentoUseCase.Create(
     CreateResolverRegimeSimplesUseCase,
     MarcoFiscalVigenciaResolver.Create(
-      ErpFeaturesRepoContainer.GetInstance().MarcoFiscalRepo)
+      ErpFeaturesRepoContainer.GetInstance().MarcoFiscalRepo,
+      ErpFeaturesRepoContainer.GetInstance().MarcoFiscalCache)
   );
 end;
 

@@ -30,6 +30,7 @@ uses
   IAjustesRedBenefPcRepositoryUnit,
   INotasConsumidorRepositoryUnit,
   IMarcoFiscalRepositoryUnit,
+  IMarcoFiscalCacheUnit,
   INotasFiscaisRepositoryUnit, IDFeAlertasRepositoryUnit;
 
 type
@@ -66,6 +67,7 @@ type
     FNotasConsumidorRepo: INotasConsumidorRepository;
     FDFeAlertasRepo: IDFeAlertasRepository;
     FMarcoFiscalRepo: IMarcoFiscalRepository;
+    FMarcoFiscalCache: IMarcoFiscalCache;
 
     function GetEmpresasRepo: IEmpresasRepository;
     function GetGruposFiscaisRepo: IGruposFiscaisRepository;
@@ -94,6 +96,7 @@ type
     function GetNotasFiscaisRepo: INotasFiscaisRepository;
     function GetDFeAlertasRepo: IDFeAlertasRepository;
     function GetMarcoFiscalRepo: IMarcoFiscalRepository;
+    function GetMarcoFiscalCache: IMarcoFiscalCache;
   public
     destructor Destroy; override;
 
@@ -129,6 +132,7 @@ type
     property NotasConsumidorRepo: INotasConsumidorRepository read GetNotasConsumidorRepo;
     property DFeAlertasRepo: IDFeAlertasRepository read GetDFeAlertasRepo;
     property MarcoFiscalRepo: IMarcoFiscalRepository read GetMarcoFiscalRepo;
+    property MarcoFiscalCache: IMarcoFiscalCache read GetMarcoFiscalCache;
   end;
 
 implementation
@@ -154,6 +158,7 @@ uses
   PedVendaRepositoryUnit, FormasPagamentoRepositoryUnit, ControleCreditosRepositoryUnit, RegrasRedBenefPcRepositoryUnit,
   AjustesRedBenefPcRepositoryUnit, NotasConsumidorRepositoryUnit, NotasFiscaisRepositoryUnit,
   InfComplementarDFeRepositoryUnit, DFeAlertasRepositoryUnit, MarcoFiscalRepositoryUnit,
+  MarcoFiscalCacheUnit, SincronizacaoRotinaRepositoryUnit, MarcoFiscalSincronizacaoConfiguracaoUnit,
   ParametrizacaoSimplesNacionalRepositoryUnit;
 
 var
@@ -199,6 +204,7 @@ begin
   FNotasConsumidorRepo.Free();
   FDFeAlertasRepo.Free();
   FMarcoFiscalRepo.FreeSafe();
+  FMarcoFiscalCache := nil;
 
   inherited;
 end;
@@ -301,6 +307,18 @@ begin
     FMarcoFiscalRepo := MarcoFiscalRepository.Create(FDataBaseConnection);
 
   Result := FMarcoFiscalRepo;
+end;
+
+function ErpFeaturesRepoContainer.GetMarcoFiscalCache: IMarcoFiscalCache;
+begin
+  CheckIsSetupValid();
+
+  if not Assigned(FMarcoFiscalCache) then
+    FMarcoFiscalCache := TMarcoFiscalCache.Create(
+      SincronizacaoRotinaRepository.Create(FDataBaseConnection),
+      TMarcoFiscalSincronizacaoConfiguracao.Create);
+
+  Result := FMarcoFiscalCache;
 end;
 
 class function ErpFeaturesRepoContainer.GetInstance: ErpFeaturesRepoContainer;
