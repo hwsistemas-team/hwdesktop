@@ -1,6 +1,6 @@
 # Referência do esquema do HWDESKTOP
 
-[Schema disponível](schema.sql). Última extração: 2026-12-10 07:49:43 -03:00.
+[Schema disponível](schema.sql). Última extração: 2026-12-22 13:54:41 -03:00.
 
 ## Origem
 
@@ -8,7 +8,7 @@
 - Cliente isql: WI-V2.5.9.27139.
 - Versão do ERP declarada na configuração: Não informada.
 - Extração: charset WIN1252, arquivo final UTF-8 sem BOM e LF.
-- Definições no arquivo: 843 tabelas e 129 views.
+- Definições no arquivo: 844 tabelas e 129 views.
 
 O responsável atualiza previamente essa base pelo ERP. Este comando não executa
 migrações, não verifica os logs dessa atualização e não consulta registros de clientes.
