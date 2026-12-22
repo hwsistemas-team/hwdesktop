@@ -559,7 +559,8 @@ begin
     {Cbs} vCbs,
     {IbsMono} vIbsMono,
     {Cbsmono} vCbsmono,
-    {ImpSeletivo} vImpSeletivo
+    {ImpSeletivo} vImpSeletivo,
+    nfse.DhEmi
   ));
 
   if ATratamento.ZerarPisCofinsProprio then
@@ -754,7 +755,8 @@ begin
       {Cbs} vCbs,
       {IbsMono} vIbsMono,
       {Cbsmono} vCbsmono,
-      {ImpSeletivo} vImpSeletivo
+      {ImpSeletivo} vImpSeletivo,
+      nfse.DhEmi
     ));
 
 		Result := CalculoTributosNFSeOutput.Create(

@@ -304,7 +304,7 @@ type
 implementation
 
 uses
-  Math, StrUtils, uDtmAtivo,
+  Math, StrUtils, DateUtils, uDtmAtivo,
   DateTimeServiceUnit, StringNullableUnit, UIUtilsUnit, NFSeTypesUnit, NFSeTypesDisplayUnit, DFeTypesUnit,
   TipoRegraTributoDFeEnumUnit, IntegerNullableUnit, CurrencyNullableUnit, ContainerUnit, ClienteEtdUnit,
   EValidacaoNegocioUnit, NFSeParticipanteFactoryUnit, TipoServicoEtdUnit, UIMasksUtilsUnit,
@@ -416,12 +416,16 @@ end;
 procedure TNFSeFrame.edDhemiExit(Sender: TObject);
 var
   dh: TDateTime;
+  chamarCalculo: Boolean;
 begin
   if TryStrToDateTime(edDhemi.Text, dh) then
   begin
+    chamarCalculo := not FNFSe.DhEmi.HasValue or (Abs(DaysBetween(DateOf(FNFSe.DhEmi.Value), DateOf(dh))) > 0)  ;
     FNFSe.DhEmi := DateTimeNullable.Create(dh);
     lbDhemi.Caption := edDhemi.Text;
     HandleRegraFiscal();
+    if chamarCalculo then
+      HandleCalculosFiscais();
   end;
 end;
 
@@ -853,7 +857,7 @@ begin
       UIUtils.HintInfo(edDataPrestacao, 'Os cálculos fiscais não serão executados até a data da prestação do serviço ser preenchida');
       Exit;
     end;
-    
+
     MapPisCofinsToState();
 
 		validCalc := Container.GetInstance().ErpFeaturesFactory.CreateCalcularTributosNFSeUseCase()

@@ -3,8 +3,8 @@ unit CalculoTotaisNFSeTypes;
 interface
 
 uses
-  SysUtils,
-  Classes;
+  SysUtils, Classes,
+  DateAndTimeNullableUnit;
 
 type
   CalculoTotaisNFSeResult = record
@@ -23,7 +23,7 @@ type
     property ValorTotalNF: Currency read FValorTotalNF; // Total com IBS e CBS
     property TotalRetencoes: Currency read FTotalRetencoes;
   end;
-  
+
   CalculoTotaisNFSeInput = record
   private
     FValorServico: Currency;
@@ -39,6 +39,7 @@ type
     FIbsMono: Currency;
     FCbsMono: Currency;
     FImpSeletivo: Currency;
+    FDataEmissao: DateTimeNullable;
   public
     class function Create(
       AValorServico: Currency;
@@ -53,7 +54,8 @@ type
       ACbs: Currency;
       AIbsMono: Currency;
       ACbsMono: Currency;
-      AImpSeletivo: Currency
+      AImpSeletivo: Currency;
+      ADataEmissao: DateTimeNullable
     ): CalculoTotaisNFSeInput; static;
 
     property ValorServico: Currency read FValorServico;
@@ -69,6 +71,7 @@ type
     property IbsMono: Currency read FIbsMono;
     property CbsMono: Currency read FCbsMono;
     property ImpSeletivo: Currency read FImpSeletivo;
+    property DataEmissao: DateTimeNullable read FDataEmissao;
   end;
 
 implementation
@@ -101,7 +104,8 @@ class function CalculoTotaisNFSeInput.Create(
   ACbs: Currency;
   AIbsMono: Currency;
   ACbsMono: Currency;
-  AImpSeletivo: Currency
+  AImpSeletivo: Currency;
+  ADataEmissao: DateTimeNullable
 ): CalculoTotaisNFSeInput;
 begin
   Result.FValorServico := AValorServico;
@@ -117,7 +121,7 @@ begin
   Result.FIbsMono := AIbsMono;
   Result.FCbsMono := ACbsMono;
   Result.FImpSeletivo := AImpSeletivo;
+  Result.FDataEmissao := ADataEmissao;
 end;
 
 end.
-

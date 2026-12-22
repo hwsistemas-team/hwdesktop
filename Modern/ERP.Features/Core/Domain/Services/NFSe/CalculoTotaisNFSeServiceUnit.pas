@@ -18,13 +18,14 @@ implementation
 uses
   CurrencyNullableUnit, NFSeTypesUnit, NFSeEtdUnit, TributoDFeIbsCbsEtdUnit, TributoDFeGrupoIbsCbsEtdUnit,
   TributoDFeMonofasiaIbsCbsEtdUnit, TributoDFeContextEtdUnit, TributoDFeImpostoSeletivoEtdUnit, DoubleNullableUnit,
-  InicioVigenciaRtcUnit;
+  InicioVigenciaRtcUnit, TipoComunsUnit;
 
-{ CalculoTotaisNFSeService }  
+{ CalculoTotaisNFSeService }
 
 function CalculoTotaisNFSeService.Executar(Input: CalculoTotaisNFSeInput): CalculoTotaisNFSeResult;
 var
   TotalRetencoes, ValorLiquido, ValorTotalNF: Currency;
+  DataEmissao: TDate;
 begin
   TotalRetencoes := Input.IrrfRetido
     + Input.CsllRetido
@@ -37,7 +38,12 @@ begin
     - Input.Descontos
     - TotalRetencoes;
 
-  if not InicioVigenciaRtc.AntesDoInicioIbsCbs(Date()) then
+  if Input.DataEmissao.HasValue and (Input.DataEmissao.Value > 0) then
+    DataEmissao := Input.DataEmissao.Value
+  else
+    DataEmissao := Date();
+
+  if not InicioVigenciaRtc.AntesDoInicioIbsCbs(DataEmissao) then
     ValorTotalNF := ValorLiquido
       + Input.Ibs
       + Input.Cbs
@@ -101,7 +107,8 @@ begin
     Cbs,
     IbsMono,
     CbsMono,
-    ImpSeletivo
+    ImpSeletivo,
+    NFSe.DhEmi
   ));
 end;
 

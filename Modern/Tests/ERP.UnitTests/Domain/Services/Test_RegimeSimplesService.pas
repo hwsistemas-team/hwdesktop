@@ -23,6 +23,8 @@ type
       ARegime: RegimeApuracaoSimples = rasIbsCbsNoDAS);
     function Rascunho(const AId: string; AInicio: TDate; AFim: TDateTime;
       ARegime: RegimeApuracaoSimples = rasIbsCbsNoDAS): RegimeSimplesEtd;
+    function RascunhoComTipo(const AId: string; AInicio: TDate; AFim: TDateTime;
+      ARegime: RegimeApuracaoSimples; ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples): RegimeSimplesEtd;
     function Planejar(const ARascunho: RegimeSimplesEtd): PlanoGravacaoRegime;
 
     property Existentes: RegimeSimplesEtdList read FExistentes;
@@ -294,6 +296,13 @@ begin
   FRascunhos.Add(Result);
 end;
 
+function TCenarioRegimes.RascunhoComTipo(const AId: string; AInicio: TDate; AFim: TDateTime;
+  ARegime: RegimeApuracaoSimples; ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples): RegimeSimplesEtd;
+begin
+  Result := NovaVigenciaDeTeste(AId, EMPRESA_ID, AInicio, AFim, ARegime, ATpRegimeIbsCbs);
+  FRascunhos.Add(Result);
+end;
+
 function TCenarioRegimes.Planejar(const ARascunho: RegimeSimplesEtd): PlanoGravacaoRegime;
 begin
   Result := RegimeSimplesService.Planejar(ARascunho, FExistentes, Hoje, EMPRESA_TEXTO);
@@ -374,7 +383,8 @@ var
 begin
   FCenario.Existe('A1', DataDeTeste(2027, 1, 1), SEM_FIM);
 
-  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 7, 1), SEM_FIM, rasCbsNoDASIbsRegular));
+  plano := FCenario.Planejar(FCenario.RascunhoComTipo('', DataDeTeste(2027, 7, 1), SEM_FIM,
+    rasCbsNoDASIbsRegular, trisSnRegimeRegular));
 
   Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
   Assert.AreEqual('A1', plano.EncerrarVigenciaId);
@@ -557,6 +567,7 @@ begin
   plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM, rasNaoDefinido));
 
   Assert.IsFalse(plano.Validation.IsValid());
+  ContemTexto(Mensagens(plano.Validation), 'Informe o regime de apuração do IBS/CBS no Simples Nacional.');
 end;
 
 procedure TTestRegimeSimplesEstadoEFim.DeveRejeitarInicioNaoInformado;
@@ -762,7 +773,8 @@ var
 begin
   FCenario.Existe('A1', DataDeTeste(2027, 1, 1), SEM_FIM, rasIbsCbsNoDAS);
 
-  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 7, 1), SEM_FIM, rasCbsNoDASIbsRegular));
+  plano := FCenario.Planejar(FCenario.RascunhoComTipo('', DataDeTeste(2027, 7, 1), SEM_FIM,
+    rasCbsNoDASIbsRegular, trisSnRegimeRegular));
 
   Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
   Assert.AreEqual('A1', plano.EncerrarVigenciaId);

@@ -73,9 +73,9 @@ end;
 
 procedure TTestRegimeSimplesTypes.DeveDescreverCadaRegime;
 begin
-  Assert.AreEqual('IBS e CBS no DAS', RegimeApuracaoSimplesDescricao(rasIbsCbsNoDAS));
-  Assert.AreEqual('IBS regular e CBS no DAS', RegimeApuracaoSimplesDescricao(rasCbsNoDASIbsRegular));
-  Assert.AreEqual('IBS e CBS no regime regular', RegimeApuracaoSimplesDescricao(rasAmbosRegulares));
+  Assert.AreEqual('1 - IBS/CBS no DAS', RegimeApuracaoSimplesDescricao(rasIbsCbsNoDAS));
+  Assert.AreEqual('2 - IBS regular e CBS no DAS', RegimeApuracaoSimplesDescricao(rasCbsNoDASIbsRegular));
+  Assert.AreEqual('3 - IBS/CBS no regime regular', RegimeApuracaoSimplesDescricao(rasAmbosRegulares));
   Assert.AreEqual('', RegimeApuracaoSimplesDescricao(rasNaoDefinido));
 end;
 
@@ -106,11 +106,14 @@ end;
 procedure TTestRegimeSimplesTypes.DeveDescreverCadaTipoRegimeIbsCbs;
 begin
   Assert.AreEqual('', TipoRegimeIbsCbsSimplesDescricao(trisNaoInformado));
-  Assert.IsTrue(Pos('Contribuinte do Simples Nacional', TipoRegimeIbsCbsSimplesDescricao(trisSnRegimeRegular)) = 1);
-  Assert.IsTrue(Pos('opção pendente pelo CRT=1', TipoRegimeIbsCbsSimplesDescricao(trisPendenteCrt1)) > 0);
-  Assert.IsTrue(Pos('opção pendente pelo CRT=2', TipoRegimeIbsCbsSimplesDescricao(trisPendenteCrt2)) > 0);
-  Assert.IsTrue(Pos('opção pendente pelo Simples Nacional',
-    TipoRegimeIbsCbsSimplesDescricao(trisPendenteRegimeRegular)) > 0);
+  Assert.AreEqual('1 - Regime Simples (CRT=1 ou 2), IBS/CBS no regime regular',
+    TipoRegimeIbsCbsSimplesDescricao(trisSnRegimeRegular));
+  Assert.AreEqual('2 - Regime Normal (CRT=3), sem regime regular IBS/CBS, opção pendente CRT=1',
+    TipoRegimeIbsCbsSimplesDescricao(trisPendenteCrt1));
+  Assert.AreEqual('3 - Regime Normal (CRT=3), sem regime regular IBS/CBS, opção pendente CRT=2',
+    TipoRegimeIbsCbsSimplesDescricao(trisPendenteCrt2));
+  Assert.AreEqual('4 - Regime Normal (CRT=3), IBS/CBS no regime regular, opção pendente CRT=1 ou 2',
+    TipoRegimeIbsCbsSimplesDescricao(trisPendenteRegimeRegular));
 end;
 
 procedure TTestRegimeSimplesTypes.DeveCriarResultadoHabilitadoComRegimeEVigencia;

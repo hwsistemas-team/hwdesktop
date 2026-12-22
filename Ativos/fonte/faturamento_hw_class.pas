@@ -8423,7 +8423,7 @@ begin
     vitem := valor_total
         - rateio_desconto
         - IfThen(FOwnerNF.totais_com_deson <> 'N', vicmdeson)
-        + valor_icmsub
+        + IfThen(not MatchText(antec_trib, ['D', 'S']), valor_icmsub)
         + vicmsmonoreten
         + fcp_vfcpst
         + IfThen(FOwnerNF.frete_f_nfe <> 'S', rateio_frete)
