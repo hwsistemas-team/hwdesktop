@@ -2,8 +2,8 @@ inherited frmCadRegrasProgramaFidelidade: TfrmCadRegrasProgramaFidelidade
   Caption = 'Configurar Classes - Programa de Fidelidade'
   ClientWidth = 891
   ShowHint = True
-  ExplicitWidth = 899
-  ExplicitHeight = 598
+  ExplicitWidth = 907
+  ExplicitHeight = 603
   PixelsPerInch = 96
   TextHeight = 13
   object Label27: TLabel [0]
@@ -141,7 +141,7 @@ inherited frmCadRegrasProgramaFidelidade: TfrmCadRegrasProgramaFidelidade
                       Width = 121
                       Height = 21
                       TabOrder = 1
-                      Text = '0'
+                      Text = '      0,00'
                       Formato = fNumber
                       FormatSize = '10.2'
                     end
@@ -209,7 +209,7 @@ inherited frmCadRegrasProgramaFidelidade: TfrmCadRegrasProgramaFidelidade
                       Width = 121
                       Height = 21
                       TabOrder = 2
-                      Text = '0'
+                      Text = '      0,00'
                       Formato = fNumber
                       FormatSize = '10.2'
                     end
@@ -244,7 +244,7 @@ inherited frmCadRegrasProgramaFidelidade: TfrmCadRegrasProgramaFidelidade
                         Width = 121
                         Height = 21
                         TabOrder = 0
-                        Text = '0'
+                        Text = '      0,00'
                         Formato = fNumber
                         FormatSize = '10.2'
                       end
@@ -281,7 +281,7 @@ inherited frmCadRegrasProgramaFidelidade: TfrmCadRegrasProgramaFidelidade
                         Height = 21
                         Enabled = False
                         TabOrder = 0
-                        Text = '0'
+                        Text = '   R$ 0,00'
                         Visible = False
                         Formato = fMoney
                         FormatSize = '10.2'
@@ -292,7 +292,7 @@ inherited frmCadRegrasProgramaFidelidade: TfrmCadRegrasProgramaFidelidade
                         Width = 121
                         Height = 21
                         TabOrder = 1
-                        Text = '0'
+                        Text = '      0,00'
                         Formato = fNumber
                         FormatSize = '10.2'
                       end
@@ -361,7 +361,7 @@ inherited frmCadRegrasProgramaFidelidade: TfrmCadRegrasProgramaFidelidade
                         Width = 121
                         Height = 21
                         TabOrder = 1
-                        Text = '0'
+                        Text = '   R$ 0,00'
                         Formato = fMoney
                         FormatSize = '10.2'
                       end
@@ -389,7 +389,7 @@ inherited frmCadRegrasProgramaFidelidade: TfrmCadRegrasProgramaFidelidade
                         Width = 121
                         Height = 21
                         TabOrder = 3
-                        Text = '0'
+                        Text = '   R$ 0,00'
                         Formato = fMoney
                         FormatSize = '10.2'
                       end
@@ -477,7 +477,7 @@ inherited frmCadRegrasProgramaFidelidade: TfrmCadRegrasProgramaFidelidade
                       Width = 121
                       Height = 21
                       TabOrder = 3
-                      Text = '0'
+                      Text = '      0,00'
                       Formato = fNumber
                       FormatSize = '10.2'
                     end
@@ -523,7 +523,7 @@ inherited frmCadRegrasProgramaFidelidade: TfrmCadRegrasProgramaFidelidade
                       Width = 121
                       Height = 21
                       TabOrder = 2
-                      Text = '0'
+                      Text = '      0,00'
                       Formato = fNumber
                       FormatSize = '10.2'
                     end
@@ -1853,7 +1853,7 @@ inherited frmCadRegrasProgramaFidelidade: TfrmCadRegrasProgramaFidelidade
                 Width = 88
                 Height = 21
                 TabOrder = 0
-                Text = '0'
+                Text = '0,00000000'
                 OnExit = EditHwValorDespExit
                 Formato = fNumber
                 FormatSize = '10.8'
@@ -1864,7 +1864,7 @@ inherited frmCadRegrasProgramaFidelidade: TfrmCadRegrasProgramaFidelidade
                 Width = 88
                 Height = 21
                 TabOrder = 1
-                Text = '0'
+                Text = '0,00000000'
                 OnExit = EditHwTaxConvExit
                 Formato = fNumber
                 FormatSize = '10.8'

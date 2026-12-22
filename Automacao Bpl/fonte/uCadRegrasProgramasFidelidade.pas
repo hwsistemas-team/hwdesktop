@@ -382,6 +382,7 @@ type
     { Private declarations }
   public
     { Public declarations }
+    vEditHwValorDesp, vEditHwTaxConv: Double;
   end;
 
 var
@@ -754,7 +755,13 @@ begin
     if trim(DBGrid2.Columns[I].FieldName) = 'PERC_DIA_REAL' then
     begin
        DBGrid2.Columns[I].Visible := vDadosIni.IfThen(
-         RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR VALOR', true, false);
+         		(RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR VALOR')
+         	or (RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR ASSIDUIDADE')
+            or (RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR PRODUTO')
+            or (RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR GRUPO DE PRODUTO')
+            or (RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR SUBGRUPO DE PRODUTO')
+            or (RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR MARCA DE PRODUTO')
+            or (RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR KIT DE PRODUTO'), true, false);
        Break;
     end;
 
@@ -1016,6 +1023,9 @@ procedure TfrmCadRegrasProgramaFidelidade.EditHwTaxConvExit(Sender: TObject);
 var
  vTemp, vTemp2: string;
 begin
+  if vEditHwTaxConv = EditHwTaxConv.AsValue then
+    Exit;
+
   vTemp := StringReplace(LabelTotPontosG.Caption, '.', '', [rfReplaceAll]);
   vTemp2 := StringReplace(LabelFatP.Caption, '.', '', [rfReplaceAll]);
   if StrToFloat(vTemp) > 0 then
@@ -1023,12 +1033,18 @@ begin
     EditHwValorDesp.AsValue := EditHwTaxConv.AsValue * StrToFloat(vTemp);
     LabelPerDesp.Caption := FormatFloat('#0.00', ((EditHwValorDesp.AsValue / StrToFloat(vTemp2)) * 100));
   end;
+
+  vEditHwValorDesp := EditHwValorDesp.AsValue;
+  vEditHwTaxConv   := EditHwTaxConv.AsValue;
 end;
 
 procedure TfrmCadRegrasProgramaFidelidade.EditHwValorDespExit(Sender: TObject);
 var
   vTemp, vTemp2: string;
 begin
+  if vEditHwValorDesp = EditHwValorDesp.AsValue then
+    Exit;
+
   vTemp := StringReplace(LabelTotPontosG.Caption, '.', '', [rfReplaceAll]);
   vTemp2 := StringReplace(LabelFatP.Caption, '.', '', [rfReplaceAll]);
   if StrToFloat(vTemp) > 0 then
@@ -1036,6 +1052,9 @@ begin
     EditHwTaxConv.AsValue := EditHwValorDesp.AsValue / StrToFloat(vTemp);
     LabelPerDesp.Caption := FormatFloat('#0.00', ((EditHwValorDesp.AsValue / StrToFloat(vTemp2)) * 100));
   end;
+
+  vEditHwValorDesp := EditHwValorDesp.AsValue;
+  vEditHwTaxConv   := EditHwTaxConv.AsValue;
 end;
 
 procedure TfrmCadRegrasProgramaFidelidade.EditNumFabProdutoExit(
@@ -1296,7 +1315,13 @@ begin
    RegrasProgramasFidelidades.atualizarCombobox(ComboBoxOutros, ComboBoxOutros2, Label17);
 
 
-   if RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR VALOR' then
+   if   (RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR VALOR')
+     or (RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR ASSIDUIDADE')
+     or (RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR PRODUTO')
+     or (RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR GRUPO DE PRODUTO')
+     or (RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR SUBGRUPO DE PRODUTO')
+     or (RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR MARCA DE PRODUTO')
+     or (RegrasProgramasFidelidades.dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FAIXA DE PONTOS POR KIT DE PRODUTO') then
    begin
      RegrasProgramasFidelidades.vConfigRegrasProgramasFidelidades.dataSet.FieldByName('PERC_DIA_REAL').Visible := false;
      RegrasProgramasFidelidades.vConfigRegrasProgramasFidelidades.dataSet.FieldByName('PONTOS').Visible := false;
@@ -1416,7 +1441,11 @@ begin
     '', RegrasProgramasFidelidades.buscas, true) then
    exit;
 
-  vSql := RegrasProgramasFidelidades.dataSet.CommandText;  
+  vSql := RegrasProgramasFidelidades.dataSet.CommandText;
+
+  vEditHwValorDesp := 0;
+  vEditHwTaxConv   := 0;
+
   PageControl1.ActivePage := tsSimulacao;
   tsSimulacao.Show;
   if (Self.Enabled) and (Self.Visible) and (MaskEditIniSim.CanFocus) then

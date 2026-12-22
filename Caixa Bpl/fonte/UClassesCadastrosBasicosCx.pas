@@ -641,26 +641,24 @@ begin
     begin
        vcomb.Items.Add(buscas.FieldByName('valor').AsString);
     end
-    else
+    else if trim(dataSet.FieldByName('DOCS').AsString) = 'N' then
     begin
-       if trim(dataSet.FieldByName('DOCS').AsString) = 'N' then
-       begin
-         if (trim(buscas.FieldByName('valor_vc').AsString) = 'DIN') then
-           vcomb.Items.Add(buscas.FieldByName('valor').AsString);
-       end
-       else if trim(dataSet.FieldByName('DOCS').AsString) = 'S1' then
-       begin
-         if (trim(buscas.FieldByName('valor_vc').AsString) = 'CA')
-          or (trim(buscas.FieldByName('valor_vc').AsString) = 'CPD') then
-           vcomb.Items.Add(buscas.FieldByName('valor').AsString);
-       end
-       else if trim(dataSet.FieldByName('DOCS').AsString) = 'S2' then
-       begin
-         if (trim(buscas.FieldByName('valor_vc').AsString) = 'CR')
-          or (trim(buscas.FieldByName('valor_vc').AsString) = 'CD')
-          or (trim(buscas.FieldByName('valor_vc').AsString) = 'CC') then
-           vcomb.Items.Add(buscas.FieldByName('valor').AsString);
-       end;
+      if (trim(buscas.FieldByName('valor_vc').AsString) = 'DIN') then
+        vcomb.Items.Add(buscas.FieldByName('valor').AsString);
+    end
+    else if trim(dataSet.FieldByName('DOCS').AsString) = 'S1' then
+    begin
+      if (trim(buscas.FieldByName('valor_vc').AsString) = 'CA')
+       or (trim(buscas.FieldByName('valor_vc').AsString) = 'CPD') then
+        vcomb.Items.Add(buscas.FieldByName('valor').AsString);
+    end
+    else if trim(dataSet.FieldByName('DOCS').AsString) = 'S2' then
+    begin
+      if (trim(buscas.FieldByName('valor_vc').AsString) = 'CR')
+       or (trim(buscas.FieldByName('valor_vc').AsString) = 'CD')
+       or (trim(buscas.FieldByName('valor_vc').AsString) = 'CC')
+       or (trim(buscas.FieldByName('valor_vc').AsString) = 'BOL') then
+        vcomb.Items.Add(buscas.FieldByName('valor').AsString);
     end;
 
     buscas.Next;
@@ -1487,7 +1485,7 @@ begin
               begin
                  if (trim(dataSet.FieldByName('FP_REGRA_FIDELIDADE').AsString) <> 'DIN') then
                  begin
-                   frmCadControles.TabSheet4.Show;
+                   frmCadControles.TabSheet4.Show;                                                                                      
                    raiseExceptionCreate('Campo Classe Prog Fidelidade incompatível com tipo de controle de documentos "N - NÃO DINHEIRO"', 'DBComboBoxClasseProgFid');
                  end;
               end
@@ -1504,7 +1502,8 @@ begin
               begin
                  if (trim(dataSet.FieldByName('FP_REGRA_FIDELIDADE').AsString) <> 'CR')
                   and (trim(dataSet.FieldByName('FP_REGRA_FIDELIDADE').AsString) <> 'CD')
-                  and (trim(dataSet.FieldByName('FP_REGRA_FIDELIDADE').AsString) <> 'CC') then
+                  and (trim(dataSet.FieldByName('FP_REGRA_FIDELIDADE').AsString) <> 'CC')
+                  and (trim(dataSet.FieldByName('FP_REGRA_FIDELIDADE').AsString) <> 'BOL') then
                  begin
                    frmCadControles.TabSheet4.Show;
                    raiseExceptionCreate('Campo Classe Prog Fidelidade incompatível com tipo de controle de documentos "S2 - SIM CRÉDITOS"', 'DBComboBoxClasseProgFid');

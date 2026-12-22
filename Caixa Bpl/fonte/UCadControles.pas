@@ -311,6 +311,7 @@ type
     DesmarcarTodosControles: TMenuItem;
     btSelectAll: TSpeedButton;
     btUnSelectAll: TSpeedButton;
+    procedure DBComboBoxClasseProgFidKeyPress(Sender: TObject; var Key: Char);
     procedure btUnSelectAllClick(Sender: TObject);
     procedure btSelectAllClick(Sender: TObject);
     procedure DesmarcarTodosControlesClick(Sender: TObject);
@@ -1125,6 +1126,13 @@ begin
 end;
 
 procedure TfrmCadControles.DBComboBox9KeyPress(Sender: TObject; var Key: Char);
+begin
+  inherited;
+  key := #0;
+end;
+
+procedure TfrmCadControles.DBComboBoxClasseProgFidKeyPress(Sender: TObject;
+  var Key: Char);
 begin
   inherited;
   key := #0;

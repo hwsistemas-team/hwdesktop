@@ -2898,6 +2898,7 @@ begin
   else if dataSet.FieldByName('DESCRICAO_REGRA').AsString = 'FORMAS DE PAGAMENTO' then
   begin
     pCombobox.Items.Add('DIN - DINHEIRO');
+    pCombobox.Items.Add('BOL - BOLETO');
     pCombobox.Items.Add('CD - CARTÃO DE DÉBITO');
     pCombobox.Items.Add('CC - CARTÃO DE CRÉDITO');
     pCombobox.Items.Add('CA - CHEQUE À VISTA');
@@ -4433,9 +4434,14 @@ begin
         while not fTempFaixaPontosValor.Eof do
         begin
           fTempFaixaPontosValor.Edit;
-          fTempFaixaPontosValor.FieldByName('perc').AsFloat :=
-            vDadosIni.IfThen(vValorTempTot > 0,
-              (fTempFaixaPontosValor.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0);
+
+          if vValorTempTot > 0 then
+            fTempFaixaPontosValor.FieldByName('perc').AsFloat :=
+              vDadosIni.IfThen(vValorTempTot > 0,
+                (fTempFaixaPontosValor.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0)
+          else
+          	fTempFaixaPontosValor.FieldByName('perc').AsFloat := 0;
+
           fTempFaixaPontosValor.FieldByName('tot_pontos').AsFloat :=
              fTempFaixaPontosValor.FieldByName('valor_total').AsFloat * fTempFaixaPontosValor.FieldByName('pontos').AsFloat;
 
@@ -4652,9 +4658,14 @@ begin
         while not fTempAsseduidade.Eof do
         begin
           fTempAsseduidade.Edit;
-          fTempAsseduidade.FieldByName('perc').AsFloat :=
-            vDadosIni.IfThen(vQtdeFatVnd > 0,
-              (fTempAsseduidade.FieldByName('qtde_total').AsFloat / vQtdeFatVnd) * 100, 0);
+
+          if vQtdeFatVnd > 0 then
+            fTempAsseduidade.FieldByName('perc').AsFloat :=
+              vDadosIni.IfThen(vQtdeFatVnd > 0,
+                (fTempAsseduidade.FieldByName('qtde_total').AsFloat / vQtdeFatVnd) * 100, 0)
+          else
+          	fTempAsseduidade.FieldByName('perc').AsFloat := 0;
+
           fTempAsseduidade.FieldByName('tot_pontos').AsFloat :=
              fTempAsseduidade.FieldByName('pontos').AsFloat * fTempAsseduidade.FieldByName('qtde_total').AsFloat;
 
@@ -4900,9 +4911,14 @@ begin
         while not fTempFaixaAsseduidade.Eof do
         begin
           fTempFaixaAsseduidade.Edit;
-          fTempFaixaAsseduidade.FieldByName('perc').AsFloat :=
-            vDadosIni.IfThen(vValorTempTot > 0,
-              (fTempFaixaAsseduidade.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0);
+
+          if vValorTempTot > 0 then
+            fTempFaixaAsseduidade.FieldByName('perc').AsFloat :=
+              vDadosIni.IfThen(vValorTempTot > 0,
+                (fTempFaixaAsseduidade.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0)
+          else
+          	fTempFaixaAsseduidade.FieldByName('perc').AsFloat := 0;
+            
           fTempFaixaAsseduidade.FieldByName('tot_pontos').AsFloat :=
              fTempFaixaAsseduidade.FieldByName('valor_total').AsFloat * fTempFaixaAsseduidade.FieldByName('pontos').AsFloat;
 
@@ -5028,9 +5044,14 @@ begin
         while not fTempFaixaCompra.Eof do
         begin
           fTempFaixaCompra.Edit;
-          fTempFaixaCompra.FieldByName('perc').AsFloat :=
-            vDadosIni.IfThen(vValorTempTot > 0,
-              (fTempFaixaCompra.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0);
+
+          if vValorTempTot > 0 then
+            fTempFaixaCompra.FieldByName('perc').AsFloat :=
+              vDadosIni.IfThen(vValorTempTot > 0,
+                (fTempFaixaCompra.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0)
+          else
+          	fTempFaixaCompra.FieldByName('perc').AsFloat := 0;
+
           fTempFaixaCompra.FieldByName('tot_pontos').AsFloat :=
              fTempFaixaCompra.FieldByName('qtde_total').AsFloat * fTempFaixaCompra.FieldByName('pontos').AsFloat;
           vPercTempTotal := vPercTempTotal + fTempFaixaCompra.FieldByName('perc').AsFloat;
@@ -5166,9 +5187,14 @@ begin
         while not fTempFormaPag.Eof do
         begin
           fTempFormaPag.Edit;
-          fTempFormaPag.FieldByName('perc').AsFloat :=
-            vDadosIni.IfThen(vQtdTempTot > 0,
-              (fTempFormaPag.FieldByName('qtde_total').AsFloat / vQtdTempTot) * 100, 0);
+
+          if vQtdTempTot > 0 then
+            fTempFormaPag.FieldByName('perc').AsFloat :=
+              vDadosIni.IfThen(vQtdTempTot > 0,
+                (fTempFormaPag.FieldByName('qtde_total').AsFloat / vQtdTempTot) * 100, 0)
+          else
+          	fTempFormaPag.FieldByName('perc').AsFloat := 0;
+
           fTempFormaPag.FieldByName('tot_pontos').AsFloat :=
              fTempFormaPag.FieldByName('pontos').AsFloat * fTempFormaPag.FieldByName('qtde_total').AsFloat;
 
@@ -5300,9 +5326,14 @@ begin
         while not fTempRecPrest.Eof do
         begin
           fTempRecPrest.Edit;
-          fTempRecPrest.FieldByName('perc').AsFloat :=
-            vDadosIni.IfThen(vQtdTempTot > 0,
-              (fTempRecPrest.FieldByName('qtde_total').AsFloat / vQtdTempTot) * 100, 0);
+
+          if vQtdTempTot > 0 then
+            fTempRecPrest.FieldByName('perc').AsFloat :=
+              vDadosIni.IfThen(vQtdTempTot > 0,
+                (fTempRecPrest.FieldByName('qtde_total').AsFloat / vQtdTempTot) * 100, 0)
+          else
+          	fTempRecPrest.FieldByName('perc').AsFloat := 0;
+
           fTempRecPrest.FieldByName('tot_pontos').AsFloat :=
              fTempRecPrest.FieldByName('pontos').AsFloat * fTempRecPrest.FieldByName('qtde_total').AsFloat;
 
@@ -5450,19 +5481,22 @@ begin
               ' and cod_prod = ' + QuotedStr(trim(buscas.FieldByName('cod_prod').AsString));
             fTempFaixaProduto.Filtered := true;
 
-//            vValorTemp := buscas.FieldByName('valor_total').AsFloat
-            vValorTemp := vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
-            	((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
-            	 buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
-                buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat);
+         	if buscas.FieldByName('valor_tot_vnd').AsFloat > 0 then
+              vValorTemp := vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
+                 ((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
+                  buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
+                  buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat)
+            else
+              vValorTemp := 0;
+
             vQtdTemp := buscas.FieldByName('qtde_total').AsFloat;
 
-//            vValorTempTot := vValorTempTot + buscas.FieldByName('valor_total').AsFloat;
-         	vValorTempTot := vValorTempTot +
-            	vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
-            	((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
-            	 buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
-                buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat);                
+            if buscas.FieldByName('valor_tot_vnd').AsFloat > 0 then
+              vValorTempTot := vValorTempTot + vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
+                 ((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
+                  buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
+                  buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat);
+
             vQtdTempTot := vQtdTempTot + buscas.FieldByName('qtde_total').AsFloat;
 
             if fTempFaixaProduto.IsEmpty then
@@ -5502,9 +5536,14 @@ begin
         while not fTempFaixaProduto.Eof do
         begin
           fTempFaixaProduto.Edit;
-          fTempFaixaProduto.FieldByName('perc').AsFloat :=
-            vDadosIni.IfThen(vValorTempTot > 0,
-              (fTempFaixaProduto.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0);
+
+          if vValorTempTot > 0 then
+            fTempFaixaProduto.FieldByName('perc').AsFloat :=
+              vDadosIni.IfThen(vValorTempTot > 0,
+                (fTempFaixaProduto.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0)
+          else
+          	fTempFaixaProduto.FieldByName('perc').AsFloat := 0;
+
           fTempFaixaProduto.FieldByName('tot_pontos').AsFloat :=
              fTempFaixaProduto.FieldByName('valor_total').AsFloat * fTempFaixaProduto.FieldByName('pontos').AsFloat;
 
@@ -5652,18 +5691,22 @@ begin
             fTempFaixaGrupoProduto.Filter := 'valor_f_ini = ' + IntToStr(buscas.FieldByName('grupo_prod').AsInteger);
             fTempFaixaGrupoProduto.Filtered := true;
 
-//            vValorTemp := buscas.FieldByName('valor_total').AsFloat;
-         	vValorTemp := vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
-            	((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
-            	 buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
-                buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat);
+         	if buscas.FieldByName('valor_tot_vnd').AsFloat > 0 then
+              vValorTemp := vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
+                 ((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
+                  buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
+                  buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat)
+            else
+              vValorTemp := 0;
+
             vQtdTemp := buscas.FieldByName('qtde_total').AsFloat;
 
-//            vValorTempTot := vValorTempTot + buscas.FieldByName('valor_total').AsFloat;
-         	vValorTempTot := vValorTempTot + vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
-            	((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
-            	 buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
-                buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat);
+         	if buscas.FieldByName('valor_tot_vnd').AsFloat > 0 then
+              vValorTempTot := vValorTempTot + vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
+                 ((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
+                  buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
+                  buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat);
+
             vQtdTempTot := vQtdTempTot + buscas.FieldByName('qtde_total').AsFloat;
 
             if fTempFaixaGrupoProduto.IsEmpty then
@@ -5702,9 +5745,14 @@ begin
         while not fTempFaixaGrupoProduto.Eof do
         begin
           fTempFaixaGrupoProduto.Edit;
-          fTempFaixaGrupoProduto.FieldByName('perc').AsFloat :=
-            vDadosIni.IfThen(vValorTempTot > 0,
-              (fTempFaixaGrupoProduto.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0);
+
+          if vValorTempTot > 0 then
+            fTempFaixaGrupoProduto.FieldByName('perc').AsFloat :=
+              vDadosIni.IfThen(vValorTempTot > 0,
+                (fTempFaixaGrupoProduto.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0)
+          else
+          	fTempFaixaGrupoProduto.FieldByName('perc').AsFloat := 0;
+
           fTempFaixaGrupoProduto.FieldByName('tot_pontos').AsFloat :=
              fTempFaixaGrupoProduto.FieldByName('valor_total').AsFloat * fTempFaixaGrupoProduto.FieldByName('pontos').AsFloat;
 
@@ -5855,18 +5903,22 @@ begin
             fTempFaixaSubGrupoProduto.Filter := 'valor_f_ini = ' + IntToStr(buscas.FieldByName('sub_g_prod').AsInteger);
             fTempFaixaSubGrupoProduto.Filtered := true;
 
-//            vValorTemp := buscas.FieldByName('valor_total').AsFloat;
-         	vValorTemp := vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
-            	((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
-            	 buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
-                buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat);
+            if buscas.FieldByName('valor_tot_vnd').AsFloat > 0 then
+              vValorTemp := vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
+                 ((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
+                  buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
+                  buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat)
+            else
+              vValorTemp := 0;
+
             vQtdTemp := buscas.FieldByName('qtde_total').AsFloat;
 
-//            vValorTempTot := vValorTempTot + buscas.FieldByName('valor_total').AsFloat;
-         	vValorTempTot := vValorTempTot + vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
-            	((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
-            	 buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
-                buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat);
+            if buscas.FieldByName('valor_tot_vnd').AsFloat > 0 then
+              vValorTempTot := vValorTempTot + vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
+                 ((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
+                  buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
+                  buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat);
+                  
             vQtdTempTot := vQtdTempTot + buscas.FieldByName('qtde_total').AsFloat;
 
             if fTempFaixaSubGrupoProduto.IsEmpty then
@@ -5905,9 +5957,14 @@ begin
         while not fTempFaixaSubGrupoProduto.Eof do
         begin
           fTempFaixaSubGrupoProduto.Edit;
-          fTempFaixaSubGrupoProduto.FieldByName('perc').AsFloat :=
-            vDadosIni.IfThen(vValorTempTot > 0,
-              (fTempFaixaSubGrupoProduto.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0);
+
+          if vValorTempTot > 0 then
+            fTempFaixaSubGrupoProduto.FieldByName('perc').AsFloat :=
+              vDadosIni.IfThen(vValorTempTot > 0,
+                (fTempFaixaSubGrupoProduto.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0)
+          else
+          	fTempFaixaSubGrupoProduto.FieldByName('perc').AsFloat := 0;
+
           fTempFaixaSubGrupoProduto.FieldByName('tot_pontos').AsFloat :=
              fTempFaixaSubGrupoProduto.FieldByName('valor_total').AsFloat * fTempFaixaSubGrupoProduto.FieldByName('pontos').AsFloat;
 
@@ -6058,18 +6115,22 @@ begin
             fTempFaixaMarcaProduto.Filter := 'valor_f_ini = ' + IntToStr(buscas.FieldByName('cod_marca').AsInteger);
             fTempFaixaMarcaProduto.Filtered := true;
 
-//            vValorTemp := buscas.FieldByName('valor_total').AsFloat;
-         	vValorTemp := vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
-            	((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
-            	 buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
-                buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat);
+            if buscas.FieldByName('valor_tot_vnd').AsFloat > 0 then
+              vValorTemp := vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
+                 ((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
+                  buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
+                  buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat)
+            else
+            	vValorTemp := 0;
+
             vQtdTemp := buscas.FieldByName('qtde_total').AsFloat;
 
-//            vValorTempTot := vValorTempTot + buscas.FieldByName('valor_total').AsFloat;
-         	vValorTempTot := vValorTempTot + vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
-            	((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
-            	 buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
-                buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat);
+            if buscas.FieldByName('valor_tot_vnd').AsFloat > 0 then
+              vValorTempTot := vValorTempTot + vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
+                 ((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
+                  buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
+                  buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat);
+
             vQtdTempTot := vQtdTempTot + buscas.FieldByName('qtde_total').AsFloat;
 
             if fTempFaixaMarcaProduto.IsEmpty then
@@ -6108,9 +6169,14 @@ begin
         while not fTempFaixaMarcaProduto.Eof do
         begin
           fTempFaixaMarcaProduto.Edit;
-          fTempFaixaMarcaProduto.FieldByName('perc').AsFloat :=
-            vDadosIni.IfThen(vValorTempTot > 0,
-              (fTempFaixaMarcaProduto.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0);
+
+          if vValorTempTot > 0 then
+            fTempFaixaMarcaProduto.FieldByName('perc').AsFloat :=
+              vDadosIni.IfThen(vValorTempTot > 0,
+                (fTempFaixaMarcaProduto.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0)
+          else
+          	fTempFaixaMarcaProduto.FieldByName('perc').AsFloat := 0;
+
           fTempFaixaMarcaProduto.FieldByName('tot_pontos').AsFloat :=
              fTempFaixaMarcaProduto.FieldByName('valor_total').AsFloat * fTempFaixaMarcaProduto.FieldByName('pontos').AsFloat;
 
@@ -6218,18 +6284,22 @@ begin
             fTempFaixaKitProduto.Filter := 'valor_f_ini = ' + IntToStr(buscas.FieldByName('codigo_kit').AsInteger);
             fTempFaixaKitProduto.Filtered := true;
 
-//            vValorTemp := buscas.FieldByName('valor_total').AsFloat;
-         	vValorTemp := vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
-            	((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
-            	 buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
-                buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat);
+            if buscas.FieldByName('valor_tot_vnd').AsFloat > 0 then
+              vValorTemp := vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
+                 ((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
+                  buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
+                  buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat)
+            else
+              vValorTemp := 0;
+
             vQtdTemp := buscas.FieldByName('qtde_total').AsFloat;
 
-//            vValorTempTot := vValorTempTot + buscas.FieldByName('valor_total').AsFloat;
-         	vValorTempTot := vValorTempTot + vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
-            	((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
-            	 buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
-                buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat);
+            if buscas.FieldByName('valor_tot_vnd').AsFloat > 0 then
+              vValorTempTot := vValorTempTot + vDadosIni.IfThen(buscas.FieldByName('valor_tot_vnd').AsFloat > 0,
+                 ((buscas.FieldByName('valor_tot_vnd').AsFloat - buscas.FieldByName('valor_vale_prg').AsFloat) /
+                  buscas.FieldByName('valor_tot_vnd').AsFloat) * buscas.FieldByName('valor_total').AsFloat,
+                  buscas.FieldByName('valor_total').AsFloat - buscas.FieldByName('valor_dev').AsFloat);
+
             vQtdTempTot := vQtdTempTot + buscas.FieldByName('qtde_total').AsFloat;
 
             if fTempFaixaKitProduto.IsEmpty then
@@ -6268,9 +6338,14 @@ begin
         while not fTempFaixaKitProduto.Eof do
         begin
           fTempFaixaKitProduto.Edit;
-          fTempFaixaKitProduto.FieldByName('perc').AsFloat :=
-            vDadosIni.IfThen(vValorTempTot > 0,
-              (fTempFaixaKitProduto.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0);
+
+          if vValorTempTot > 0 then
+            fTempFaixaKitProduto.FieldByName('perc').AsFloat :=
+              vDadosIni.IfThen(vValorTempTot > 0,
+                (fTempFaixaKitProduto.FieldByName('valor_total').AsFloat / vValorTempTot) * 100, 0)
+          else
+          	fTempFaixaKitProduto.FieldByName('perc').AsFloat := 0;
+
           fTempFaixaKitProduto.FieldByName('tot_pontos').AsFloat :=
              fTempFaixaKitProduto.FieldByName('valor_total').AsFloat * fTempFaixaKitProduto.FieldByName('pontos').AsFloat;
 

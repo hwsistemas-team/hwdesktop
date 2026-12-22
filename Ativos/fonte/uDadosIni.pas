@@ -7600,7 +7600,7 @@ begin
     vVersaoTabelaProcessos,
     vVersaoBpl);
   vatvfluxo := 0;
-  vVersaoBpl := '0409_6_35';
+  vVersaoBpl := '0409_6_36';
   vVersaoDocRelease := '0409_6_33';//versao do documento pdf do release, usado apenas para direcionar o pdf do release
 
   vEquipamento.COD_NF_ENT := 0; vEquipamento.NITEM_ENT := 0; vEquipamento.VLR_EQUI := 0;

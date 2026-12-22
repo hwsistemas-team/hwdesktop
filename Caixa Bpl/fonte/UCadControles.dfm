@@ -1473,7 +1473,7 @@ inherited frmCadControles: TfrmCadControles
                         ParentShowHint = False
                         ShowHint = True
                         TabOrder = 14
-                        OnKeyPress = DBComboBox9KeyPress
+                        OnKeyPress = DBComboBoxClasseProgFidKeyPress
                       end
                       object DBComboBox26: TDBComboBox
                         Tag = 1
@@ -1636,19 +1636,16 @@ inherited frmCadControles: TfrmCadControles
                             item
                               Expanded = False
                               FieldName = 'TIPO_BALANCO'
-                              Width = 64
                               Visible = True
                             end
                             item
                               Expanded = False
                               FieldName = 'CODIGO_INT_BAL'
-                              Width = 64
                               Visible = True
                             end
                             item
                               Expanded = False
                               FieldName = 'DESC_BALANCO'
-                              Width = 64
                               Visible = True
                             end
                             item
@@ -1659,13 +1656,11 @@ inherited frmCadControles: TfrmCadControles
                             item
                               Expanded = False
                               FieldName = 'SUBTIPO'
-                              Width = 64
                               Visible = True
                             end
                             item
                               Expanded = False
                               FieldName = 'SINAL'
-                              Width = 64
                               Visible = True
                             end
                             item
@@ -1713,42 +1708,36 @@ inherited frmCadControles: TfrmCadControles
                               Expanded = False
                               FieldName = 'COD_EMPRESA'
                               Title.Caption = 'Cod. Empresa'
-                              Width = 64
                               Visible = True
                             end
                             item
                               Expanded = False
                               FieldName = 'TIPO_BALANCO'
                               Title.Caption = 'Balan'#231'o'
-                              Width = 64
                               Visible = True
                             end
                             item
                               Expanded = False
                               FieldName = 'CODIGO_INT_BAL'
                               Title.Caption = 'Seq. Interna Balan'#231'o'
-                              Width = 64
                               Visible = True
                             end
                             item
                               Expanded = False
                               FieldName = 'DESC_BALANCO'
                               Title.Caption = 'Descri'#231#227'o Balan'#231'o'
-                              Width = 64
                               Visible = True
                             end
                             item
                               Expanded = False
                               FieldName = 'SUBTIPO'
                               Title.Caption = 'Sub Tipo do Balan'#231'o'
-                              Width = 64
                               Visible = True
                             end
                             item
                               Expanded = False
                               FieldName = 'SINAL'
                               Title.Caption = 'Sinal'
-                              Width = 64
                               Visible = True
                             end
                             item
@@ -1766,7 +1755,6 @@ inherited frmCadControles: TfrmCadControles
                             item
                               Expanded = False
                               FieldName = 'IDENTIFICACAO_EMP'
-                              Width = 64
                               Visible = True
                             end>
                         end
@@ -3295,13 +3283,11 @@ inherited frmCadControles: TfrmCadControles
                 item
                   Expanded = False
                   FieldName = 'COD_EMPRESA'
-                  Width = 64
                   Visible = True
                 end
                 item
                   Expanded = False
                   FieldName = 'IDENTIFICACAO_EMP'
-                  Width = 64
                   Visible = True
                 end>
             end
@@ -3589,7 +3575,6 @@ inherited frmCadControles: TfrmCadControles
                   Expanded = False
                   FieldName = 'TAXA_FRETE'
                   Title.Caption = 'Comiss'#227'o sobre valor do frete (%)'
-                  Width = 64
                   Visible = True
                 end
                 item
@@ -3601,7 +3586,6 @@ inherited frmCadControles: TfrmCadControles
                 item
                   Expanded = False
                   FieldName = 'VL_TAXA_POR_PEDIDO'
-                  Width = 64
                   Visible = True
                 end
                 item
@@ -3613,7 +3597,6 @@ inherited frmCadControles: TfrmCadControles
                   Expanded = False
                   FieldName = 'VL_TAXA_POR_ITEM'
                   Title.Caption = 'Taxa por item (R$)'
-                  Width = 64
                   Visible = True
                 end
                 item
@@ -3624,19 +3607,16 @@ inherited frmCadControles: TfrmCadControles
                 item
                   Expanded = False
                   FieldName = 'VL_TAXA_POR_UNIDADE'
-                  Width = 64
                   Visible = True
                 end
                 item
                   Expanded = False
                   FieldName = 'FRETE_CONTA_SMART_PLACE'
-                  Width = 64
                   Visible = True
                 end
                 item
                   Expanded = False
                   FieldName = 'CONS_FRETE_REGRA'
-                  Width = 64
                   Visible = True
                 end>
             end
