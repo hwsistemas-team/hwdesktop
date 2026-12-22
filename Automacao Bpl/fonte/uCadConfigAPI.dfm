@@ -60,10 +60,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
               object tsCadastro: TTabSheet
                 Caption = 'tsCadastro'
                 ImageIndex = 1
-                ExplicitLeft = 0
-                ExplicitTop = 0
-                ExplicitWidth = 0
-                ExplicitHeight = 0
                 object PageControl2: TPageControl
                   Left = 0
                   Top = 0
@@ -75,10 +71,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   TabOrder = 0
                   object TabSheetTrayEC: TTabSheet
                     Caption = 'API Tray (E-Commerce)'
-                    ExplicitLeft = 0
-                    ExplicitTop = 0
-                    ExplicitWidth = 0
-                    ExplicitHeight = 0
                     object GroupBox4: TGroupBox
                       Left = 0
                       Top = 0
@@ -415,10 +407,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetNuvemshopEC: TTabSheet
                     Caption = 'API Nuvemshop (E-Commerce)'
                     ImageIndex = 5
-                    ExplicitLeft = 0
-                    ExplicitTop = 0
-                    ExplicitWidth = 0
-                    ExplicitHeight = 0
                     object GroupBox11: TGroupBox
                       Left = 0
                       Top = 0
@@ -740,10 +728,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetCA: TTabSheet
                     Caption = 'API Com'#233'rcio Aberto (Vendas Internet)'
                     ImageIndex = 1
-                    ExplicitLeft = 0
-                    ExplicitTop = 0
-                    ExplicitWidth = 0
-                    ExplicitHeight = 0
                     object GroupBox7: TGroupBox
                       Left = 0
                       Top = 0
@@ -1152,10 +1136,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetSmartbis: TTabSheet
                     Caption = 'API Smartbis (Programa de Fidelidade)'
                     ImageIndex = 1
-                    ExplicitLeft = 0
-                    ExplicitTop = 0
-                    ExplicitWidth = 0
-                    ExplicitHeight = 0
                     object GroupBox5: TGroupBox
                       Left = 0
                       Top = 0
@@ -1224,10 +1204,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetNummus: TTabSheet
                     Caption = 'API Nummus (Cashback)'
                     ImageIndex = 7
-                    ExplicitLeft = 0
-                    ExplicitTop = 0
-                    ExplicitWidth = 0
-                    ExplicitHeight = 0
                     object GroupBox14: TGroupBox
                       Left = 0
                       Top = 0
@@ -1289,10 +1265,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetConcCartao: TTabSheet
                     Caption = 'API Confere (Concilia'#231#227'o de Cart'#245'es)'
                     ImageIndex = 3
-                    ExplicitLeft = 0
-                    ExplicitTop = 0
-                    ExplicitWidth = 0
-                    ExplicitHeight = 0
                     object GroupBox9: TGroupBox
                       Left = 0
                       Top = 0
@@ -1395,10 +1367,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetKentro: TTabSheet
                     Caption = 'API Kentro (Mensagens Via WhatsApp)'
                     ImageIndex = 4
-                    ExplicitLeft = 0
-                    ExplicitTop = 0
-                    ExplicitWidth = 0
-                    ExplicitHeight = 0
                     object GroupBox10: TGroupBox
                       Left = 0
                       Top = 0
@@ -1462,10 +1430,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetPlugBoleto: TTabSheet
                     Caption = 'API Plug Boleto (Emiss'#227'o de Boletos)'
                     ImageIndex = 6
-                    ExplicitLeft = 0
-                    ExplicitTop = 0
-                    ExplicitWidth = 0
-                    ExplicitHeight = 0
                     object GroupBox13: TGroupBox
                       Left = 0
                       Top = 0
@@ -1547,10 +1511,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetSuzuki: TTabSheet
                     Caption = 'API Suzuki (Conex'#227'o Suzuki)'
                     ImageIndex = 9
-                    ExplicitLeft = 0
-                    ExplicitTop = 0
-                    ExplicitWidth = 0
-                    ExplicitHeight = 0
                     object GroupBoxSuzuki: TGroupBox
                       Left = 0
                       Top = 0
@@ -1632,10 +1592,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                   object TabSheetHwCloudIA: TTabSheet
                     Caption = 'Hw Cloud IA (Integrador)'
                     ImageIndex = 9
-                    ExplicitLeft = 0
-                    ExplicitTop = 0
-                    ExplicitWidth = 0
-                    ExplicitHeight = 0
                     object GroupBox15: TGroupBox
                       Left = 0
                       Top = 0
@@ -1999,10 +1955,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         object TabSheet5: TTabSheet
                           Caption = 'Mensageria'
                           ImageIndex = 1
-                          ExplicitLeft = 0
-                          ExplicitTop = 0
-                          ExplicitWidth = 0
-                          ExplicitHeight = 0
                           object GroupBox17: TGroupBox
                             Left = 0
                             Top = 0
@@ -2048,10 +2000,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         end
                         object TabSheet6: TTabSheet
                           Caption = 'Gest'#227'o de Estoque'
-                          ExplicitLeft = 0
-                          ExplicitTop = 0
-                          ExplicitWidth = 0
-                          ExplicitHeight = 0
                           object GroupBox16: TGroupBox
                             Left = 0
                             Top = 0
@@ -2349,10 +2297,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         object TabSheet8: TTabSheet
                           Caption = 'Pedidos'
                           ImageIndex = 4
-                          ExplicitLeft = 0
-                          ExplicitTop = 0
-                          ExplicitWidth = 0
-                          ExplicitHeight = 0
                           object GroupBox20: TGroupBox
                             Left = 0
                             Top = 0
@@ -2499,10 +2443,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         object TabSheet7: TTabSheet
                           Caption = #205'cones'
                           ImageIndex = 3
-                          ExplicitLeft = 0
-                          ExplicitTop = 0
-                          ExplicitWidth = 0
-                          ExplicitHeight = 0
                           object GroupBox19: TGroupBox
                             Left = 0
                             Top = 0
@@ -2630,10 +2570,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         object TabSheet4: TTabSheet
                           Caption = 'White Label'
                           ImageIndex = 2
-                          ExplicitLeft = 0
-                          ExplicitTop = 0
-                          ExplicitWidth = 0
-                          ExplicitHeight = 0
                           object GroupBox18: TGroupBox
                             Left = 0
                             Top = 0
@@ -3439,10 +3375,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         object TabSheet10: TTabSheet
                           Caption = 'Tabelas de Pre'#231'o'
                           ImageIndex = 6
-                          ExplicitLeft = 0
-                          ExplicitTop = 0
-                          ExplicitWidth = 0
-                          ExplicitHeight = 0
                           object GroupBox22: TGroupBox
                             Left = 0
                             Top = 0
@@ -3581,10 +3513,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         object TabSheet9: TTabSheet
                           Caption = 'Drive'
                           ImageIndex = 5
-                          ExplicitLeft = 0
-                          ExplicitTop = 0
-                          ExplicitWidth = 0
-                          ExplicitHeight = 0
                           object GroupBox21: TGroupBox
                             Left = 0
                             Top = 0
@@ -3717,10 +3645,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                         object TabSheet11: TTabSheet
                           Caption = 'Collections Rag'
                           ImageIndex = 7
-                          ExplicitLeft = 0
-                          ExplicitTop = 0
-                          ExplicitWidth = 0
-                          ExplicitHeight = 0
                           object GroupBox23: TGroupBox
                             Left = 0
                             Top = 0
@@ -3740,10 +3664,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                               TabOrder = 0
                               object TabSheet12: TTabSheet
                                 Caption = 'Consultar Collections Rag'
-                                ExplicitLeft = 0
-                                ExplicitTop = 0
-                                ExplicitWidth = 0
-                                ExplicitHeight = 0
                                 object Panel38: TPanel
                                   Left = 0
                                   Top = 0
@@ -3885,10 +3805,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
                               object TabSheet13: TTabSheet
                                 Caption = 'Cadastrar Collections Rag'
                                 ImageIndex = 1
-                                ExplicitLeft = 0
-                                ExplicitTop = 0
-                                ExplicitWidth = 0
-                                ExplicitHeight = 0
                                 object Label101: TLabel
                                   Left = 81
                                   Top = 14
@@ -4502,10 +4418,6 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
         object tsOpcoes: TTabSheet
           Caption = 'tsOpcoes'
           ImageIndex = 3
-          ExplicitLeft = 0
-          ExplicitTop = 0
-          ExplicitWidth = 0
-          ExplicitHeight = 0
           object pnOpcoesAPI: TPanel
             Left = 3
             Top = 3
@@ -4638,6 +4550,12 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
     ExplicitTop = 562
     ExplicitWidth = 827
   end
+  inherited pnStatusProcessamento: TPanel
+    inherited lbTextoProcessamento: TLabel
+      Width = 477
+      Height = 21
+    end
+  end
   inherited PopupMenu1: TPopupMenu
     Left = 364
     Top = 1
@@ -4706,6 +4624,10 @@ inherited frmCadConfigAPI: TfrmCadConfigAPI
       Caption = 'Configura'#231#245'es Hw Cloud IA (Integrador)'
       Hint = 'Configura'#231#245'es Hw Cloud IA'
       OnClick = ConfiguraesHwCloudIA1Click
+    end
+    object ConfiguraesRenave1: TMenuItem
+      Caption = 'Configura'#231#245'es Renave'
+      OnClick = ConfiguraesRenave1Click
     end
     object ConfiguraesSuzuki1: TMenuItem
       Caption = 'Configura'#231#245'es Suzuki (Conex'#227'o Suzuki)'

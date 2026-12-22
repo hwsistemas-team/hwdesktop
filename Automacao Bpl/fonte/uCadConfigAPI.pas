@@ -362,6 +362,8 @@ type
     Label100: TLabel;
     Label102: TLabel;
     DBComboBoxAtribuirUserTarefaAut: TDBComboBox;
+    ConfiguraesRenave1: TMenuItem;
+    procedure ConfiguraesRenave1Click(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure SpeedButton11Click(Sender: TObject);
     procedure SpeedButton12Click(Sender: TObject);
@@ -1518,10 +1520,16 @@ begin
 	vDadosIni.configurarSistema('pag_online%', vConfigAPI.buscas);
 end;
 
+procedure TfrmCadConfigAPI.ConfiguraesRenave1Click(Sender: TObject);
+begin
+  inherited;
+  vDadosIni.configurarSistema('renave_conf_api', vConfigAPI.buscas);
+end;
+
 procedure TfrmCadConfigAPI.ConfiguraesSuzuki1Click(Sender: TObject);
 begin
   inherited;
-	vDadosIni.configurarSistema('vei_codmarca', vConfigAPI.buscas);
+  vDadosIni.configurarSistema('vei_codmarca', vConfigAPI.buscas);
 end;
 
 procedure TfrmCadConfigAPI.ctCorSurfaceLowClick(Sender: TObject);
