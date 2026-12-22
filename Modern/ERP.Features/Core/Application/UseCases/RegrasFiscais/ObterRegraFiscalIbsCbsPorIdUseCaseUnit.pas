@@ -8,18 +8,15 @@ uses
   RegraFiscalIbsCbsEtdUnit;
 
 type 
-  {$IFDEF INTF_ON}
+  // TODO contrato: converter para interface (ver handoff INTF_ON)
+  (*
   IObterRegraFiscalIbsCbsPorIdUseCase = interface
     ['{60784EAF-917D-4AAF-AB91-C0C95EBD1F19}']
     function Executar(const Id: string): RegraFiscalIbsCbsEtd;
   end;
-  {$ENDIF}
+  *)
 
-  {$IFDEF INTF_ON}
-  ObterRegraFiscalIbsCbsPorIdUseCase = class(BaseUseCase, IObterRegraFiscalIbsCbsPorIdUseCase)
-  {$ELSE}
   ObterRegraFiscalIbsCbsPorIdUseCase = class(BaseUseCase)
-  {$ENDIF}
   private
     FRegrasFiscaisIbsCbsRepo: IRegrasFiscaisIbsCbsRepository;
   public

@@ -8,12 +8,8 @@ uses
   NbsEtdUnit,
   TipoComunsUnit;
 
-type                         
-  {$IFDEF INTF_ON}
-  NbsRepository = class(CacheableRepository, INbsRepository)
-  {$ELSE}
+type
   NbsRepository = class(INbsRepository)
-  {$ENDIF}
   public
     function ObterNbs(const Nbs: string; Data: TDate): NbsEtd; override;
     function ListarNbs(Data: TDate): NbssEtd; override;

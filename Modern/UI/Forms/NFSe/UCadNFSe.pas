@@ -115,7 +115,7 @@ uses
   DFeDLLHeader, NFSeTypesDisplayUnit, NFSeEtdUnit, ValidationEntityOutputUnit, UCadNFSeEncontrarOS,
   UCadNFSeCriarAPartirDeOS, CriarNFSeAgrupadasInputUnit, UCadNFSeVinculosOS, DataMatrixUnit, EmitirLoteNFSeCommandUnit,
   NFSeMetadataUnit, EmitirNFSeInputUnit, ICriarEmitirNFSeAgrupadasUseCaseUnit, EmitirNFSeUseCaseUnit, StringServiceUnit,
-  ArrayServiceUnit, LegacyDFeDLLAdapterUnit, UCadNFSeEnviarEmail, uDadosIni, 
+  ArrayServiceUnit, LegacyDFeDLLAdapterUnit, UCadNFSeEnviarEmail, uDadosIni,
   uEnviarMensagem;
 
 {$R *.dfm}
@@ -272,10 +272,10 @@ begin
 end;
 
 procedure TFrmCadNFSe.BitBtn5Click(Sender: TObject);
-begin       
+begin
   if FNeedRefreshData and FData.Active then
     FData.Refresh();
-    
+
   inherited;
 end;
 
@@ -341,7 +341,8 @@ begin
     FNeedRefreshData := True;
     temFalhaValidacao := False;
 
-    nota := nil;  
+    nota := nil;
+    emitirResult := nil;
 
     emitirResult :=
       Container.GetInstance().ErpFeaturesFactory.CreateConsultarEmissaoNFSeUseCase()
@@ -459,7 +460,7 @@ begin
         FrmEnviarMensagem.CheckListBoxOpcoes.Items.Clear;
         FrmEnviarMensagem.CheckListBoxOpcoes.Items.Add('Enviar única mensagem');
         FrmEnviarMensagem.CheckListBoxOpcoes.Items.Add('Anexar PDFs');
-        
+
         FrmEnviarMensagem.FrameCheckListaContato.CodCliente := vClienteId;
         FrmEnviarMensagem.FrameCheckListaContato.Origem := cNfse;
         FrmEnviarMensagem.FrameCheckListaContato.UnicoMens := False;
@@ -584,7 +585,7 @@ begin
           end;
 
           if vStringListErros.Count > 0 then
-          	Application.MessageBox(PChar(vStringListErros.Text), 'Atenção', MB_ICONERROR + MB_OK + MB_DEFBUTTON1);          
+            Application.MessageBox(PChar(vStringListErros.Text), 'Atenção', MB_ICONERROR + MB_OK + MB_DEFBUTTON1);
         finally
         	for anexo in anexos do
           	if FileExists(anexo) then
@@ -706,7 +707,7 @@ begin
 
     if form.ShowModal() = mrOk then
       FData.Refresh();
-  
+
   except on E: Exception do
     UIUtils.HandleError(E);
   end;
@@ -763,7 +764,7 @@ begin
         UIUtils.ShowInfo(Format('NFSe se encontra [%s]', [SituacaoNFSeEnumStr[emitirResult.Retorno.NFSe.Situacao]]));
     end;
 
-    FData.Refresh();   
+    FData.Refresh();
 
   except on E: Exception do
     UIUtils.HandleError(E);
@@ -792,7 +793,8 @@ begin
     FNeedRefreshData := True;
     temFalhaValidacao := False;
 
-    nf := nil;  
+    nf := nil;
+    emitirResult := nil;
 
     emitirResult :=
       Container.GetInstance().ErpFeaturesFactory.CreateEmitirNFSeUseCase()
@@ -1010,6 +1012,12 @@ begin
       finally
         nota.Free();
       end;
+
+      try
+        emissaoOutput.Validacoes.RaiseIfNotIsValid();
+      except on E: Exception do
+        UIUtils.HandleError(E);
+      end;
     end
     else
     begin
@@ -1030,18 +1038,18 @@ var
 begin
   form := TFrmCadNFSeCriarAPartirDeOS.Create(nil);
   Screen.Cursor := crHourGlass;
-  try 
+  try
     try
       form.Setup(TFrmCadNFSeCriarAPartirDeOSInput.Create(
         Container.GetInstance().ErpFeaturesFactory.CreateObterConfiguracaoNFSeUseCase().Executar( vDadosIni.cod_empresa ),
-        NumerosOSs        
+        NumerosOSs
       ));
     finally
       Screen.Cursor := crDefault;
     end;
 
     form.Callback := CriarNFSeDasOrdensDeServico;
-         
+
     Result := form.ShowModal() = mrOk;
 
   finally
@@ -1111,7 +1119,7 @@ begin
 
     // Aplica as cores e desenha o fundo
     DBGrid1.Canvas.FillRect(Rect);
-    
+
     // Desenha o texto original do campo centralizado verticalmente
     DBGrid1.DefaultDrawColumnCell(Rect, DataCol, Column, State);
   end;
@@ -1270,7 +1278,7 @@ begin
     vDadosIni.transacaoCol);
   //configurarGridPeloConfigColunas(DBGrid1);
   FData.Setup(builder);
-                                                                             
+
   FilterFramePadrao1.OnFieldChange := FData.HandleFilterField;
   FilterFramePadrao1.TodosToggle(True).FillForm(FData.dataSet, nil, 'Todos');
 
@@ -1278,6 +1286,7 @@ begin
     .Builder(NFSeMetadata.GetMetadata(), btSalvar)
     .Bind('OperacaoInternaId', 'Operação Interna', NFSeFrame1.ComboBoxOpInternasFrame1.edOpInternas)
     .Bind('DCompet', builder.List.Field['DCompet'].DisplayLabel, NFSeFrame1.edDataPrestacao)
+    .Bind('PCCorteSit', 'Tratamento PIS/Cofins', NFSeFrame1.edPCCorteSit)
     .Bind('DHEmi', builder.List.Field['DHEmi'].DisplayLabel, NFSeFrame1.edDhemi)
     .Bind('DhProc', NFSeFrame1.edDhProcessamento)
     //.Bind('TomadorId', 'Tomador do Serviço', NFSeFrame1.DPSPartPrincipalFrame1.edCpfCnpj)
@@ -1293,7 +1302,7 @@ begin
     .Bind('VServ', builder.List.Field['VServ'].DisplayLabel, NFSeFrame1.edVServ)
     .Bind('Serie', builder.List.Field['Serie'].DisplayLabel, NFSeFrame1.edSerie)
     .Bind('NNFSe', 'Numero NFSe', NFSeFrame1.edNumeroNFSe)
-    .Bind('ChaveNFSe', 'Chave NFSe', NFSeFrame1.edChave)                               
+    .Bind('ChaveNFSe', 'Chave NFSe', NFSeFrame1.edChave)
 //    .Bind('PTotTribSN', builder.List.Field['PTotTribSN'].DisplayLabel, NFSeFrame1.edvtrib_ptot)
 //    .Bind('PTotTribMun', builder.List.Field['PTotTribMun'].DisplayLabel, NFSeFrame1.edvtrib_pmun)
 
@@ -1358,7 +1367,7 @@ begin
   ConsultarSituacaoNFSe1.Visible        := popMenuNova.Tag = 2;
   AlterarNaturezaEmissaoPortal1.Visible := popMenuNova.Tag = 2;
   AlterarNaturezaEmissaoWS1.Visible     := popMenuNova.Tag = 2;
-  
+
   ConfiguracoesNFSe1.Visible := popMenuNova.Tag = 3;
   ModuloNFSeAntigo1.Visible  := popMenuNova.Tag = 3;
 end;
@@ -1451,7 +1460,7 @@ begin
       raise EValidacaoNegocio.Create('Não é possível imprimmir uma NFSe emtida fora do Sistema');
 
     DFeDLLAdapter.CallFeaturesNFSe( DFeDLLAdapter.InputNFSe( nota.NFSe.Id, nota.NFSe.CodEmpresa, False, [ dftImprimir ]));
-    
+
   except on E: Exception do
     UIUtils.HandleError(E);
   end;
@@ -1733,7 +1742,7 @@ begin
           end;
 
           if vStringListErros.Count > 0 then
-          	Application.MessageBox(PChar(vStringListErros.Text), 'Atenção', MB_ICONERROR + MB_OK + MB_DEFBUTTON1);          
+            Application.MessageBox(PChar(vStringListErros.Text), 'Atenção', MB_ICONERROR + MB_OK + MB_DEFBUTTON1);
         finally
           for anexo in anexos do
           	if FileExists(anexo) then

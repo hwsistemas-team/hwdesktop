@@ -32,11 +32,12 @@ uses
   IDataBaseConnectionUnit,
   ParameterValueUnit,
   QueryResultUnit,
-  ScalarResultUnit;
+  ScalarResultUnit,
+  IntegerNullableUnit;
 
 const
   COLUNAS_REGIME =
-    'ID, COD_EMPRESA, DATA_INI_VIGENCIA, DATA_FIM_VIGENCIA, REGIME, ' +
+    'ID, COD_EMPRESA, DATA_INI_VIGENCIA, DATA_FIM_VIGENCIA, REGIME, TP_REGIME_IBSCBS, ' +
     'DATA_CADASTRO, DATA_ALTERACAO';
 
 function CriarDaConsulta(Q: QueryResult): RegimeSimplesEtd;
@@ -50,6 +51,7 @@ begin
     Q.FieldAsDateTime('DATA_CADASTRO'),
     Q.FieldAsDateTime('DATA_ALTERACAO')
   );
+  Result.TpRegimeIbsCbs := TipoRegimeIbsCbsSimplesDeCodigo(Q.FieldAsInteger('TP_REGIME_IBSCBS'));
 end;
 
 { RegimesSimplesRepository }
@@ -133,15 +135,16 @@ begin
 
   FConnection.ExecuteCommand(
     'INSERT INTO REGIME_IBS_CBS_SIMPLES ' +
-    ' (ID, COD_EMPRESA, DATA_INI_VIGENCIA, DATA_FIM_VIGENCIA, REGIME) ' +
+    ' (ID, COD_EMPRESA, DATA_INI_VIGENCIA, DATA_FIM_VIGENCIA, REGIME, TP_REGIME_IBSCBS) ' +
     ' VALUES ' +
-    ' (:ID, :COD_EMPRESA, :DATA_INI_VIGENCIA, :DATA_FIM_VIGENCIA, :REGIME)',
-    ParametersBuilder.Create(5)
+    ' (:ID, :COD_EMPRESA, :DATA_INI_VIGENCIA, :DATA_FIM_VIGENCIA, :REGIME, :TP_REGIME_IBSCBS)',
+    ParametersBuilder.Create(6)
       .ByName('ID', NovoId)
       .ByName('COD_EMPRESA', AVigencia.CodEmpresa)
       .ByName('DATA_INI_VIGENCIA', DateNullable.Create(Trunc(AVigencia.InicioVigencia)))
       .ByName('DATA_FIM_VIGENCIA', AVigencia.FimVigencia)
       .ByName('REGIME', RegimeApuracaoSimplesCodigo(AVigencia.Regime))
+      .ByName('TP_REGIME_IBSCBS', IntegerNullable.CreateOrNull(Ord(AVigencia.TpRegimeIbsCbs)))
       .Build()
   );
 
@@ -159,13 +162,15 @@ begin
     ' SET DATA_INI_VIGENCIA = :DATA_INI_VIGENCIA, ' +
     '     DATA_FIM_VIGENCIA = :DATA_FIM_VIGENCIA, ' +
     '     REGIME = :REGIME, ' +
+    '     TP_REGIME_IBSCBS = :TP_REGIME_IBSCBS, ' +
     '     DATA_ALTERACAO = CURRENT_TIMESTAMP ' +
     ' WHERE ID = :ID ' +
     '   AND COD_EMPRESA = :COD_EMPRESA',
-    ParametersBuilder.Create(5)
+    ParametersBuilder.Create(6)
       .ByName('DATA_INI_VIGENCIA', DateNullable.Create(Trunc(AVigencia.InicioVigencia)))
       .ByName('DATA_FIM_VIGENCIA', AVigencia.FimVigencia)
       .ByName('REGIME', RegimeApuracaoSimplesCodigo(AVigencia.Regime))
+      .ByName('TP_REGIME_IBSCBS', IntegerNullable.CreateOrNull(Ord(AVigencia.TpRegimeIbsCbs)))
       .ByName('ID', AVigencia.Id)
       .ByName('COD_EMPRESA', AVigencia.CodEmpresa)
       .Build()

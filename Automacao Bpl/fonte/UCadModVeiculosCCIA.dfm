@@ -80,7 +80,7 @@ inherited FrmCadModVeiculosCCIA: TFrmCadModVeiculosCCIA
                     Left = 0
                     Top = 0
                     Width = 744
-                    Height = 496
+                    Height = 547
                     Align = alTop
                     Caption = 'Dados do Modelo'
                     TabOrder = 0
@@ -88,7 +88,7 @@ inherited FrmCadModVeiculosCCIA: TFrmCadModVeiculosCCIA
                       Left = 2
                       Top = 15
                       Width = 740
-                      Height = 479
+                      Height = 530
                       Align = alClient
                       BevelOuter = bvNone
                       Font.Charset = DEFAULT_CHARSET
@@ -1220,6 +1220,37 @@ inherited FrmCadModVeiculosCCIA: TFrmCadModVeiculosCCIA
                         DataSource = DtmVeiculosCCIA.dsModVeiculos
                         TabOrder = 13
                         OnKeyDown = DBEdit16KeyDown
+                      end
+                      object lbGrupoFiscalIbscbs: TLabel
+                        Left = 11
+                        Top = 506
+                        Width = 100
+                        Height = 13
+                        Alignment = taRightJustify
+                        Caption = 'Grupo fiscal IBS/CBS:'
+                      end
+                      inline edPickerGrupoFiscal: TComboboxEntityPickerFrame
+                        Left = 117
+                        Top = 503
+                        Width = 290
+                        Height = 21
+                        TabOrder = 42
+                        TabStop = True
+                        ExplicitLeft = 117
+                        ExplicitTop = 503
+                        ExplicitWidth = 290
+                        ExplicitHeight = 21
+                        inherited edEntity: TComboBox
+                          Width = 290
+                          ExplicitWidth = 290
+                        end
+                        inherited pnVigencia: TPanel
+                          Width = 290
+                          ExplicitWidth = 290
+                          inherited lbInfo: TLabel
+                            Height = 11
+                          end
+                        end
                       end
                     end
                   end

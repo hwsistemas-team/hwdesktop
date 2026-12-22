@@ -240,9 +240,47 @@ type
     [Test]
     procedure teste_UnidadeDiferente_NaoCritica;
 
+    [Test]
+    procedure teste_AntesDoMarcoIS_AliquotaSemGrupo_NaoExige;
+
+    [Test]
+    procedure teste_AntesDoMarcoIS_ComGrupo_ResolveAliquota;
+
+    [Test]
+    procedure teste_NoMarcoIS_AliquotaSemGrupo_Reg013;
+
   end;
 
 implementation
+
+uses
+  InicioVigenciaRtcUnit;
+
+type
+  TInicioVigenciaRtcProviderFixoIS = class(TInterfacedObject, IInicioVigenciaRtcProvider)
+  private
+    FData: TDate;
+  public
+    constructor Create(const AData: TDate);
+    function ObterIbsCbs: TDate;
+    function ObterImpostoSeletivo: TDate;
+  end;
+
+constructor TInicioVigenciaRtcProviderFixoIS.Create(const AData: TDate);
+begin
+  inherited Create;
+  FData := AData;
+end;
+
+function TInicioVigenciaRtcProviderFixoIS.ObterIbsCbs: TDate;
+begin
+  Result := FData;
+end;
+
+function TInicioVigenciaRtcProviderFixoIS.ObterImpostoSeletivo: TDate;
+begin
+  Result := FData;
+end;
 
 const
   CST_VALIDO = '000';
@@ -548,6 +586,7 @@ end;
 
 procedure TTeste_ValidacaoImpostoSeletivo.TearDown;
 begin
+  InicioVigenciaRtc.Registrar(nil);
   FService := nil;
   FTipoDfeClassificacaoRepo.Free;
   FNbsAplicavelRepo.Free;
@@ -860,6 +899,72 @@ begin
   // Sem cadastro de incidencia para o NCM, a ausencia do grupo IS nao e criticada.
   FService.Preparar(documento, item);
   Assert.IsTrue(True);
+end;
+
+procedure TTeste_ValidacaoImpostoSeletivo.teste_AntesDoMarcoIS_AliquotaSemGrupo_NaoExige;
+var
+  documento: CalcularTributoInput;
+  item: ItemCalculoInput;
+  resultado: PreparacaoResultado;
+begin
+  // DEC-13: antes do marco do IS a aliquota cadastrada nao torna o grupo IS obrigatorio.
+  InicioVigenciaRtc.Registrar(TInicioVigenciaRtcProviderFixoIS.Create(EncodeDate(2027, 3, 1)));
+  FTipoDfe := TipoDfeEtd.NullInstance();
+  CriarService(CurrencyNullable.Create(13), AliquotaAdRemModel.NullInstance(),
+    ClassificacaoTributariaModel.Create(2, CCLASS_TRIB_IS, '', CST_VALIDO), True);
+
+  documento := CriarDocumento(EncodeDate(2027, 2, 28));
+  item := CriarItem(ImpostoSeletivoInput.NullInstance());
+  resultado := FService.Preparar(documento, item);
+
+  Assert.IsTrue(resultado.Operacao.TratamentoClassificacao.AliquotaImpostoSeletivo.IsNull,
+    'sem grupo IS antes do marco nao deve haver aliquota do IS');
+end;
+
+procedure TTeste_ValidacaoImpostoSeletivo.teste_AntesDoMarcoIS_ComGrupo_ResolveAliquota;
+var
+  documento: CalcularTributoInput;
+  item: ItemCalculoInput;
+  resultado: PreparacaoResultado;
+begin
+  // DEC-13: antes do marco do IS o IS enviado pelo ERP continua sendo calculado.
+  InicioVigenciaRtc.Registrar(TInicioVigenciaRtcProviderFixoIS.Create(EncodeDate(2027, 3, 1)));
+  FTipoDfe := TipoDfeEtd.NullInstance();
+  CriarService(CurrencyNullable.Create(13), AliquotaAdRemModel.NullInstance(),
+    ClassificacaoTributariaModel.Create(2, CCLASS_TRIB_IS, '', CST_VALIDO), True);
+
+  documento := CriarDocumento(EncodeDate(2027, 2, 28));
+  item := CriarItem(CriarIS(CST_VALIDO, CCLASS_TRIB_IS, CurrencyNullable.Create(1), 'UN'));
+  resultado := FService.Preparar(documento, item);
+
+  Assert.IsFalse(resultado.Operacao.TratamentoClassificacao.AliquotaImpostoSeletivo.IsNull,
+    'o grupo IS enviado antes do marco deve resolver a aliquota do IS');
+end;
+
+procedure TTeste_ValidacaoImpostoSeletivo.teste_NoMarcoIS_AliquotaSemGrupo_Reg013;
+var
+  codigo: string;
+  documento: CalcularTributoInput;
+  item: ItemCalculoInput;
+begin
+  InicioVigenciaRtc.Registrar(TInicioVigenciaRtcProviderFixoIS.Create(EncodeDate(2027, 3, 1)));
+  FTipoDfe := TipoDfeEtd.NullInstance();
+  CriarService(CurrencyNullable.Create(13), AliquotaAdRemModel.NullInstance(),
+    ClassificacaoTributariaModel.Create(2, CCLASS_TRIB_IS, '', CST_VALIDO), True);
+
+  documento := CriarDocumento(EncodeDate(2027, 3, 1));
+  item := CriarItem(ImpostoSeletivoInput.NullInstance());
+
+  codigo := '';
+  try
+    FService.Preparar(documento, item);
+    Assert.Fail('a partir do marco do IS a aliquota cadastrada exige o grupo IS');
+  except
+    on E: EValidacaoRTC do
+      codigo := E.Codigo;
+  end;
+
+  Assert.AreEqual(CODIGO_IMPOSTO_SELETIVO_NAO_INFORMADO, codigo);
 end;
 
 procedure TTeste_ValidacaoImpostoSeletivo.teste_UnidadeDiferente_NaoCritica;

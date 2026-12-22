@@ -2,13 +2,18 @@ unit FilterDefinition;
 
 interface
 
+const
+  FilterVariableArity = -1;
+
 type
+  TFilterSelectionMode = (fsmSingle, fsmMultiple);
+
   TFilterFieldType = (fftString, fftInteger, fftInt64, fftCurrency, fftDate, fftDateTime);
 
   // A ordem preserva o catalogo ativo legado de filtros.
   TFilterOperator = (foEquals, foStartsWith, foContains, foEndsWith, foRange,
     foNotEquals, foGreaterThan, foGreaterOrEqual, foLessThan, foLessOrEqual,
-    foIsEmpty, foNotEmpty, foIsNull, foNotNull);
+    foIsEmpty, foNotEmpty, foIsNull, foNotNull, foIn);
 
   TFilterOperatorSet = set of TFilterOperator;
 
@@ -30,12 +35,23 @@ type
     property FragmentMask: string read FFragmentMask;
   end;
 
+  TFilterOption = record
+    Code: Integer;
+    Label_: string;
+  end;
+
+  TFilterOptions = TArray<TFilterOption>;
+
   TFilterFieldDefinition = record
     Id: string;                 // identificador estavel; nao usar o rotulo
     Label_: string;
     ValueType: TFilterFieldType;
     Operators: TFilterOperatorSet; // vazio = conjunto padrao do tipo
     MaskPolicy: TFilterMaskPolicy;
+    Options: TFilterOptions;       // vazio = campo digitado
+    SelectionMode: TFilterSelectionMode;
+    function IsEnumerated: Boolean;
+    function OptionLabel(ACode: Integer): string;
   end;
 
   TFilterFieldDefinitions = TArray<TFilterFieldDefinition>;
@@ -53,6 +69,12 @@ function FilterField(const AId, ALabel: string; AValueType: TFilterFieldType;
   const AOperators: TFilterOperatorSet): TFilterFieldDefinition; overload;
 function FilterField(const AId, ALabel: string; AValueType: TFilterFieldType;
   const AOperators: TFilterOperatorSet; const AMaskPolicy: TFilterMaskPolicy): TFilterFieldDefinition; overload;
+function FilterOption(ACode: Integer; const ALabel: string): TFilterOption;
+function FilterEnumField(const AId, ALabel: string; const AOptions: TFilterOptions;
+  ASelectionMode: TFilterSelectionMode): TFilterFieldDefinition; overload;
+// O codigo e o indice do rotulo (Ord do enumerado iniciado em 0); rotulo vazio nao e oferecido.
+function FilterEnumField(const AId, ALabel: string; const ALabels: array of string;
+  ASelectionMode: TFilterSelectionMode; AFirstIndex: Integer = 0): TFilterFieldDefinition; overload;
 function FilterDefinitionOf(const AFields: array of TFilterFieldDefinition; AAllowAll: Boolean): TFilterDefinition;
 
 function FilterOperatorLabel(const AOperator: TFilterOperator): string;
@@ -86,17 +108,17 @@ const
   OperatorLabels: array[TFilterOperator] of string = (
     'Igual', 'Começa', 'Contém', 'Termina com', 'Entre', 'Diferente',
     'Maior', 'Maior ou igual', 'Menor', 'Menor ou igual', 'Vazio',
-    'Não vazio', 'Nulo', 'Não nulo'
+    'Não vazio', 'Nulo', 'Não nulo', 'Na lista'
   );
 
   OperatorCodes: array[TFilterOperator] of string = (
     'equals', 'startsWith', 'contains', 'endsWith', 'range', 'notEquals',
     'greaterThan', 'greaterOrEqual', 'lessThan', 'lessOrEqual', 'isEmpty',
-    'notEmpty', 'isNull', 'notNull'
+    'notEmpty', 'isNull', 'notNull', 'in'
   );
 
   OperatorArities: array[TFilterOperator] of Integer = (
-    1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0
+    1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, FilterVariableArity
   );
 
 class function TFilterMaskPolicy.None: TFilterMaskPolicy;
@@ -127,6 +149,22 @@ begin
   else
     Result := FDefaultMask;
   end;
+end;
+
+function TFilterFieldDefinition.IsEnumerated: Boolean;
+begin
+  Result := Length(Options) > 0;
+end;
+
+function TFilterFieldDefinition.OptionLabel(ACode: Integer): string;
+var
+  Option: TFilterOption;
+begin
+  for Option in Options do
+    if Option.Code = ACode then
+      Exit(Option.Label_);
+
+  Result := '';
 end;
 
 function TFilterDefinition.FieldIndex(const AId: string): Integer;
@@ -183,6 +221,50 @@ begin
   Result.ValueType := AValueType;
   Result.Operators := AOperators;
   Result.MaskPolicy := AMaskPolicy;
+  Result.Options := nil;
+  Result.SelectionMode := fsmSingle;
+end;
+
+function FilterOption(ACode: Integer; const ALabel: string): TFilterOption;
+begin
+  Result.Code := ACode;
+  Result.Label_ := ALabel;
+end;
+
+function FilterEnumField(const AId, ALabel: string; const AOptions: TFilterOptions;
+  ASelectionMode: TFilterSelectionMode): TFilterFieldDefinition;
+var
+  Operators: TFilterOperatorSet;
+begin
+  if Length(AOptions) = 0 then
+    raise Exception.CreateFmt('O filtro "%s" não possui opções.', [ALabel]);
+
+  if ASelectionMode = fsmMultiple then
+    Operators := [foIn]
+  else
+    Operators := [foEquals];
+
+  Result := FilterField(AId, ALabel, fftInteger, Operators);
+  Result.Options := AOptions;
+  Result.SelectionMode := ASelectionMode;
+end;
+
+function FilterEnumField(const AId, ALabel: string; const ALabels: array of string;
+  ASelectionMode: TFilterSelectionMode; AFirstIndex: Integer): TFilterFieldDefinition;
+var
+  Options: TFilterOptions;
+  Code: Integer;
+begin
+  if (AFirstIndex < 0) or (AFirstIndex > High(ALabels)) then
+    raise Exception.CreateFmt('O índice inicial %d não pertence aos rótulos do filtro "%s".',
+      [AFirstIndex, ALabel]);
+
+  Options := nil;
+  for Code := AFirstIndex to High(ALabels) do
+    if ALabels[Code] <> '' then
+      Options := Options + [FilterOption(Code, ALabels[Code])];
+
+  Result := FilterEnumField(AId, ALabel, Options, ASelectionMode);
 end;
 
 function FilterDefinitionOf(const AFields: array of TFilterFieldDefinition; AAllowAll: Boolean): TFilterDefinition;
@@ -266,6 +348,9 @@ end;
 
 function FilterPathFieldOperators(const APath: TFilterPath; const AField: TFilterFieldDefinition): TFilterOperatorSet;
 begin
+  if AField.IsEnumerated then
+    Exit(AField.Operators);
+
   Result := FilterFieldOperators(AField) * FilterPathOperators(APath, AField.ValueType);
 end;
 

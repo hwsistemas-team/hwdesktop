@@ -7,12 +7,13 @@ uses
   MunicipioEtdUnit, IMunicipiosRepositoryUnit;
 
 type        
-  {$IFDEF INTF_ON}
+  // TODO contrato: converter para interface (ver handoff INTF_ON)
+  (*
   IListarTodosMunicipiosUseCase = interface
     ['{F9B4A593-71A1-4495-8B59-DC29241C4ECE}']
     function Executar(): MunicipiosEtd;
   end;
-  {$ENDIF}
+  *)
 
   {
   IListarMunicipiosPorUFSiglaUseCase = interface
@@ -26,11 +27,7 @@ type
   end;
   }
              
-  {$IFDEF INTF_ON}
-  ListarMunicipiosUseCase = class(BaseUseCase, IListarTodosMunicipiosUseCase {, IListarMunicipiosPorUFSiglaUseCase, IListarMunicipiosPorUFIbgeUseCase })
-  {$ELSE}
   ListarMunicipiosUseCase = class(BaseUseCase)
-  {$ENDIF}
   private
     FMunicipiosRepo: IMunicipiosRepository;
   public

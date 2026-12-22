@@ -2736,22 +2736,6 @@ inherited frmCadNFCe: TfrmCadNFCe
                             ValueUnchecked = 'N'
                           end
                         end
-                        object ckIgnorarTributosRTC: TDBCheckBox
-                          Left = 7
-                          Top = 280
-                          Width = 119
-                          Height = 17
-                          Hint = 
-                            'Indica se o sistema deve ignorar os Tributos novos da Reforma Tr' +
-                            'ibut'#225'ria, o sistema vai desabilitar os campos e qualquer gera'#231#227'o' +
-                            ' de dados relacionada a RTC'
-                          Caption = 'Ignorar Tributos RTC'
-                          DataField = 'DFE_TRIB_IGNORAR'
-                          DataSource = dtmNFConsumidor.dsNFCe
-                          TabOrder = 4
-                          ValueChecked = '1'
-                          ValueUnchecked = '0'
-                        end
                       end
                     end
                     object tsFechamento: TTabSheet

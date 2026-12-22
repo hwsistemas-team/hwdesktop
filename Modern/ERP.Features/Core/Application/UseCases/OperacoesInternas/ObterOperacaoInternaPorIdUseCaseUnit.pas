@@ -8,18 +8,15 @@ uses
   OperacaoInternaEtdUnit;
 
 type    
-  {$IFDEF INTF_ON}     
+  // TODO contrato: converter para interface (ver handoff INTF_ON)
+  (*
   IObterOperacaoInternaPorIdUseCase = interface
     ['{D1FD82C6-47F8-47A4-802A-8D6DE4E0185A}']
     function Executar(const Id: string): OperacaoInternaEtd;
   end;
-  {$ENDIF}
+  *)
       
-  {$IFDEF INTF_ON}
-  ObterOperacaoInternaPorIdUseCase = class(BaseUseCase, IObterOperacaoInternaPorIdUseCase)
-  {$ELSE}
   ObterOperacaoInternaPorIdUseCase = class(BaseUseCase)
-  {$ENDIF}
   private
     FOperacoesInternasRepo: IOperacoesInternasRepository;
   public

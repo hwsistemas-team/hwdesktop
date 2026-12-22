@@ -9,12 +9,8 @@ uses
   ParameterValueUnit,
   TipoComunsUnit;
 
-type                                                                                
-  {$IFDEF INTF_ON}
-  NcmAplicavelRepository = class(CacheableRepository, INcmAplicavelRepository)
-  {$ELSE}                                                                     
+type                     
   NcmAplicavelRepository = class(INcmAplicavelRepository)
-  {$ENDIF}
   private
     function ObterPorSQL(const CacheKey, SQL: string; const Params: ParametersValues): NcmsAplicaveisEtd;
   public

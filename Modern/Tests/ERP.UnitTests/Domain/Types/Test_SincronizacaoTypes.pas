@@ -41,6 +41,15 @@ type
 
     [Test]
     procedure DeveRepresentarExcecoesDeSincronizacao;
+
+    [Test]
+    procedure DevePreverExecucaoImediataSemSincronizacaoAnterior;
+
+    [Test]
+    procedure DevePreverProximaExecucaoPelaFrequenciaDeSucesso;
+
+    [Test]
+    procedure DevePreverProximaExecucaoPelaFrequenciaDeFalha;
   end;
 
 implementation
@@ -168,6 +177,46 @@ procedure TTestSincronizacaoTypes.DeveRepresentarExcecoesDeSincronizacao;
 begin
   Assert.IsTrue(ESincronizacaoEstadoInvalido.InheritsFrom(ESincronizacao));
   Assert.IsTrue(ESincronizacaoLeasePerdido.InheritsFrom(ESincronizacao));
+end;
+
+function ConfiguracaoTeste: TConfiguracaoRotinaSincronizacao;
+begin
+  Result.FrequenciaSucessoMinutos := 60;
+  Result.FrequenciaFalhaMinutos := 15;
+end;
+
+procedure TTestSincronizacaoTypes.DevePreverExecucaoImediataSemSincronizacaoAnterior;
+begin
+  Assert.IsTrue(
+    TSincronizacaoEstado.Vazio.ProximaExecucaoPrevista(ConfiguracaoTeste) = 0);
+end;
+
+procedure TTestSincronizacaoTypes.DevePreverProximaExecucaoPelaFrequenciaDeSucesso;
+var
+  Agora: TDateTime;
+  Estado: TSincronizacaoEstado;
+begin
+  Agora := EncodeDate(2026, 12, 21) + EncodeTime(10, 0, 0, 0);
+  Estado := TSincronizacaoEstado.Create(3, Agora, Agora, 'sincronizado');
+
+  Assert.IsTrue(
+    Estado.ProximaExecucaoPrevista(ConfiguracaoTeste) = IncMinute(Agora, 60));
+end;
+
+procedure TTestSincronizacaoTypes.DevePreverProximaExecucaoPelaFrequenciaDeFalha;
+var
+  Agora: TDateTime;
+  Estado: TSincronizacaoEstado;
+begin
+  Agora := EncodeDate(2026, 12, 21) + EncodeTime(10, 0, 0, 0);
+
+  Estado := TSincronizacaoEstado.Create(3, Agora, IncMinute(Agora, 5), 'falha');
+  Assert.IsTrue(
+    Estado.ProximaExecucaoPrevista(ConfiguracaoTeste) = IncMinute(Agora, 20));
+
+  Estado := TSincronizacaoEstado.Create(3, Agora, Agora, 'falha');
+  Assert.IsTrue(
+    Estado.ProximaExecucaoPrevista(ConfiguracaoTeste) = IncMinute(Agora, 15));
 end;
 
 initialization

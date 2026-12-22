@@ -54,7 +54,7 @@ implementation
 uses
   StrUtils,
   EntityValidatorFactoryUnit, NumberServiceUnit, NFSeTypesUnit, NFSeTypesDisplayUnit, ValidationEntityOutputUnit,
-  TipoComunsUnit, NFSeMetadataUnit, EntityMetadataUnit;
+  TipoComunsUnit, NFSeMetadataUnit, EntityMetadataUnit, DecisaoCortePisCofinsTypesUnit;
 
 { TValidacaoIbsCbsNFSeContext }
 
@@ -90,6 +90,12 @@ begin
 
   ValidacaoNFSeFactory.BuildEmissaoPropria( Entity, Result );
   ValidacaoNFSeFactory.BuildEmissaoIbsCbs( Entity, Contexto, Result );
+
+  if Entity.PCCorteSit = sccPendente then
+    Result.Add( ValidationEntityItem.Create('PCCorteSit',
+      'Esta NFS-e substitui uma NFS-e de 2026 e tem competência a partir do corte do PIS/Cofins. ' +
+      'Informe o tratamento do PIS/Cofins (Normal 2027 ou Fato gerador anterior) antes de emitir.'
+    ));
 
   case Entity.Situacao of
     sdpsExcluido:
@@ -175,6 +181,10 @@ begin
     Result.Field('TomadorId', Entity.CodCliente).IsRequired('Tomador de preenchimento obrigatório')
   else
     Result.Field('PrestadorId', Entity.CodCliente).IsRequired('Prestador de preenchimento obrigatório');
+
+  // A competência define o tratamento fiscal (ex.: corte do PIS/Cofins); sem ela o cálculo é bloqueado
+  if (Entity <> nil) and ((not Entity.DCompet.HasValue) or (Entity.DCompet.Value <= 0)) then
+    Result.Add( ValidationEntityItem.Create('DCompet', 'Competência de preenchimento obrigatório') );
 end;
 
 class procedure ValidacaoNFSeFactory.BuildEmissaoPropria(const Entity: NFSeEtd; Validador: IEntityValidator);

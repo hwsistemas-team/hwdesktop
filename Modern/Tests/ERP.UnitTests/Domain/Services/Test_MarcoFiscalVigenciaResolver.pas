@@ -8,19 +8,24 @@ uses
   MarcoFiscalTypesUnit,
   IMarcoFiscalVigenciaResolverUnit,
   MarcoFiscalVigenciaResolverUnit,
+  ISincronizacaoEstadoRepositoryUnit,
   FakeMarcoFiscalRepositoryUnit,
-  FakeErrorLoggerUnit;
+  FakeSincronizacaoEstadoRepositoryUnit;
 
 type
   [TestFixture]
   TTestMarcoFiscalVigenciaResolver = class
   private
     FRepository: TFakeMarcoFiscalRepository;
-    FLogger: TFakeErrorLogger;
     FResolver: IMarcoFiscalVigenciaResolver;
+    FEstado: TFakeSincronizacaoEstadoRepository;
+    FEstadoIntf: ISincronizacaoEstadoRepository;
 
+    function CriarResolverComCache: IMarcoFiscalVigenciaResolver;
     function Resolver(const AChave: string;
-      const AAmbiente: AmbienteExecucao; const AData: TDate): ResultadoVigenciaFiscal;
+      const AAmbiente: AmbienteExecucao): TDate;
+    function EstaAtiva(const AChave: string;
+      const AAmbiente: AmbienteExecucao; const AData: TDate): Boolean;
   public
     [Setup]
     procedure Setup;
@@ -44,171 +49,255 @@ type
     procedure DeveUsarPadraoQuandoLinhaLocalInvalida;
 
     [Test]
-    procedure DeveRetornarNenhumaQuandoNaoHaFonte;
+    procedure DeveLevantarExcecaoQuandoDataExecucaoInvalida;
 
     [Test]
-    procedure DeveUsarPadraoQuandoLeituraFalhaENaoLevantar;
+    procedure DeveLevantarExcecaoQuandoNaoExisteNoBancoNemNoPadrao;
 
     [Test]
-    procedure DeveAceitarLoggerNulo;
+    procedure DevePropagarExcecaoQuandoLeituraDoRepositorioFalha;
 
     [Test]
-    procedure DeveInformarDiagnosticoDeFallbackESemFonte;
+    procedure DeveUsarPadraoDoCortePisCofinsEmProducaoEHomologacao;
+
+    [Test]
+    procedure DeveFicarInativoAntesDoMarcoDoCortePisCofins;
+
+    [Test]
+    procedure DevePrevalecerMarcoLocalSobrePadraoDoCortePisCofins;
+
+    [Test]
+    procedure DeveReutilizarVigenciasDoCacheSemNovaLeitura;
+
+    [Test]
+    procedure DeveGuardarNoCacheOPadraoDeMarcoAusenteNoBanco;
+
+    [Test]
+    procedure DeveLerDoBancoQuandoEstadoDaSincronizacaoFalha;
   end;
 
 implementation
 
 uses
-  MarcoFiscalConstantsUnit;
+  MarcoFiscalConstantsUnit,
+  MarcoFiscalCacheUnit,
+  FakeMarcoFiscalCacheUnit,
+  MarcoFiscalSincronizacaoConfiguracaoUnit;
 
 procedure TTestMarcoFiscalVigenciaResolver.Setup;
 begin
   FRepository := TFakeMarcoFiscalRepository.Create;
-  FLogger := TFakeErrorLogger.Create;
-  FResolver := MarcoFiscalVigenciaResolver.Create(FRepository, FLogger);
+  FResolver := MarcoFiscalVigenciaResolver.Create(FRepository,
+    TFakeMarcoFiscalCache.Create);
+  FEstado := TFakeSincronizacaoEstadoRepository.Create;
+  FEstadoIntf := FEstado;
 end;
 
 procedure TTestMarcoFiscalVigenciaResolver.TearDown;
 begin
   FResolver := nil;
-  FLogger.Free;
+  FEstadoIntf := nil;
+  FEstado := nil;
   FRepository.Free;
 end;
 
-function TTestMarcoFiscalVigenciaResolver.Resolver(const AChave: string;
-  const AAmbiente: AmbienteExecucao; const AData: TDate): ResultadoVigenciaFiscal;
+function TTestMarcoFiscalVigenciaResolver.CriarResolverComCache: IMarcoFiscalVigenciaResolver;
 begin
-  Result := FResolver.Resolver(ChaveMarcoFiscal.Create(AChave), AAmbiente, AData);
+  Result := MarcoFiscalVigenciaResolver.Create(FRepository,
+    TMarcoFiscalCache.Create(FEstadoIntf, TMarcoFiscalSincronizacaoConfiguracao.Create));
+end;
+
+function TTestMarcoFiscalVigenciaResolver.Resolver(const AChave: string;
+  const AAmbiente: AmbienteExecucao): TDate;
+begin
+  Result := FResolver.Resolver(ChaveMarcoFiscal.Create(AChave), AAmbiente);
+end;
+
+function TTestMarcoFiscalVigenciaResolver.EstaAtiva(const AChave: string;
+  const AAmbiente: AmbienteExecucao; const AData: TDate): Boolean;
+begin
+  Result := FResolver.EstaAtiva(ChaveMarcoFiscal.Create(AChave), AAmbiente, AData);
 end;
 
 procedure TTestMarcoFiscalVigenciaResolver.DeveUsarLinhaLocalAtivaEmProducao;
-var
-  Resultado: ResultadoVigenciaFiscal;
 begin
   FRepository.ConfigurarMarco(CHAVE_NFSE_NT009_CINDOP,
     EncodeDate(2026, 12, 7), EncodeDate(2026, 11, 28), 42);
 
-  Resultado := Resolver(CHAVE_NFSE_NT009_CINDOP,
-    AmbienteExecucao.Producao, EncodeDate(2026, 12, 7));
-
-  Assert.IsTrue(Resultado.Ativa);
-  Assert.IsTrue(Resultado.Fonte = fmfLocal);
-  Assert.AreEqual(EncodeDate(2026, 12, 7), Resultado.DataMarco.Valor);
-  Assert.AreEqual(1, FRepository.ChamadasLeitura);
+  Assert.AreEqual(EncodeDate(2026, 12, 7),
+    Resolver(CHAVE_NFSE_NT009_CINDOP, AmbienteExecucao.Producao));
+  Assert.IsTrue(EstaAtiva(CHAVE_NFSE_NT009_CINDOP,
+    AmbienteExecucao.Producao, EncodeDate(2026, 12, 7)));
+  Assert.AreEqual(2, FRepository.ChamadasLeitura);
 end;
 
 procedure TTestMarcoFiscalVigenciaResolver.DeveUsarLinhaLocalInativaAntesDoMarco;
-var
-  Resultado: ResultadoVigenciaFiscal;
 begin
   FRepository.ConfigurarMarco(CHAVE_NFSE_NT009_CINDOP,
     EncodeDate(2026, 12, 7), EncodeDate(2026, 11, 28), 42);
 
-  Resultado := Resolver(CHAVE_NFSE_NT009_CINDOP,
-    AmbienteExecucao.Producao, EncodeDate(2026, 12, 6));
-
-  Assert.IsFalse(Resultado.Ativa);
-  Assert.IsTrue(Resultado.Fonte = fmfLocal);
+  Assert.IsFalse(EstaAtiva(CHAVE_NFSE_NT009_CINDOP,
+    AmbienteExecucao.Producao, EncodeDate(2026, 12, 6)));
 end;
 
 procedure TTestMarcoFiscalVigenciaResolver.DeveUsarMarcoDeHomologacaoDaLinhaLocal;
-var
-  Resultado: ResultadoVigenciaFiscal;
 begin
   FRepository.ConfigurarMarco(CHAVE_NFSE_NT009_CINDOP,
     EncodeDate(2026, 12, 7), EncodeDate(2026, 11, 28), 42);
 
-  Resultado := Resolver(CHAVE_NFSE_NT009_CINDOP,
-    AmbienteExecucao.Homologacao, EncodeDate(2026, 11, 28));
-
-  Assert.IsTrue(Resultado.Ativa);
-  Assert.AreEqual(EncodeDate(2026, 11, 28), Resultado.DataMarco.Valor);
+  Assert.AreEqual(EncodeDate(2026, 11, 28),
+    Resolver(CHAVE_NFSE_NT009_CINDOP, AmbienteExecucao.Homologacao));
+  Assert.IsTrue(EstaAtiva(CHAVE_NFSE_NT009_CINDOP,
+    AmbienteExecucao.Homologacao, EncodeDate(2026, 11, 28)));
 end;
 
 procedure TTestMarcoFiscalVigenciaResolver.DeveUsarPadraoQuandoNaoExisteLinhaLocal;
-var
-  Resultado: ResultadoVigenciaFiscal;
 begin
-  Resultado := Resolver(CHAVE_NFSE_NT009_CINDOP,
-    AmbienteExecucao.Producao, EncodeDate(2026, 12, 7));
-
-  Assert.IsTrue(Resultado.Ativa);
-  Assert.IsTrue(Resultado.UsouPadraoFonte);
-  Assert.AreEqual(EncodeDate(2026, 12, 7), Resultado.DataMarco.Valor);
-
-  Resultado := Resolver(CHAVE_NFSE_NT009_CINDOP,
-    AmbienteExecucao.Homologacao, EncodeDate(2026, 11, 27));
-
-  Assert.IsFalse(Resultado.Ativa);
-  Assert.IsTrue(Resultado.UsouPadraoFonte);
+  Assert.AreEqual(EncodeDate(2026, 12, 7),
+    Resolver(CHAVE_NFSE_NT009_CINDOP, AmbienteExecucao.Producao));
+  Assert.IsTrue(EstaAtiva(CHAVE_NFSE_NT009_CINDOP,
+    AmbienteExecucao.Producao, EncodeDate(2026, 12, 7)));
+  Assert.IsFalse(EstaAtiva(CHAVE_NFSE_NT009_CINDOP,
+    AmbienteExecucao.Homologacao, EncodeDate(2026, 11, 27)));
 end;
 
 procedure TTestMarcoFiscalVigenciaResolver.DeveUsarPadraoQuandoLinhaLocalInvalida;
-var
-  Resultado: ResultadoVigenciaFiscal;
 begin
   FRepository.ConfigurarMarco(CHAVE_NFSE_NT009_CINDOP,
     0, EncodeDate(2026, 11, 28), 42);
 
-  Resultado := Resolver(CHAVE_NFSE_NT009_CINDOP,
-    AmbienteExecucao.Producao, EncodeDate(2026, 12, 7));
-
-  Assert.IsTrue(Resultado.UsouPadraoFonte);
-  Assert.AreEqual(EncodeDate(2026, 12, 7), Resultado.DataMarco.Valor);
+  Assert.AreEqual(EncodeDate(2026, 12, 7),
+    Resolver(CHAVE_NFSE_NT009_CINDOP, AmbienteExecucao.Producao));
 end;
 
-procedure TTestMarcoFiscalVigenciaResolver.DeveRetornarNenhumaQuandoNaoHaFonte;
-var
-  Resultado: ResultadoVigenciaFiscal;
+procedure TTestMarcoFiscalVigenciaResolver.DeveLevantarExcecaoQuandoDataExecucaoInvalida;
 begin
-  Resultado := Resolver('CAPACIDADE.SEM.PADRAO',
-    AmbienteExecucao.Producao, EncodeDate(2026, 12, 7));
+  Assert.WillRaise(
+    procedure
+    begin
+      EstaAtiva(CHAVE_NFSE_NT009_CINDOP, AmbienteExecucao.Producao, 0);
+    end,
+    Exception);
 
-  Assert.IsFalse(Resultado.Ativa);
-  Assert.IsTrue(Resultado.SemFonte);
-  Assert.IsFalse(Resultado.DataMarco.HasValue);
+  Assert.WillRaise(
+    procedure
+    begin
+      EstaAtiva(CHAVE_NFSE_NT009_CINDOP, AmbienteExecucao.Producao, -1);
+    end,
+    Exception);
+
+  Assert.AreEqual(0, FRepository.ChamadasLeitura);
 end;
 
-procedure TTestMarcoFiscalVigenciaResolver.DeveUsarPadraoQuandoLeituraFalhaENaoLevantar;
-var
-  Resultado: ResultadoVigenciaFiscal;
+procedure TTestMarcoFiscalVigenciaResolver.DeveLevantarExcecaoQuandoNaoExisteNoBancoNemNoPadrao;
+begin
+  Assert.WillRaise(
+    procedure
+    begin
+      Resolver('CAPACIDADE.SEM.PADRAO', AmbienteExecucao.Producao);
+    end,
+    Exception);
+end;
+
+procedure TTestMarcoFiscalVigenciaResolver.DevePropagarExcecaoQuandoLeituraDoRepositorioFalha;
 begin
   FRepository.FalharLeitura := True;
 
-  Resultado := Resolver(CHAVE_NFSE_NT009_CINDOP,
-    AmbienteExecucao.Producao, EncodeDate(2026, 12, 7));
-
-  Assert.IsTrue(Resultado.UsouPadraoFonte);
-  Assert.IsTrue(Resultado.Ativa);
-  Assert.IsTrue(FLogger.Contem('falha ao ler o marco fiscal'));
+  Assert.WillRaise(
+    procedure
+    begin
+      Resolver(CHAVE_NFSE_NT009_CINDOP, AmbienteExecucao.Producao);
+    end,
+    Exception);
 end;
 
-procedure TTestMarcoFiscalVigenciaResolver.DeveAceitarLoggerNulo;
-var
-  ResolverSemLogger: IMarcoFiscalVigenciaResolver;
-  Resultado: ResultadoVigenciaFiscal;
+procedure TTestMarcoFiscalVigenciaResolver.DeveUsarPadraoDoCortePisCofinsEmProducaoEHomologacao;
 begin
-  ResolverSemLogger := MarcoFiscalVigenciaResolver.Create(FRepository, nil);
-  FRepository.FalharLeitura := True;
+  Assert.AreEqual(EncodeDate(2027, 3, 1),
+    Resolver(CHAVE_PISCOFINS_EXTINCAO_CORTE, AmbienteExecucao.Producao));
+  Assert.IsTrue(EstaAtiva(CHAVE_PISCOFINS_EXTINCAO_CORTE,
+    AmbienteExecucao.Producao, EncodeDate(2027, 3, 1)));
 
-  Resultado := ResolverSemLogger.Resolver(
-    ChaveMarcoFiscal.Create(CHAVE_NFSE_NT009_CINDOP),
-    AmbienteExecucao.Producao, EncodeDate(2026, 12, 7));
-
-  Assert.IsTrue(Resultado.UsouPadraoFonte);
+  Assert.AreEqual(EncodeDate(2027, 3, 1),
+    Resolver(CHAVE_PISCOFINS_EXTINCAO_CORTE, AmbienteExecucao.Homologacao));
+  Assert.IsTrue(EstaAtiva(CHAVE_PISCOFINS_EXTINCAO_CORTE,
+    AmbienteExecucao.Homologacao, EncodeDate(2027, 3, 1)));
 end;
 
-procedure TTestMarcoFiscalVigenciaResolver.DeveInformarDiagnosticoDeFallbackESemFonte;
-var
-  Resultado: ResultadoVigenciaFiscal;
+procedure TTestMarcoFiscalVigenciaResolver.DeveFicarInativoAntesDoMarcoDoCortePisCofins;
 begin
-  Resultado := Resolver(CHAVE_NFSE_NT009_CINDOP,
-    AmbienteExecucao.Producao, EncodeDate(2026, 12, 7));
-  Assert.IsTrue(Resultado.Diagnostico <> '');
+  Assert.IsFalse(EstaAtiva(CHAVE_PISCOFINS_EXTINCAO_CORTE,
+    AmbienteExecucao.Producao, EncodeDate(2027, 2, 28)));
+  Assert.IsFalse(EstaAtiva(CHAVE_PISCOFINS_EXTINCAO_CORTE,
+    AmbienteExecucao.Homologacao, EncodeDate(2027, 2, 28)));
+end;
 
-  Resultado := Resolver('CAPACIDADE.SEM.PADRAO',
-    AmbienteExecucao.Producao, EncodeDate(2026, 12, 7));
-  Assert.IsTrue(Resultado.Diagnostico <> '');
+procedure TTestMarcoFiscalVigenciaResolver.DevePrevalecerMarcoLocalSobrePadraoDoCortePisCofins;
+begin
+  FRepository.ConfigurarMarco(CHAVE_PISCOFINS_EXTINCAO_CORTE,
+    EncodeDate(2027, 4, 1), EncodeDate(2027, 3, 1), 7);
+
+  Assert.AreEqual(EncodeDate(2027, 4, 1),
+    Resolver(CHAVE_PISCOFINS_EXTINCAO_CORTE, AmbienteExecucao.Producao));
+  Assert.IsFalse(EstaAtiva(CHAVE_PISCOFINS_EXTINCAO_CORTE,
+    AmbienteExecucao.Producao, EncodeDate(2027, 1, 1)));
+  Assert.IsTrue(EstaAtiva(CHAVE_PISCOFINS_EXTINCAO_CORTE,
+    AmbienteExecucao.Producao, EncodeDate(2027, 4, 1)));
+
+  Assert.AreEqual(EncodeDate(2027, 3, 1),
+    Resolver(CHAVE_PISCOFINS_EXTINCAO_CORTE, AmbienteExecucao.Homologacao));
+  Assert.IsTrue(EstaAtiva(CHAVE_PISCOFINS_EXTINCAO_CORTE,
+    AmbienteExecucao.Homologacao, EncodeDate(2027, 3, 1)));
+end;
+
+procedure TTestMarcoFiscalVigenciaResolver.DeveReutilizarVigenciasDoCacheSemNovaLeitura;
+var
+  ResolverComCache: IMarcoFiscalVigenciaResolver;
+  Chave: ChaveMarcoFiscal;
+begin
+  FRepository.ConfigurarMarco(CHAVE_NFSE_NT009_CINDOP,
+    EncodeDate(2026, 12, 7), EncodeDate(2026, 11, 28), 42);
+  ResolverComCache := CriarResolverComCache;
+  Chave := ChaveMarcoFiscal.Create(CHAVE_NFSE_NT009_CINDOP);
+
+  Assert.AreEqual(EncodeDate(2026, 12, 7),
+    ResolverComCache.Resolver(Chave, AmbienteExecucao.Producao));
+  Assert.AreEqual(EncodeDate(2026, 11, 28),
+    ResolverComCache.Resolver(Chave, AmbienteExecucao.Homologacao));
+  Assert.AreEqual(1, FRepository.ChamadasLeitura);
+end;
+
+procedure TTestMarcoFiscalVigenciaResolver.DeveGuardarNoCacheOPadraoDeMarcoAusenteNoBanco;
+var
+  ResolverComCache: IMarcoFiscalVigenciaResolver;
+  Chave: ChaveMarcoFiscal;
+begin
+  ResolverComCache := CriarResolverComCache;
+  Chave := ChaveMarcoFiscal.Create(CHAVE_PISCOFINS_EXTINCAO_CORTE);
+
+  Assert.AreEqual(EncodeDate(2027, 3, 1),
+    ResolverComCache.Resolver(Chave, AmbienteExecucao.Producao));
+  Assert.AreEqual(EncodeDate(2027, 3, 1),
+    ResolverComCache.Resolver(Chave, AmbienteExecucao.Producao));
+  Assert.AreEqual(1, FRepository.ChamadasLeitura);
+end;
+
+procedure TTestMarcoFiscalVigenciaResolver.DeveLerDoBancoQuandoEstadoDaSincronizacaoFalha;
+var
+  ResolverComCache: IMarcoFiscalVigenciaResolver;
+  Chave: ChaveMarcoFiscal;
+begin
+  FRepository.ConfigurarMarco(CHAVE_NFSE_NT009_CINDOP,
+    EncodeDate(2026, 12, 7), EncodeDate(2026, 11, 28), 42);
+  FEstado.FalharLeitura := True;
+  ResolverComCache := CriarResolverComCache;
+  Chave := ChaveMarcoFiscal.Create(CHAVE_NFSE_NT009_CINDOP);
+
+  Assert.AreEqual(EncodeDate(2026, 12, 7),
+    ResolverComCache.Resolver(Chave, AmbienteExecucao.Producao));
+  Assert.AreEqual(EncodeDate(2026, 12, 7),
+    ResolverComCache.Resolver(Chave, AmbienteExecucao.Producao));
+  Assert.AreEqual(2, FRepository.ChamadasLeitura);
 end;
 
 initialization

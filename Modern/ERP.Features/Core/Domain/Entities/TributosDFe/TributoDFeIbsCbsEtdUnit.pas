@@ -12,6 +12,7 @@ uses
   TributoDFeAjusteCompetIbsCbsEtdUnit,
   TributoDFeCredPresOpIbsCbsEtdUnit,
   TributoDFeCredPresZfmIbsCbsEtdUnit,
+  TributoDFeTribSNIbsCbsEtdUnit,
   TipoRegraTributoDFeEnumUnit;
 
 type
@@ -31,6 +32,10 @@ type
     FAjusteCompet: TributoDFeAjusteCompetIbsCbsEtd;
     FCredPresOp: TributoDFeCredPresOpIbsCbsEtd;
     FCredPresZFM: TributoDFeCredPresZfmIbsCbsEtd;
+    FCAtivSN: StringNullable;
+    FTribSN: TributoDFeTribSNIbsCbsEtd;
+
+    procedure SetTribSN(const Value: TributoDFeTribSNIbsCbsEtd);
 
     constructor Create; overload;
   public
@@ -67,6 +72,8 @@ type
     property AjusteCompet: TributoDFeAjusteCompetIbsCbsEtd read FAjusteCompet write FAjusteCompet;
     property CredPresOp: TributoDFeCredPresOpIbsCbsEtd read FCredPresOp write FCredPresOp;
     property CredPresZFM: TributoDFeCredPresZfmIbsCbsEtd read FCredPresZFM write FCredPresZFM;
+    property CAtivSN: StringNullable read FCAtivSN write FCAtivSN;
+    property TribSN: TributoDFeTribSNIbsCbsEtd read FTribSN write SetTribSN;
   end;
 
 implementation
@@ -81,6 +88,7 @@ begin
   if Self = nil then
     Result := nil
   else
+  begin
     Result := TributoDFeIbsCbsEtd.Create(
       FId,
       FRegraFiscalId,
@@ -97,6 +105,9 @@ begin
       FCredPresOp.Clone(),
       FCredPresZFM.Clone()
     );
+    Result.CAtivSN := FCAtivSN;
+    Result.TribSN := FTribSN.Clone();
+  end;
 end;
 
 constructor TributoDFeIbsCbsEtd.Create(
@@ -138,8 +149,18 @@ begin
   FreeAndNil(FAjusteCompet);
   FreeAndNil(FCredPresOp);
   FreeAndNil(FCredPresZFM);
+  FreeAndNil(FTribSN);
 
   inherited;
+end;
+
+procedure TributoDFeIbsCbsEtd.SetTribSN(const Value: TributoDFeTribSNIbsCbsEtd);
+begin
+  if FTribSN <> Value then
+  begin
+    FTribSN.Free();
+    FTribSN := Value;
+  end;
 end;
 
 function TributoDFeIbsCbsEtd.IsEqualTo(const Other: TributoDFeIbsCbsEtd): Boolean;
@@ -160,7 +181,9 @@ begin
       and Self.TransfCred.IsEqualTo(Other.TransfCred)
       and Self.AjusteCompet.IsEqualTo(Other.AjusteCompet)
       and Self.CredPresOp.IsEqualTo(Other.CredPresOp)
-      and Self.CredPresZFM.IsEqualTo(Other.CredPresZFM);
+      and Self.CredPresZFM.IsEqualTo(Other.CredPresZFM)
+      and Self.CAtivSN.IsEqualTo(Other.CAtivSN)
+      and Self.TribSN.IsEqualTo(Other.TribSN);
 end;
 
 end.

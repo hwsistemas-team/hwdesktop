@@ -16,7 +16,7 @@ uses
   UCadRegrasRedBenefPC, UCadAjustesRedBenefPC, AjustesRedBenefPcPresenter,
   OperacoesInternasPresenter, OperacoesFiscaisIbsCbsPresenter,
   ListarOperacoesInternasUseCaseUnit, ListarGruposFiscaisUseCaseUnit,
-  ResolverRegraFiscalIbsCbsUseCaseUnit;
+  ResolverRegraFiscalIbsCbsUseCaseUnit, InicioVigenciaRtcUnit, InicioVigenciaRtcMarcoFiscalProviderUnit;
 
 var
   GFiscalFactoryInst: IFiscalCalculosFactory;
@@ -49,6 +49,7 @@ begin
 
   GFiscalFactoryInst := FiscalCalculosFactory.Create(AppSetup.DatabaseConnection, FSharedFactory);
   GErpFeaturesInst := ErpFeaturesFactory.Create(AppSetup.DatabaseConnection, FSharedFactory, Session);
+  InicioVigenciaRtc.Registrar(InicioVigenciaRtcMarcoFiscalProvider.Create);
 
   Container.GetInstance().RegisterFiscalCalculosFactory(GFiscalFactoryInst);
   Container.GetInstance().RegisterErpFeatures(GErpFeaturesInst);
@@ -56,21 +57,14 @@ end;
 
 procedure ModernShutDown();
 begin
+  InicioVigenciaRtc.Registrar(nil);
   Container.ReleaseInstance();
   ErpFeaturesRepoContainer.ReleaseInstance();
   SharedRepoContainer.ReleaseInstance();
   FiscalRepoContainer.ReleaseInstance();
 
-  {$IFDEF INTF_ON}
-  if Assigned(GErpFeaturesInst) then
-    FreeAndNil(GErpFeaturesInst);
-
-  if Assigned(GFiscalFactoryInst) then
-    FreeAndNil(GFiscalFactoryInst);
-  {$ELSE}
   GErpFeaturesInst := nil;
   GFiscalFactoryInst := nil;
-  {$ENDIF}
 
   AppSetupShutdown();
 end;

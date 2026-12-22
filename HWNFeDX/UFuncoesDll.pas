@@ -394,6 +394,7 @@ begin
 
  ACBrNFe1.Configuracoes.Geral.Salvar := True;
  ACBrNFe1.Configuracoes.Geral.VersaoDF := ve400;
+ ACBrNFe1.Configuracoes.Geral.GerargIBSCBSEgTribSN := fggPelasRegrasNT;
    ACBrNFe1.Configuracoes.Certificados.ArquivoPFX:= AConfigLegado.Certificado.CaminhoPFX;
    ACBrNFe1.Configuracoes.Certificados.Senha := AConfigLegado.Certificado.Senha;
 

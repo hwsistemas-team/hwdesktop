@@ -7,11 +7,7 @@ uses
   IDataBaseConnectionUnit, ISessionContextUnit;
 
 type
-  {$IFDEF INTF_ON}
-  BaseRepository = class(TInterfacedObject)
-  {$ELSE}
   BaseRepository = class(BaseClass)
-  {$ENDIF}
   private
     FSessionInternal: ISessionContext;
     function GetSession: ISessionContext;

@@ -6,7 +6,7 @@ uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, uCadPadrao, ExtCtrls, Menus, Buttons, Grids, DBGrids, StdCtrls, Mask,
   ComCtrls, uDtmAtivo, uDtmVeiculos, DBCtrls, UClassesVeiculos, db, uDadosIni,UCadPadraoModal,
-  AppEvnts;
+  AppEvnts, ComboboxEntityPickerFrameUnit;
 
 type
   TFrmCadModVeiculos = class(TfrmCadPadraoM)
@@ -88,6 +88,8 @@ type
     Label274: TLabel;
     DBEdit187: TDBEdit;
     DBEdit188: TDBEdit;
+    lbGrupoFiscalIbscbs: TLabel;
+    edPickerGrupoFiscal: TComboboxEntityPickerFrame;
     TabSheet4: TTabSheet;
     ScrollBox5: TScrollBox;
     GroupBox4: TGroupBox;
@@ -192,6 +194,9 @@ type
     procedure TabSheet3Show(Sender: TObject);
     procedure _HabilitarCamposTabPreco;
     procedure _DesabilitarCamposTabPreco;
+    procedure CarregarGruposFiscais();
+    procedure EventAddEntitiesSelects(Sender: TObject; Entity: TObject; out Display: string; out SetSelected: Boolean);
+    procedure EventChangeEntitiesSelects(Sender: TObject; Entity: TObject; out Info: string);
   private
     { Private declarations }
     vCriou: Smallint;
@@ -204,6 +209,9 @@ var
   ModVeiculo: TModVeiculo;
 
 implementation
+
+uses
+  GrupoFiscalEtdUnit, TipoTributoFiscalEnumUnit, ContainerUnit;
 
 {$R *.dfm}
 
@@ -250,6 +258,8 @@ begin
 
     if not ModVeiculo.Insert then
       Exit;
+
+    CarregarGruposFiscais();
 
     for I := 0 to ComponentCount - 1 do
       if (Components[I] is TScrollBox) then
@@ -299,6 +309,7 @@ begin
       end
       else
         inherited;
+      CarregarGruposFiscais();
     end;
   finally
     Screen.Cursor := crDefault;
@@ -646,9 +657,59 @@ begin
   TelaCadastro := vDadosIni.vTipoForm;
   ModVeiculo := TModVeiculo.create;
   ModVeiculo.montaSelect('SELECT * FROM TIPMODELO where 1=0');
+  edPickerGrupoFiscal.OnEntitySelected := EventChangeEntitiesSelects;
+  edPickerGrupoFiscal.OnEntityAdd := EventAddEntitiesSelects;
   if vDadosIni.vModalOuChild <> 'M' then
     FormStyle := fsMDIChild;
   vDadosIni.vModalOuChild := 'C';
+end;
+
+procedure TFrmCadModVeiculos.CarregarGruposFiscais();
+var
+  grupos: GruposFiscaisEtd;
+begin
+  with Container.GetInstance().ErpFeaturesFactory.CreateListarAtualeTodosGruposFiscaisUseCase() do
+  try
+    grupos := Executar( ModVeiculo.fstr('GRUPO_FISCAL_IBSCBS'), tfIBSCBS);
+  finally
+    FreeSafe();
+  end;
+
+  try
+    grupos.Insert(0, nil);
+    edPickerGrupoFiscal.LoadEntities( grupos, True );
+  finally
+    grupos.Free();
+  end;
+end;
+
+procedure TFrmCadModVeiculos.EventAddEntitiesSelects(Sender: TObject; Entity: TObject; out Display: string; out SetSelected: Boolean);
+begin
+  SetSelected := False;
+  if Sender = edPickerGrupoFiscal then
+  begin
+    if Entity = nil then
+      Display := '[ Vazio ]'
+    else
+    begin
+      Display := GrupoFiscalEtd(Entity).Descricao;
+      SetSelected := GrupoFiscalEtd(Entity).Id = ModVeiculo.fstr('GRUPO_FISCAL_IBSCBS');
+    end;
+  end;
+end;
+
+procedure TFrmCadModVeiculos.EventChangeEntitiesSelects(Sender: TObject; Entity: TObject; out Info: string);
+begin
+  if (ModVeiculo.dataSet.State in [dsInsert, dsEdit])
+    and (Sender = edPickerGrupoFiscal)
+    and edPickerGrupoFiscal.Enabled
+  then
+  begin
+    if Entity = nil then
+      ModVeiculo.dataSet.FieldByName('GRUPO_FISCAL_IBSCBS').Clear
+    else
+      ModVeiculo.dataSet.FieldByName('GRUPO_FISCAL_IBSCBS').AsString := GrupoFiscalEtd(Entity).Id;
+  end;
 end;
 
 procedure TFrmCadModVeiculos.FormKeyDown(Sender: TObject; var Key: Word;
@@ -770,6 +831,8 @@ begin
 
     if not ModVeiculo.Edit then
       Exit;
+
+    CarregarGruposFiscais();
 
     inherited;
 

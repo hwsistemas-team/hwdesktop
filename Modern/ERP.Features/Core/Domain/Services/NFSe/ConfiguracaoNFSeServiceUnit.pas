@@ -28,7 +28,7 @@ uses
   ConfigLegacyTypes, StringServiceUnit, ConfigFactoryUnit, StringNullableUnit, NFSeTypesUnit, CurrencyNullableUnit,
   CertificadoDigitalConfigUnit, WebServiceDFeModelUnit, ScalarResultUnit, IEntityValidatorUnit,
   EntityValidatorFactoryUnit, IntegerNullableUnit, DoubleNullableUnit,
-  DateAndTimeNullableUnit, TipoComunsUnit, StatusRegistroEnumUnit;
+  DateAndTimeNullableUnit, TipoComunsUnit, StatusRegistroEnumUnit, InicioVigenciaRtcUnit;
 
 { ConfiguracaoNFSeService }
 
@@ -160,7 +160,7 @@ begin
     if Configs.TryGet('rtc_config', Config) then
       with ConfigFactory.IniReader(Config.ValorStrings) do
       begin
-        if (EncodeDate(2027, 1, 1) <= Now())                                 // Em vigor pre estabelecido
+        if not InicioVigenciaRtc.AntesDoInicioIbsCbs(Now())                        // Em vigor pre estabelecido
           or not ContainsText(ConfLeg.GetString(ceRegimeFederal), 'SIMPLES') // Regime Regula já ta valendo
           or (UpperCase(Copy(Trim(ReadString('Config', 'SimplesNacionalOptanteRegimeRegular')), 1, 1)) = 'S') // Aderiu
         then

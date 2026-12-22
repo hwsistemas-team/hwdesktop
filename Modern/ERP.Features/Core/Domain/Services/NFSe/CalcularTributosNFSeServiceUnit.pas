@@ -22,14 +22,25 @@ uses
   ICalcularTributosAproximadosServiceUnit,
   NFSeTypesUnit,
   NFSeModelUnit,
+  NFSeEtdUnit,
   TributoDFeContextEtdUnit,
   ICalculadorBaseCalculoServiceUnit,
   IParametrosFiscaisNFSeServiceUnit,
   ValidacaoOutputUnit,
   ParametrosFiscaisNFSeCommandUnit,
-  IAplicarRegrasTributosNFSeServiceUnit;
+  IAplicarRegrasTributosNFSeServiceUnit,
+  DecisaoCortePisCofinsTypesUnit,
+  IDecisaoCortePisCofinsServiceUnit,
+  AliquotasNominaisServiceUnit,
+  INFSeRepositoryUnit;
 
 type
+  TratamentoCortePisCofins = record
+    Estado: TSituacaoConferenciaCorte;
+    ZerarPisCofinsProprio: Boolean;
+    ZerarPisCofinsRetido: Boolean;
+  end;
+
   CalcularTributosNFSeService = class(TInterfacedBaseUseCase, ICalcularTributosNFSeService)
   private
 		FTiposServicosRepo: ITiposServicosRepository;
@@ -46,15 +57,23 @@ type
     FResolvedorRegras: IResolverRegraFiscalIbsCbsService;
     FParametrosFiscaisNFSe: IParametrosFiscaisNFSeService;
     FAplicarRegrasTributos: IAplicarRegrasTributosNFSeService;
+    FDecisaoCorte: IDecisaoCortePisCofinsService;
+    FNFSeRepo: INFSeRepository;
 
     FValidacoes: ValidacaoOutput;
 	private
 		function GetTributoPisCofins(const Tributo: CalculoPisCofinsResult;
 			ATipoRetencao: TipoRetencaoPisCofinsEnum
 		): TributoNFSePisCofinsOutput;
-    function CalcularIbsCbsIS( Input: NFSeModel; ValorLiquido, ValorIss, ValorPis, ValorCofins: Currency ): TributoDFeContextEtd;
-		function CalcularTodos(const Input: NFSeModel): CalculoTributosNFSeOutput;
-		function CalcularSomenteIbsCbs(const Input: NFSeModel): CalculoTributosNFSeOutput;
+    function ObterDataIndicio(ANFSe: NFSeEtd): TDateTime;
+    function ResolverTratamento(ANFSe: NFSeEtd): TratamentoCortePisCofins;
+    procedure ResolverPisCofinsParaCalculadora(var AValorLiquido, AValorPis, AValorCofins: Currency;
+      ADataFatoGerador: TDateTime);
+    function CalcularIbsCbsIS(Input: NFSeModel; AValorLiquido, ValorIss, AValorPis, AValorCofins: Currency): TributoDFeContextEtd;
+		function CalcularTodos(const Input: NFSeModel; const ATratamento: TratamentoCortePisCofins): CalculoTributosNFSeOutput;
+		function CalcularSomenteIbsCbs(
+      const Input: NFSeModel; const ATratamento: TratamentoCortePisCofins
+    ): CalculoTributosNFSeOutput;
 	public
 		constructor Create(
 			TiposServicosRepo: ITiposServicosRepository;
@@ -70,7 +89,9 @@ type
       CalculadorROCService: ICalculadorROCService;
       CalculadorBC: ICalculadorBaseCalculoService;
       CalcularTribAprox: ICalcularTributosAproximadosService;
-      ResolvedorRegras: IResolverRegraFiscalIbsCbsService
+      ResolvedorRegras: IResolverRegraFiscalIbsCbsService;
+      DecisaoCorte: IDecisaoCortePisCofinsService;
+      NFSeRepo: INFSeRepository
     );
 		function Executar(const Input: CalculoTributosNFSeInput): CalculoTributosNFSeOutput;
 	end;
@@ -87,13 +108,16 @@ uses
 	CalculoRetenFederalResultUnit, TributoNFSeRetenFederalOutputUnit,
 	ConfiguracaoEtdUnit, StringNullableUnit, CalculoTotaisNFSeTypes, EstadosServiceUnit, CalcularTributoInputUnit,
   ICalculoBaseCalculoServiceUnit, CalcularBaseCalculoModelUnit, ImpostoSeletivoInputUnit, ROCDomainUnit,
-  TributosDFeSerivceUnit, NFSeEtdUnit, TributosDFeServiceTypes, TributoDFeOrigemEnumUnit, ItemCalculoInputUnit,
+  TributosDFeSerivceUnit, TributosDFeServiceTypes, TributoDFeOrigemEnumUnit, ItemCalculoInputUnit,
   TributoDFeImpostoSeletivoEtdUnit, DoubleNullableUnit, TributoDFeIbsCbsEtdUnit, OperacaoFiscalCondicaoEtdUnit,
   TributoDFeGrupoIbsCbsEtdUnit,
   TributoDFeMonofasiaIbsCbsEtdUnit, TipoRegraTributoDFeEnumUnit, ResolverRegraFiscalIbsCbsTypesUnit,
   RegraFiscalIbsCbsEtdUnit, TributacaoRegularInputUnit, CalcularTributosAproximadosTypesUnit,
   TributoNFSeAproximadosOutputUnit, StringServiceUnit, TipoRetencaoFederalPJEnumUnit, CompraGovernamentalInputUnit,
-  TipoEnteGovernamentalEnumUnit, TipoOperacaoGovernamentalEnumUnit, DFeTypesUnit;
+  TipoEnteGovernamentalEnumUnit, TipoOperacaoGovernamentalEnumUnit, DFeTypesUnit, InicioVigenciaRtcUnit;
+
+const
+  ANO_NFSE_SUBSTITUIDA_INDICIO_CORTE = 2026;
 
 { CalcularTributosNFSeService }
 
@@ -111,7 +135,9 @@ constructor CalcularTributosNFSeService.Create(
   CalculadorROCService: ICalculadorROCService;
   CalculadorBC: ICalculadorBaseCalculoService;
   CalcularTribAprox: ICalcularTributosAproximadosService;
-  ResolvedorRegras: IResolverRegraFiscalIbsCbsService
+  ResolvedorRegras: IResolverRegraFiscalIbsCbsService;
+  DecisaoCorte: IDecisaoCortePisCofinsService;
+  NFSeRepo: INFSeRepository
 );
 begin
 	FTiposServicosRepo := TiposServicosRepo;
@@ -128,20 +154,104 @@ begin
   FCalculadorBC := CalculadorBC;
   FCalcularTribAprox := CalcularTribAprox;
   FResolvedorRegras := ResolvedorRegras;
+  FDecisaoCorte := DecisaoCorte;
+  FNFSeRepo := NFSeRepo;
 
   FValidacoes := ValidacaoOutput.Create();
 end;
 
 function CalcularTributosNFSeService.Executar(const Input: CalculoTributosNFSeInput): CalculoTributosNFSeOutput;
+var
+  tratamento: TratamentoCortePisCofins;
 begin
-  if Input.CalcularLegado and Input.CalcularRTC then
-    Result := Self.CalcularTodos( Input.Nota )
+  if not Input.CalcularRTC then
+    raise Exception.Create('Erro de implementação CalcularTributosNFSeService.Executar Input inválido');
 
-  else if Input.CalcularRTC then
-    Result := Self.CalcularSomenteIbsCbs( Input.Nota )
+  FValidacoes := ValidacaoOutput.Create();
+
+  tratamento := ResolverTratamento( Input.Nota.NFSe );
+
+  if Input.CalcularLegado then
+    Result := Self.CalcularTodos( Input.Nota, tratamento )
 
   else
-    raise Exception.Create('Erro de implementação CalcularTributosNFSeService.Executar Input inválido');
+    Result := Self.CalcularSomenteIbsCbs( Input.Nota, tratamento );
+end;
+
+function CalcularTributosNFSeService.ObterDataIndicio(ANFSe: NFSeEtd): TDateTime;
+var
+  substituida: NFSeEtd;
+begin
+  Result := 0;
+
+  if (ANFSe.Substituida = nil) or ANFSe.Substituida.SubstituidaId.IsNull then
+    Exit;
+
+  substituida := FNFSeRepo.GetNFSe( ANFSe.Substituida.SubstituidaId.Value, ANFSe.CodEmpresa );
+  try
+    if (substituida <> nil) and substituida.DCompet.HasValue
+      and (YearOf(substituida.DCompet.Value) = ANO_NFSE_SUBSTITUIDA_INDICIO_CORTE) then
+      Result := DateOf( substituida.DCompet.Value );
+  finally
+    substituida.Free();
+  end;
+end;
+
+function CalcularTributosNFSeService.ResolverTratamento(ANFSe: NFSeEtd): TratamentoCortePisCofins;
+var
+  dataCompet, dataIndicio, dataEmissao: TDateTime;
+  SituacaoCorte: TSituacaoCortePisCofins;
+begin
+  Result.Estado := ANFSe.PCCorteSit;
+
+  if (not ANFSe.DCompet.HasValue) or (ANFSe.DCompet.Value <= 0) then
+  begin
+    Result.ZerarPisCofinsProprio := FDecisaoCorte.Decidir(Date) = scpExtinto;  // Mantem um padrao condizente com a data atual
+    Result.ZerarPisCofinsRetido := Result.ZerarPisCofinsProprio;
+    FValidacoes.AddDistinct('Data da prestação do serviço inválida para decisão do cálculo do PIS COFINS');
+    Exit;
+  end;
+
+  Result.ZerarPisCofinsProprio := False;
+
+  if (ANFSe.DhEmi.HasValue) and (ANFSe.DhEmi.Value > 0) then
+    dataEmissao := ANFSe.DhEmi.Value
+  else
+    dataEmissao := Date;
+
+  dataCompet := ANFSe.DCompet.Value;
+  dataIndicio := ObterDataIndicio( ANFSe );
+
+  Result.ZerarPisCofinsRetido := FDecisaoCorte.Decidir(dataEmissao) = scpExtinto;
+
+  SituacaoCorte := FDecisaoCorte.Decidir(dataCompet, dataIndicio);
+
+  case SituacaoCorte of
+    scpAplica, scpExtinto:
+      begin
+        Result.ZerarPisCofinsProprio := SituacaoCorte = scpExtinto;
+
+        if Result.Estado = sccPendente then
+          Result.Estado := sccNenhuma;
+      end;
+
+    scpIndicioArt408:
+      if Result.Estado = sccNormal2027 then
+        Result.ZerarPisCofinsProprio := True
+      else if Result.Estado = sccNenhuma then
+        Result.Estado := sccPendente;
+  end;
+end;
+
+procedure CalcularTributosNFSeService.ResolverPisCofinsParaCalculadora(
+  var AValorLiquido, AValorPis, AValorCofins: Currency; ADataFatoGerador: TDateTime);
+begin
+  if not InicioVigenciaRtc.AntesDoInicioIbsCbs(ADataFatoGerador) then
+  begin
+    AValorLiquido := AValorLiquido - AValorPis - AValorCofins;
+    AValorPis := 0;
+    AValorCofins := 0;
+  end;
 end;
 
 function CreateCompraGovernamentalInput(
@@ -182,7 +292,7 @@ begin
 end;
 
 function CalcularTributosNFSeService.CalcularIbsCbsIS(
-  Input: NFSeModel; ValorLiquido, ValorIss, ValorPis, ValorCofins: Currency
+  Input: NFSeModel; AValorLiquido, ValorIss, AValorPis, AValorCofins: Currency
 ): TributoDFeContextEtd;
 var
   I: Integer;
@@ -201,7 +311,9 @@ var
   tipoRegra    : TipoRegraTributoDFeEnum;
   dataCalcRtc  : TDateTime;
 
-  BaseCalcIS, BaseCalcIbsCbs: Currency;
+  ValorLiquido, ValorPis, ValorCofins: Currency;
+  DataFatoGerador: TDateTime;
+  BaseCalcIbsCbs: Currency;
 begin
   if not Input.NFSe.LayoutNFSeComIbsCbs() then
   begin
@@ -224,10 +336,18 @@ begin
   else
     grupoFiscalId := Input.NFSe.Servico.GrupoFiscalIbsCbsId.Value;
 
-  if Input.NFSe.DhEmi.HasValue  then
+  if Input.NFSe.DhEmi.HasValue and (Input.NFSe.DhEmi.Value > 0)  then
     dataCalcRtc := DateOf(Input.NFSe.DhEmi.Value)
+  else if Input.NFSe.DCompet.HasValue and (Input.NFSe.DCompet.Value > 0)  then
+    dataCalcRtc := DateOf(Input.NFSe.DCompet.Value)
   else
-    dataCalcRtc := DateOf(Input.NFSe.DCompet.Value);
+    dataCalcRtc := Date;
+
+  DataFatoGerador := Input.NFSe.GetDhFatoGerador();
+  ValorLiquido := AValorLiquido;
+  ValorPis := AValorPis;
+  ValorCofins := AValorCofins;
+  ResolverPisCofinsParaCalculadora(ValorLiquido, ValorPis, ValorCofins, DataFatoGerador);
 
   regraManual := nil;
   Resultado := nil;
@@ -260,18 +380,8 @@ begin
       regraFiscal := Resultado.RegraFiscal;
     end;
 
-  if Input.NFSe.GetAnoFatoGerador() < 2027 then
-    BaseCalcIS := 0.0
-  else
-  BaseCalcIS := FCalculadorBC.CalculaIS( BaseCalculoISMercadoriasModel.Create(
-    Input.NFSe.GetAnoFatoGerador(),
-    ValorLiquido,
-    0, 0, 0, 0, 0, 0, 0, 0,
-    ValorIss,
-    0, 0, 0, 0
-  ));
-  BaseCalcIbsCbs := FCalculadorBC.CalculaIbsCbs( BaseCalculoIbsCbsModel.Create(
-    Input.NFSe.GetAnoFatoGerador(),
+  BaseCalcIbsCbs := FCalculadorBC.CalculaIbsCbs( BaseCalculoIbsCbsModel.CreatePorData(
+    DataFatoGerador,
     ValorLiquido,
     0, 0, 0, 0, 0, 0, 0, 0, 0,
     ValorIss,
@@ -280,7 +390,7 @@ begin
     0, 0
   ));
 
-  // 2: Criando inputs e Calculando Base de calculo ImpostoSeletivo, CBS e IBS
+  // 2: Criando inputs e Calculando Base de calculo CBS e IBS
     // A NFS-e nao possui grupo de Imposto Seletivo previamente informado.
     impSelInput := ImpostoSeletivoInput.NullInstance();
 
@@ -308,6 +418,7 @@ begin
       CurrencyNullable.Create(1),
       ''
     );
+    calcInput.AliquotasNominais := AliquotasNominaisService.Obter(dataCalcRtc);
     SetLength(itensInput, 1);
     itensInput[0] := calcInput;
 
@@ -347,17 +458,25 @@ begin
   end;
 end;
 
-function CalcularTributosNFSeService.CalcularSomenteIbsCbs(const Input: NFSeModel): CalculoTributosNFSeOutput;
+function CalcularTributosNFSeService.CalcularSomenteIbsCbs(
+  const Input: NFSeModel; const ATratamento: TratamentoCortePisCofins
+): CalculoTributosNFSeOutput;
 var
   nfse: NFSeEtd;
   tribDFeResult: TributoDFeContextEtd;
-  valorLiq: Currency;
+  valorLiq, valorPis, valorCofins: Currency;
+  pisCofinsOutput: TributoNFSePisCofinsOutput;
   vIBS, vCbs, vIbsMono, vCbsmono, vImpSeletivo: Currency;
   TotaisNFSe: CalculoTotaisNFSeResult;
-  CNull: CurrencyNullable;
+  CNull, vRetPis, vRetCofins, vRetCsll: CurrencyNullable;
+  retenResult: CalculoRetenFederalResult;
+  tipoRetPC: TipoRetencaoPisCofinsEnum;
 begin
   nfse := Input.NFSe;
   valorLiq := nfse.VServ.Value - nfse.VDescIncond.Value;
+  vRetPis := NFSE.VRetPis;
+  vRetCofins := NFSE.VRetCofins;
+  vRetCsll := NFSE.VRetCsll;
   CNull := CurrencyNullable.NullInstance();
   vImpSeletivo := 0;
   vIBS := 0;
@@ -365,14 +484,45 @@ begin
   vIbsMono := 0;
   vCbsmono := 0;
 
+  if ATratamento.ZerarPisCofinsProprio then
+  begin
+    valorPis := 0;
+    valorCofins := 0;
+  end
+  else
+  begin
+    valorPis := nfse.PCVPis.Value;
+    valorCofins := nfse.PCVCofins.Value;
+  end;
+
+  // Certifica decisao de extincao da retencao do PIS
+  if ATratamento.ZerarPisCofinsRetido then
+  begin
+    vRetPis := CNull;
+    vRetCofins := CNull;
+  end;
+  // Recria o resultado igual ou zerando PIS COFINS pela decisao da extincao
+  retenResult := CalculoRetenFederalResult.Create(
+    vRetPis.Value, vRetCofins.Value, NFSE.VRetIrrf.Value, NFSE.VRetCsll.Value, NFSE.VRetCP.Value
+  );
+  if ATratamento.ZerarPisCofinsRetido then
+  begin
+    retenResult := FAplicarRegrasTributos.AplicarRetencoesFederais(
+      retenResult, False, [trfCSLL]
+    );
+    vRetCsll := CurrencyNullable.Create(retenResult.VRetCSLL, retenResult.VRetCSLL <= 0);
+  end;
+  // Recalcula Tipo de retencao para refletir o preenchimento dos campos
+  TipoRetPC := FAplicarRegrasTributos.ObterTipoRetencaoPC( retenResult );
+
   if nfse.LayoutNFSeComIbsCbs() then
   begin
     tribDFeResult := CalcularIbsCbsIS(
       Input,
       valorLiq,
       nfse.VIss.Value,
-      NumberService.Default( nfse.VRetPis.Value, nfse.PCVPis.Value ),
-      NumberService.Default( nfse.VRetCofins.Value, nfse.PCVCofins.Value )
+      valorPis,
+      valorCofins
     );
     if tribDFeResult.ImpostoSeletivo <> nil then
       vImpSeletivo := tribDFeResult.ImpostoSeletivo.Vis.Value;
@@ -397,10 +547,10 @@ begin
     nfse.VServ.Value,
     nfse.VDescIncond.Value,
     nfse.VRetIrrf.Value,
-    nfse.VRetCsll.Value,
+    vRetCsll.Value,
     nfse.VRetCP.Value,
-    nfse.VRetPis.Value,
-    nfse.VRetCofins.Value,
+    vRetPis.Value,
+    vRetCofins.Value,
     NumberService.IfThenCurr(
       nfse.TpRetIssQn in [trRetidoPeloTomador, trRetidoPeloIntermediario],
       nfse.VIss.Value
@@ -409,32 +559,44 @@ begin
     {Cbs} vCbs,
     {IbsMono} vIbsMono,
     {Cbsmono} vCbsmono,
-    {ImpSeletivo} vImpSeletivo
+    {ImpSeletivo} vImpSeletivo,
+    nfse.DhEmi
   ));
+
+  if ATratamento.ZerarPisCofinsProprio then
+    pisCofinsOutput := GetTributoPisCofins( CalculoPisCofinsResult.Create('', 0, 0, 0, 0, 0), TipoRetPC )
+  else
+    pisCofinsOutput := TributoNFSePisCofinsOutput.Create(
+      nfse.PCCst, nfse.PCVBcPisCofins, nfse.PCPAliqPis, nfse.PCPAliqCofins, nfse.PCVPis, nfse.PCVCofins, TipoRetPC
+    );
 
   Result := CalculoTributosNFSeOutput.Create(
     TotaisNFSe,
     TributoNFSeIssQnOutput.Create(
       nfse.TribIssQn, nfse.TpRetIssQn, nfse.IssPAliq, nfse.IssVBC, nfse.IssVBC
     ),
-    TributoNFSePisCofinsOutput.Create(
-      nfse.PCCst, nfse.PCVBcPisCofins, nfse.PCPAliqPis, nfse.PCPAliqCofins, nfse.PCVPis, nfse.PCVCofins, nfse.TpRetPisCofins
-    ),
+    pisCofinsOutput,
     TributoNFSeRetenFederalOutput.Create(
-      CNull, NFSE.VRetPis, CNull, NFSE.VRetCofins, CNull, NFSE.VRetIrrf, CNull, NFSE.VRetCsll, CNull, NFSE.VRetCP
+      CNull, vRetPis, CNull, vRetCofins, CNull, NFSE.VRetIrrf, CNull, vRetCsll, CNull, NFSE.VRetCP
     ),
     TributoNFSeAproximadosOutput.Create(
       nfse.PTotTribFed.Value, nfse.PTotTribEst.Value, nfse.PTotTribMun.Value, nfse.PTotTribSN.Value
     ),
     tribDFeResult,
-    FValidacoes
+    FValidacoes,
+    ATratamento.Estado,
+    ATratamento.ZerarPisCofinsProprio,
+    ATratamento.ZerarPisCofinsRetido
   );
 end;
 
-function CalcularTributosNFSeService.CalcularTodos(const Input: NFSeModel): CalculoTributosNFSeOutput;
+function CalcularTributosNFSeService.CalcularTodos(
+  const Input: NFSeModel; const ATratamento: TratamentoCortePisCofins
+): CalculoTributosNFSeOutput;
 var
   paramsFiscais: ParametrosFiscaisNFSeResult;
 	valorLiq: Currency;
+  aliqRetPis, aliqRetCofins: Currency;
   nfse: NFSeEtd;
   // totais
   TotaisNFSe: CalculoTotaisNFSeResult;
@@ -494,24 +656,37 @@ begin
 
 	try
 		// Chamada do calculo do PISCOFINS
-		pcResult := FCalcularPisCofins.Executar( CalculoPisCofinsInput.Create(
-			paramsFiscais.CSTPC,
-      {ValorLiquidoCobrado} (valorLiq),
-			{QtdeItem} 1,
-      {ValorIpi} 0,
-      {ValorIcms} 0,
-			paramsFiscais.AliqPis,
-      paramsFiscais.AliqCofins
-		));
+    if ATratamento.ZerarPisCofinsProprio then
+      pcResult := CalculoPisCofinsResult.Create('', 0, 0, 0, 0, 0)
+    else
+    begin
+      pcResult := FCalcularPisCofins.Executar( CalculoPisCofinsInput.Create(
+        paramsFiscais.CSTPC,
+        {ValorLiquidoCobrado} (valorLiq),
+        {QtdeItem} 1,
+        {ValorIpi} 0,
+        {ValorIcms} 0,
+        paramsFiscais.AliqPis,
+        paramsFiscais.AliqCofins
+      ));
 
-    // Aplicando regras
-    pcResult := FAplicarRegrasTributos.AplicarPisCofins( pcResult, paramsFiscais.IsSimplesNacional );
+      // Aplicando regras
+      pcResult := FAplicarRegrasTributos.AplicarPisCofins( pcResult, paramsFiscais.IsSimplesNacional );
+    end;
+
+    aliqRetPis := paramsFiscais.AliqRetPis;
+    aliqRetCofins := paramsFiscais.AliqRetCofins;
+    if ATratamento.ZerarPisCofinsRetido then
+    begin
+      aliqRetPis := 0;
+      aliqRetCofins := 0;
+    end;
 
 		// Chamada do calculos das RETENCOES
 		retenResult := FCalcularRetebFed.Executar( CalculoRetenFederalInput.Create(
 			{ValorLiquidoCobrado} (valorLiq),
-			paramsFiscais.AliqRetPis,
-      paramsFiscais.AliqRetCofins,
+			aliqRetPis,
+      aliqRetCofins,
       paramsFiscais.AliqRetIrrf,
       paramsFiscais.AliqRetCsll,
       paramsFiscais.AliqRetCP
@@ -539,8 +714,8 @@ begin
         Input,
         valorLiq,
         issqnOutput.ValorISSQN.Value,
-        NumberService.Default( retenResult.VRetPIS, pcResult.ValorPis ),
-        NumberService.Default( retenResult.VRetCOFINS, pcResult.ValorCofins )
+        pcResult.ValorPis,
+        pcResult.ValorCofins
       );
       if tribDFeResult <> nil then
       begin
@@ -580,7 +755,8 @@ begin
       {Cbs} vCbs,
       {IbsMono} vIbsMono,
       {Cbsmono} vCbsmono,
-      {ImpSeletivo} vImpSeletivo
+      {ImpSeletivo} vImpSeletivo,
+      nfse.DhEmi
     ));
 
 		Result := CalculoTributosNFSeOutput.Create(
@@ -606,7 +782,10 @@ begin
         paramsFiscais.AliqCheiaSN
       ),
       tribDFeResult,
-      FValidacoes
+      FValidacoes,
+      ATratamento.Estado,
+      ATratamento.ZerarPisCofinsProprio,
+      ATratamento.ZerarPisCofinsRetido
 		);
 
 	except on E: Exception do

@@ -93,6 +93,8 @@ var
 begin
   CarregarConfiguracaoNFSe(Input.EmpresaId);
 
+  DPS := nil;
+
   transaction := FConnection.BeginTransaction();
   try try
     preparacaoResult := FPrepararParaEmissao.Preparar( Input.Id, Input.EmpresaId, FConfigNFSe );

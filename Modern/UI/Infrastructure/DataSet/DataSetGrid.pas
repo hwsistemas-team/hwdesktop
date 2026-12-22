@@ -371,11 +371,7 @@ end;
 
 destructor TDataSetGrid.Destroy;
 begin
-  {$IFDEF INTF_ON}
-  FCacheObjs := nil;
-  {$ELSE}
   FreeAndNil(FCacheObjs);
-  {$ENDIF}
 
   inherited;
 end;

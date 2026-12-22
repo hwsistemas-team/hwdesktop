@@ -193,6 +193,7 @@
         <DCCReference Include="UnitTests\Service\Teste_ValidacaoImpostoSeletivo.pas"/>
         <DCCReference Include="UnitTests\Service\Teste_ProcessamentoItemService.pas"/>
         <DCCReference Include="UnitTests\Service\Teste_TributacaoCompraGovernamentalModel.pas"/>
+        <DCCReference Include="UnitTests\Service\Teste_InicioVigenciaRtc.pas"/>
         <DCCReference Include="UnitTests\Service\Teste_ValidacaoBaseLegado.pas"/>
         <DCCReference Include="IntegrationTests\ValidacoesNegocio\Teste_ValidacoesNegocioNbsNcm.pas"/>
       <DCCReference Include="IntegrationTests\ValidacoesNegocio\Teste_TipoDfeIntegracao.pas"/>

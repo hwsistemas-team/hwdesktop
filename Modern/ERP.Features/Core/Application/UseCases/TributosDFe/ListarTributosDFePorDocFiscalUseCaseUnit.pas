@@ -7,7 +7,8 @@ uses
   TributoDfeContextEtdUnit, ITributosDFeRepositoryUnit;
 
 type  
-  {$IFDEF INTF_ON}
+  // TODO contrato: converter para interface (ver handoff INTF_ON)
+  (*
   IListarTributosNFePorIdUseCase = interface
     ['{3428DD9D-3107-40A9-9618-7A63F811CC94}']
     function Executar(NotaFiscalId, EmpresaId: Integer): TributoDFeContextEtdList;
@@ -22,7 +23,7 @@ type
     ['{C51A34B1-BFB3-4C39-9E05-39F0B6080F9F}']
     function Executar(NotaFiscalId, EmpresaId, NItem: Integer): TributoDFeContextEtdList;
   end;
-  {$ENDIF}
+  *)
 
   ListarTributosDFeBase = class(BaseUseCase)
   private
@@ -31,21 +32,13 @@ type
     constructor Create(const TributosDFeRepo: ITributosDFeRepository);
   end;
            
-  {$IFDEF INTF_ON}                                                                                                  
-  ListarTributosNFe = class(ListarTributosDFeBase, IListarTributosNFePorIdUseCase, IListarTributosNFePorItemUseCase)
-  {$ELSE}
   ListarTributosNFe = class(ListarTributosDFeBase)
-  {$ENDIF}
   public
     function Executar(NotaFiscalId, EmpresaId: Integer): TributoDFeContextEtdList; overload;
     function Executar(NotaFiscalId, EmpresaId, NItem: Integer): TributoDFeContextEtdList; overload;
   end;
                                                            
-  {$IFDEF INTF_ON}
-  ListarTributosNFCe = class(ListarTributosDFeBase, IListarTributosNFCePorIdUseCase)
-  {$ELSE}
   ListarTributosNFCe = class(ListarTributosDFeBase)
-  {$ENDIF}
   public
     function Executar(NFCeId, EmpresaId: Integer): TributoDFeContextEtdList;
   end;

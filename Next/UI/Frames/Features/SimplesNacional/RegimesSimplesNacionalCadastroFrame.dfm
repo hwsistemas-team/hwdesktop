@@ -1,8 +1,8 @@
 inherited frmRegimesSimplesNacionalCadastroFrame: TfrmRegimesSimplesNacionalCadastroFrame
   inherited sbCampos: TScrollBox
     inherited pnCampos: TPanel
-      Height = 106
-      ExplicitHeight = 106
+      Height = 150
+      ExplicitHeight = 150
       object lblInicioVigencia: TLabel
         Left = 16
         Top = 12
@@ -22,7 +22,7 @@ inherited frmRegimesSimplesNacionalCadastroFrame: TfrmRegimesSimplesNacionalCada
         Top = 12
         Width = 35
         Height = 13
-        Caption = 'Regime'
+        Caption = 'Regime do IBS/CBS'
       end
       object edInicioVigencia: TMaskEdit
         Left = 16
@@ -55,10 +55,25 @@ inherited frmRegimesSimplesNacionalCadastroFrame: TfrmRegimesSimplesNacionalCada
         Style = csDropDownList
         TabOrder = 2
       end
+      object lblTpRegimeIBSCBS: TLabel
+        Left = 16
+        Top = 56
+        Width = 129
+        Height = 13
+        Caption = 'Regime Federal, Regime IBS CBS, Pendencia Simples (NFe/NFCe apenas)'
+      end
+      object cbTpRegimeIBSCBS: TComboBox
+        Left = 16
+        Top = 72
+        Width = 504
+        Height = 21
+        Style = csDropDownList
+        TabOrder = 3
+      end
     end
     inherited fraValidacao: TfrmValidationPanelFrame
-      Top = 106
-      ExplicitTop = 106
+      Top = 150
+      ExplicitTop = 150
     end
   end
 end

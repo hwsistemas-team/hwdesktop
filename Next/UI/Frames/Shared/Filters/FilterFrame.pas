@@ -8,6 +8,10 @@ uses
   Vcl.Menus, Vcl.ExtCtrls, Vcl.Graphics, Vcl.Buttons,
   FilterDefinition, FilterCriterion, LocalPreferences;
 
+const
+  // A abertura pelo teclado e adiada para depois do hook de mensagens do host.
+  WM_ABRIR_SELECAO = WM_APP + 312;
+
 type
   // Contrato minimo frame -> host para o host apresentar a mensagem. O frame reutilizavel nao cria dialogo proprio.
   TFrameFeedbackEvent = procedure(Sender: TObject; const AMensagem: string) of object;
@@ -22,6 +26,9 @@ type
     pnFilterBottom: TPanel;
     lbValor1: TLabel;
     edValor1: TMaskEdit;
+    cbValor: TComboBox;
+    edSelecao: TEdit;
+    btnSelecionar: TSpeedButton;
     lbValor2: TLabel;
     edValor2: TMaskEdit;
     pnBotoes: TPanel;
@@ -40,11 +47,18 @@ type
     FPath: TFilterPath;
     FOnFeedback: TFrameFeedbackEvent;
     FAccumulated: TFilterCriteria;
+    FSelectedValues: TFilterValues;
     FContadorMenu: TPopupMenu;
     FTodosSelected: Boolean;
     FConfigured: Boolean;
     FSingleMode: Boolean;
     FUpdating: Boolean;
+    FSelectionOpenHandle: HWND;
+    FSelectionOpenFieldId: string;
+    // Fracao do primeiro painel definida no primeiro arrasto do divisor; zero antes disso.
+    FContentRatio: Double;
+    // Largura real aplicada ao primeiro painel; a comparacao no OnMoved evita tratar clique ou Esc como arrasto.
+    FAppliedContentWidth: Integer;
     // Campo real correspondente ao estado atual dos editores. O OnChange do combo ja entrega o novo item selecionado,
     // por isso a persistencia do campo anterior se apoia nesta identidade.
     FActiveFieldId: string;
@@ -63,11 +77,17 @@ type
     procedure ApplyField(const AField: TFilterFieldDefinition);
     procedure SelectOperator(const AOperator: TFilterOperator);
     procedure UpdateArity;
+    procedure SetSecondValueVisible(AVisible: Boolean);
+    function AvailableContentWidth: Integer;
+    function ContentFirstWidth(const AAvailableWidth: Integer): Integer;
+    procedure ApplyContentRatio;
     procedure UpdateCounter;
     procedure PopulateOperators(const AField: TFilterFieldDefinition);
+    procedure PopulateValueOptions(const AField: TFilterFieldDefinition);
     procedure ApplyCriterionValues(const AField: TFilterFieldDefinition; const ACriterion: TFilterCriterion);
     function FormatCriterionValue(const AValue: TFilterValue; const AValueType: TFilterFieldType): string;
     procedure ClearValues;
+    procedure UpdateSelectionSummary;
     function ReadCurrentCriterion(out ACriterion: TFilterCriterion; out AMessage: string): Boolean;
     function TryBuildCurrentCriterion(out ACriterion: TFilterCriterion;
       out AHasInput, AIsValid: Boolean; out AMessage: string): Boolean;
@@ -78,14 +98,21 @@ type
     procedure SelectFieldIndex(AFieldIndex: Integer);
     procedure FocusFirstContentField;
     procedure ReportarFeedback(const AMensagem: string);
+    procedure WMAbrirSelecao(var AMessage: TMessage); message WM_ABRIR_SELECAO;
+  protected
+    procedure DestroyHandle; override;
   published
     // Eventos referenciados pelo DFM precisam ser publicados para que o streaming do VCL resolva os metodos ao carregar
     // o frame.
     procedure CampoChange(Sender: TObject);
     procedure CondicaoChange(Sender: TObject);
     procedure ValorExit(Sender: TObject);
+    procedure SelecionarClick(Sender: TObject);
+    procedure SelecaoKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure AdicionarClick(Sender: TObject);
     procedure ContadorClick(Sender: TObject);
+    procedure SplitterConteudoMoved(Sender: TObject);
+    procedure FilterBottomResize(Sender: TObject);
   public
     procedure Configure(const ADefinition: TFilterDefinition; const APreferences: ILocalPreferences;
       const AIdentity: string; APath: TFilterPath);
@@ -103,19 +130,51 @@ type
 implementation
 
 uses
-  System.MaskUtils;
+  System.MaskUtils, ColumnSelectionForm, ColumnSelectionFrame;
 
 {$R *.dfm}
 
 const
   // Espacos nunca representam conteudo digitado em um valor mascarado.
   MaskWhitespaceChars: TSysCharSet = [' ', #9, #10, #13];
+  DefaultContentWidth = 207;
+  MinPanelWidth = 140;
 
 function FrameFieldCaption(const AField: TFilterFieldDefinition): string;
 begin
   Result := Trim(AField.Label_);
   if Result = '' then
     Result := AField.Id;
+end;
+
+function FilterValuesContain(const AValues: TFilterValues; ACode: Integer): Boolean;
+var
+  Value: TFilterValue;
+begin
+  for Value in AValues do
+    if Value.IntegerValue = ACode then
+      Exit(True);
+
+  Result := False;
+end;
+
+function StoredSelectionHasCode(const AText: string; ACode: Integer): Boolean;
+var
+  I: Integer;
+  PartStart: Integer;
+  StoredCode: Integer;
+begin
+  PartStart := 1;
+  for I := 1 to Length(AText) + 1 do
+    if (I > Length(AText)) or (AText[I] = ',') then
+    begin
+      if TryStrToInt(Trim(Copy(AText, PartStart, I - PartStart)), StoredCode) and (StoredCode = ACode) then
+        Exit(True);
+
+      PartStart := I + 1;
+    end;
+
+  Result := False;
 end;
 
 function FilterMaskFillChar(const AMask: string): Char;
@@ -223,7 +282,7 @@ begin
     if AText = '' then
       AEdit.Clear
     else
-      AEdit.Text := AText;
+      AEdit.EditText := AText;
   except
     // Preferencia local nao critica: texto incompativel com a mascara atual volta ao vazio, sem interromper a
     // restauracao do frame.
@@ -260,7 +319,7 @@ begin
     if AText = '' then
       AEdit.Clear
     else
-      AEdit.Text := AText;
+      AEdit.EditText := AText;
   except
     AEdit.Clear;
   end;
@@ -351,6 +410,7 @@ var
   IsValid: Boolean;
   Message: string;
   Arity: Integer;
+  I: Integer;
   Value1: string;
   Value2: string;
 begin
@@ -367,16 +427,30 @@ begin
   if (not HasInput) or (not IsValid) then
     Exit;
 
-  Arity := FilterOperatorArity(AOperator);
-  if Arity >= 1 then
-    Value1 := edValor1.EditText
-  else
+  if AField.IsEnumerated then
+  begin
     Value1 := '';
-
-  if Arity >= 2 then
-    Value2 := edValor2.EditText
-  else
+    for I := 0 to High(Criterion.Values) do
+    begin
+      if I > 0 then
+        Value1 := Value1 + ',';
+      Value1 := Value1 + IntToStr(Criterion.Values[I].IntegerValue);
+    end;
     Value2 := '';
+  end
+  else
+  begin
+    Arity := FilterOperatorArity(AOperator);
+    if Arity >= 1 then
+      Value1 := edValor1.EditText
+    else
+      Value1 := '';
+
+    if Arity >= 2 then
+      Value2 := edValor2.EditText
+    else
+      Value2 := '';
+  end;
 
   FPreferences.WriteString(FIdentity, 'Field', AField.Id);
   FPreferences.WriteString(FIdentity, FieldKey(AField.Id, 'Operator'), FilterOperatorCode(AOperator));
@@ -427,11 +501,41 @@ end;
 procedure TfrmFilterFrame.LoadFieldValues(const AField: TFilterFieldDefinition; const AOperator: TFilterOperator);
 var
   Arity: Integer;
+  I: Integer;
   StoredValue: string;
   ParsedValue: TFilterValue;
+  Option: TFilterOption;
+  SelectedValues: TFilterValues;
   Value1: string;
   Value2: string;
 begin
+  if AField.IsEnumerated then
+  begin
+    ClearValues;
+    if FPreferences <> nil then
+    begin
+      StoredValue := FPreferences.ReadString(FIdentity, FieldKey(AField.Id, 'Value1'), '');
+      SelectedValues := nil;
+      for Option in AField.Options do
+        if StoredSelectionHasCode(StoredValue, Option.Code) then
+          SelectedValues := SelectedValues + [TFilterValue.FromInteger(Option.Code)];
+
+      if AField.SelectionMode = fsmMultiple then
+      begin
+        FSelectedValues := SelectedValues;
+        UpdateSelectionSummary;
+      end
+      else if Length(SelectedValues) = 1 then
+        for I := 0 to High(AField.Options) do
+          if AField.Options[I].Code = SelectedValues[0].IntegerValue then
+          begin
+            cbValor.ItemIndex := I + 1;
+            Break;
+          end;
+    end;
+    Exit;
+  end;
+
   Arity := FilterOperatorArity(AOperator);
   Value1 := '';
   Value2 := '';
@@ -572,11 +676,43 @@ begin
   end;
 end;
 
+procedure TfrmFilterFrame.PopulateValueOptions(const AField: TFilterFieldDefinition);
+var
+  Option: TFilterOption;
+  PreviousUpdating: Boolean;
+begin
+  PreviousUpdating := FUpdating;
+  FUpdating := True;
+  try
+    cbValor.Items.BeginUpdate;
+    try
+      cbValor.Items.Clear;
+      if AField.IsEnumerated then
+      begin
+        cbValor.Items.Add('');
+        for Option in AField.Options do
+          cbValor.Items.Add(Option.Label_);
+      end;
+    finally
+      cbValor.Items.EndUpdate;
+    end;
+
+    if cbValor.Items.Count > 0 then
+      cbValor.ItemIndex := 0
+    else
+      cbValor.ItemIndex := -1;
+  finally
+    FUpdating := PreviousUpdating;
+  end;
+end;
+
 procedure TfrmFilterFrame.ApplyField(const AField: TFilterFieldDefinition);
 var
   PreviousUpdating: Boolean;
 begin
   PopulateOperators(AField);
+  PopulateValueOptions(AField);
+  ClearValues;
 
   if cbCondicao.Items.Count = 0 then
   begin
@@ -640,23 +776,32 @@ var
   Operator: TFilterOperator;
   Arity: Integer;
 begin
+  cbValor.Visible := False;
+  cbValor.Enabled := False;
+  edSelecao.Visible := False;
+  edSelecao.Enabled := False;
+  btnSelecionar.Visible := False;
+  btnSelecionar.Enabled := False;
+
   if FTodosSelected then
   begin
     cbCondicao.Enabled := False;
+    edValor1.Visible := True;
     edValor1.Enabled := False;
     edValor2.Enabled := False;
     btnAdicionar.Enabled := False;
-    pnConteudo2.Visible := False;
+    SetSecondValueVisible(False);
     Exit;
   end;
 
   if not CurrentField(Field) or not CurrentOperator(Operator) then
   begin
     cbCondicao.Enabled := False;
+    edValor1.Visible := True;
     edValor1.Enabled := False;
     edValor2.Enabled := False;
     btnAdicionar.Enabled := False;
-    pnConteudo2.Visible := False;
+    SetSecondValueVisible(False);
     Exit;
   end;
 
@@ -665,13 +810,35 @@ begin
   btnAdicionar.Enabled := True;
   lbValor1.Visible := True;
 
+  if Field.IsEnumerated then
+  begin
+    edValor1.Visible := False;
+    edValor1.Enabled := False;
+    edValor2.Enabled := False;
+    SetSecondValueVisible(False);
+
+    if Field.SelectionMode = fsmMultiple then
+    begin
+      edSelecao.Visible := True;
+      edSelecao.Enabled := True;
+      btnSelecionar.Visible := True;
+      btnSelecionar.Enabled := True;
+    end
+    else
+    begin
+      cbValor.Visible := True;
+      cbValor.Enabled := True;
+    end;
+    Exit;
+  end;
+
   case Arity of
     0:
       begin
         edValor1.Visible := True;
         edValor1.Enabled := False;
         edValor2.Enabled := False;
-        pnConteudo2.Visible := False;
+        SetSecondValueVisible(False);
         ClearValues;
       end;
     1:
@@ -679,15 +846,80 @@ begin
         edValor1.Visible := True;
         edValor1.Enabled := True;
         edValor2.Enabled := False;
-        pnConteudo2.Visible := False;
+        SetSecondValueVisible(False);
       end;
   else
     begin
       edValor1.Visible := True;
       edValor1.Enabled := True;
       edValor2.Enabled := True;
-      pnConteudo2.Visible := True;
+      SetSecondValueVisible(True);
     end;
+  end;
+end;
+
+function TfrmFilterFrame.AvailableContentWidth: Integer;
+begin
+  Result := pnFilterBottom.ClientWidth;
+  if SplitterConteudo.Visible then
+    Dec(Result, SplitterConteudo.Width);
+  if pnBotoes.Visible then
+    Dec(Result, pnBotoes.Width);
+  if spliterBtn.Visible then
+    Dec(Result, spliterBtn.Width);
+end;
+
+function TfrmFilterFrame.ContentFirstWidth(const AAvailableWidth: Integer): Integer;
+begin
+  if AAvailableWidth < 2 * MinPanelWidth then
+    Exit(AAvailableWidth div 2);
+
+  if FContentRatio > 0 then
+    Result := Round(AAvailableWidth * FContentRatio)
+  else
+  begin
+    // Sem arrasto, o primeiro painel fica alinhado ao divisor superior, em 207 px.
+    if AAvailableWidth >= DefaultContentWidth + MinPanelWidth then
+      Result := DefaultContentWidth
+    else
+      Result := AAvailableWidth - MinPanelWidth;
+  end;
+
+  if Result < MinPanelWidth then
+    Result := MinPanelWidth;
+  if Result > AAvailableWidth - MinPanelWidth then
+    Result := AAvailableWidth - MinPanelWidth;
+end;
+
+procedure TfrmFilterFrame.ApplyContentRatio;
+var
+  AvailableWidth: Integer;
+begin
+  AvailableWidth := AvailableContentWidth;
+  if AvailableWidth <= 0 then
+    Exit;
+
+  pnConteudo1.Width := ContentFirstWidth(AvailableWidth);
+  FAppliedContentWidth := pnConteudo1.Width;
+  SplitterConteudo.Left := pnConteudo1.Width;
+end;
+
+procedure TfrmFilterFrame.SetSecondValueVisible(AVisible: Boolean);
+begin
+  pnFilterBottom.DisableAlign;
+  try
+    if AVisible then
+      pnConteudo1.Align := alLeft
+    else
+      pnConteudo1.Align := alClient;
+
+    SplitterConteudo.Visible := AVisible;
+    pnConteudo2.Visible := AVisible;
+
+    if AVisible then
+      ApplyContentRatio;
+  finally
+    pnFilterBottom.EnableAlign;
   end;
 end;
 
@@ -726,6 +958,31 @@ procedure TfrmFilterFrame.ClearValues;
 begin
   edValor1.Clear;
   edValor2.Clear;
+  FSelectedValues := nil;
+  if cbValor.Items.Count > 0 then
+    cbValor.ItemIndex := 0
+  else
+    cbValor.ItemIndex := -1;
+  UpdateSelectionSummary;
+end;
+
+procedure TfrmFilterFrame.UpdateSelectionSummary;
+var
+  Field: TFilterFieldDefinition;
+  Value: TFilterValue;
+  Text: string;
+begin
+  Text := '';
+  if CurrentField(Field) then
+    for Value in FSelectedValues do
+    begin
+      if Text <> '' then
+        Text := Text + ', ';
+      Text := Text + Field.OptionLabel(Value.IntegerValue);
+    end;
+
+  edSelecao.Text := Text;
+  edSelecao.Hint := Text;
 end;
 
 function TfrmFilterFrame.FormatCriterionValue(const AValue: TFilterValue; const AValueType: TFilterFieldType): string;
@@ -758,6 +1015,14 @@ var
   Arity: Integer;
   ValueText: string;
 begin
+  // O campo enumerado usa a aridade variavel do operador na lista.
+  if AField.IsEnumerated then
+  begin
+    FSelectedValues := Copy(ACriterion.Values);
+    UpdateSelectionSummary;
+    Exit;
+  end;
+
   Arity := FilterOperatorArity(ACriterion.Operator);
   if Length(ACriterion.Values) <> Arity then
   begin
@@ -821,6 +1086,26 @@ begin
   // estao definidos.
   if Arity = 0 then
   begin
+    AHasInput := True;
+    AIsValid := ValidateFilterCriterion(ACriterion, FDefinition, FPath, AMessage);
+    Result := AIsValid;
+    Exit;
+  end;
+
+  if AField.IsEnumerated then
+  begin
+    if AField.SelectionMode = fsmMultiple then
+    begin
+      if Length(FSelectedValues) = 0 then
+        Exit;
+
+      ACriterion.Values := Copy(FSelectedValues);
+    end
+    else if (cbValor.ItemIndex > 0) and (cbValor.ItemIndex <= Length(AField.Options)) then
+      ACriterion.Values := [TFilterValue.FromInteger(AField.Options[cbValor.ItemIndex - 1].Code)]
+    else
+      Exit;
+
     AHasInput := True;
     AIsValid := ValidateFilterCriterion(ACriterion, FDefinition, FPath, AMessage);
     Result := AIsValid;
@@ -958,7 +1243,11 @@ end;
 procedure TfrmFilterFrame.FocusFirstContentField;
 begin
   // O foco vai para o primeiro campo de conteudo disponivel; operadores sem valor mantem o foco onde estava.
-  if edValor1.Visible and edValor1.Enabled and edValor1.CanFocus then
+  if cbValor.Visible and cbValor.Enabled and cbValor.CanFocus then
+    cbValor.SetFocus
+  else if edSelecao.Visible and edSelecao.Enabled and edSelecao.CanFocus then
+    edSelecao.SetFocus
+  else if edValor1.Visible and edValor1.Enabled and edValor1.CanFocus then
     edValor1.SetFocus;
 end;
 
@@ -1061,6 +1350,140 @@ end;
 procedure TfrmFilterFrame.ValorExit(Sender: TObject);
 begin
   PersistCurrentIfValid;
+end;
+
+procedure TfrmFilterFrame.SelecionarClick(Sender: TObject);
+var
+  Field: TFilterFieldDefinition;
+  Dialog: TfrmColumnSelection;
+  Entries: TColumnSelectionEntries;
+  Selection: TColumnSelectionResults;
+  Option: TFilterOption;
+  SelectedValues: TFilterValues;
+  I: Integer;
+begin
+  if (not FConfigured) or (not CurrentField(Field)) or (not Field.IsEnumerated) then
+    Exit;
+
+  SetLength(Entries, Length(Field.Options));
+  for I := 0 to High(Field.Options) do
+  begin
+    Option := Field.Options[I];
+    Entries[I].Key := IntToStr(Option.Code);
+    Entries[I].Title := Option.Label_;
+    Entries[I].Checked := FilterValuesContain(FSelectedValues, Option.Code);
+    Entries[I].Enabled := True;
+  end;
+
+  Dialog := TfrmColumnSelection.Create(nil);
+  try
+    Dialog.Caption := 'Filtro - ' + FrameFieldCaption(Field);
+    Dialog.Configure(Entries);
+    if Dialog.ShowModal <> mrOk then
+      Exit;
+
+    Selection := Dialog.CollectSelection;
+    SelectedValues := nil;
+    for Option in Field.Options do
+      for I := 0 to High(Selection) do
+        if (Selection[I].Key = IntToStr(Option.Code)) and Selection[I].Checked then
+        begin
+          SelectedValues := SelectedValues + [TFilterValue.FromInteger(Option.Code)];
+          Break;
+        end;
+
+    FSelectedValues := SelectedValues;
+    UpdateSelectionSummary;
+    PersistCurrentIfValid;
+  finally
+    Dialog.Free;
+  end;
+end;
+
+procedure TfrmFilterFrame.SelecaoKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+var
+  Field: TFilterFieldDefinition;
+begin
+  if ((Key = VK_F4) and (Shift = [])) or ((Key = VK_DOWN) and (Shift = [ssAlt])) then
+  begin
+    Key := 0;
+    if not CurrentField(Field) then
+      Exit;
+
+    if (FSelectionOpenHandle = Handle) and (FSelectionOpenFieldId = Field.Id) then
+      Exit;
+
+    FSelectionOpenHandle := Handle;
+    FSelectionOpenFieldId := Field.Id;
+    if not PostMessage(Handle, WM_ABRIR_SELECAO, 0, 0) then
+    begin
+      FSelectionOpenHandle := 0;
+      FSelectionOpenFieldId := '';
+    end;
+  end;
+end;
+
+procedure TfrmFilterFrame.DestroyHandle;
+begin
+  FSelectionOpenHandle := 0;
+  FSelectionOpenFieldId := '';
+  inherited;
+end;
+
+procedure TfrmFilterFrame.WMAbrirSelecao(var AMessage: TMessage);
+var
+  Field: TFilterFieldDefinition;
+  FieldId: string;
+begin
+  AMessage.Result := 0;
+
+  // O pedido entregue so vale para o handle e o campo que o originaram.
+  if FSelectionOpenHandle <> Handle then
+    Exit;
+
+  FSelectionOpenHandle := 0;
+  FieldId := FSelectionOpenFieldId;
+  FSelectionOpenFieldId := '';
+
+  if (not CurrentField(Field)) or (Field.Id <> FieldId) then
+    Exit;
+
+  if (not edSelecao.HandleAllocated) or (not IsWindowVisible(edSelecao.Handle)) then
+    Exit;
+
+  SelecionarClick(edSelecao);
+end;
+
+procedure TfrmFilterFrame.SplitterConteudoMoved(Sender: TObject);
+var
+  AvailableWidth: Integer;
+begin
+  if not pnConteudo2.Visible then
+    Exit;
+
+  AvailableWidth := AvailableContentWidth;
+  if AvailableWidth <= 0 then
+    Exit;
+
+  // Abaixo do minimo dos dois paineis a divisao fica ao meio, mesmo apos um clique no divisor.
+  if AvailableWidth < 2 * MinPanelWidth then
+  begin
+    ApplyContentRatio;
+    Exit;
+  end;
+
+  // O StopSizing dispara OnMoved sem arrasto; so a largura diferente da real aplicada confirma a mudanca.
+  if pnConteudo1.Width = FAppliedContentWidth then
+    Exit;
+
+  FContentRatio := pnConteudo1.Width / AvailableWidth;
+  FAppliedContentWidth := pnConteudo1.Width;
+end;
+
+procedure TfrmFilterFrame.FilterBottomResize(Sender: TObject);
+begin
+  if pnConteudo2.Visible then
+    ApplyContentRatio;
 end;
 
 procedure TfrmFilterFrame.AdicionarClick(Sender: TObject);

@@ -34,7 +34,8 @@ object dtmNFConsumidor: TdtmNFConsumidor
         '       nfce.vibs, nfce.cbs_vdif, nfce.cbs_vdevtrib, nfce.vcbs, n' +
         'fce.vibsmono, nfce.vcbsmono, nfce.vibsmonoreten, nfce.vcbsmonore' +
         'ten,'
-      '       nfce.vibsmonoret, nfce.vcbsmonoret, nfce.vis'
+      '       nfce.vibsmonoret, nfce.vcbsmonoret, nfce.vis, nfce.crt,' +
+      '       nfce.tpregimeibscbs, nfce.vibssn, nfce.vcbssn'
       'from nfce'
       'where nfce.cod_nfce = 0 and nfce.cod_empresa = 0')
     Left = 29
@@ -428,6 +429,29 @@ object dtmNFConsumidor: TdtmNFConsumidor
     object cdsNFCeDFE_TRIB_IGNORAR: TSmallintField
       DisplayLabel = 'Ignorar Tributos RTC'
       FieldName = 'DFE_TRIB_IGNORAR'
+    end
+    object cdsNFCeCRT: TStringField
+      DisplayLabel = 'CRT'
+      FieldName = 'CRT'
+      Size = 1
+    end
+    object cdsNFCeTPREGIMEIBSCBS: TSmallintField
+      DisplayLabel = 'Tipo de regime IBS/CBS'
+      FieldName = 'TPREGIMEIBSCBS'
+    end
+    object cdsNFCeVIBSSN: TBCDField
+      DisplayLabel = 'Valor IBS Simples Nacional'
+      FieldName = 'VIBSSN'
+      DisplayFormat = '#,##0.00'
+      Precision = 18
+      Size = 2
+    end
+    object cdsNFCeVCBSSN: TBCDField
+      DisplayLabel = 'Valor CBS Simples Nacional'
+      FieldName = 'VCBSSN'
+      DisplayFormat = '#,##0.00'
+      Precision = 18
+      Size = 2
     end
     object cdsNFCeVNFTOT: TBCDField
       DisplayLabel = 'Valor total NF com IBS CBS IS'

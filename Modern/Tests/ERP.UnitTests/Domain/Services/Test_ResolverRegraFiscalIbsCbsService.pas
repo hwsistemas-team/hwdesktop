@@ -124,6 +124,9 @@ type
 
     [Test]
     procedure DeveAnalisarComRotuloSemExporIdentificador;
+
+    [Test]
+    procedure DeveExporCAtivSNDoVinculoVencedor;
   end;
 
 implementation
@@ -1036,6 +1039,30 @@ begin
       'a condicao universal deve gerar observacao tipada');
   finally
     analise.Free;
+  end;
+end;
+
+procedure TTestResolverRegraFiscalIbsCbsService.DeveExporCAtivSNDoVinculoVencedor;
+var
+  candidato: OperacaoFiscalIbsCbsEtd;
+  resultado: ResolverRegraFiscalIbsCbsResult;
+begin
+  AdicionarRegraSimples('R1', '000001');
+  candidato := CriarCandidato('C1', 'R1', '', []);
+  candidato.CAtivSN := StringNullable.Create('01');
+  FOperacoesRepo.AdicionarCandidato(candidato);
+
+  resultado := Executar(
+    TipoEmissaoOcorrencia.Conhecido(tecPropria),
+    NaturezaEmissaoOcorrencia.Conhecido(necSaida),
+    tgvNenhum);
+  try
+    Assert.IsTrue(resultado.Status = rrDeterminado);
+    Assert.AreEqual('01', resultado.CAtivSN.Value);
+    Assert.AreEqual('C1', resultado.OperacaoFiscalDescricao);
+    Assert.AreEqual(EncodeDate(2024, 1, 1), resultado.OperacaoFiscalInicioVigencia);
+  finally
+    resultado.Free;
   end;
 end;
 

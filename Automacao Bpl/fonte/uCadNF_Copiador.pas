@@ -1039,7 +1039,6 @@ var
   prod: TNFProd;
   rescueCons, cons: RConsulta;
   newCopy: IClipBoardItem;
-  ignorarOriginal: YesNoEnum;  
 begin
   inherited;
 
@@ -1086,6 +1085,12 @@ begin
           Nota.CancelUpdates;
           Exit;
         end;
+
+        if Nota.fequals('natureza_nf', 'E') then
+          Nota.CopiarRegimeDoFornecedor(Nota.CopiadorNF.ClipBoardNF.Nota.chave_nfe,
+            Nota.CopiadorNF.ClipBoardNF.Nota.crt, Nota.CopiadorNF.ClipBoardNF.Nota.tpregimeibscbs);
+
+        Nota.dataSet.FieldByName('PC_CORTE_SIT').Clear;
       end;
 
     except on E: Exception do
@@ -1173,17 +1178,41 @@ begin
     raise Exception.Create('Opção para continuar inválida');
 
   try
-    ignorarOriginal := YesNoEnum(Nota.fint('dfe_trib_ignorar'));
-
-    Result := Nota.ColarItensNaNF(newCopy, ShowMsgCaption);
-
-    if Result and Nota.fequals('tipo_emissao', '4')
-      and (YesNoEnum(Nota.fint('dfe_trib_ignorar')) = ynNo) and (ignorarOriginal = ynYes) then
-      ShowAtencao(
-        'Os dados dos tributos da RTC foram encontrados e copiados para devolução' + sLineBreak +
-        'Caso não seja o caso de devolver esses tributos, marque a opção para Ignorar os tributos da RTC'
-      );
-    
+    try
+      case Nota.ColarItensNaNF(newCopy, ShowMsgCaption) of
+        rcnSucesso:
+          Result := True;
+        rcnPendencias:
+          begin
+            Result := True;
+            ShowAtencao(MensagemColagemComPendencias);
+          end;
+        rcnRecusada:
+          Result := False;
+      else
+        if props.ContinueAs = tnfColarNaAtual then
+        begin
+          fechar := True;
+          ModalResult := mrAbort;
+        end
+        else
+          Nota.CancelUpdates;
+        Result := False;
+      end;
+    except
+      on E: Exception do
+      begin
+        ShowMsgCaption('Erro no processo. ' + E.Message);
+        if props.ContinueAs = tnfColarNaAtual then
+        begin
+          fechar := True;
+          ModalResult := mrAbort;
+        end
+        else
+          Nota.CancelUpdates;
+        raise;
+      end;
+    end;
   finally
     newCopy.Prods.Clear;
   end;

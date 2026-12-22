@@ -3,7 +3,7 @@ unit NFSeFrameUnit;
 interface
 
 uses
-  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms, 
+  Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, Mask, StdCtrls, ExtCtrls, ComboBoxMunicipiosFrameUnit, Buttons, hw_audit_utils,
   uEditHw, ComCtrls, NFSeEtdUnit, ComboBoxRegrasFiscaisFrameUnit, NFSeModelUnit, TributoDFeContextEtdUnit,
   ComboBoxOpInternasFrameUnit, OperacaoInternaEtdUnit, NFSeParticipanteFrameUnit, NFSeTributosDFeFrameUnit,
@@ -230,6 +230,11 @@ type
     Label34: TLabel;
     edFinNFS: TComboBox;
     pnOS: TPanel;
+    pnConferenciaCorte: TPanel;
+    lbConferenciaCorte: TLabel;
+    edPCCorteSit: TComboBox;
+    procedure edPCCorteSitChange(Sender: TObject);
+    procedure edDataPrestacaoExit(Sender: TObject);
     procedure btAtualizarDataProcessamentoClick(Sender: TObject);
     procedure linkCorrelacao1Click(Sender: TObject);
     procedure edvtrib_indtotClick(Sender: TObject);
@@ -275,6 +280,12 @@ type
 		procedure OpInternasFrameChange(Sender: TObject; OpInterna: OperacaoInternaEtd);
     procedure NFSeTributosDFeFrameCalculoCallBack(Sender: TObject);
     procedure MapFormToState;
+    procedure MapPisCofinsToState;
+    procedure MapPisCofinsToForm;
+    procedure MapCompetenciaToState;
+    procedure MapRetencoesToForm();
+    procedure ProcessarAlteracaoCompetenciaPendente;
+    procedure MapConferenciaCorteToForm;
     procedure SelecionadoCampoFiscalNFSe(Campo: TFormCorrelFiscalCampo; const Value: string);
 
     property FNFSe: NFSeEtd read GetNFSe;
@@ -293,7 +304,7 @@ type
 implementation
 
 uses
-  Math, StrUtils, uDtmAtivo,
+  Math, StrUtils, DateUtils, uDtmAtivo,
   DateTimeServiceUnit, StringNullableUnit, UIUtilsUnit, NFSeTypesUnit, NFSeTypesDisplayUnit, DFeTypesUnit,
   TipoRegraTributoDFeEnumUnit, IntegerNullableUnit, CurrencyNullableUnit, ContainerUnit, ClienteEtdUnit,
   EValidacaoNegocioUnit, NFSeParticipanteFactoryUnit, TipoServicoEtdUnit, UIMasksUtilsUnit,
@@ -302,9 +313,16 @@ uses
   NumberServiceUnit, CalculoTributosNFSeInputUnit, CalculoTributosNFSeOutputUnit, TributoNFSeRetenFederalOutputUnit,
   TributoNFSePisCofinsOutputUnit, StringServiceUnit, NFSeSubstEtdUnit, DpsEmitirIbsCbsNacionalModelUnit,
   TributoDFeIbsCbsEtdUnit, TributoDFeImpostoSeletivoEtdUnit, ValidacaoOutputUnit, NFSeOSEtdUnit, ArrayServiceUnit,
-  NFSeResumoModelUnit;
+  NFSeResumoModelUnit, DecisaoCortePisCofinsTypesUnit;
 
-{$R *.dfm}   
+const
+  SituacaoConferenciaCorteStr: array[sccPendente..sccAnterior] of string = (
+    'Pendente',
+    'Normal 2027 (PIS/Cofins zerados)',
+    'Fato gerador anterior (tratamento de 2026)'
+  );
+
+{$R *.dfm}
 
 { TDPSFrame }
 
@@ -336,6 +354,10 @@ end;
 
 procedure TNFSeFrame.ckRetIssClick(Sender: TObject);
 begin
+  // Atribuir Checked por código também dispara o Click; só a edição manual recalcula.
+  if ckRetIss.Checked = (FNFSe.TpRetIssQn in [trRetidoPeloTomador, trRetidoPeloIntermediario]) then
+    Exit;
+
   if ckRetIss.Checked then
     FNFSe.TpRetIssQn := trRetidoPeloTomador
   else
@@ -355,12 +377,13 @@ begin
 	UIUtils.Populate( edTpFornecimento.Items, TipoOperEnteGovEnumStr );
 	UIUtils.Populate( edTipoEnteGov.Items, TipoEnteGovEnumStr );
 	UIUtils.Populate( edTipoRegra.Items, TipoRegraTributoDFeEnumStr );
+  UIUtils.Populate( edPCCorteSit.Items, SituacaoConferenciaCorteStr );
 
   ComboBoxOpInternasFrame1.OnOpInternaChange := OpInternasFrameChange;
   NFSeTributosDFeFrame1.CalculoCallBack := NFSeTributosDFeFrameCalculoCallBack;
 
   FState := nil;
-  FSnapShot := nil; 
+  FSnapShot := nil;
 
 end;
 
@@ -371,16 +394,39 @@ begin
   inherited;
 end;
 
+procedure TNFSeFrame.ProcessarAlteracaoCompetenciaPendente;
+var
+  CompetenciaAnterior: DateNullable;
+begin
+  if (FState = nil) or (FState.NFSe = nil) or not FNFSe.EstaEmDigitacao then
+    Exit;
+
+  CompetenciaAnterior := FNFSe.DCompet;
+  MapCompetenciaToState();
+
+  if not FNFSe.DCompet.IsEqualTo(CompetenciaAnterior) then
+    HandleCalculosFiscais();
+end;
+
+procedure TNFSeFrame.edDataPrestacaoExit(Sender: TObject);
+begin
+  ProcessarAlteracaoCompetenciaPendente();
+end;
+
 procedure TNFSeFrame.edDhemiExit(Sender: TObject);
 var
   dh: TDateTime;
+  chamarCalculo: Boolean;
 begin
   if TryStrToDateTime(edDhemi.Text, dh) then
   begin
+    chamarCalculo := not FNFSe.DhEmi.HasValue or (Abs(DaysBetween(DateOf(FNFSe.DhEmi.Value), DateOf(dh))) > 0)  ;
     FNFSe.DhEmi := DateTimeNullable.Create(dh);
     lbDhemi.Caption := edDhemi.Text;
     HandleRegraFiscal();
-  end;  
+    if chamarCalculo then
+      HandleCalculosFiscais();
+  end;
 end;
 
 procedure TNFSeFrame.edTipoEnteGovChange(Sender: TObject);
@@ -409,6 +455,21 @@ begin
   end;
 
   HandleRegraFiscal();
+end;
+
+procedure TNFSeFrame.edPCCorteSitChange(Sender: TObject);
+var
+  NovaSituacao: TSituacaoConferenciaCorte;
+begin
+  if (FState = nil) or (FState.NFSe = nil) or (edPCCorteSit.ItemIndex < 0) then
+    Exit;
+
+  NovaSituacao := TSituacaoConferenciaCorte(edPCCorteSit.ItemIndex + Ord(sccPendente));
+  if FNFSe.PCCorteSit = NovaSituacao then
+    Exit;
+
+  FNFSe.PCCorteSit := NovaSituacao;
+  HandleCalculosFiscais();
 end;
 
 procedure TNFSeFrame.edIssPAliqExit(Sender: TObject);
@@ -691,6 +752,7 @@ end;
 
 function TNFSeFrame.GetDPS: NFSeModel;
 begin
+  ProcessarAlteracaoCompetenciaPendente();
   MapFormToState();
 
   Result := FState.Clone();
@@ -738,6 +800,12 @@ begin
 	try
     MapFormToState();
 
+    if not FNFSe.DCompet.HasValue or (FNFSe.DCompet.Value <= 0) then
+    begin
+      UIUtils.HintInfo(edDataPrestacao, 'Os cálculos fiscais não serão executados até a data da prestação do serviço ser preenchida');
+      Exit;
+    end;
+
 		validCalc := Container.GetInstance().ErpFeaturesFactory.CreateCalcularTributosNFSeUseCase()
 			.Executar( CalculoTributosNFSeInput.Create( FState, True, True ));
     try
@@ -761,20 +829,10 @@ begin
     edVISS.UpdateValue( FNFSe.VIss.Value );
     ckRetIss.Checked := FNFSe.TpRetIssQn in [trRetidoPeloTomador, trRetidoPeloIntermediario];
 
-    edpc_CST.Text := FNFSe.PCCst.Value;
-    edpc_vbc.UpdateValue(FNFSe.PCVBcPisCofins.Value, FNFSe.PCVBcPisCofins.IsNull);
-    edpc_ppis.UpdateValue(FNFSe.PCPAliqPis.Value, FNFSe.PCPAliqPis.IsNull);
-    edpc_pcofins.UpdateValue(FNFSe.PCPAliqCofins.Value, FNFSe.PCPAliqCofins.IsNull);
-    edpc_vpis.UpdateValue(FNFSe.PCVPis.Value, FNFSe.PCVPis.IsNull);
-    edpc_vcofins.UpdateValue(FNFSe.PCVCofins.Value, FNFSe.PCVCofins.IsNull);
-    edRetPISCOFINS.ItemIndex := Ord(FNFSe.TpRetPisCofins);
+    MapPisCofinsToForm();
+    MapConferenciaCorteToForm();
+    MapRetencoesToForm();
 
-    edret_virrf.UpdateValue(FNFSe.VRetIrrf.Value, FNFSe.VRetIrrf.IsNull);
-    edret_vcsll.UpdateValue(FNFSe.VRetCsll.Value, FNFSe.VRetCsll.IsNull);
-    edret_vcp.UpdateValue(FNFSe.VRetCP.Value, FNFSe.VRetCP.IsNull);
-    edret_vpis.UpdateValue(FNFSe.VRetPis.Value, FNFSe.VRetPis.IsNull);
-    edret_vcofins.UpdateValue(FNFSe.VRetCofins.Value, FNFSe.VRetCofins.IsNull);
-    
     edvtrib_indtot.Checked := FNFSe.IndTotTrib = ynYes;
     edvtrib_pfed.UpdateValue( FNFSe.PTotTribFed.Value, FNFSe.PTotTribFed.IsNull );
     edvtrib_pest.UpdateValue( FNFSe.PTotTribEst.Value, FNFSe.PTotTribEst.IsNull );
@@ -792,6 +850,16 @@ var
 	validCalc: ValidacaoOutput;
 begin
   try
+    MapCompetenciaToState();
+
+    if not FNFSe.DCompet.HasValue or (FNFSe.DCompet.Value <= 0) then
+    begin
+      UIUtils.HintInfo(edDataPrestacao, 'Os cálculos fiscais não serão executados até a data da prestação do serviço ser preenchida');
+      Exit;
+    end;
+
+    MapPisCofinsToState();
+
 		validCalc := Container.GetInstance().ErpFeaturesFactory.CreateCalcularTributosNFSeUseCase()
 			.Executar( CalculoTributosNFSeInput.Create( FState, True, False ));
     try
@@ -802,6 +870,14 @@ begin
 
     if TribRtc <> nil then
       NFSeTributosDFeFrame1.Setup( TribRtc.IbsCbs );
+
+    MapPisCofinsToForm();
+    MapConferenciaCorteToForm();
+    MapRetencoesToForm();
+
+    edVLIQ.UpdateValue( FNFSe.VLiq.Value, FNFSe.VLiq.IsNull );
+    edTotNF.UpdateValue( FNFSe.VTotNf.Value, FNFSe.VTotNf.IsNull );
+    edTotRet.UpdateValue( FNFSe.VTotalRet.Value, FNFSe.VTotalRet.IsNull );
 
   except on E: Exception do
 		UIUtils.HandleError(E);
@@ -903,7 +979,7 @@ begin
     Result := False;
     Exit;
   end;
-  
+
   DPSForm := Self.GetDPS();
   try
     Result :=  not DPSForm.IsEqualTo(FSnapShot);
@@ -932,7 +1008,7 @@ begin
 end;
 
 procedure TNFSeFrame.linkInformarTribManualClick(Sender: TObject);
-begin   
+begin
   if (Length(FOSList) > 0)
     and not FAuditor.Processo('NFS044', FSnapShot.NFSe.GetAuditLabel(), FSnapShot.NFSe.GetAuditKey())
       .Alterar.Permitido() then
@@ -1011,9 +1087,9 @@ begin
 
               edTipoEnteGov.ItemIndex := Ord(FNFSe.TpEnteGov);
               edTpFornecimento.ItemIndex := Ord(FNFSe.TpOper);
-              
+
               SetupParticipantePrincipal();
-                                       
+
               if not FNFSe.CodCliente.IsNull and (FNFSe.CodCliente.Value <> codClienteOld)  then
                 HandleCalculosFiscais();
             end;
@@ -1031,7 +1107,7 @@ begin
                 HandleCalculosFiscais();
             end;
 
-          tprtDestIbsCbs: 
+          tprtDestIbsCbs:
             begin
               FNFSe.DestIbsCbs := NFSeParticipanteFactory.Executar( FNFSe.Id, Tipo, CL );
               FNFSe.DestIbsCbsId := IntegerNullable.Create(CL.CodCliente);
@@ -1089,7 +1165,7 @@ begin
     tabIntermediario.Caption := Format('  %s  ', [TipoPartDpesEnumStr[tprtIntermediario]]);
     linkRemoverIntermediario.Visible := False;
 
-    // O intermediario pode influenciar na retencao, recalcula por conta disso 
+    // O intermediario pode influenciar na retencao, recalcula por conta disso
     HandleCalculosFiscais();
   end
   else if Sender = linkRemoverDestIbcCbs then
@@ -1109,7 +1185,7 @@ var
 begin
   FNFSe.OpInternaId := StringNullable.CreateOrNull(ComboBoxOpInternasFrame1.GetOperacaoInternaId);
   FNFSe.DhEmi := DateTimeNullable.CreateOrNull( StrToDateTimeDef(edDhemi.Text, 0 ));
-  FNFSe.DCompet := DateNullable.CreateOrNull(  StrToDateDef(edDataPrestacao.Text, 0 ));
+  MapCompetenciaToState();
   FNFSe.CLocPrestacao := IntegerNullable.CreateOrNull( ComboBoxMunicipiosFrame1.GetCodigoIBGE );
 
   //Servico
@@ -1132,12 +1208,7 @@ begin
   FNFSe.VIss := CurrencyNullable.Create( edVISS.AsCurrency, edVISS.IsNull );
 
   //PISCOFINS
-  FNFSe.PCCst := StringNullable.CreateOrNull( StringService.OnlyNumber( edpc_CST.Text ));
-  FNFSe.PCVBcPisCofins := CurrencyNullable.Create( edpc_vbc.AsCurrency, edpc_vbc.IsNull );
-  FNFSe.PCPAliqPis := CurrencyNullable.Create( edpc_ppis.AsCurrency, edpc_ppis.IsNull );
-  FNFSe.PCPAliqCofins := CurrencyNullable.Create( edpc_pcofins.AsCurrency, edpc_pcofins.IsNull );
-  FNFSe.PCVPis := CurrencyNullable.Create( edpc_vpis.AsCurrency, edpc_vpis.IsNull );
-  FNFSe.PCVCofins := CurrencyNullable.Create( edpc_vcofins.AsCurrency, edpc_vcofins.IsNull );
+  MapPisCofinsToState();
 
   //Retencoes
   FNFSe.VRetIrrf := CurrencyNullable.Create( edret_virrf.AsCurrency, edret_virrf.IsNull );
@@ -1238,6 +1309,48 @@ begin
   end;
 end;
 
+procedure TNFSeFrame.MapCompetenciaToState;
+begin
+  FNFSe.DCompet := DateNullable.CreateOrNull( StrToDateDef(edDataPrestacao.Text, 0) );
+end;
+
+procedure TNFSeFrame.MapPisCofinsToState;
+begin
+  FNFSe.PCCst := StringNullable.CreateOrNull( StringService.OnlyNumber( edpc_CST.Text ));
+  FNFSe.PCVBcPisCofins := CurrencyNullable.Create( edpc_vbc.AsCurrency, edpc_vbc.IsNull );
+  FNFSe.PCPAliqPis := CurrencyNullable.Create( edpc_ppis.AsCurrency, edpc_ppis.IsNull );
+  FNFSe.PCPAliqCofins := CurrencyNullable.Create( edpc_pcofins.AsCurrency, edpc_pcofins.IsNull );
+  FNFSe.PCVPis := CurrencyNullable.Create( edpc_vpis.AsCurrency, edpc_vpis.IsNull );
+  FNFSe.PCVCofins := CurrencyNullable.Create( edpc_vcofins.AsCurrency, edpc_vcofins.IsNull );
+end;
+
+procedure TNFSeFrame.MapPisCofinsToForm;
+begin
+  edpc_CST.Text := FNFSe.PCCst.Value;
+  edpc_vbc.UpdateValue(FNFSe.PCVBcPisCofins.Value, FNFSe.PCVBcPisCofins.IsNull);
+  edpc_ppis.UpdateValue(FNFSe.PCPAliqPis.Value, FNFSe.PCPAliqPis.IsNull);
+  edpc_pcofins.UpdateValue(FNFSe.PCPAliqCofins.Value, FNFSe.PCPAliqCofins.IsNull);
+  edpc_vpis.UpdateValue(FNFSe.PCVPis.Value, FNFSe.PCVPis.IsNull);
+  edpc_vcofins.UpdateValue(FNFSe.PCVCofins.Value, FNFSe.PCVCofins.IsNull);
+end;
+
+procedure TNFSeFrame.MapConferenciaCorteToForm;
+begin
+  pnConferenciaCorte.Visible := FNFSe.PCCorteSit <> sccNenhuma;
+  edPCCorteSit.ItemIndex := Ord(FNFSe.PCCorteSit) - Ord(sccPendente);
+end;
+
+procedure TNFSeFrame.MapRetencoesToForm;
+begin
+  edRetPISCOFINS.ItemIndex := Ord(FNFSe.TpRetPisCofins);
+
+  edret_virrf.UpdateValue(FNFSe.VRetIrrf.Value, FNFSe.VRetIrrf.IsNull);
+  edret_vcsll.UpdateValue(FNFSe.VRetCsll.Value, FNFSe.VRetCsll.IsNull);
+  edret_vcp.UpdateValue(FNFSe.VRetCP.Value, FNFSe.VRetCP.IsNull);
+  edret_vpis.UpdateValue(FNFSe.VRetPis.Value, FNFSe.VRetPis.IsNull);
+  edret_vcofins.UpdateValue(FNFSe.VRetCofins.Value, FNFSe.VRetCofins.IsNull);
+end;
+
 procedure TNFSeFrame.NFSeTributosDFeFrameCalculoCallBack(Sender: TObject);
 begin
   HandleCalculosFiscais();
@@ -1295,7 +1408,7 @@ begin
         edCNBS.Text := Value;
       end;
 
-    cfCIndOp:  
+    cfCIndOp:
       begin
         FNFSe.CIndOp.SetValue(Value);
         edcIndOp.Text := Value;
@@ -1327,6 +1440,7 @@ begin
   PanelResumo3.Enabled := not isReadOnlyOrDisable;
   PanelResumo4.Enabled := not isReadOnlyOrDisable;
   PanelResumo5.Enabled := not isReadOnlyOrDisable;
+  pnConferenciaCorte.Enabled := not isReadOnlyOrDisable;
 
   PanelParticipantes1.Enabled := not isReadOnlyOrDisable;
   tabPartPrincipal.Enabled := not isReadOnlyOrDisable;
@@ -1408,7 +1522,7 @@ begin
     edTpFornecimento.ItemIndex := Ord(FNFSe.TpOper);
     edTipoEnteGov.ItemIndex := Ord(FNFSe.TpEnteGov);
     ckIndDest.Checked := FNFSe.IndDest = Ord(ynYes);
-  end;  
+  end;
 
   //Tomador
   tabPartPrincipal.Caption := IfThen( FNFSe.IsEmissaoPropria(), 'Tomador', 'Prestador');
@@ -1446,7 +1560,7 @@ begin
   SetupServico();
 
   edInfCompl.Lines.Text := FNFSe.XInfComp.Value;
-     
+
   // Valores
   edVServ.UpdateValue( FNFSe.VServ.Value, FNFSe.VServ.IsNull );
   edVServ2.UpdateValue( FNFSe.VServ.Value, FNFSe.VServ.IsNull );
@@ -1463,12 +1577,8 @@ begin
   edVISS.UpdateValue( FNFSe.VIss.Value, FNFSe.VIss.IsNull );
 
   // Valores PISCOFINS
-  edpc_CST.Text := FNFSe.PCCst.Value;
-  edpc_vbc.UpdateValue(FNFSe.PCVBcPisCofins.Value, FNFSe.PCVBcPisCofins.IsNull);
-  edpc_ppis.UpdateValue(FNFSe.PCPAliqPis.Value, FNFSe.PCPAliqPis.IsNull);
-  edpc_pcofins.UpdateValue(FNFSe.PCPAliqCofins.Value, FNFSe.PCPAliqCofins.IsNull);
-  edpc_vpis.UpdateValue(FNFSe.PCVPis.Value, FNFSe.PCVPis.IsNull);
-  edpc_vcofins.UpdateValue(FNFSe.PCVCofins.Value, FNFSe.PCVCofins.IsNull);
+  MapPisCofinsToForm();
+  MapConferenciaCorteToForm();
 
   // Valores Retencoes
   pnRetencoesComboNacional.Visible := FNFSe.IsPadraoNacional();
@@ -1519,7 +1629,7 @@ begin
   if FNFSe.Substituida <> nil then
   begin
     if FNFSe.IsPadraoNacional() then
-    begin                                  
+    begin
       UIUtils.Populate( edSubCMotivo.Items, MotivoSubstituicaoEnumStr );
 
       edSubCMotivo.Style := csDropDownList;
@@ -1659,8 +1769,8 @@ begin
     IC := DpsEmitirIbsCbsNacionalModel.Create
   else
     IC := FState.IbsCbsNacional;
-  try   
-    
+  try
+
     edTipoRegra.ItemIndex := Ord(IC.TipoRegra);
 
     ComboBoxRegrasFiscaisFrame1.Setup( IC.RegraFiscalId.Value );
@@ -1717,7 +1827,7 @@ begin
     edCTribNac.Text := FNFSe.CTribNac.Value;
     edCTribMun.Text := FNFSe.CTribMun.Value;
     edCNBS.Text := FNFSe.CNBS.Value;
-    edDiscriminacao.Lines.Text := FNFSe.XDescServ.Value;    
+    edDiscriminacao.Lines.Text := FNFSe.XDescServ.Value;
   end;
 end;
 
@@ -1815,7 +1925,7 @@ begin
       FNFSe.CCNAE := TS.CNAE;
       FNFSe.CLC116 := TS.CodLC116;
       FNFSe.CTribNac := TS.CTribNac;
-      FNFSe.CTribMun := TS.CTribMun;     
+      FNFSe.CTribMun := TS.CTribMun;
       FNFSe.CNBS := TS.CNBS;
       FNFSe.IssPAliq := TS.AliqISS;
       if TS.CIndOp.HasValue then

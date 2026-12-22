@@ -52,6 +52,9 @@ uses
   IHttpJsonClientUnit, MarcoFiscalHttpJsonClientUnit,
   IMarcoFiscalApiReaderUnit, MarcoFiscalApiReaderUnit,
   IMarcoFiscalRepositoryUnit, MarcoFiscalRepositoryUnit,
+  IMarcoFiscalCacheUnit, MarcoFiscalCacheUnit,
+  IMarcoFiscalVigenciaResolverUnit, MarcoFiscalVigenciaResolverUnit,
+  InicioVigenciaRtcUnit, InicioVigenciaRtcResolverProviderUnit,
   ISincronizacaoEstadoRepositoryUnit, ISincronizacaoLockServiceUnit,
   ISincronizacaoConfiguracaoProviderUnit, ISincronizacaoUnit,
   IExecutorSincronizacaoUnit, ExecutorSincronizacaoUnit,
@@ -73,6 +76,9 @@ uses
   ObterClassificacaoTributariaIsUseCaseUnit,
   IRegimesSimplesRepositoryUnit, RegimesSimplesRepositoryUnit,
   IDataAtualProviderUnit, DataAtualProviderUnit,
+  AtividadeSimplesServiceUnit, IAtividadeSimplesRepositoryUnit,
+  AtividadeSimplesRepositoryUnit, IClassificacaoTributariaSimplesRepositoryUnit,
+  ClassificacaoTributariaSimplesRepositoryUnit,
   ObterRegimeSimplesPorIdUseCaseUnit, AvaliarSalvarRegimeSimplesUseCaseUnit,
   SalvarRegimeSimplesUseCaseUnit, ExcluirRegimeSimplesUseCaseUnit,
   ResolverRegimeSimplesUseCaseUnit, RegimesSimplesNacionalQueryDefinition,
@@ -217,6 +223,15 @@ begin
   // O contrato A usa o repositorio de regimes e o de empresas, ambos registrados acima; sem estado, e transiente.
   AContainer.RegisterType<IResolverRegimeSimplesUseCase, ResolverRegimeSimplesUseCase>.AsTransient;
 
+  // Catalogo de atividades do Simples Nacional: repositorios sem estado usam a conexao do Setup; o servico transiente
+  // segue a mesma conexao e o repositorio de classificacao do motor.
+  AContainer.RegisterType<IAtividadeSimplesRepository, AtividadeSimplesRepository>
+    .InjectConstructor([TypeInfo(IDataBaseConnection)]).AsSingleton;
+  AContainer.RegisterType<IClassificacaoTributariaSimplesRepository,
+    ClassificacaoTributariaSimplesRepository>
+    .InjectConstructor([TypeInfo(IDataBaseConnection)]).AsSingleton;
+  AContainer.RegisterType<IAtividadeSimplesService, AtividadeSimplesService>.AsTransient;
+
   // A definicao e transiente: cada tela recebe a propria instancia com o leitor da consulta; o container nao a compartilha.
   AContainer.RegisterType<INextDatasetDefinition<TRegimeSimplesSelecionado>,
     TRegimesSimplesNacionalQueryDefinition>.AsTransient;
@@ -241,6 +256,9 @@ begin
 
   // Marco fiscal: leitura/escrita e sincronizacao.
   AContainer.RegisterType<IMarcoFiscalRepository, MarcoFiscalRepository>.AsSingleton;
+  AContainer.RegisterType<IMarcoFiscalCache, TMarcoFiscalCache>.AsSingleton;
+  AContainer.RegisterType<IMarcoFiscalVigenciaResolver, MarcoFiscalVigenciaResolver>.AsTransient;
+  AContainer.RegisterType<IInicioVigenciaRtcProvider, InicioVigenciaRtcResolverProvider>.AsSingleton;
   AContainer.RegisterType<IMarcoFiscalApiReader, MarcoFiscalApiReader>.AsTransient;
   AContainer.RegisterType<IHttpJsonClient, TMarcoFiscalHttpJsonClient>.AsTransient;
 

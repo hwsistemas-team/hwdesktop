@@ -112,7 +112,7 @@ inherited frmAliquotasSimplesNacionalCadastroFrame: TfrmAliquotasSimplesNacional
         Top = 28
         Width = 100
         Height = 21
-        EditMask = '!999999;1;_'
+        EditMask = '!9999-99;0;_'
         MaxLength = 6
         TabOrder = 1
         Text = '      '

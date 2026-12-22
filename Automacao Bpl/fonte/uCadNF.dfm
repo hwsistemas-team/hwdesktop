@@ -1563,6 +1563,8 @@ inherited frmCadNF: TfrmCadNF
                               DataField = 'DATA_CONTABIL'
                               DataSource = dtmNF.dsNf
                               TabOrder = 8
+                              OnEnter = DBEdit46Enter
+                              OnExit = DBEdit46Exit
                             end
                             object DBEdit45: TDBEdit
                               Left = 502
@@ -2261,7 +2263,7 @@ inherited frmCadNF: TfrmCadNF
                                 end
                                 object Label684: TLabel
                                   Left = 33
-                                  Top = 139
+                                  Top = 163
                                   Width = 725
                                   Height = 13
                                   Alignment = taCenter
@@ -2287,7 +2289,7 @@ inherited frmCadNF: TfrmCadNF
                                 end
                                 object Label682: TLabel
                                   Left = 31
-                                  Top = 161
+                                  Top = 185
                                   Width = 52
                                   Height = 13
                                   Alignment = taRightJustify
@@ -2295,7 +2297,7 @@ inherited frmCadNF: TfrmCadNF
                                 end
                                 object Label683: TLabel
                                   Left = 277
-                                  Top = 161
+                                  Top = 185
                                   Width = 32
                                   Height = 13
                                   Alignment = taRightJustify
@@ -2303,7 +2305,7 @@ inherited frmCadNF: TfrmCadNF
                                 end
                                 object bt_nfe_verificar_dados_contingencia: TSpeedButton
                                   Left = 720
-                                  Top = 158
+                                  Top = 182
                                   Width = 23
                                   Height = 22
                                   Hint = 'Preencher automaticamente'
@@ -2379,12 +2381,28 @@ inherited frmCadNF: TfrmCadNF
                                   Caption = 'Formato DANFe'
                                 end
                                 object Label815: TLabel
-                                  Left = 318
+                                  Left = 491
                                   Top = 99
                                   Width = 188
                                   Height = 13
                                   Alignment = taRightJustify
                                   Caption = 'C'#243'digo Indicador do Local da Opera'#231#227'o'
+                                end
+                                object Label847: TLabel
+                                  Left = 7
+                                  Top = 99
+                                  Width = 76
+                                  Height = 13
+                                  Alignment = taRightJustify
+                                  Caption = 'Regime IBS CBS'
+                                end
+                                object Label848: TLabel
+                                  Left = 63
+                                  Top = 126
+                                  Width = 20
+                                  Height = 13
+                                  Alignment = taRightJustify
+                                  Caption = 'CRT'
                                 end
                                 object lkAmbiente: TDBLookupComboBox
                                   Left = 650
@@ -2470,21 +2488,21 @@ inherited frmCadNF: TfrmCadNF
                                 end
                                 object ednfe_dhcont: TDBEdit
                                   Left = 89
-                                  Top = 158
+                                  Top = 182
                                   Width = 118
                                   Height = 21
                                   DataField = 'NFE_DHCONT'
                                   DataSource = dtmNF.dsNf
-                                  TabOrder = 10
+                                  TabOrder = 12
                                 end
                                 object ednfe_xjust: TDBEdit
                                   Left = 315
-                                  Top = 158
+                                  Top = 182
                                   Width = 399
                                   Height = 21
                                   DataField = 'NFE_XJUST'
                                   DataSource = dtmNF.dsNf
-                                  TabOrder = 11
+                                  TabOrder = 13
                                 end
                                 object DBEdit80: TDBEdit
                                   Left = 685
@@ -2540,15 +2558,34 @@ inherited frmCadNF: TfrmCadNF
                                   OnExit = lkFormatoDANFeExit
                                 end
                                 object DBEdit50: TDBEdit
-                                  Left = 512
+                                  Left = 685
                                   Top = 96
                                   Width = 81
                                   Height = 21
                                   DataField = 'CINDOP'
                                   DataSource = dtmNF.dsNf
-                                  TabOrder = 9
+                                  TabOrder = 10
                                   OnEnter = DBEdit45Enter
                                   OnExit = DBEdit45Exit
+                                end
+                                object ed_tpregimeibscbs: TDBLookupComboBox
+                                  Left = 89
+                                  Top = 96
+                                  Width = 276
+                                  Height = 21
+                                  DataField = 'TPREGIMEIBSCBS'
+                                  DataSource = dtmNF.dsNf
+                                  DropDownWidth = 400
+                                  TabOrder = 9
+                                end
+                                object ed_crt: TDBLookupComboBox
+                                  Left = 89
+                                  Top = 123
+                                  Width = 276
+                                  Height = 21
+                                  DataField = 'CRT'
+                                  DataSource = dtmNF.dsNf
+                                  TabOrder = 11
                                 end
                               end
                             end
@@ -3188,7 +3225,7 @@ inherited frmCadNF: TfrmCadNF
                             Left = 0
                             Top = 0
                             Width = 920
-                            Height = 345
+                            Height = 385
                             Align = alTop
                             BevelKind = bkTile
                             BevelOuter = bvNone
@@ -3407,42 +3444,6 @@ inherited frmCadNF: TfrmCadNF
                               Width = 41
                               Height = 13
                               Caption = 'ICMS SN'
-                            end
-                            object SpeedButton82: TSpeedButton
-                              Left = 10
-                              Top = 314
-                              Width = 23
-                              Height = 22
-                              Hint = 'Frete por peso'
-                              Flat = True
-                              Glyph.Data = {
-                                36030000424D3603000000000000360000002800000010000000100000000100
-                                18000000000000030000C40E0000C40E00000000000000000000FFFFFFFFFFFF
-                                FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
-                                FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
-                                FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
-                                FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
-                                FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE0E0E0626262626262E0E0E0FFFFFFFF
-                                FFFFFFFFFFFFFFFFFFFFFFC9C9C9575757727272F4F4F4FFFFFFFFFFFFFFFFFF
-                                7D7F7FA7A7A7A7A7A77E7F80FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF595959CBCB
-                                CB848484A5A4A3FFFFFF54A6DA2D96D92F65877C7C7C7C7C7C2F65872D96D92D
-                                96D92D96D93296D4ACA16B66583A939393656565A38443D7B0611995E41995E4
-                                1992DF276E9C276E9C1992DF1995E41995E41995E41995E48CA083D3A3409176
-                                3EA6843FDFAB41DFAB411C98E71C98E71C98E71C98E71C98E71C98E71C98E71C
-                                98E71C98E71C98E790A487E3AF45E3AF45E3AF45E3AF45E7B95C1F9BEA1F9BEA
-                                1F9BEA1F9BEA1F9BEA1F9BEA1F9BEA1F9BEA1F9BEA1F9BEA94A88BE7B755E7B8
-                                59E7B550E8B54EE7DAC3229FEE229FEE229FEE229FEE229FEE229FEE229FEE22
-                                9FEE229FEE229FEE97AC8FEDE6D8ECEAE7E9BF68E7D9BBFFFFFF25A2F125A2F1
-                                25A2F125A2F125A2F125A2F125A2F125A2F125A2F125A2F19BAF92EFCF8FEECA
-                                81E8D9B8FFFFFFFFFFFF28A5F428A5F428A5F428A5F428A5F428A5F428A5F428
-                                A5F428A5F428A5F4A2C1CBE0DACEF2F0ECFFFFFFFFFFFFFFFFFF71C3F64FB7F9
-                                4FB7F94FB7F94FB7F94FB7F94FB7F94FB7F94FB7F954B8F9D4E1E9FFFFFFFFFF
-                                FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
-                                FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
-                                FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
-                                FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
-                                FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF}
-                              OnClick = SpeedButton82Click
                             end
                             object Label765: TLabel
                               Left = 194
@@ -3992,18 +3993,6 @@ inherited frmCadNF: TfrmCadNF
                               TabOrder = 71
                               Visible = False
                             end
-                            object ckfrete_f_nfe: TDBCheckBox
-                              Left = 99
-                              Top = 300
-                              Width = 101
-                              Height = 17
-                              Caption = 'Frete fora da NF'
-                              DataField = 'FRETE_F_NFE'
-                              DataSource = dtmNF.dsNf
-                              TabOrder = 59
-                              ValueChecked = 'S'
-                              ValueUnchecked = 'N'
-                            end
                             object ckipi_base_icm: TDBCheckBox
                               Left = 723
                               Top = 364
@@ -4043,19 +4032,6 @@ inherited frmCadNF: TfrmCadNF
                               ValueUnchecked = 'N'
                               Visible = False
                             end
-                            object cktipo_desconto: TDBCheckBox
-                              Left = 206
-                              Top = 300
-                              Width = 109
-                              Height = 17
-                              Hint = 'Indica se o valor aplicado ser'#225' no item, e n'#227'o por rateio'
-                              Caption = 'Desconto por Item'
-                              DataField = 'TIPO_DESCONTO'
-                              DataSource = dtmNF.dsNf
-                              TabOrder = 60
-                              ValueChecked = 'I'
-                              ValueUnchecked = 'R'
-                            end
                             object edtvicmdeson: TDBEdit
                               Left = 574
                               Top = 102
@@ -4066,57 +4042,6 @@ inherited frmCadNF: TfrmCadNF
                               DataSource = dtmNF.dsNf
                               TabOrder = 22
                               OnEnter = campoEnterPerform
-                            end
-                            object ck_tipo_seguro: TDBCheckBox
-                              Left = 206
-                              Top = 320
-                              Width = 109
-                              Height = 17
-                              Hint = 'Indica se o valor aplicado ser'#225' no item, e n'#227'o por rateio'
-                              Caption = 'Seguro por Item'
-                              DataField = 'TIPO_SEGURO'
-                              DataSource = dtmNF.dsNf
-                              TabOrder = 65
-                              ValueChecked = 'I'
-                              ValueUnchecked = 'R'
-                            end
-                            object ck_tipo_outdesp: TDBCheckBox
-                              Left = 321
-                              Top = 300
-                              Width = 130
-                              Height = 17
-                              Hint = 'Indica se o valor aplicado ser'#225' no item, e n'#227'o por rateio'
-                              Caption = 'Outras desp por Item'
-                              DataField = 'TIPO_OUTDESP'
-                              DataSource = dtmNF.dsNf
-                              TabOrder = 61
-                              ValueChecked = 'I'
-                              ValueUnchecked = 'R'
-                            end
-                            object ck_tipo_frete: TDBCheckBox
-                              Left = 99
-                              Top = 320
-                              Width = 88
-                              Height = 17
-                              Hint = 'Indica se o valor aplicado ser'#225' no item, e n'#227'o por rateio'
-                              Caption = 'Frete por Item'
-                              DataField = 'TIPO_FRETE'
-                              DataSource = dtmNF.dsNf
-                              TabOrder = 63
-                              ValueChecked = 'I'
-                              ValueUnchecked = 'R'
-                            end
-                            object cktot_com_deson: TDBCheckBox
-                              Left = 321
-                              Top = 320
-                              Width = 182
-                              Height = 13
-                              Caption = 'IMCS Desonerado diminui no Total'
-                              DataField = 'TOTAIS_COM_DESON'
-                              DataSource = dtmNF.dsNf
-                              TabOrder = 66
-                              ValueChecked = 'S'
-                              ValueUnchecked = 'N'
                             end
                             object edt_vpisdeson: TDBEdit
                               Left = 384
@@ -4160,79 +4085,6 @@ inherited frmCadNF: TfrmCadNF
                               DataSource = dtmNF.dsNf
                               TabOrder = 25
                               OnEnter = campoEnterPerform
-                            end
-                            object Panel184: TPanel
-                              Left = 39
-                              Top = 297
-                              Width = 48
-                              Height = 41
-                              BevelOuter = bvNone
-                              TabOrder = 58
-                              object SpeedButton81: TSpeedButton
-                                Left = 16
-                                Top = 16
-                                Width = 24
-                                Height = 24
-                                Flat = True
-                                Glyph.Data = {
-                                  36030000424D3603000000000000360000002800000010000000100000000100
-                                  18000000000000030000C40E0000C40E00000000000000000000FFFFFFFFFFFF
-                                  FFFFFFFFFFFFFFFFFFFFFFFFD4D4D3B4B3B0B4B3B0D5D4D4FFFFFFFFFFFFFFFF
-                                  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF938D7F90
-                                  83677C7159888379FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
-                                  F9F9F9FEFEFEFFFFFFEAE9E98E836B7C715A746A54766E5DECECECFFFFFFFEFE
-                                  FEF9F9F9FFFFFFFFFFFFFFFFFFF6F6F68C85748E897D9C99938C826C82775F84
-                                  7A65847A65776D58756E5C96948F817C737C7669F8F8F8FFFFFFFFFFFFA3A09A
-                                  918468918468918468B4AC9BC0B9A9B0A692B0A692ADA38F918772746A54746A
-                                  54746A54A09F9AFFFFFFFEFEFE948871918468918468B7AF9DD9D5CD9B938278
-                                  6E58786E588D836DAEA490908671746A54746A547E7663FFFFFFFFFFFFDEDCD8
-                                  998D7395896EDBD7CE9F97878E8A66D4E299D3E0988C87658E846FADA38F766C
-                                  56807763DDDCD8FFFFFFFFFFFFFFFFFFA6A299A49A83DEDAD27D745FD3E098EC
-                                  FFAAECFFAACFDB957B715BB0A692817761A29F98FFFFFFFFFFFFFFFFFFFFFFFF
-                                  9E9A92A49982DEDAD27E7460D2DE97ECFFAAECFFAACED994827B5EE2F0A68C87
-                                  669B9891FFFFFFFFFFFFFFFFFFBEBDBA8E836995886DDAD6CDA199898C8765D1
-                                  DD96D0DB95898563ABAE7BE5F6A583795E8E826AC1C0BEFFFFFFFFFFFF968C73
-                                  918468918468B5AD9ADAD6CEA39F8580785D80795DA9AC7AE9FBA8B5B7829083
-                                  67918468988E76FFFFFFFFFFFFC2BEB5918468918468918468B5AD9AE6F5ACEC
-                                  FFAAECFFAAE7F9A6BABB85918468918468918468C7C2BAFFFFFFFFFFFFFCFCFC
-                                  AFA591B7B0A1C4BFB6A0957C958A6BA7A278A7A27895896BA1967FC4C0B7B6AF
-                                  A0B0A794FDFDFDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF9F9F994887091
-                                  8468918468968A73FBFBFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
-                                  FFFFFFFFFFFFFFFFFFFFFFFF9F9889918468918468A39C8EFFFFFFFFFFFFFFFF
-                                  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE7E6E5D2
-                                  D0CDD2D0CDE8E8E6FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF}
-                                OnClick = bt_pc_configClick
-                              end
-                              object Label673: TLabel
-                                Left = 0
-                                Top = 0
-                                Width = 36
-                                Height = 13
-                                Align = alTop
-                                Alignment = taCenter
-                                Caption = 'Configs'
-                                Font.Charset = DEFAULT_CHARSET
-                                Font.Color = clBlue
-                                Font.Height = -11
-                                Font.Name = 'Tahoma'
-                                Font.Style = []
-                                ParentFont = False
-                                Layout = tlCenter
-                                WordWrap = True
-                              end
-                            end
-                            object ck_tipo_desppf: TDBCheckBox
-                              Left = 509
-                              Top = 320
-                              Width = 136
-                              Height = 17
-                              Hint = 'Indica se o valor aplicado ser'#225' no item, e n'#227'o por rateio'
-                              Caption = 'Despesas PF por Item'
-                              DataField = 'TIPO_DESPPF'
-                              DataSource = dtmNF.dsNf
-                              TabOrder = 64
-                              ValueChecked = 'I'
-                              ValueUnchecked = 'R'
                             end
                             object DBEdit28: TDBEdit
                               Left = 194
@@ -4583,21 +4435,259 @@ inherited frmCadNF: TfrmCadNF
                               TabOrder = 54
                               OnEnter = campoEnterPerform
                             end
-                            object ckIgnorarTributosRTC: TDBCheckBox
-                              Left = 509
-                              Top = 300
-                              Width = 122
-                              Height = 17
-                              Hint = 
-                                'Indica se o sistema deve ignorar os Tributos novos da Reforma Tr' +
-                                'ibut'#225'ria, o sistema vai desabilitar os campos e qualquer gera'#231#227'o' +
-                                ' de dados relacionada a RTC'
-                              Caption = 'Ignorar Tributos RTC'
-                              DataField = 'DFE_TRIB_IGNORAR'
+                            object pnOpcoesTotais: TPanel
+                              Left = 8
+                              Top = 334
+                              Width = 635
+                              Height = 41
+                              AutoSize = True
+                              BevelOuter = bvNone
+                              TabOrder = 64
+                              object SpeedButton82: TSpeedButton
+                                Left = 0
+                                Top = 17
+                                Width = 23
+                                Height = 22
+                                Hint = 'Frete por peso'
+                                Flat = True
+                                Glyph.Data = {
+                                  36030000424D3603000000000000360000002800000010000000100000000100
+                                  18000000000000030000C40E0000C40E00000000000000000000FFFFFFFFFFFF
+                                  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+                                  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+                                  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+                                  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+                                  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE0E0E0626262626262E0E0E0FFFFFFFF
+                                  FFFFFFFFFFFFFFFFFFFFFFC9C9C9575757727272F4F4F4FFFFFFFFFFFFFFFFFF
+                                  7D7F7FA7A7A7A7A7A77E7F80FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF595959CBCB
+                                  CB848484A5A4A3FFFFFF54A6DA2D96D92F65877C7C7C7C7C7C2F65872D96D92D
+                                  96D92D96D93296D4ACA16B66583A939393656565A38443D7B0611995E41995E4
+                                  1992DF276E9C276E9C1992DF1995E41995E41995E41995E48CA083D3A3409176
+                                  3EA6843FDFAB41DFAB411C98E71C98E71C98E71C98E71C98E71C98E71C98E71C
+                                  98E71C98E71C98E790A487E3AF45E3AF45E3AF45E3AF45E7B95C1F9BEA1F9BEA
+                                  1F9BEA1F9BEA1F9BEA1F9BEA1F9BEA1F9BEA1F9BEA1F9BEA94A88BE7B755E7B8
+                                  59E7B550E8B54EE7DAC3229FEE229FEE229FEE229FEE229FEE229FEE229FEE22
+                                  9FEE229FEE229FEE97AC8FEDE6D8ECEAE7E9BF68E7D9BBFFFFFF25A2F125A2F1
+                                  25A2F125A2F125A2F125A2F125A2F125A2F125A2F125A2F19BAF92EFCF8FEECA
+                                  81E8D9B8FFFFFFFFFFFF28A5F428A5F428A5F428A5F428A5F428A5F428A5F428
+                                  A5F428A5F428A5F4A2C1CBE0DACEF2F0ECFFFFFFFFFFFFFFFFFF71C3F64FB7F9
+                                  4FB7F94FB7F94FB7F94FB7F94FB7F94FB7F94FB7F954B8F9D4E1E9FFFFFFFFFF
+                                  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+                                  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+                                  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+                                  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+                                  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF}
+                                OnClick = SpeedButton82Click
+                              end
+                              object Panel184: TPanel
+                                Left = 29
+                                Top = 0
+                                Width = 48
+                                Height = 41
+                                BevelOuter = bvNone
+                                TabOrder = 0
+                                object SpeedButton81: TSpeedButton
+                                  Left = 16
+                                  Top = 16
+                                  Width = 24
+                                  Height = 24
+                                  Flat = True
+                                  Glyph.Data = {
+                                    36030000424D3603000000000000360000002800000010000000100000000100
+                                    18000000000000030000C40E0000C40E00000000000000000000FFFFFFFFFFFF
+                                    FFFFFFFFFFFFFFFFFFFFFFFFD4D4D3B4B3B0B4B3B0D5D4D4FFFFFFFFFFFFFFFF
+                                    FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF938D7F90
+                                    83677C7159888379FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+                                    F9F9F9FEFEFEFFFFFFEAE9E98E836B7C715A746A54766E5DECECECFFFFFFFEFE
+                                    FEF9F9F9FFFFFFFFFFFFFFFFFFF6F6F68C85748E897D9C99938C826C82775F84
+                                    7A65847A65776D58756E5C96948F817C737C7669F8F8F8FFFFFFFFFFFFA3A09A
+                                    918468918468918468B4AC9BC0B9A9B0A692B0A692ADA38F918772746A54746A
+                                    54746A54A09F9AFFFFFFFEFEFE948871918468918468B7AF9DD9D5CD9B938278
+                                    6E58786E588D836DAEA490908671746A54746A547E7663FFFFFFFFFFFFDEDCD8
+                                    998D7395896EDBD7CE9F97878E8A66D4E299D3E0988C87658E846FADA38F766C
+                                    56807763DDDCD8FFFFFFFFFFFFFFFFFFA6A299A49A83DEDAD27D745FD3E098EC
+                                    FFAAECFFAACFDB957B715BB0A692817761A29F98FFFFFFFFFFFFFFFFFFFFFFFF
+                                    9E9A92A49982DEDAD27E7460D2DE97ECFFAAECFFAACED994827B5EE2F0A68C87
+                                    669B9891FFFFFFFFFFFFFFFFFFBEBDBA8E836995886DDAD6CDA199898C8765D1
+                                    DD96D0DB95898563ABAE7BE5F6A583795E8E826AC1C0BEFFFFFFFFFFFF968C73
+                                    918468918468B5AD9ADAD6CEA39F8580785D80795DA9AC7AE9FBA8B5B7829083
+                                    67918468988E76FFFFFFFFFFFFC2BEB5918468918468918468B5AD9AE6F5ACEC
+                                    FFAAECFFAAE7F9A6BABB85918468918468918468C7C2BAFFFFFFFFFFFFFCFCFC
+                                    AFA591B7B0A1C4BFB6A0957C958A6BA7A278A7A27895896BA1967FC4C0B7B6AF
+                                    A0B0A794FDFDFDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF9F9F994887091
+                                    8468918468968A73FBFBFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+                                    FFFFFFFFFFFFFFFFFFFFFFFF9F9889918468918468A39C8EFFFFFFFFFFFFFFFF
+                                    FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE7E6E5D2
+                                    D0CDD2D0CDE8E8E6FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF}
+                                  OnClick = bt_pc_configClick
+                                end
+                                object Label673: TLabel
+                                  Left = 0
+                                  Top = 0
+                                  Width = 48
+                                  Height = 13
+                                  Align = alTop
+                                  Alignment = taCenter
+                                  Caption = 'Configs'
+                                  Font.Charset = DEFAULT_CHARSET
+                                  Font.Color = clBlue
+                                  Font.Height = -11
+                                  Font.Name = 'Tahoma'
+                                  Font.Style = []
+                                  ParentFont = False
+                                  Layout = tlCenter
+                                  WordWrap = True
+                                  ExplicitWidth = 36
+                                end
+                              end
+                              object ckfrete_f_nfe: TDBCheckBox
+                                Left = 89
+                                Top = 3
+                                Width = 101
+                                Height = 17
+                                Caption = 'Frete fora da NF'
+                                DataField = 'FRETE_F_NFE'
+                                DataSource = dtmNF.dsNf
+                                TabOrder = 1
+                                ValueChecked = 'S'
+                                ValueUnchecked = 'N'
+                              end
+                              object cktipo_desconto: TDBCheckBox
+                                Left = 196
+                                Top = 3
+                                Width = 109
+                                Height = 17
+                                Hint = 'Indica se o valor aplicado ser'#225' no item, e n'#227'o por rateio'
+                                Caption = 'Desconto por Item'
+                                DataField = 'TIPO_DESCONTO'
+                                DataSource = dtmNF.dsNf
+                                TabOrder = 2
+                                ValueChecked = 'I'
+                                ValueUnchecked = 'R'
+                              end
+                              object ck_tipo_seguro: TDBCheckBox
+                                Left = 196
+                                Top = 23
+                                Width = 109
+                                Height = 17
+                                Hint = 'Indica se o valor aplicado ser'#225' no item, e n'#227'o por rateio'
+                                Caption = 'Seguro por Item'
+                                DataField = 'TIPO_SEGURO'
+                                DataSource = dtmNF.dsNf
+                                TabOrder = 3
+                                ValueChecked = 'I'
+                                ValueUnchecked = 'R'
+                              end
+                              object ck_tipo_outdesp: TDBCheckBox
+                                Left = 311
+                                Top = 3
+                                Width = 130
+                                Height = 17
+                                Hint = 'Indica se o valor aplicado ser'#225' no item, e n'#227'o por rateio'
+                                Caption = 'Outras desp por Item'
+                                DataField = 'TIPO_OUTDESP'
+                                DataSource = dtmNF.dsNf
+                                TabOrder = 4
+                                ValueChecked = 'I'
+                                ValueUnchecked = 'R'
+                              end
+                              object ck_tipo_frete: TDBCheckBox
+                                Left = 89
+                                Top = 23
+                                Width = 88
+                                Height = 17
+                                Hint = 'Indica se o valor aplicado ser'#225' no item, e n'#227'o por rateio'
+                                Caption = 'Frete por Item'
+                                DataField = 'TIPO_FRETE'
+                                DataSource = dtmNF.dsNf
+                                TabOrder = 5
+                                ValueChecked = 'I'
+                                ValueUnchecked = 'R'
+                              end
+                              object cktot_com_deson: TDBCheckBox
+                                Left = 311
+                                Top = 23
+                                Width = 182
+                                Height = 13
+                                Caption = 'IMCS Desonerado diminui no Total'
+                                DataField = 'TOTAIS_COM_DESON'
+                                DataSource = dtmNF.dsNf
+                                TabOrder = 6
+                                ValueChecked = 'S'
+                                ValueUnchecked = 'N'
+                              end
+                              object ck_tipo_desppf: TDBCheckBox
+                                Left = 499
+                                Top = 23
+                                Width = 136
+                                Height = 17
+                                Hint = 'Indica se o valor aplicado ser'#225' no item, e n'#227'o por rateio'
+                                Caption = 'Despesas PF por Item'
+                                DataField = 'TIPO_DESPPF'
+                                DataSource = dtmNF.dsNf
+                                TabOrder = 7
+                                ValueChecked = 'I'
+                                ValueUnchecked = 'R'
+                              end
+                            end
+                            object Label849: TLabel
+                              Left = 4
+                              Top = 290
+                              Width = 77
+                              Height = 13
+                              Hint = 'Valor IBS Total SN'
+                              Caption = 'Valor IBS Total SN'
+                              FocusControl = DBEdit275
+                            end
+                            object Label850: TLabel
+                              Left = 99
+                              Top = 290
+                              Width = 90
+                              Height = 13
+                              Hint = 'Valor CBS Total SN'
+                              Caption = 'Valor CBS Total SN'
+                              FocusControl = DBEdit276
+                            end
+                            object DBEdit275: TDBEdit
+                              Left = 4
+                              Top = 307
+                              Width = 89
+                              Height = 21
+                              Hint = 'Valor IBS Total SN'
+                              DataField = 'VIBSSN'
                               DataSource = dtmNF.dsNf
+                              TabOrder = 65
+                              OnEnter = campoEnterPerform
+                            end
+                            object DBEdit276: TDBEdit
+                              Left = 99
+                              Top = 307
+                              Width = 89
+                              Height = 21
+                              Hint = 'Valor CBS Total SN'
+                              DataField = 'VCBSSN'
+                              DataSource = dtmNF.dsNf
+                              TabOrder = 66
+                              OnEnter = campoEnterPerform
+                            end
+                            object lb_corte_pis_cofins: TLabel
+                              Left = 194
+                              Top = 290
+                              Width = 100
+                              Height = 13
+                              Caption = 'Corte PIS/Cofins'
+                            end
+                            object ed_pc_corte_sit: TDBLookupComboBox
+                              Left = 194
+                              Top = 307
+                              Width = 143
+                              Height = 21
+                              DataField = 'PC_CORTE_SIT'
+                              DataSource = dtmNF.dsNf
+                              DropDownWidth = 360
                               TabOrder = 72
-                              ValueChecked = '1'
-                              ValueUnchecked = '0'
+                              TabStop = False
+                              Enabled = True
                             end
                           end
                         end

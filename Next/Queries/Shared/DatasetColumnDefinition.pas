@@ -17,6 +17,7 @@ type
     DisplayFormat: string;
     FilterEnabled: Boolean;
     FilterOperators: TFilterOperatorSet;
+    FilterMask: TFilterMaskPolicy;
   end;
 
   TDatasetColumnDefinitions = TArray<TDatasetColumnDefinition>;
@@ -26,6 +27,10 @@ function QueryColumn(const AFieldName, ATitle: string; AValueType: TFilterFieldT
   const ADisplayFormat: string = ''; AFilterEnabled: Boolean = True;
   const AFilterOperators: TFilterOperatorSet = []): TDatasetColumnDefinition;
 function QueryColumns(const AItems: array of TDatasetColumnDefinition): TDatasetColumnDefinitions;
+
+// Mascara do editor de filtro da coluna; sem ela o filtro aceita texto livre. Os literais seguem a mascara informada.
+function WithFilterMask(const AColumn: TDatasetColumnDefinition;
+  const AMask: TFilterMaskPolicy): TDatasetColumnDefinition;
 
 // Metadados de apresentacao da grade, na ordem das declaracoes recebidas.
 function BuildGridColumns(const AColumns: TDatasetColumnDefinitions): TGridColumnDefinitions;
@@ -50,6 +55,14 @@ begin
   Result.DisplayFormat := ADisplayFormat;
   Result.FilterEnabled := AFilterEnabled;
   Result.FilterOperators := AFilterOperators;
+  Result.FilterMask := TFilterMaskPolicy.None;
+end;
+
+function WithFilterMask(const AColumn: TDatasetColumnDefinition;
+  const AMask: TFilterMaskPolicy): TDatasetColumnDefinition;
+begin
+  Result := AColumn;
+  Result.FilterMask := AMask;
 end;
 
 function QueryColumns(const AItems: array of TDatasetColumnDefinition): TDatasetColumnDefinitions;
@@ -96,7 +109,7 @@ begin
       else
         Operators := FilterDefaultOperators(Column.ValueType);
 
-      Fields[FieldCount] := FilterField(Column.FieldName, Column.Title, Column.ValueType, Operators);
+      Fields[FieldCount] := FilterField(Column.FieldName, Column.Title, Column.ValueType, Operators, Column.FilterMask);
       Inc(FieldCount);
     end;
 

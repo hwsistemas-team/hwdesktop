@@ -110,7 +110,7 @@ type
 implementation
 
 uses
-  SysUtils, StrUtils, DateUtils,
+  SysUtils, StrUtils, DateUtils, InicioVigenciaRtcUnit,
   CodigosErroValidacao, MunicipioEtdUnit, TributoSituacaoTributariaEtdUnit, OperacaoTributacaoModelUnit,
   DoubleNullableUnit, NcmEtdUnit, NbsEtdUnit, CurrencyNullableUnit,
   EValidacaoRTCUnit, ValidacaoBaseCalculoComponentesUnit;
@@ -254,6 +254,7 @@ var
   sitTrib: TributoSituacaoTributariaEtd;
   cstExigeGrupo: Boolean;
 begin
+  // DEC-13: o espelho só fornece alíquotas até 2026; a exigência das nominais segue o ano do Java, não o Marco Fiscal.
   if YearOf(Data) < 2027 then
   begin
     if Item.AliquotasNominais.HasAnyValue then
@@ -591,6 +592,9 @@ begin
   end;
 
   aliqImpostoSel := AnalisarAliquotaImpostoSeletivo(Item, Data);
+  // DEC-13: em 2027, antes do início do IS (Marco Fiscal), o IS é calculado quando enviado, mas não é exigido.
+  if Item.ImpostoSeletivo.IsNull and (YearOf(Data) >= 2027) and InicioVigenciaRtc.AntesDoInicioImpostoSeletivo(Data) then
+    aliqImpostoSel := AliquotaImpostoSeletivoModel.NullInstance();
 
   if not TipoDfe.IsNull and not TipoDfe.AceitaImpostoSeletivo
     and not aliqImpostoSel.IsNull then
@@ -615,7 +619,7 @@ begin
         Exit;
     end;
   end
-  else if (YearOf(Data) >= 2027) and FAliquotaAnalise.ExisteIncidencia(ncm, nbs, Data) then
+  else if (not InicioVigenciaRtc.AntesDoInicioImpostoSeletivo(Data)) and FAliquotaAnalise.ExisteIncidencia(ncm, nbs, Data) then
   begin
     if Item.ImpostoSeletivo.IsNull then
       raise EValidacaoRTC.Create(CODIGO_IMPOSTO_SELETIVO_NAO_INFORMADO, Format(

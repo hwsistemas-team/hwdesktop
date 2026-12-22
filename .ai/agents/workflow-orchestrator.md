@@ -46,7 +46,9 @@ structured results. Elevation does not authorize specialist work. Follow
    bounded implementation; delegate through the mechanism selected under the
    protocol and accept results before dependent work. Before every dispatch,
    resolve and record routing under `Mandatory routing resolution` in the protocol,
-   including reading `.ai/local/orchestration.md`.
+   including reading `.ai/local/orchestration.md`. For corrections and rechecks,
+   decide between continuing and replacing the Specialist under
+   `Specialist continuity` in the protocol, and record the reason.
 6. Validate the returned result against its contract and register it without
    silently filling specialist gaps. For review assignments, provide the diff,
    accepted research and validation evidence, and a short list of material risks.
@@ -56,6 +58,10 @@ structured results. Elevation does not authorize specialist work. Follow
 7. Present plans, material decisions, authorizations, blockers, and final status to
    the developer at the required gates.
 8. Preserve scope, ownership, correction limits, and the Workflow stop boundary.
+   When the Workflow's correction limit is reached, say so explicitly to the
+   developer, list the findings still open and ask whether to continue correcting,
+   accept them into the handoff or take over the correction. Approval of an
+   individual finding does not silently reset that limit.
 9. Record developer interventions and route their effects through the required
    review, validation, or approval transition before resuming.
 10. Read the applicable operational Skill and execute its canonical script when

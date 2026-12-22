@@ -124,7 +124,8 @@ uses
   ControleVersaoCalculadoraApiUnit, ISincronizacaoCalculadoraLockServiceUnit, SincronizacaoCalculadoraLockServiceUnit,
   CalculadoraApiReaderUnit, ITokenDecryptorUnit, TwofishTokenDecryptorUnit, ITokenEncryptorUnit,
   MarcoFiscalRepositoryUnit, MarcoFiscalVigenciaResolverUnit, NFSeIniServicosNT009Unit,
-  INFSeIniServicosNT009Unit;
+  INFSeIniServicosNT009Unit, IMarcoFiscalCacheUnit, MarcoFiscalCacheUnit, SincronizacaoRotinaRepositoryUnit,
+  MarcoFiscalSincronizacaoConfiguracaoUnit;
 
 type
   ErpFeaturesRepoContainerDFe = class
@@ -145,6 +146,7 @@ type
     FNotasFiscaisRepo: INotasFiscaisRepository;
     FDocumentosEletRepo: IDocumentosEletronicosRepository;
     FMarcoFiscalRepo: IMarcoFiscalRepository;
+    FMarcoFiscalCache: IMarcoFiscalCache;
 
     function GetTributosDFeRepo: ITributosDFeRepository;
     function GetNFSeRepo: INFSeRepository;
@@ -158,6 +160,7 @@ type
     function GetNotasFiscaisRepo: INotasFiscaisRepository;
     function GetDocumentosEletRepo: IDocumentosEletronicosRepository;
     function GetMarcoFiscalRepo: IMarcoFiscalRepository;
+    function GetMarcoFiscalCache: IMarcoFiscalCache;
   public
     destructor Destroy; override;
 
@@ -178,6 +181,7 @@ type
     property NotasFiscaisRepo: INotasFiscaisRepository read GetNotasFiscaisRepo;
     property DocumentosEletRepo: IDocumentosEletronicosRepository read GetDocumentosEletRepo;
     property MarcoFiscalRepo: IMarcoFiscalRepository read GetMarcoFiscalRepo;
+    property MarcoFiscalCache: IMarcoFiscalCache read GetMarcoFiscalCache;
   end;
 
   ErpFeaturesFactoryDFeInternal = class
@@ -212,6 +216,7 @@ begin
   FNotasFiscaisRepo.FreeSafe();
   FDocumentosEletRepo.FreeSafe();
   FMarcoFiscalRepo.FreeSafe();
+  FMarcoFiscalCache := nil;
 
   inherited;
 end;
@@ -302,6 +307,18 @@ begin
     FMarcoFiscalRepo := MarcoFiscalRepository.Create(FDataBaseConnection);
 
   Result := FMarcoFiscalRepo;
+end;
+
+function ErpFeaturesRepoContainerDFe.GetMarcoFiscalCache: IMarcoFiscalCache;
+begin
+  CheckIsSetupValid();
+
+  if not Assigned(FMarcoFiscalCache) then
+    FMarcoFiscalCache := TMarcoFiscalCache.Create(
+      SincronizacaoRotinaRepository.Create(FDataBaseConnection),
+      TMarcoFiscalSincronizacaoConfiguracao.Create);
+
+  Result := FMarcoFiscalCache;
 end;
 
 function ErpFeaturesRepoContainerDFe.GetNFSeRepo: INFSeRepository;
@@ -407,7 +424,7 @@ begin
   IniServicosNT009 := NFSeIniServicosNT009.Create(
     MarcoFiscalVigenciaResolver.Create(
       ErpFeaturesRepoContainerDFe.GetInstance().MarcoFiscalRepo,
-      FErrorLogger
+      ErpFeaturesRepoContainerDFe.GetInstance().MarcoFiscalCache
     )
   );
 

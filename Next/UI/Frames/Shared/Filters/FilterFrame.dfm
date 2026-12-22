@@ -20,11 +20,15 @@ object frmFilterFrame: TfrmFilterFrame
     Align = alTop
     BevelOuter = bvNone
     TabOrder = 0
+    OnResize = FilterBottomResize
     object SplitterConteudo: TSplitter
       Left = 207
       Top = 0
       Height = 27
+      AutoSnap = False
+      MinSize = 140
       Visible = False
+      OnMoved = SplitterConteudoMoved
       ExplicitLeft = 200
       ExplicitHeight = 29
     end
@@ -55,16 +59,82 @@ object frmFilterFrame: TfrmFilterFrame
         Caption = 'Conte'#250'do'
         Layout = tlCenter
       end
+      object btnSelecionar: TSpeedButton
+        AlignWithMargins = True
+        Left = 180
+        Top = 3
+        Width = 24
+        Height = 21
+        Cursor = crHandPoint
+        Hint = 'Selecionar mais'
+        Align = alRight
+        Flat = True
+        Glyph.Data = {
+          36030000424D3603000000000000360000002800000010000000100000000100
+          18000000000000030000120B0000120B00000000000000000000FFFFFFFFFFFF
+          FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+          FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+          FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF9E4C6
+          F8E1C0FBEEDBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+          FFFFFFFFFFFFFFFFFFFFFFFFFFEBA442EBA442F2C281FFFFFFF1DFD4CE9068CE
+          9168CF9167D09167D09167D09166D19266D29266E3BBA0FFFFFFFFFFFFEBA442
+          EBA442F2C281FFFFFFF0DFD4CD9068CE9068CE9168CF9167D09167D09167D091
+          66D19266E3BBA0FFFFFFFFFFFFF9E4C6F8E1C0FBEEDBFFFFFFFFFFFFFFFFFFFF
+          FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF9E4C6
+          F8E1C0FBEEDBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+          FFFFFFFFFFFFFFFFFFFFFFFFFFDF943ACA7327F2C281FFFFFFF1DFD4CE9068CE
+          9168CF9167D09167D09167D09166D19266D29266E3BBA0FFFFFFFFFFFFDE943A
+          C87228F2C281FFFFFFF0DFD4CD9068CE9068CE9168CF9167D09167D09167D091
+          66D19266E3BBA0FFFFFFFFFFFFF9E4C6F8E1C0FBEEDBFFFFFFFFFFFFFFFFFFFF
+          FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF9E4C6
+          F8E1C0FBEEDBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+          FFFFFFFFFFFFFFFFFFFFFFFFFFDF943ACA7327F2C281FFFFFFF1DFD4CE9068CE
+          9168CF9167D09167D09167D09166D19266D29266E3BBA0FFFFFFFFFFFFDE943A
+          C87228F2C281FFFFFFF0DFD4CD9068CE9068CE9168CF9167D09167D09167D091
+          66D19266E3BBA0FFFFFFFFFFFFF9E4C6F8E1C0FBEEDBFFFFFFFFFFFFFFFFFFFF
+          FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+          FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+          FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+          FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF}
+        Visible = False
+        OnClick = SelecionarClick
+      end
       object edValor1: TMaskEdit
         AlignWithMargins = True
         Left = 64
         Top = 3
-        Width = 140
+        Width = 110
         Height = 21
         Align = alClient
         TabOrder = 0
         Text = ''
         OnExit = ValorExit
+      end
+      object cbValor: TComboBox
+        AlignWithMargins = True
+        Left = 64
+        Top = 3
+        Width = 110
+        Height = 21
+        Align = alClient
+        Style = csDropDownList
+        TabOrder = 1
+        Visible = False
+        OnExit = ValorExit
+      end
+      object edSelecao: TEdit
+        AlignWithMargins = True
+        Left = 64
+        Top = 3
+        Width = 110
+        Height = 21
+        Align = alClient
+        ParentShowHint = False
+        ReadOnly = True
+        ShowHint = True
+        TabOrder = 2
+        Visible = False
+        OnKeyDown = SelecaoKeyDown
       end
     end
     object pnConteudo2: TPanel
@@ -76,7 +146,6 @@ object frmFilterFrame: TfrmFilterFrame
       BevelOuter = bvNone
       TabOrder = 1
       Visible = False
-      ExplicitWidth = 152
       object lbValor2: TLabel
         AlignWithMargins = True
         Left = 3
@@ -100,7 +169,6 @@ object frmFilterFrame: TfrmFilterFrame
         TabOrder = 0
         Text = ''
         OnExit = ValorExit
-        ExplicitWidth = 85
       end
     end
     object pnBotoes: TPanel
@@ -112,7 +180,6 @@ object frmFilterFrame: TfrmFilterFrame
       AutoSize = True
       BevelOuter = bvNone
       TabOrder = 2
-      ExplicitLeft = 364
       object btnAdicionar: TSpeedButton
         AlignWithMargins = True
         Left = 12
@@ -173,6 +240,7 @@ object frmFilterFrame: TfrmFilterFrame
         ParentFont = False
         Layout = tlCenter
         OnClick = ContadorClick
+        ExplicitHeight = 13
       end
     end
   end

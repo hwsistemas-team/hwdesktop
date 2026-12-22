@@ -8,7 +8,8 @@ uses
   UFrameMonofasiaIbsCbs, uEditHw, UFrameCreditoPresumidoIbsCbs,
   TributoDFeIbsCbsEtdUnit, ClassificacaoTributariaEtdUnit, IUIFormValidatorUnit,
   Buttons, Menus, ComboboxEntityPickerFrameUnit, TipoRegraTributoDFeEnumUnit,   
-  RegraFiscalIbsCbsEtdUnit, ComboBoxRegrasFiscaisFrameUnit;
+  RegraFiscalIbsCbsEtdUnit, ComboBoxRegrasFiscaisFrameUnit,
+  UFrameGrupoTribSNIbsCbs;
 
 type
   TFrameIbsCbsRegimeTributacao = (rtPadrao, rtMonofasia, rtTransferencia, rtAjusteCompetencia, rtNenhum); // Conforme Schema xsd
@@ -74,6 +75,13 @@ type
     MenuEstornoDeCredito1: TMenuItem;
     MenuCreditoPresumido1: TMenuItem;
     ComboBoxRegrasFiscaisFrame1: TComboBoxRegrasFiscaisFrame;
+    tsGTribSN: TTabSheet;
+    FrameGrupoTribSNIbsCbs1: TFrameGrupoTribSNIbsCbs;
+    pnAtividadeSN: TPanel;
+    lbCAtivSN: TLabel;
+    edCAtivSN: TComboBox;
+    MenuGrupoSimplesNacional1: TMenuItem;
+    procedure MenuGrupoSimplesNacional1Click(Sender: TObject);
     procedure MenuCreditoPresumido1Click(Sender: TObject);
     procedure MenuEstornoDeCredito1Click(Sender: TObject);
     procedure PopupMenu1Popup(Sender: TObject);
@@ -93,15 +101,32 @@ type
     FOperacaoDeAjuste: Boolean;
     FOperacaoDeEstorno: Boolean;
     FOperacaoCreditoPresumido: Boolean;
+    FOperacaoTribSN: Boolean;
     FReadOnly: Boolean;
+    FOriginal: TributoDFeIbsCbsEtd;
+    FEmissaoPropria: Boolean;
+    FDevolucao: Boolean;
+    FEmInclusao: Boolean;
+    FTemOperacaoInterna: Boolean;
+    FVeiculo: Boolean;
+    FDespesa: Boolean;
+    FSimplesSomenteLeitura: Boolean;
     FCalculoCallBack: TNotifyEvent;
 
     procedure RegrasFiscaisFrameChange(Sender: TObject; RegraFiscal: RegraFiscalIbsCbsEtd);
 
     procedure VisualHandleRegraFiscal(AHandleFocus: Boolean);
     procedure VisualRegimeTributario();
+
+    function GrupoSimplesEditavel(): Boolean;
+    function AtividadeSimplesEditavel(): Boolean;
   public
     constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+
+    // Informa o documento e o item antes do Setup; decide o tipo do item sem registro e a habilitacao.
+    procedure SetupDocumento(AEmissaoPropria, ADevolucao, AEmInclusao,
+      ATemOperacaoInterna, AVeiculo, ADespesa, ASimplesSomenteLeitura: Boolean);
 
     procedure Reset();
     procedure Setup(Input: TributoDFeIbsCbsEtd); overload;
@@ -124,6 +149,7 @@ uses
   TributoDFeMonofasiaIbsCbsEtdUnit,
   TributoDFeCredPresOpIbsCbsEtdUnit,
   TributoDFeCredPresZfmIbsCbsEtdUnit,
+  TipoRegraInclusaoServiceUnit,
   StringNullableUnit,
   DateTimeServiceUnit,
   DoubleNullableUnit;
@@ -133,6 +159,18 @@ const
     ('Regime Padrão', 'Monofasia', 'Transferência de Crédito', 'Ajuste de Competência', 'Nenhum'); // Conforme Schema xsd
 
 {$R *.dfm}
+
+function GrupoIbsCbsPreenchido(AGrupo: TributoDFeGrupoIbsCbsEtd): Boolean;
+begin
+  Result := (AGrupo.VBc <> 0) or
+    (AGrupo.PIbsUf <> 0) or (AGrupo.VIbsUf <> 0) or
+    (AGrupo.Pibsmun <> 0) or (AGrupo.VIbsmun <> 0) or
+    (AGrupo.PCbs <> 0) or (AGrupo.VCbs <> 0) or
+    (not AGrupo.IbsUfPdif.IsNull) or (not AGrupo.IbsUfVDevTrib.IsNull) or (not AGrupo.IbsUfPredAliq.IsNull) or
+    (not AGrupo.IbsMunPdif.IsNull) or (not AGrupo.IbsMunVDevTrib.IsNull) or (not AGrupo.IbsMunPredAliq.IsNull) or
+    (not AGrupo.CbsPdif.IsNull) or (not AGrupo.CbsVDevTrib.IsNull) or (not AGrupo.CbsPredAliq.IsNull) or
+    (AGrupo.TribRegular <> nil) or (AGrupo.CompraGov <> nil);
+end;
 
 { TIbsCbsFrame }
 
@@ -161,6 +199,44 @@ begin
   ComboBoxRegrasFiscaisFrame1.OnRegraFiscalChange := RegrasFiscaisFrameChange;
 end;
 
+destructor TFrameIbsCbs.Destroy;
+begin
+  FOriginal.Free();
+
+  inherited;
+end;
+
+procedure TFrameIbsCbs.SetupDocumento(AEmissaoPropria, ADevolucao,
+  AEmInclusao, ATemOperacaoInterna, AVeiculo, ADespesa,
+  ASimplesSomenteLeitura: Boolean);
+begin
+  FEmissaoPropria := AEmissaoPropria;
+  FDevolucao := ADevolucao;
+  FEmInclusao := AEmInclusao;
+  FTemOperacaoInterna := ATemOperacaoInterna;
+  FVeiculo := AVeiculo;
+  FDespesa := ADespesa;
+  FSimplesSomenteLeitura := ASimplesSomenteLeitura;
+end;
+
+function TFrameIbsCbs.GrupoSimplesEditavel: Boolean;
+begin
+  if FReadOnly or FSimplesSomenteLeitura then
+    Result := False
+  else if FTipoRegra = tctNenhuma then
+    Result := True
+  else
+    // Em Automatica/Manual so o terceiro informa o grupo, e somente com registro.
+    Result := (not FEmissaoPropria) and (FOriginal <> nil);
+end;
+
+function TFrameIbsCbs.AtividadeSimplesEditavel: Boolean;
+begin
+  Result := GrupoSimplesEditavel() or
+    ((not FReadOnly) and (not FSimplesSomenteLeitura) and FEmissaoPropria
+      and (FTipoRegra = tctManual));
+end;
+
 function TFrameIbsCbs.GetIbsCbs: TributoDFeIbsCbsEtd;
 var
   mono: TributoDFeMonofasiaIbsCbsEtd;
@@ -168,6 +244,7 @@ var
   ajusteCompet: TributoDFeAjusteCompetIbsCbsEtd;
   credPresOp: TributoDFeCredPresOpIbsCbsEtd;
   credPresZFM: TributoDFeCredPresZfmIbsCbsEtd;
+  grupoIbsCbs: TributoDFeGrupoIbsCbsEtd;
 begin
   if Trim(edcClassTrib.Text) = '' then
   begin
@@ -203,6 +280,14 @@ begin
     credPresZFM := FrameCreditoPresumidoIbsCbs1.GetCreditoPresumidoZFM();
   end;
 
+  grupoIbsCbs := FrameGrupoIbsCbs1.GetGrupoIbsCbs();
+
+  // Nenhuma nao ganha um gIBSCBS zerado que o item nao tinha.
+  if ((FOriginal = nil) or (FOriginal.GIbsCbs = nil)) and (FTipoRegra = tctNenhuma)
+    and (not GrupoIbsCbsPreenchido(grupoIbsCbs))
+  then
+    FreeAndNil(grupoIbsCbs);
+
   Result := TributoDFeIbsCbsEtd.Create(
     FTributoId,
     StringNullable.CreateOrNull(IfThen( FTipoRegra <> tctNenhuma, FRegraFiscalId)),
@@ -212,13 +297,25 @@ begin
     ckIndDoacao.Checked,
     DoubleNullable.Create( edvIBSEstCred.AsValue, not FOperacaoDeEstorno ),
     DoubleNullable.Create( edvCBSEstCred.AsValue, not FOperacaoDeEstorno ),
-    FrameGrupoIbsCbs1.GetGrupoIbsCbs(),
+    grupoIbsCbs,
     mono,
     tranfCred,
     ajusteCompet,
     FrameCreditoPresumidoIbsCbs1.GetCreditoPresumidoOperacao(),
     FrameCreditoPresumidoIbsCbs1.GetCreditoPresumidoZFM()
   );
+
+  Result.CAtivSN := StringNullable.CreateOrNull(edCAtivSN.Text);
+
+  if FOperacaoTribSN then
+    Result.TribSN := FrameGrupoTribSNIbsCbs1.GetTribSN();
+end;
+
+procedure TFrameIbsCbs.MenuGrupoSimplesNacional1Click(Sender: TObject);
+begin
+  FOperacaoTribSN := not FOperacaoTribSN;
+
+  VisualRegimeTributario();
 end;
 
 procedure TFrameIbsCbs.MenuCreditoPresumido1Click(Sender: TObject);
@@ -244,6 +341,8 @@ begin
   RegimeNenhum1.Checked := FRegimeTributacao = rtNenhum;
   MenuEstornoDeCredito1.Checked := FOperacaoDeEstorno;
   MenuCreditoPresumido1.Checked := FOperacaoCreditoPresumido;
+  MenuGrupoSimplesNacional1.Checked := FOperacaoTribSN;
+  MenuGrupoSimplesNacional1.Enabled := GrupoSimplesEditavel();
 end;
 
 procedure TFrameIbsCbs.RegimePadrao1Click(Sender: TObject);
@@ -301,12 +400,21 @@ begin
   btOptions.Enabled := not FReadOnly;
   btCalc.Enabled := not FReadOnly;
   pn1_2_1.Enabled := not FReadOnly;
+  // Bloqueia por aba para a consulta ainda poder navegar entre elas.
+  tsGIbsCbs.Enabled := not FReadOnly;
+  tsGAjusteCompet.Enabled := not FReadOnly;
   tsEstornoCred.Enabled := not FReadOnly;
   tsCreditoPresumido.Enabled := not FReadOnly;
 end;
 
 procedure TFrameIbsCbs.Setup(Input: TributoDFeIbsCbsEtd);
+var
+  original: TributoDFeIbsCbsEtd;
 begin
+  original := Input.Clone();
+  FOriginal.Free();
+  FOriginal := original;
+
   if Input = nil then
     FRegraFiscalId := ''
   else
@@ -317,7 +425,8 @@ begin
   if Input = nil then
   begin
     FTributoId := '';
-    FTipoRegra := tctAutomatica; //**Pend** Ainda falta definir como isso será aplicado, se vai ser com base na naturaza E/S
+    FTipoRegra := TipoRegraInclusaoService.Padrao(FEmissaoPropria, FDevolucao,
+      FEmInclusao, FTemOperacaoInterna, FVeiculo, FDespesa);
     edCst.Text := '';
     edcClassTrib.Text := '';
     ckIndDoacao.State := cbGrayed;
@@ -328,6 +437,10 @@ begin
     FOperacaoDeMonofasia := False;
     FOperacaoDeTransfCredito := False;
     FOperacaoCreditoPresumido := False;
+    FOperacaoTribSN := False;
+
+    FrameGrupoTribSNIbsCbs1.Setup( nil );
+    edCAtivSN.ItemIndex := edCAtivSN.Items.IndexOf('');
 
     FrameGrupoIbsCbs1.Setup( nil );
 
@@ -374,6 +487,10 @@ begin
   FOperacaoDeMonofasia := Input.Monofasia <> nil;
   FOperacaoDeTransfCredito := Input.TransfCred <> nil;
   FOperacaoCreditoPresumido := (Input.CredPresOp <> nil) and (Input.CredPresZFM <> nil);
+  FOperacaoTribSN := Input.TribSN <> nil;
+
+  FrameGrupoTribSNIbsCbs1.Setup( Input.TribSN );
+  edCAtivSN.ItemIndex := edCAtivSN.Items.IndexOf( Input.CAtivSN.ToText('') );
 
   FrameGrupoIbsCbs1.Setup( Input.GIbsCbs );
 
@@ -517,6 +634,10 @@ begin
 
   tsEstornoCred.TabVisible := FOperacaoDeEstorno;
   tsCreditoPresumido.TabVisible := FOperacaoCreditoPresumido;
+  tsGTribSN.TabVisible := FOperacaoTribSN;
+
+  FrameGrupoTribSNIbsCbs1.Setup( GrupoSimplesEditavel() );
+  edCAtivSN.Enabled := AtividadeSimplesEditavel();
 
   regra := ComboBoxRegrasFiscaisFrame1.GetRegraFiscal();
   try

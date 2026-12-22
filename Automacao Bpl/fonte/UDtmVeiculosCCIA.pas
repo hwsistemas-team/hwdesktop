@@ -2439,6 +2439,7 @@ type
     cdsFilaVeiculosQTDE_RENOV_RES: TIntegerField;
     cdsFilaVeiculosORDTIPO: TIntegerField;
     cdsModVeiculosCEST: TStringField;
+    cdsModVeiculosGRUPO_FISCAL_IBSCBS: TStringField;
     qrFilaVeiculosReserva: TIBQuery;
     dspFilaVeiculosReserva: TDataSetProvider;
     cdsFilaVeiculosReserva: TClientDataSet;

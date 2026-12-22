@@ -13,7 +13,7 @@ const
   Conf: string = 'Software\Hw\Configuracao\Telas\';
 
 type
-  TToggleMultSelectGridState = (tmOff, tmOn); 
+  TToggleMultSelectGridState = (tmOff, tmOn);
 
   THackWinControl = class(TWinControl);
   TShowForm = procedure (Amodal: Boolean);
@@ -2930,6 +2930,8 @@ type
     bt_alterar_campos_iss: TSpeedButton;
     SpeedButton41: TSpeedButton;
     ed_conf_isuf: TDBLookupComboBox;
+    ed_pc_corte_sit: TDBLookupComboBox;
+    lb_corte_pis_cofins: TLabel;
     Label710: TLabel;
     Label712: TLabel;
     ed_vtot_trib: TEditHw;
@@ -3561,7 +3563,6 @@ type
     DBEdit209: TDBEdit;
     DBEdit210: TDBEdit;
     DBEdit9: TDBEdit;
-    ckIgnorarTributosRTC: TDBCheckBox;
     pnItensEspecificos: TPanel;
     Label678: TLabel;
     Label278: TLabel;
@@ -3586,6 +3587,13 @@ type
     edMemoAlertasSefaz: TMemo;
     Label815: TLabel;
     DBEdit50: TDBEdit;
+    Label847: TLabel;
+    ed_tpregimeibscbs: TDBLookupComboBox;
+    Label848: TLabel;
+    Label849: TLabel;
+    Label850: TLabel;
+    ed_crt: TDBLookupComboBox;
+    pnOpcoesTotais: TPanel;
     procedure DBGrid1EditButtonClick(Sender: TObject);
     procedure lkFormatoDANFeExit(Sender: TObject);
     procedure sp_ibscbsent_verdadosClick(Sender: TObject);
@@ -3946,6 +3954,8 @@ type
     procedure dsEventosDataChange(Sender: TObject; Field: TField);
     procedure DBEdit45Exit(Sender: TObject);
     procedure DBEdit45Enter(Sender: TObject);
+    procedure DBEdit46Enter(Sender: TObject);
+    procedure DBEdit46Exit(Sender: TObject);
     procedure BitBtn162Click(Sender: TObject);
     procedure QuickRep1Preview(Sender: TObject);
     procedure QuickRep1BeforePrint(Sender: TCustomQuickRep;
@@ -4463,6 +4473,7 @@ type
     vCriou: Smallint;
     enterTela2 : TEnterHw;
     vData_Lanc: TDate;
+    vData_Contabil: TDate;
     vStringEntradaSaidaFormEscolhaNF: string;
     vStringProdOuServNF: string;
     ARecNo: Integer;
@@ -4520,9 +4531,12 @@ type
     procedure nota_event_change_tipo_desppf;
     procedure nota_event_change_consumidor_final;
     procedure nota_event_change_finalidadeid;
+    procedure ed_pc_corte_sitChange;
     procedure nota_event_change_emissao_propria;
+    procedure AtualizarHabilitacaoRegimeSimples;
     procedure nota_event_change_verificar_mud_cfop;
     procedure nota_event_clear;
+    procedure CancelarNotaEmEdicao(ACodNf: Integer = 0; ACodEmpresa: Integer = 0);
 
     procedure nota_coleta_entrega_tab_change;
 
@@ -4546,7 +4560,7 @@ type
     function confirmacao_nota_tela_enviar(var Aprint, AsendMail, AcomBol: Boolean; var tipoDANFe: string): Boolean;
 
     function VerificarNotasPendentesCancelamento: Boolean;
-    function VerificarNotasPendentesSefaz: Boolean; 
+    function VerificarNotasPendentesSefaz: Boolean;
     procedure ResolverEmissaoEmContingencia(CodigoNF: Integer);
     procedure ResolverPendenciaSefaz(CodigoNF: Integer);
 
@@ -4561,10 +4575,12 @@ type
 
     procedure FrameIbsCbsCalculoCallBack(Sender: TObject);
     procedure FrameIbsCbsCalculoItemDtSetCallBack(Sender: TObject);
-    procedure VisualItemTributosRtcIgnorar();
+    procedure VisualItemTributosRtc();
     procedure VisualConfigurarOperacaoInterna(SetVisivel: Boolean);
 
     function ValidarSetarIbsCbsCalculoItemDtSetCallBack(Sender: TObject): Boolean;
+    procedure SetupDocumentoFrameIbsCbs(AFrame: TFrameIbsCbs; AEmInclusao: Boolean);
+    function ItemEmEdicao: Boolean;
   protected
     FlkformaEmiss: TDadosLookUp_OOP;
     Flkambiente  : TDadosLookUp_OOP;
@@ -4575,6 +4591,8 @@ type
     lkConfSuframa: TDadosLookUp_OOP;
     lkRetFed: TDadosLookUp_OOP;
     lkTipoGuiaTransito: TDadosLookUp_OOP;
+    lkTpRegibeIBSCBS, lkCRT: TDadosLookUp_OOP;
+    lkPcCorteSit: TDadosLookUp_OOP;
   public
     habilitaCamposCadastroNotaFiscalOnShow: Boolean;
     //Funcoes de Controle do Formulario
@@ -4629,7 +4647,7 @@ uses
   hw_pedido_cliente, TributoDFeContextEtdUnit, TributoDFeIbsCbsEtdUnit, UNotasFiscaisPendentesSEFAZ,
   TributoDFeImpostoSeletivoEtdUnit, TipoComunsUnit, TributoDFeOrigemEnumUnit, LegacyDFeDLLAdapterUnit,
   hw_audit_utils, opfiscal_confs, DFeEnums, FormatoImpressaoDANFeEnumUnit, AlertasDFeUtils, UIUtilsUnit,
-  uEnviarMensagem, StringServiceUnit;
+  uEnviarMensagem, StringServiceUnit, hw_icopia_nf;
 
 {$R *.dfm}
 
@@ -4742,7 +4760,7 @@ procedure TfrmCadNF.btCancelarItemOutrasNfClick(Sender: TObject);
 begin
   inherited;
   CadNf.vItem.cancelar;
-  getCamposOutrasNF;                 
+  getCamposOutrasNF;
   pnConsultaItensOutrasNF.Visible := True;
   pnCadastroItensOutrasNf.Visible := False;
 end;
@@ -4785,6 +4803,10 @@ begin
   TFloatField(CadNf.vItem.dataSet.FieldByName('valor_unitario')).DisplayFormat := '#,##0.000000';
 
   CadNf.vItem.Cancel;
+  CadNf.vItem.SetStateTributoRTC( nil );
+  SetupDocumentoFrameIbsCbs(FrameIbsCbsDesp1, CadNf.vItem.dataSet.State = dsInsert);
+  FrameIbsCbsDesp1.Setup( nil );
+  FrameIbsCbsDesp1.Reset();
   pnConsultaItensDespesa.Visible := True;
   pnCadastroItensDespesa.Visible := False;
 end;
@@ -4798,11 +4820,22 @@ begin
 end;
 
 procedure TfrmCadNF.NfAreaDeTransferenciaMenuVisualizar1Click(Sender: TObject);
+var
+  codNf, codEmpresa: Integer;
+  resultado: TModalResult;
 begin
   inherited;
 
   if not CadNf.Auditor.Visualizar.Processo('NF0244').Permitido then
     Exit;
+
+  codNf := 0;
+  codEmpresa := 0;
+  if CadNf.dataSet.Active then
+  begin
+    codNf := CadNf.fint('cod_nf');
+    codEmpresa := CadNf.fint('cod_empresa');
+  end;
 
   Application.CreateForm(TfrmCadNFCopiador, frmCadNFCopiador);
   frmCadNFCopiador.Nota := CadNf;
@@ -4812,8 +4845,11 @@ begin
     frmCadNFCopiador.HandleConsultaMultiEmpresa
   else
     frmCadNFCopiador.OnlyShowClipBoard;
-  if frmCadNFCopiador.ShowModal = mrOk then
+  resultado := frmCadNFCopiador.ShowModal;
+  if resultado = mrOk then
     habilitaCamposCadastroNotaFiscal
+  else if resultado = mrAbort then
+    CancelarNotaEmEdicao(codNf, codEmpresa);
 end;
 
 procedure TfrmCadNF.Alterardatadeemisso1Click(Sender: TObject);
@@ -4864,14 +4900,14 @@ end;
 procedure TfrmCadNF.Alterarvariositens1Click(Sender: TObject);
 begin
   inherited;
-  
+
   if not CadNf.Auditor.Processo(IfThen(CadNf.fequals('tipo_nf', 'O'), 'NF0056', 'NF0048'),
     'NUM NF '+ CadNf.fstr('NUM_NF'), CadNf.fstr('COD_NF'))
     .Inserir.Permitido then
     Exit;
 
   if (not btConfirmarNF.Enabled) and (not btSalvarNF.Enabled) then
-    Exit;                             
+    Exit;
 
   Application.CreateForm(TfmrCadNF_AlterarItens, fmrCadNF_AlterarItens);
   fmrCadNF_AlterarItens.nota := CadNf;
@@ -5220,7 +5256,7 @@ begin
 
   if VerificarNotasPendentesCancelamento then
     Exit;
-    
+
   if VerificarNotasPendentesSefaz then
     Exit;
   try
@@ -5484,7 +5520,7 @@ begin
     'Deseja continuar?'), 'Confirmação', MB_ICONQUESTION + MB_YESNO) <> IDYES then
     Exit;
   TForm(pnDevolucaoItens.Parent).ModalResult := IDCANCEL;
-  
+
 end;
 
 procedure TfrmCadNF.BitBtn134Click(Sender: TObject);
@@ -5502,7 +5538,7 @@ begin
     Application.MessageBox('Nota Fiscal não tem cupons referenciados', 'Atenção', 0 + 64);
     exit;
   end;
-  CadNf.abreFormC114(False); 
+  CadNf.abreFormC114(False);
 end;
 
 procedure TfrmCadNF.BitBtn136Click(Sender: TObject);
@@ -5562,7 +5598,7 @@ end;
 
 procedure TfrmCadNF.btSalvarC111Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0080', 'SALVAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, true) then
     Exit;
@@ -5575,7 +5611,7 @@ end;
 
 procedure TfrmCadNF.btSalvarC112Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0084', 'SALVAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -5588,7 +5624,7 @@ end;
 
 procedure TfrmCadNF.btSalvarC113Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0087', 'SALVAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -5608,7 +5644,7 @@ end;
 
 procedure TfrmCadNF.btSalvarC114Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0091', 'SALVAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -5627,7 +5663,7 @@ end;
 
 procedure TfrmCadNF.btSalvarC115Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0095', 'SALVAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -5687,7 +5723,7 @@ begin
   formulario := Funcoes.AbreForm('pkOrdemCarregamento', 'TfrmHistoricoEntregas', hdTemp);
   try
     if Trim(vDadosIni.vPesquisa) <> '' then
-      formulario.ShowModal; 
+      formulario.ShowModal;
   finally
     formulario.Free;
     unLoadPackage(hdTemp);
@@ -5973,11 +6009,16 @@ begin
     if (Self.Enabled) and (Self.Visible) and (DBEdit62.CanFocus) then
     	DBEdit62.SetFocus;
     pnConsultaItensDespesa.Visible := False;
-    
+
     {$REGION 'Tributos da RTC'}
+
+    if IsAlteracao then
+      CadNf.alterarItensNfDespesa;
 
     tributosRTC := CadNf.vItem.GetStateTributoRTC();
     try
+      SetupDocumentoFrameIbsCbs(FrameIbsCbsDesp1, CadNf.vItem.dataSet.State = dsInsert);
+
       if (tributosRTC = nil)
         or ( (tributosRTC.IbsCbs = nil) and (tributosRTC.ImpostoSeletivo = nil) )
       then
@@ -6029,7 +6070,7 @@ end;
 
 procedure TfrmCadNF.btNovoC111Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0078', 'INCLUIR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -6044,7 +6085,7 @@ end;
 
 procedure TfrmCadNF.btNovoC112Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0082', 'INCLUIR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -6078,7 +6119,7 @@ end;
 
 procedure TfrmCadNF.btNovoC114Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0089', 'INCLUIR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -6093,7 +6134,7 @@ end;
 
 procedure TfrmCadNF.btNovoC115Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0093', 'INCLUIR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -6108,7 +6149,7 @@ end;
 
 procedure TfrmCadNF.btNovoC120Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0097', 'INCLUIR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -6212,7 +6253,7 @@ end;
 
 procedure TfrmCadNF.btRemoverC111Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0081', 'EXCLUIR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -6221,7 +6262,7 @@ end;
 
 procedure TfrmCadNF.btRemoverC112Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0085', 'EXCLUIR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -6230,7 +6271,7 @@ end;
 
 procedure TfrmCadNF.btRemoverC113Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0088', 'EXCLUIR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -6248,7 +6289,7 @@ end;
 
 procedure TfrmCadNF.btRemoverC115Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0096', 'EXCLUIR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -6380,7 +6421,7 @@ begin
     CadNf.vItem.Edit;
     vMarcItemDet := CadNf.vItem.vDetVeic.dataSet.GetBookmark;
 
-    CadNf.salvaDadosDetalhesVeiculo;
+    CadNf.salvaDadosDetalhesVeiculo(True);
 
     CadNf.vItem.dataSet.GotoBookmark(vMarcItem);
     CadNf.vItem.vDetVeic.dataSet.GotoBookmark(vMarcItemDet);
@@ -6399,7 +6440,7 @@ begin
     Exit;
 
   if not ValidarSetarIbsCbsCalculoItemDtSetCallBack(FrameIbsCbsDesp1) then
-    Exit;  
+    Exit;
 
   if CadNf.salvaDespesa then
   begin
@@ -6533,7 +6574,7 @@ begin
   begin
     if CadNf.vCC_e.dataSet.FieldByName('tipo_evento').AsString = 'CAN' then
     begin
-      
+
       if not vDadosIni.PesqPros('NF0026', 'CANCELAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString + ' NATUREZA ' + CadNf.campo_natureza_nf,
         'NOTAFISCAL', CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
         Exit;
@@ -6623,7 +6664,7 @@ end;
 procedure TfrmCadNF.BitBtn162Click(Sender: TObject);
 begin
   inherited;
-  
+
   if not vDadosIni.PesqPros('NF0148', 'EXCLUIR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL_CARTA_CORRECAO',
     CadNf.vCC_e.dataSet.FieldByName('IDLOTE').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -6920,7 +6961,7 @@ begin
     setDadosFormularioMontarNfPedVenda;
     TForm(panelGrupoVenda.Parent).ModalResult := IDOK;
 
-    
+
     if Amensagem.Count > 0 then
     begin
       Amensagem.Insert(0, '');
@@ -7028,7 +7069,7 @@ begin
     CadNf.vItem.dataSet.FieldByName('COD_NF').AsString, CadNf.buscas, True) then
     Exit;
   CadNf.vBaixaPedidos.vAutomatica := True;
-  TForm(pnBaixaItensPedidos.Parent).ModalResult := IDOK;  
+  TForm(pnBaixaItensPedidos.Parent).ModalResult := IDOK;
 end;
 
 procedure TfrmCadNF.BitBtn177Click(Sender: TObject);
@@ -7298,7 +7339,7 @@ begin
     {
     pnNFeModulo_Imprimir.Height := IfThen(cbNFeImpressao_tipoDanfe.Visible, 195, 167);
     ckNFeImpressao_onlySel.Top := IfThen(cbNFeImpressao_tipoDanfe.Visible, 122, 95);
-    }                                                                                                        
+    }
     CheckListEtiq2.Items.Clear;
     list := CadNf.GetListEtiquetasDanfe(False);
     pnNFeModulo_Imprimir_Etiq.Visible := list.Count > 0;
@@ -7454,7 +7495,7 @@ begin
   inherited;
   //btNF_P_Prod.Tag = 1, avulsa;
 
-  if btNF_P_Prod.Tag = 1 then  
+  if btNF_P_Prod.Tag = 1 then
     if not CadNf.Auditor.Visualizar.Processo('NF0243').Permitido then
       Exit;
 
@@ -7567,7 +7608,7 @@ end;
 
 procedure TfrmCadNF.btMudAplicarAutoClick(Sender: TObject);
 begin
-  inherited;                        
+  inherited;
   CadNf.vItem.prepare_loop();
   Screen.Cursor := crHourGlass;
   try
@@ -7670,7 +7711,7 @@ begin
   inherited;
   if CadNf.notaFechada then
     exit;
-    
+
   if (CadNf.dataSet.FieldByName('num_nf_emt').AsInteger = 0) or
     (Trim(CadNf.dataSet.FieldByName('serie_emt').AsString) = '') then
   begin
@@ -7708,7 +7749,7 @@ begin
       setFocusCampoErro(CadNf.dupNFe.vNomeCampoErro, CadNf.dupNFe.vMensagemErro)
     else
       TForm(pndup_gerar.Parent).ModalResult := IDOK;
-  finally                                
+  finally
     CadNf.dupNFe.dataSet.EnableControls;
     Screen.Cursor := crDefault;
   end;
@@ -7717,7 +7758,7 @@ end;
 procedure TfrmCadNF.BitBtn198Click(Sender: TObject);
 begin
   inherited;
-  
+
   if not vDadosIni.PesqPros('NFE006', 'INSERIR', '',
     'NOTAFISCAL_INUT', '', CadNf.buscas, True) then
       exit;
@@ -7769,7 +7810,7 @@ begin
       TForm(pnNFeInut_cad.Parent).ModalResult := IDOK;
     end;
   finally
-    FreeAndNil(Ainut);           
+    FreeAndNil(Ainut);
     BitBtn199.Enabled := True;
     Screen.Cursor := crDefault;
   end;
@@ -7945,7 +7986,7 @@ end;
 
 procedure TfrmCadNF.BitBtn21Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0069', 'INCLUIR', '', 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -8044,7 +8085,7 @@ begin
         BitBtn27.SetFocus;
     end
     else if (Self.Enabled) and (Self.Visible) and (dbgrid8.CanFocus) then
-      dbgrid8.SetFocus;         
+      dbgrid8.SetFocus;
   end;
 end;
 
@@ -8094,7 +8135,7 @@ end;
 
 procedure TfrmCadNF.btSalvaMargemObtidaClick(Sender: TObject);
 begin
-  inherited;              
+  inherited;
   if not vDadosIni.PesqPros('NF0066', 'EDITAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -8220,7 +8261,7 @@ begin
         CadNf.vItem.IndexFieldNames := 'NITEM';
         CadNf.vItem.FindNearest([btAlterarItemProdDetalhado.Tag]);
         btAlterarItemProdDetalhado.Tag := 0;
-      end;           
+      end;
     finally
       CadNf.vItem.prepare_loop_done();
       Screen.Cursor := crDefault;
@@ -8323,6 +8364,7 @@ begin
     end
     else
       checaContingencia := CadNf.fdif('nfe_tpemis', '9')
+        and (CadNf.fint('pc_corte_sit') <> 1)
         and CadNf.fequals('tpimp', Ord(fidSimplificadoTipo2))
         and CadNf.fequals('situacao_nfe', sitEnviando)
         and ContainsText(CadNf.fstr('descricaoerro'), 'ERRO HTTP:');
@@ -8490,7 +8532,7 @@ begin
 
   if not CadNf.Auditor.Inserir.Processo('NF0221').Permitido then
     Exit;
-  
+
   AcontroleVenda := CadNf.dupNFe.getControleVenda;
 
   CadNf.dupNFe.lkControles.setDadosDataSet('CODIGO_CTRL', 'NOME_CTRL',
@@ -8545,7 +8587,7 @@ end;
 
 procedure TfrmCadNF.btGerarFaturaEntradaClick(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0064', 'EDITAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -8576,7 +8618,7 @@ end;
 
 procedure TfrmCadNF.BitBtn36Click(Sender: TObject);
 begin
-  inherited;         
+  inherited;
   if not vDadosIni.PesqPros('NF0070', 'INCLUIR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -8610,11 +8652,11 @@ end;
 
 procedure TfrmCadNF.btSalvarDetalhesVeiculoClick(Sender: TObject);
 begin
-  inherited;       
+  inherited;
   if not vDadosIni.PesqPros('NF0054', 'SALVAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
-  if CadNf.salvaDadosDetalhesVeiculo then
+  if CadNf.salvaDadosDetalhesVeiculo(True) then
   begin
     pnDetalhesItemVeiculo.Enabled := False;
     TForm(pnDetalheVeiculos.Parent).ModalResult := IDOK;
@@ -8689,7 +8731,7 @@ begin
       setFocusCampoErro(CadNf.dupNFe.vNomeCampoErro, CadNf.dupNFe.vMensagemErro)
     else
       TForm(pndup_alterar.Parent).ModalResult := IDOK;
-  finally                                
+  finally
     CadNf.dupNFe.dataSet.EnableControls;
     Screen.Cursor := crDefault;
   end;
@@ -8713,7 +8755,7 @@ end;
 
 procedure TfrmCadNF.btAlterarC112Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0083', 'EDITAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -8729,7 +8771,7 @@ end;
 
 procedure TfrmCadNF.btAlterarC114Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0090', 'EDITAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -8745,7 +8787,7 @@ end;
 
 procedure TfrmCadNF.btAlterarC115Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0094', 'EDITAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -8761,7 +8803,7 @@ end;
 
 procedure TfrmCadNF.btAlterarC120Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0098', 'EDITAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -8797,7 +8839,7 @@ end;
 
 procedure TfrmCadNF.btAlterarItemVeiculoClick(Sender: TObject);
 begin
-  inherited;        
+  inherited;
   if not vDadosIni.PesqPros('NF0052', 'EDITAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -8878,7 +8920,7 @@ begin
   if btDetalheDespesa.Visible then
     btDetalheDespesa.Tag := 1;
   if btDetalheDespesa.Tag = 1 then
-    btDetalheDespesa.Visible := False;  
+    btDetalheDespesa.Visible := False;
   if not vDadosIni.PesqPros('NF0063', 'EDITAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -8973,7 +9015,7 @@ end;
 
 procedure TfrmCadNF.BitBtn43Click(Sender: TObject);
 begin
-  inherited;           
+  inherited;
   if not vDadosIni.PesqPros('NF0071', 'INCLUIR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -9042,7 +9084,7 @@ end;
 
 procedure TfrmCadNF.BitBtn50Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0075', 'INCLUIR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -9073,7 +9115,7 @@ end;
 
 procedure TfrmCadNF.BitBtn52Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0077', 'EXCLUIR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -9117,7 +9159,7 @@ begin
     exit;
   if (Trim(edSerieCompl.Text) = '') then
     exit;
-  
+
   TForm(pnComplementarCadastro.Parent).ModalResult := IDOK;
 end;
 
@@ -9127,10 +9169,27 @@ begin
   TForm(pnComplementarCadastro.Parent).ModalResult := IDCANCEL;
 end;
 
+function TfrmCadNF.ItemEmEdicao: Boolean;
+var
+  tipoNota: string;
+begin
+  tipoNota := CadNf.dataSet.FieldByName('tipo_nf').AsString;
+  if tipoNota = 'V' then
+    Result := btSalvarItemVeiculo.Enabled
+  else if tipoNota = 'D' then
+    Result := CadNf.vItem.dataSet.State in [dsInsert, dsEdit]
+  else
+    Result := False;
+  if Result then
+    application.messagebox('Salve ou Cancele o Item antes de salvar a nota.', 'Atenção', +0 + 64);
+end;
+
 procedure TfrmCadNF.btSalvarNFClick(Sender: TObject);
 var
   acao: string;
 begin
+  if ItemEmEdicao then
+    Exit;
 
   CadNf.vItem.prepare_loop();
   Screen.Cursor := crHourGlass;
@@ -9229,18 +9288,26 @@ begin
   CadNf.somaTotaisNF;
 end;
 
-procedure TfrmCadNF.BitBtn5Click(Sender: TObject);
+procedure TfrmCadNF.CancelarNotaEmEdicao(ACodNf, ACodEmpresa: Integer);
 begin
   CadNf.CancelUpdates;
   try
     try CadNf.dataSet.IndexName := CadNf.UltimoIndice; except end;
-    if ARecNo > 0 then
+    if ACodNf > 0 then
+      CadNf.dataSet.Locate('COD_NF;COD_EMPRESA',
+        VarArrayOf([ACodNf, ACodEmpresa]), [])
+    else if ARecNo > 0 then
       CadNf.dataSet.RecNo := ARecNo;
     except
     end;
   Self.Caption := 'Notas Fiscais';
   nota_event_clear;
-  inherited;
+  inherited BitBtn5Click(nil);
+end;
+
+procedure TfrmCadNF.BitBtn5Click(Sender: TObject);
+begin
+  CancelarNotaEmEdicao;
 end;
 
 procedure TfrmCadNF.BitBtn60Click(Sender: TObject);
@@ -9286,7 +9353,7 @@ begin
   inherited;
 
   if VerificarNotasPendentesCancelamento then
-    Exit;                               
+    Exit;
   if VerificarNotasPendentesSefaz then
     Exit;
 
@@ -9424,7 +9491,7 @@ begin
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
   if CadNf.verificaFaturasEmCartao <> -1 then
-    vDadosIni.abreForm('Transações de Cartão de Crédito a efetuar/efetuadas', pnDadosCartao, tsDetalhesNF);  
+    vDadosIni.abreForm('Transações de Cartão de Crédito a efetuar/efetuadas', pnDadosCartao, tsDetalhesNF);
 end;
 
 procedure TfrmCadNF.btpag_sempagamentoClick(Sender: TObject);
@@ -9551,6 +9618,9 @@ var
   checaContingencia: Boolean;
   codigoNF: Integer;
 begin
+  if ItemEmEdicao then
+    Exit;
+
   codigoNF := CadNf.fint('cod_nf');
   checaContingencia := False;
 
@@ -9644,7 +9714,7 @@ end;
 
 procedure TfrmCadNF.BitBtn73Click(Sender: TObject);
 begin
-  inherited;    
+  inherited;
   if not vDadosIni.PesqPros('NF0041', 'CONSULTA', '', 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -9843,7 +9913,7 @@ end;
 
 procedure TfrmCadNF.BitBtn87Click(Sender: TObject);
 begin
-  inherited;  
+  inherited;
   if Trim(edChaveConsultaSefaz.Text) <> '' then
     if CadNf.MontaXmlPeloPortalSefaz(edChaveConsultaSefaz.Text) then
     begin
@@ -9855,7 +9925,7 @@ end;
 
 procedure TfrmCadNF.BitBtn88Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0073', 'EDITAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -9870,7 +9940,7 @@ end;
 
 procedure TfrmCadNF.BitBtn89Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0074', 'EDITAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -9903,7 +9973,7 @@ end;
 
 procedure TfrmCadNF.BitBtn91Click(Sender: TObject);
 begin
-  inherited;     
+  inherited;
   if not vDadosIni.PesqPros('NF0072', 'EDITAR', 'NUM NF '+ CadNf.dataSet.FieldByName('NUM_NF').AsString, 'NOTAFISCAL',
     CadNf.dataSet.FieldByName('COD_NF').AsString, dtmNF.qrBuscas, True) then
     Exit;
@@ -10009,9 +10079,9 @@ end;
 procedure TfrmCadNF.BitBtn98Click(Sender: TObject);
 begin
   inherited;
-  cdsDesp.Edit;             
+  cdsDesp.Edit;
   Panel87.Enabled := True;
-  Panel88.Enabled := False; 
+  Panel88.Enabled := False;
   Panel84.Enabled := False;
   if (Self.Enabled) and (Self.Visible) and (DBEdit225.CanFocus) then
   	DBEdit225.SetFocus;
@@ -10125,6 +10195,9 @@ procedure TfrmCadNF.ResolverEmissaoEmContingencia(CodigoNF: Integer);
 var
   Erro: WideString;
 begin
+  if not CadNf.validaConferenciaCortePisCofins then
+    Exit;
+
   Screen.Cursor := crHourGlass;
   try try
 
@@ -10158,6 +10231,9 @@ procedure TfrmCadNF.ResolverPendenciaSefaz(CodigoNF: Integer);
 var
   erros: WideString;
 begin
+  if not CadNf.validaConferenciaCortePisCofins then
+    Exit;
+
   if not DFeHwLib.ResolverPendenciaNFeSefaz(CodigoNF, erros) then
     ShowErro(erros)
   else
@@ -10366,7 +10442,9 @@ end;
 procedure TfrmCadNF.ItensAreaDeTransferenciaMenuColaritens1Click(Sender: TObject);
 var
   props: TNewCopyProps;
-  ignorarOriginal: YesNoEnum;
+  payload: IClipBoardItem;
+  resultado: TResultadoColagemNF;
+  codNf, codEmpresa: Integer;
 begin
   inherited;
   if not CadNf.Auditor.Visualizar
@@ -10376,6 +10454,8 @@ begin
     .Permitido then
     Exit;
 
+  codNf := CadNf.fint('cod_nf');
+  codEmpresa := CadNf.fint('cod_empresa');
   CadNf.vItem.prepare_loop();
   props := TNewCopyProps.Create;
   try
@@ -10384,19 +10464,21 @@ begin
     props.ClienteId := CadNf.fint('cod_cliente');
     props.IsSN := vDadosIni.vEmp.vRegime = 'SIMPLES';
 
-    ignorarOriginal := YesNoEnum(CadNf.fint('dfe_trib_ignorar'));
-
-    CadNf.ColarItensNaNF(CadNf.CopiadorNF.NewCopy(props), nil);
-
-    if CadNf.fequals('tipo_emissao', '4')
-      and (YesNoEnum(CadNf.fint('dfe_trib_ignorar')) = ynNo) and (ignorarOriginal = ynYes) then
-    begin
-      ProgressUtil.Terminate();
-      ShowAtencao(
-        'Os dados dos tributos da RTC foram encontrados e copiados para devolução' + sLineBreak +
-        'Caso não seja o caso de devolver esses tributos, marque a opção para Ignorar os tributos da RTC'
-      );
+    payload := CadNf.CopiadorNF.NewCopy(props);
+    try
+      resultado := CadNf.ColarItensNaNF(payload, nil);
+    except
+      on E: Exception do
+      begin
+        CancelarNotaEmEdicao(codNf, codEmpresa);
+        raise;
+      end;
     end;
+
+    if resultado = rcnFalha then
+      CancelarNotaEmEdicao(codNf, codEmpresa)
+    else if resultado = rcnPendencias then
+      ShowAtencao(MensagemColagemComPendencias);
 
   finally
     props.Free;
@@ -10449,7 +10531,7 @@ function TfrmCadNF.confirmacao_nota_tela_enviar(var Aprint, AsendMail,
   AcomBol: Boolean; var tipoDANFe: string): Boolean;
 var
   I: Integer;
-  list: TStrings;  
+  list: TStrings;
 begin
   try
     btNFeAutorizar2.OnClick := nil;
@@ -10465,7 +10547,7 @@ begin
     {
     pnNFeModulo_Enviar.Height := IfThen(cbNFeAutorizacao_tipoDanfe.Visible, 173, 144);
     ckNFeAutorizacao_onlySel.Top := IfThen(cbNFeAutorizacao_tipoDanfe.Visible, 97, 70);
-    }                                                                                                  
+    }
     CheckListEtiq2.Items.Clear;
     list := CadNf.GetListEtiquetasDanfe(True);
     pnNFeModulo_Imprimir_Etiq.Visible := list.Count > 0;
@@ -10610,24 +10692,38 @@ begin
 end;
 
 procedure TfrmCadNF.NfAreaDeTransferenciaMenuEscolherCopiar1Click(Sender: TObject);
+var
+  codNf, codEmpresa: Integer;
+  resultado: TModalResult;
 begin
   inherited;
 //  LogApp.Log('teste', ' A 1');
   //
+  codNf := 0;
+  codEmpresa := 0;
+  if CadNf.dataSet.Active then
+  begin
+    codNf := CadNf.fint('cod_nf');
+    codEmpresa := CadNf.fint('cod_empresa');
+  end;
   Application.CreateForm(TfrmCadNFCopiador, frmCadNFCopiador);
 //  LogApp.Log('teste', ' A 2');
   frmCadNFCopiador.Nota := CadNf;
 //  LogApp.Log('teste', ' A 3');
   frmCadNFCopiador.HandleSelecaoNotas;
 //  LogApp.Log('teste', ' A 4');
-  if frmCadNFCopiador.ShowModal = mrOk then
-    habilitaCamposCadastroNotaFiscal;
+  resultado := frmCadNFCopiador.ShowModal;
+  if resultado = mrOk then
+    habilitaCamposCadastroNotaFiscal
+  else if resultado = mrAbort then
+    CancelarNotaEmEdicao(codNf, codEmpresa);
 end;
 
 procedure TfrmCadNF.NfAreaDeTransferenciaMenuColaritens1Click(Sender: TObject);
 var
   props: TNewCopyProps;
-  ignorarOriginal: YesNoEnum;
+  codNf, codEmpresa: Integer;
+  descartar: Boolean;
 begin
   inherited;
   if not vDadosIni.validarAcessoCadastrosEmpresas('NOTAFISCAL', 'A', CadNf.buscas) then
@@ -10670,8 +10766,11 @@ begin
     .Permitido then
     Exit;
 
+  codNf := CadNf.fint('cod_nf');
+  codEmpresa := CadNf.fint('cod_empresa');
   if CadNf.Edit then
   begin
+    descartar := False;
     try
 
       props := TNewCopyProps.Create;
@@ -10681,31 +10780,30 @@ begin
         props.ClienteId := CadNf.fint('cod_cliente');
         props.IsSN := vDadosIni.vEmp.vRegime = 'SIMPLES';
 
-        ignorarOriginal := YesNoEnum(CadNf.fint('dfe_trib_ignorar'));
-
-        if CadNf.ColarItensNaNF(CadNf.CopiadorNF.NewCopy(props), nil) then
-        begin
-          habilitaCamposCadastroNotaFiscal;
-          if CadNf.fequals('tipo_emissao', '4')
-            and (YesNoEnum(CadNf.fint('dfe_trib_ignorar')) = ynNo) and (ignorarOriginal = ynYes) then
-          begin
-            ProgressUtil.Terminate();
-            ShowAtencao(
-              'Os dados dos tributos da RTC foram encontrados e copiados para devolução' + sLineBreak +
-              'Caso não seja o caso de devolver esses tributos, marque a opção para Ignorar os tributos da RTC'
-            );
-          end;
-        end
-        else
-          CadNf.CancelUpdates;
+        case CadNf.ColarItensNaNF(CadNf.CopiadorNF.NewCopy(props), nil) of
+          rcnSucesso:
+            habilitaCamposCadastroNotaFiscal;
+          rcnPendencias:
+            begin
+              habilitaCamposCadastroNotaFiscal;
+              ShowAtencao(MensagemColagemComPendencias);
+            end;
+          rcnRecusada:
+            CadNf.CancelUpdates;
+          rcnFalha:
+            descartar := True;
+        end;
       finally
         props.Free;
         ProgressUtil.TimeOut(2);
       end;
 
     except on E: Exception do
-      CadNf.CancelUpdates
+      descartar := True
     end;
+
+    if descartar then
+      CancelarNotaEmEdicao(codNf, codEmpresa);
   end;
 end;
 
@@ -10872,8 +10970,8 @@ begin
       end;
     ckConsumidorFinal.Enabled := ckConsumidorFinal.Visible and (CadNf.fstr('codigo_nop', 2, 3) <> '929');
     btNotaRetorno.Enabled := CadNf.notaFiscalDeRetorno;
-    btNotaRetorno.Left := IfThen(edPickerOpInterna.Visible, 381, 421 );    
-    DBEdit11.Width := btNotaRetorno.Left - DBEdit11.Left - 6{margens}; 
+    btNotaRetorno.Left := IfThen(edPickerOpInterna.Visible, 381, 421 );
+    DBEdit11.Width := btNotaRetorno.Left - DBEdit11.Left - 6{margens};
     {
     if (btNotaRetorno.Enabled) and
       ((CadNf.dataSet.FieldByName('num_nf_emt').AsInteger = 0) or
@@ -10911,7 +11009,7 @@ begin
   finally
     CadNf.vItem.prepare_loop_done();
     Screen.Cursor := crDefault;
-  end;                              
+  end;
 end;
 
 procedure TfrmCadNF.DBEdit127Exit(Sender: TObject);
@@ -10934,7 +11032,7 @@ begin
   inherited;
   if (ActiveControl = BitBtn5) or (ActiveControl = BitBtn6) then
     exit;
-                                 
+
   Screen.Cursor := crHourGlass;
   try
     if DBEdit12.Text <> '' then
@@ -11197,7 +11295,7 @@ begin
 
   lbUndVnd.Caption := undVendaNova.paridade;
   edUndVnd.Tag := edUndVnd.ItemIndex;
-                                   
+
   habEmb := undVendaNova.unid_princ <> undVendaNova.unid_vnd;
 
   eddQTDEMBREC.Enabled     := habEmb;
@@ -11245,7 +11343,7 @@ end;
 procedure TfrmCadNF.ed_col_cepExit(Sender: TObject);
 begin
   inherited;
-  if pageDadosNF.ActivePage = tsnf_Coleta then  
+  if pageDadosNF.ActivePage = tsnf_Coleta then
     CadNf.coleta.ConsultaCEP(False)
   else
     CadNf.entrega.ConsultaCEP(False);
@@ -11282,7 +11380,7 @@ begin
       Exit;
 
   if not CadNf.vItem.cfopValido(ed_entrada_retorno_pedvenda_cfop.AsInteger, 'E') then
-    Exit;  
+    Exit;
 
   TForm(pn_entrada_retorno_pedvenda.Parent).ModalResult := IDOK;
 end;
@@ -11415,6 +11513,27 @@ begin
   vData_Lanc := CadNf.dataSet.FieldByName('data_lanc').AsDateTime;
 end;
 
+procedure TfrmCadNF.DBEdit46Enter(Sender: TObject);
+begin
+  inherited;
+  vData_Contabil := CadNf.dataSet.FieldByName('data_contabil').AsDateTime;
+end;
+
+procedure TfrmCadNF.DBEdit46Exit(Sender: TObject);
+begin
+  inherited;
+  if not (CadNf.dataSet.State in [dsEdit, dsInsert]) then
+    Exit;
+  if CadNf.campo_emissao_propria <> 'S' then
+    Exit;
+  if CadNf.dataSet.FieldByName('data_contabil').AsDateTime = vData_Contabil then
+    Exit;
+  // A data ja esta no dataset neste ponto; resolve e recalcula ao sair do
+  // campo, nunca a cada tecla. Em erro de cadastro os valores ficam.
+  if CadNf.AtualizarRegimeSimplesDocumento(True) then
+    CadNf.somaTotaisNF(True);
+end;
+
 procedure TfrmCadNF.DBEdit45Exit(Sender: TObject);
 var
   vOK: Boolean;
@@ -11423,7 +11542,7 @@ begin
   inherited;
   if CadNf.campo_natureza_nf <> 'E' then
     Exit;
-    
+
   vOK := True;
   vDataTmp := vData_Lanc;
   if YearOf(vData_Lanc) > YearOf(CadNf.dataSet.FieldByName('data_lanc').AsDateTime) then
@@ -11555,7 +11674,7 @@ begin
   end
   else if (Trim(CadNf.vItem.dataSet.FieldByName('sel').AsString) = 'S') and
     (Column.FieldName = 'NITEM') then
-  begin                                                      
+  begin
     DBGrid13.Canvas.Brush.Color := $00FFD9B3;
     DBGrid13.Canvas.Font.Color := clWindowText;
     DBGrid13.Canvas.FillRect(Rect);
@@ -12495,10 +12614,10 @@ begin
   else if vDadosIni.vEmp.vRegime = 'SIMPLES' then
     eddCSOSN.Text := CadNf.getCSOSNPorCST(eddCST.AsString, eddCSOSN.AsString, False);
 
-  
+
 
 //  eddCSOSNExit(eddCST);
-  
+
   //gb_item_icms_desoneracao.Top     := gb_item_icms_st.Top - 1;
   //gb_item_icms_diferido.Top        := gb_item_icms_st.Top - 1;
 //  if (not gb_item_icms_desoneracao.Enabled) and ((VarToInt(lkDesoneracao.KeyValue) > 0) or (eddvicmdeson.AsValue > 0)) then
@@ -12546,7 +12665,7 @@ procedure TfrmCadNF.edInut_nnfiniExit(Sender: TObject);
 begin
   inherited;
   if edInut_nnffin.AsInteger <= edInut_nnfini.AsInteger then
-    edInut_nnffin.AsValue := edInut_nnfini.AsInteger; 
+    edInut_nnffin.AsValue := edInut_nnfini.AsInteger;
 end;
 
 procedure TfrmCadNF.eddNCMKeyDown(Sender: TObject; var Key: Word;
@@ -12909,8 +13028,8 @@ begin
   if Sender = edPickerOpInterna then
   begin
     if not (CadNf.dataSet.State in [dsInsert, dsEdit]) then
-      Exit;                                                                               
-    
+      Exit;
+
     if Entity = nil then
       CadNf.dataSet.FieldByName('op_interna_id').Value := Null
     else
@@ -13122,7 +13241,7 @@ begin
     if (eddTipo.Text = '') and (eddTipo.Enabled) then
     begin
       Application.MessageBox('Informe o Tipo de Item. "P: Produto" ou "S: Serviço"', 'Atenção', 0
-        + 64);      
+        + 64);
       if (Self.Enabled) and (Self.Visible) and (edDTipo.CanFocus) then
         eddTipo.SetFocus;
     end;
@@ -13239,7 +13358,7 @@ end;
 procedure TfrmCadNF.EditHw4Exit(Sender: TObject);
 begin
   inherited;
-  Edithw6.AsValue := Edithw4.AsValue * Edithw5.AsValue; 
+  Edithw6.AsValue := Edithw4.AsValue * Edithw5.AsValue;
 end;
 
 procedure TfrmCadNF.EditHw6Exit(Sender: TObject);
@@ -13519,7 +13638,7 @@ begin
   inherited;
 
   gravaConfiguracoesFormRegistro;
-  
+
   if enterTela2 <> nil then
     FreeAndNil(enterTela2);
   if Assigned(FlkformaEmiss) then
@@ -13554,6 +13673,12 @@ begin
     FreeAndNil(lkTipoGuiaTransito);
   if Assigned(FlkFormatoDANFe) then
     FreeAndNil(FlkFormatoDANFe);
+  if Assigned(lkTpRegibeIBSCBS) then
+    FreeAndNil(lkTpRegibeIBSCBS);
+  if Assigned(lkCRT) then
+    FreeAndNil(lkCRT);
+  if Assigned(lkPcCorteSit) then
+    FreeAndNil(lkPcCorteSit);
   CadNf.changesF.disableAll;
   CadNf.Free;
   CadNf := nil;
@@ -14167,6 +14292,7 @@ var
   IbsCbs: TributoDFeIbsCbsEtd;
   ImpSel: TributoDFeImpostoSeletivoEtd;
   frameIbsCbsDtSet: TFrameIbsCbs;
+  emInclusao: Boolean;
 begin
 
   if Sender = FrameIbsCbsVeic1 then
@@ -14176,18 +14302,13 @@ begin
   else
     raise Exception.Create('Sender não foi passado corretamente para FrameIbsCbsCalculoItemDtSetCallBack');
 
-  if YesNoEnum(CadNf.fint('dfe_trib_ignorar')) = ynYes then
-  begin
-    IbsCbs := nil;
-    ImpSel := nil;
-  end
-  else
-  begin
-    IbsCbs := frameIbsCbsDtSet.GetIbsCbs();
-    ImpSel := nil; //FrameImpostoSeletivo1.GetImpostoSeletivo();
-  end;
+  IbsCbs := frameIbsCbsDtSet.GetIbsCbs();
+  ImpSel := nil; //FrameImpostoSeletivo1.GetImpostoSeletivo();
 
+  // Capturado antes do PrepareDadosItem, que recria o item com stado = dsBrowse.
+  emInclusao := CadNf.vItem.dataSet.State = dsInsert;
   CadNf.vItem.PrepareDadosItem();
+  CadNf.vItem.vrDadosItem.EmInclusao := emInclusao;
 
   if (IbsCbs = nil) and (ImpSel = nil) then
     CadNf.vItem.vrDadosItem.tributosRTC := nil
@@ -14201,6 +14322,8 @@ begin
   try
     Result := CadNf.calc_fat.calculo_faturamento_individual_executar(False, True);
 
+    SetupDocumentoFrameIbsCbs(frameIbsCbsDtSet, emInclusao);
+
     if (CadNf.vItem.vrDadosItem.tributosRTC = nil)
       or ( (CadNf.vItem.vrDadosItem.tributosRTC.IbsCbs = nil) and (CadNf.vItem.vrDadosItem.tributosRTC.ImpostoSeletivo = nil) )
     then
@@ -14212,6 +14335,43 @@ begin
   finally
     CadNf.vItem.cancelar;
   end;
+end;
+
+procedure TfrmCadNF.SetupDocumentoFrameIbsCbs(AFrame: TFrameIbsCbs; AEmInclusao: Boolean);
+var
+  campoOperacao: TField;
+  operacaoItem: string;
+  veiculo: Boolean;
+  despesa: Boolean;
+begin
+  // No editor de produto o calculo le o vrDadosItem; nos de veiculo e despesa ele so e carregado do dataset depois.
+  if AFrame = FrameIbsCbs1 then
+  begin
+    operacaoItem := CadNf.vItem.vrDadosItem.op_interna_id;
+    veiculo := CadNf.vItem.vrDadosItem.tipo_item = 'V';
+    despesa := CadNf.vItem.vrDadosItem.tipo_item = 'D';
+  end
+  else
+  begin
+    campoOperacao := CadNf.vItem.dataSet.FindField('op_interna_id');
+    if campoOperacao = nil then
+      operacaoItem := ''
+    else
+      operacaoItem := campoOperacao.AsString;
+    veiculo := AFrame = FrameIbsCbsVeic1;
+    despesa := AFrame = FrameIbsCbsDesp1;
+  end;
+
+  AFrame.SetupDocumento(
+    CadNf.fequals('emissao_propria', 'S'),
+    CadNf.fequals('tipo_emissao', '4'),
+    AEmInclusao,
+    (Trim(operacaoItem) <> '') or (Trim(CadNf.fstr('op_interna_id')) <> ''),
+    veiculo,
+    despesa,
+    // A despesa de entrada também grava o gTribSN e o cAtivSN digitados pelo vrDadosItem.
+    False
+  );
 end;
 
 procedure TfrmCadNF.getCalculoImposto ;
@@ -14511,6 +14671,8 @@ begin
       lb_vicmsmono_un.Caption := '';
     {$ENDREGION}
 
+    SetupDocumentoFrameIbsCbs(FrameIbsCbs1, CadNf.vItem.vrDadosItem.stado = dsInsert);
+
     if (tributosRTC = nil) or ( (tributosRTC.IbsCbs = nil) and (tributosRTC.ImpostoSeletivo = nil) ) then
       FrameIbsCbs1.Setup( nil )
     else
@@ -14657,7 +14819,7 @@ begin
     end;
     eddValorCOFINS.AsValue := CadNf.vItem.vrDadosItem.valor_cofins;
     }
-    
+
     eddBCII.AsValue      := CadNf.vItem.vrDadosItem.base_ii;
     eddDespAduII.AsValue := CadNf.vItem.vrDadosItem.valor_despadu_ii;
     eddIOFII.AsValue     := CadNf.vItem.vrDadosItem.valor_iof_ii;
@@ -14735,7 +14897,7 @@ begin
   edMarkUpA.FormatSize := '0.' + IntToStr(vDadosIni.vProduto.Precos.DigMrkMrg);
   //
   if vDadosIni.vProduto.Precos.UsarMargemAoMarkup then
-  begin                                      
+  begin
     edMarkUpV.AsValue := CadNf.vItem.MargemObtidaV;
     edMarkUpA.AsValue := CadNf.vItem.MargemObtidaA;
   end
@@ -15023,6 +15185,7 @@ begin
   ConfBC_PISCOFINS.Visible := False; // já que no sped recalcula, to tirando daqui para não dar confusao
 
   isEmissaoPropria := CadNf.fequals('emissao_propria', 'S');
+  AtualizarHabilitacaoRegimeSimples;
 
   //pnNotaFiscal.Parent     := tsNotaFiscal;
   Panel4.Parent           := tsnf_Invisivel;
@@ -15102,7 +15265,7 @@ begin
   ednum_ped.Enabled        := (CadNf.campo_natureza_nf = 'E');
   edcod_carga.Enabled      := (CadNf.campo_natureza_nf = 'S') and (vDadosIni.vEmp.vOC_UsarOrdemCarregamento = 'D') and (vDadosIni.vEmp.vOC_TipoControleOrdemC = 'NF');
   //Habilitando campo de Aliq de ICMS quando Entrada e desabilitando quando SImples
-  DBEdit39.Enabled         := (CadNf.campo_natureza_nf = 'E') or (vDadosIni.vEmp.vRegime <> 'SIMPLES') or CadNf.fdif('tipo_emissao', '1'); 
+  DBEdit39.Enabled         := (CadNf.campo_natureza_nf = 'E') or (vDadosIni.vEmp.vRegime <> 'SIMPLES') or CadNf.fdif('tipo_emissao', '1');
   eddAliqICM.Enabled       := DBEdit39.Enabled;
 
   buildCadastroCamposCalculoICMSSN;
@@ -15383,7 +15546,7 @@ begin
   begin
     Self.Caption                      := Self.Caption + 'de Veículos ]';
     edmodelo_nf.Hint                  := 'Modelos Válidos: 1, 1A e 55';
-    VisualItemTributosRtcIgnorar();
+    VisualItemTributosRtc();
     pnCadastroItensVeiculos.parent    := groupItensNota;
     pnConsultaItensVeiculos.parent    := groupItensNota;
     pnDetalhesItemVeiculo.Enabled     := CadNf.campo_natureza_nf = 'E';
@@ -15407,6 +15570,10 @@ begin
     end;
     pnItensVeiculo.Enabled   := False;
     FrameIbsCbsVeic1.Enabled := False;
+    btSalvarItemVeiculo.Enabled   := False;
+    btCancelarItemVeiculo.Enabled := False;
+    btAlterarItemVeiculo.Enabled  := True;
+    btDetalhesVeiculo.Enabled     := True;
 
     if CadNf.campo_natureza_nf = 'E' then
     begin
@@ -15436,6 +15603,8 @@ begin
       //Como a nota de saida de veiculo fica sempre ativa entao precisa disso para deixar disponivel a aba
       tributosRTC := CadNf.vItem.GetStateTributoRTC();
       try
+        SetupDocumentoFrameIbsCbs(FrameIbsCbsVeic1, CadNf.vItem.dataSet.State = dsInsert);
+
         if (tributosRTC = nil)
           or ( (tributosRTC.IbsCbs = nil) and (tributosRTC.ImpostoSeletivo = nil) )
         then
@@ -15494,6 +15663,8 @@ begin
     pnConsultaItensDespesa.Align   := alClient;
     pnConsultaItensDespesa.Visible := True;
     pnCadastroItensDespesa.Visible := False;
+    if CadNf.vItem.dataSet.State in [dsInsert, dsEdit] then
+      CadNf.vItem.dataSet.Cancel;
     pnCadastroItensDespesa.Align   := alClient;
 
     if FrameIbsCbsDesp1 = nil then
@@ -15579,7 +15750,6 @@ begin
     btRemoverItemProdDetalhado.Enabled := True;
   end;
 
-  ckIgnorarTributosRTC.Enabled := CadNf.Auditor.Habilitar.InibirMensagens.Processo('NF0257', 'NUM NF '+ CadNf.fstr('NUM_NF'), CadNf.fstr('COD_NF')).Permitido;
 
   ckEmissaoPropria.Enabled := (CadNf.campo_natureza_nf = 'E') and
                               (CadNf.campo_num_gerado <> 'S') and
@@ -15783,6 +15953,35 @@ begin
      '6 - GTV - Guia de Trânsito Vegetal',
      '7 - Guia Florestal (DOF, SisFlora - PA e MT ou SIAM - MG)'], ed_agro_tpguia);
 
+  if not Assigned(lkTpRegibeIBSCBS) then
+    lkTpRegibeIBSCBS := TDadosLookUp_OOP.create;
+  lkTpRegibeIBSCBS.setDadosDataSetV(ftInteger,
+  	[ Null, 1, 2, 3, 4],
+    ['',
+     '1 - Simples - Regular IBS CBS',
+     '2 - Normal - Pendente "CRT=1" sem Regime Regular do IBS CBS',
+     '3 - Normal - Pendente "CRT=2" sem Regime Regular do IBS CBS',
+     '4 - Normal - Pendente "CRT=1 ou 2" com Regime RRegular do IBS CBS.'], ed_tpregimeibscbs);
+
+  if not Assigned(lkCRT) then
+    lkCRT := TDadosLookUp_OOP.create;
+  lkCRT.setDadosDataSetV(ftInteger,
+  	[Null, 1, 2, 3, 4],
+    ['',
+     '1 - Simples Nacional',
+     '2 - Simples Nacional - Excesso de Sublimite',
+     '3 - Normal',
+     '4 - Simples Nacional - MEI'], ed_crt);
+
+  if not Assigned(lkPcCorteSit) then
+    lkPcCorteSit := TDadosLookUp_OOP.create;
+  lkPcCorteSit.setDadosDataSetV(ftInteger,
+    [Null, 1, 2, 3],
+    ['',
+     'Pendente',
+     'Normal 2027 (PIS/Cofins zerados)',
+     'Fato gerador anterior (tratamento de 2026)'], ed_pc_corte_sit);
+
   if not Assigned(FlkColCidade) then
   begin
     FlkColCidade := TDadosLookUp_OOP.create;
@@ -15806,7 +16005,7 @@ begin
     DFeEnumUtils.FormatoImpressaoDANFeNFeValues(), FormatoImpressaoDANFeEnumStr, lkFormatoDANFe
   );
 
-  VisualConfigurarOperacaoInterna( CadNf.Config.Conf_RTC.EmVigencia(vDadosIni.vEmp.vRegime) );
+  VisualConfigurarOperacaoInterna(True);
 
   {$REGION 'dados coleta e entrega'}
   ed_col_nome.DataField       := 'XNOME';
@@ -15964,7 +16163,7 @@ begin
     finally
       CadNf.vItem.prepare_loop_done();
       Screen.Cursor := crDefault;
-    end;                       
+    end;
 
   finally
     conf.Free;
@@ -16007,6 +16206,8 @@ begin
       begin
         CadNf.dataSet.FieldByName('data_contabil').AsDateTime := vDadosIni.getDataBanco(CadNf.buscas);
         CadNf.dataSet.FieldByName('hora_emissao').AsString := FormatDateTime('HH:MM:SS', Time);
+        if CadNf.AtualizarRegimeSimplesDocumento(True) then
+          CadNf.somaTotaisNF(True);
       end;
 end;
 
@@ -16148,7 +16349,7 @@ end;
 
 procedure TfrmCadNF.lkIdDestExit(Sender: TObject);
 begin
-  inherited;            
+  inherited;
   Screen.Cursor := crHourGlass;
   try
     CadNf.exitCodigoTabela('CLIENTES');
@@ -16444,7 +16645,7 @@ begin
       CadNf.dataSet.FieldByName('nfe_iddest').AsInteger := IfThen(CadNf.dataSet.FieldByName('dest_uf').AsString = 'EX', 3, 2);
 
   CadNf.vItem.prepare_loop();
-  Screen.Cursor := crHourGlass;   
+  Screen.Cursor := crHourGlass;
   try
     CadNf.somaTotaisNF(True);
   finally
@@ -16454,6 +16655,16 @@ begin
 
   lkIdDest.Enabled := (CadNf.f_str('dest_uf') <> vDadosIni.vEmp.vSiglaUF) or CadNf.fequals('cpfcgc', vDadosIni.vEmp.vCNPJ);
   lkIdDestMais.Enabled := lkIdDest.Enabled;
+end;
+
+procedure TfrmCadNF.AtualizarHabilitacaoRegimeSimples;
+var
+  PermiteEditar: Boolean;
+begin
+  PermiteEditar := CadNf.fequals('emissao_propria', 'N') and
+    not CadNf.NotaFiscalTemXmlImportado;
+  ed_crt.Enabled := PermiteEditar;
+  ed_tpregimeibscbs.Enabled := PermiteEditar;
 end;
 
 procedure TfrmCadNF.nota_event_change_emissao_propria;
@@ -16500,6 +16711,8 @@ begin
 
   lkIdDestMais.Enabled := lkIdDest.Enabled;
 
+  AtualizarHabilitacaoRegimeSimples;
+
   if CadNf.fequals('nfe_iddest', '3') and CadNf.fequals('emissao_propria', 'S')  then
     edtvalor_total2.PopupMenu := PopupMenu5
   else if CadNf.fequals('natureza_nf', 'S')  then
@@ -16511,6 +16724,17 @@ begin
 end;
 
 procedure TfrmCadNF.nota_event_change_finalidadeid;
+begin
+  if (ActiveControl = BitBtn5) or (ActiveControl = BitBtn6) then
+    exit;
+
+  if not (CadNf.dataSet.State in [dsEdit, dsInsert]) then
+    exit;
+
+  CadNf.somaTotaisNF(True);
+end;
+
+procedure TfrmCadNF.ed_pc_corte_sitChange;
 begin
   if (ActiveControl = BitBtn5) or (ActiveControl = BitBtn6) then
     exit;
@@ -16540,7 +16764,7 @@ begin
 //                  (CadNf.campo_num_gerado      = 'S');
 //
 //  lkAmbiente.Enabled   := Fnot Abloqueado;
-  //lkformaEmiss.Enabled := not Abloqueado;  
+  //lkformaEmiss.Enabled := not Abloqueado;
 end;
 
 procedure TfrmCadNF.nota_event_change_tipo_desconto;
@@ -16626,14 +16850,7 @@ begin
 
   if pageDadosNF.ActivePage.Name = tsnf_ResumoNota.Name then
   begin
-    if (not CadNf.fnull('dfe_trib_ignorar')
-      and (YesNoEnum(CadNf.fint('dfe_trib_ignorar')) = ynNo)
-      and not edPickerOpInterna.Visible)
-      or
-      ((YesNoEnum(CadNf.fint('dfe_trib_ignorar')) = ynYes)
-      and edPickerOpInterna.Visible)
-    then
-      VisualConfigurarOperacaoInterna( YesNoEnum(CadNf.fint('dfe_trib_ignorar')) = ynNo );
+    VisualConfigurarOperacaoInterna(True);
 
     groupItensNota.Parent := tsnf_ResumoNota;
   end
@@ -16821,7 +17038,7 @@ begin
   eddQTDEMBREC.Enabled     := habEmb;
   eddVLREMBNF.Enabled      := habEmb;
   eddQtde.Enabled          := not habEmb;
-  eddValorUnitario.Enabled := (not habEmb) and (not eddValorTotal.Enabled);       
+  eddValorUnitario.Enabled := (not habEmb) and (not eddValorTotal.Enabled);
 end;
 
 procedure TfrmCadNF.pnDiversosEnter(Sender: TObject);
@@ -16891,7 +17108,7 @@ begin
   tsMerc_PedidoCliente.TabVisible := True;//CadNf.campo_emissao_propria = 'S';
 
   tsMerc_Mercadorias.TabVisible := CadNf.fdif('tipo_nf', 'O');
-  
+
   tsMerc_itens_outras.TabVisible := CadNf.fequals('tipo_nf', 'O');
 
 //  tsMerc_PISCOFINS.TabVisible := (
@@ -17074,7 +17291,7 @@ procedure TfrmCadNF.pnAbaNotaFiscalEnter(Sender: TObject);
 begin
   inherited;
   btNotaRetorno.Enabled := CadNf.notaFiscalDeRetorno;
-  DBEdit11.Width := btNotaRetorno.Left - DBEdit11.Left - 6{margens}; 
+  DBEdit11.Width := btNotaRetorno.Left - DBEdit11.Left - 6{margens};
 end;
 
 procedure TfrmCadNF.pnAbaOutrasEnter(Sender: TObject);
@@ -17453,7 +17670,7 @@ begin
       begin
         CriarconversodoXMLeapplicarsobreQtde1.Caption := Format('Criar conversão [ %s > %s ] do XML e aplicar sobre quantidade %s', [CadNf.vItem.fstr('unidade_nf'), CadNf.vItem.fstr('referencia'), FloatToStr(CadNf.vItem.ffloat('qcom'))]);
         CriarconversodoXMLeapplicarsobreQtde1.Visible := True;
-        
+
         Criarconversao11paraitemselecionado1.Caption := Format('Criar automaticamente a conversão [ 1%s = 1%s ] para item selecionado', [CadNf.vItem.fstr('unidade_nf'), CadNf.vItem.fstr('referencia'), FloatToStr(CadNf.vItem.ffloat('qcom'))]);
         Criarconversao11paraitemselecionado1.Visible := True;
 
@@ -17605,7 +17822,7 @@ begin
       rateio_frete               := edo_rateio_frete.AsValue;
     end
     else
-    begin                                                    
+    begin
       num_fab_prod               := eddNumFab.Text;
       //descricao_item_outras.Text := edOnDescricaoOutras.Lines.Text;
       referencia                 := eddReferencia.Text;
@@ -17733,7 +17950,7 @@ begin
     icm_vicmsop_dif     := ed_icm_vicmop_dif.AsValue;
     icm_pfcpdif         := ed_icm_fcp_pdif.AsValue;
     icm_vfcpdif         := ed_icm_fcp_vdif.AsValue;
-    icm_vfcpefet_dif    := ed_icm_fcp_vfcpop.AsValue;    
+    icm_vfcpefet_dif    := ed_icm_fcp_vfcpop.AsValue;
 
     qbcmono             := ed_qbcmono.AsValue;
     adremicms           := ed_adremicms.AsValue;
@@ -17781,16 +17998,8 @@ begin
     vicmsmonoret   := ed_vicmsmonoret.AsValue;
     {$ENDREGION}
 
-    if YesNoEnum(CadNf.fint('dfe_trib_ignorar')) = ynYes then
-    begin
-      IbsCbs := nil;
-      ImpSel := nil;
-    end
-    else
-    begin
-      IbsCbs := FrameIbsCbs1.GetIbsCbs();
-      ImpSel := nil; //FrameImpostoSeletivo1.GetImpostoSeletivo();
-    end;
+    IbsCbs := FrameIbsCbs1.GetIbsCbs();
+    ImpSel := nil; //FrameImpostoSeletivo1.GetImpostoSeletivo();
 
     if (IbsCbs = nil) and (ImpSel = nil) then
       tributosRTC := nil
@@ -17836,7 +18045,7 @@ begin
     begin
       CadNf.vItem.vrDadosItem.base_icmsub_ant := CadNf.vItem.vrDadosItem.base_icmsub / CadNf.vItem.vrDadosItem.quantidade;
       CadNf.vItem.vrDadosItem.valor_icmsub_ant := CadNf.vItem.vrDadosItem.valor_icmsub / CadNf.vItem.vrDadosItem.quantidade;
-    end;    
+    end;
 //    CadNf.vItem.vrDadosItem.aliq_ipi := eddAliqIPI.AsValue;
 //    CadNf.vItem.vrDadosItem.perc_red_ipi := eddReducaoBaseIPI.AsValue;
 //    CadNf.vItem.vrDadosItem.base_ipi := eddBaseIPI.AsValue;
@@ -18258,6 +18467,8 @@ begin
   edDTipoExit(edDTipo);
   for I := 0 to pgControlItensNFe.PageCount - 1 do
     pgControlItensNFe.Pages[I].Enabled := False;
+  tsMerc_IBSCBS.enabled := True;
+  FrameIbsCbs1.Setup(True);
 
 //  pnICMSNormal.Enabled := False;
 //  pnICMSST.Enabled := False;
@@ -18270,7 +18481,7 @@ begin
   pageDadosNF.ActivePage := tsnf_itens;
   groupItensNota.Parent := tsnf_itens;
 
-  VisualItemTributosRtcIgnorar();
+  VisualItemTributosRtc();
 
   if CadNf.fequals('tipo_nf', 'O') then
     pgControlItensNFe.ActivePage       := tsMerc_itens_outras
@@ -18431,7 +18642,7 @@ begin
         email := CadNf.vClFor.EndDoc.lista.Items[I].email;
         Break;
       end;
-    
+
     if email = '' then
       for I := 0 to CadNf.vClFor.EndDoc.lista.Count - 1 do
         if CadNf.vClFor.EndDoc.lista.Items[I].email <> '' then
@@ -18501,7 +18712,7 @@ begin
               for J := 0 to Length(vArrayContato) - 1 do
               begin
                  vDadosIni.retornaMensagemEnv(cNfe, vArraycontato[J].Aplicativo, vAssunto, vMensagem);
-                                       
+
       try
                    if not vDadosIni.EnvEmail(
                      vAssunto,
@@ -18931,7 +19142,6 @@ begin
   ibsCbsEntrada := CadNf.vItem.GetTributoIbsCbsEntrada();
   try
     FrameIbsCbsEntrada1.Setup( ibsCbsEntrada );
-    FrameIbsCbsEntrada1.Enabled := False;
   finally
     ibsCbsEntrada.Free();
   end;
@@ -18950,7 +19160,7 @@ begin
     	Application.MessageBox(pChar('Nota Fiscal criada a partir da Conferência Cega, '#13'não é possivel editar/ excluir até que a Conferência Cega esteja FECHADA, '#13'Código da Conferência Cega: ' + IntToStr(CadNf.CodConferencia)), 'Atenção', 0 + 64);
       Exit;
     end;
-    
+
     screen.Cursor := crHourGlass;
     DBGrid1.Enabled := False;
     CadNf.apagaNF;
@@ -19176,7 +19386,7 @@ begin
   inherited;
   pn_icms_ufdest_tributos.Enabled              := True;
   pn_icms_ufdest_tributos.ParentFont           := True;
-  bt_alterar_campos_icms_ufdest.Visible        := False;  
+  bt_alterar_campos_icms_ufdest.Visible        := False;
   bt_calc_run2.Enabled                         := True;
   CadNf.vItem.vrDadosItem.calcIcmsUfDestActive := True;
 end;
@@ -19433,7 +19643,7 @@ begin
     'NOTAFISCAL_INUT', '', CadNf.buscas, True) then
       exit;
 
-  try                          
+  try
     Screen.Cursor := crHourGlass;
     gridNFeInut.OnDrawColumnCell := gridNFe_DrawColumnCell;
 
@@ -19800,7 +20010,7 @@ begin
         MB_ICONQUESTION + MB_YESNO) <> IDYES then
         Exit;
 
-      
+
       if not vDadosIni.validarAcessoCadastrosEmpresas('NOTAFISCAL', 'I', CadNf.buscas) then
         Exit;
 
@@ -19814,7 +20024,7 @@ end;
 
 procedure TfrmCadNF.SpeedButton68Click(Sender: TObject);
 begin
-  inherited;   
+  inherited;
   if not vDadosIni.validarAcessoCadastrosEmpresas('NOTAFISCAL', 'I', CadNf.buscas) then
     Exit;
 
@@ -19839,7 +20049,7 @@ begin
   if not vDadosIni.PesqPros('NF0158', 'ALTERAR', 'NUM NF' + CadNf.vManifestDest.dataSet.FieldByName('NUM_NF').AsString + ' CHAVE ' + CadNf.vManifestDest.dataSet.FieldByName('CHAVE_NFE').AsString,
     'NF_DESTINADAS', '', dtmNF.qrBuscas, True) then
     Exit;
-    
+
   try
     Screen.Cursor := crHourGlass;
     CadNf.vManifestDest.cienciaDaOperacao;
@@ -19925,7 +20135,7 @@ begin
   if not vDadosIni.PesqPros('NF0159', 'ALTERAR', 'NUM NF' + CadNf.vManifestDest.dataSet.FieldByName('NUM_NF').AsString + ' CHAVE ' + CadNf.vManifestDest.dataSet.FieldByName('CHAVE_NFE').AsString,
     'NF_DESTINADAS', '', dtmNF.qrBuscas, True) then
     Exit;
-    
+
   try
     Screen.Cursor := crHourGlass;
     CadNf.vManifestDest.desconhecimentodaOperacao;
@@ -20027,7 +20237,7 @@ end;
 
 procedure TfrmCadNF.SpeedButton77Click(Sender: TObject);
 begin
-  inherited;                           
+  inherited;
   if not vDadosIni.validarAcessoCadastrosEmpresas('NOTAFISCAL', 'A', CadNf.buscas) then
     Exit;
   CadNf.vManifestDest._atualizarSatusNF;
@@ -20114,7 +20324,7 @@ begin
       PrimeiraPesquisaManifestacao,
       vCamposPadraoRegistroManifestacao,
       usuario);
-      
+
     if CadNf.manifestacaoDestinatario then
     begin
       if CadNf.importaXml(CadNf.vManifestDest.vXML) then
@@ -20197,7 +20407,7 @@ begin
   CadNf.dataSet.FieldByName('sel').Visible := False;
 
   BitBtn3.Enabled := True;
-  btSaida.Enabled := True;    
+  btSaida.Enabled := True;
 //  btSelectAll.Visible := False;
 //  btUnSelectAll.Visible := False;
 
@@ -20249,7 +20459,7 @@ begin
       frmCadNFFretePorPeso.Free;
     end;
 
-  finally                      
+  finally
     Screen.Cursor := crDefault;
   end;
 end;
@@ -20317,7 +20527,7 @@ begin
                 'Caso preenchido pelo usuário o sistema mantem o valor informado para geração do XML' + sLineBreak + '-' + sLineBreak +
                 'Valor: Na emissão própria de nota fiscal o campo "Valor" cobrado anteriormente corresponde ao valor unitáio, durante a criação do XML o sistema irá multiplicar pelo campo de quantidade')
   else
-    ShowAtencao('Diferente das notas emissão própria os campos preenchidos aqui serão considerados totalizadosconsi')  
+    ShowAtencao('Diferente das notas emissão própria os campos preenchidos aqui serão considerados totalizadosconsi')
 
 end;
 
@@ -20372,7 +20582,7 @@ begin
     AmenuItem.Caption := '&Notas pendentes de cancelamento no sistema';
     AmenuItem.OnClick := nf_outras_options_notas_pend_canc;
     FpopMenuOut.Items.Add(AmenuItem);
-    
+
     AmenuItem := TMenuItem.Create(FpopMenuOut);
     AmenuItem.Caption := '&Notas pendentes na SEFAZ';
     AmenuItem.OnClick := nf_outras_options_notas_pend_sefaz;
@@ -20386,13 +20596,13 @@ begin
     AmenuItem.Caption := '&Dados certificado';
     AmenuItem.OnClick := nf_outras_options_dados_certificado;
     FpopMenuOut.Items.Add(AmenuItem);
-    
+
     AmenuItem := TMenuItem.Create(FpopMenuOut);
     AmenuItem.Caption := '-';
     FpopMenuOut.Items.Add(AmenuItem);
 
     AmenuItem := TMenuItem.Create(FpopMenuOut);
-    AmenuItem.Caption := 'Área de transferência';               
+    AmenuItem.Caption := 'Área de transferência';
     AmenuItem.Name    := 'Areadetransferencia';
     AmenuItem.OnClick := NfAreaDeTransferenciaMenuVisualizar1Click;
     FpopMenuOut.Items.Add(AmenuItem);
@@ -20548,7 +20758,7 @@ begin
   pageDadosNF.ActivePage := tsnf_itens;
   groupItensNota.Parent := tsnf_itens;
 
-  VisualItemTributosRtcIgnorar();
+  VisualItemTributosRtc();
 
   if CadNf.vItem.vrDadosItem.stado = dsEdit then
     if vDadosIni.vEmp.vRegime = 'SIMPLES' then
@@ -20796,6 +21006,8 @@ begin
 
   tributosRTC := CadNf.vItem.GetStateTributoRTC();
   try
+    SetupDocumentoFrameIbsCbs(FrameIbsCbsVeic1, CadNf.vItem.dataSet.State = dsInsert);
+
     if (tributosRTC = nil)
       or ( (tributosRTC.IbsCbs = nil) and (tributosRTC.ImpostoSeletivo = nil) )
     then
@@ -20844,7 +21056,7 @@ begin
   if TextoPadrao <> '' then
     TextoPadraoStatusBar := textoPadrao;
 
-  if TextoPadraoStatusBar <> '' then  
+  if TextoPadraoStatusBar <> '' then
     with StatusBar1.Panels.Add do
     begin
       Text := TextoPadraoStatusBar;
@@ -20888,7 +21100,7 @@ begin
     end;
 
   if state = tmOff then
-  begin                            
+  begin
     CadNf.dataSet.FieldByName('sel').Visible := False;
     DBGrid1.OnDrawColumnCell  := nil;
     DBGrid1.OnDblClick        := nil;
@@ -21260,7 +21472,7 @@ begin
   inherited;
   if not CadNf.validaRodape then
     if not setFocusCampoErro(CadNf.vNomeCampoErro, CadNf.vMensagemErro) then
-      if (Self.Enabled) and (Self.Visible) and (edtvalor_desc2.CanFocus) then      
+      if (Self.Enabled) and (Self.Visible) and (edtvalor_desc2.CanFocus) then
         edtvalor_desc2.SetFocus;
 end;
 
@@ -21361,16 +21573,16 @@ begin
     edPickerOpInterna.Visible := False;
     lbOpInterna.Visible := False;
   end;
-  btNotaRetorno.Left := IfThen(edPickerOpInterna.Visible, 381, 421 );  
+  btNotaRetorno.Left := IfThen(edPickerOpInterna.Visible, 381, 421 );
   DBEdit11.Width := btNotaRetorno.Left - DBEdit11.Left - 6{margens};
 end;
 
-procedure TfrmCadNF.VisualItemTributosRtcIgnorar;
+procedure TfrmCadNF.VisualItemTributosRtc;
 begin
-  tsMerc_IS.TabVisible := False; //YesNoEnum(CadNf.fint('dfe_trib_ignorar')) = ynNo;
-  tsMerc_IBSCBS.TabVisible := YesNoEnum(CadNf.fint('dfe_trib_ignorar')) = ynNo;
-  tsVeic_IBSCBS.TabVisible := YesNoEnum(CadNf.fint('dfe_trib_ignorar')) = ynNo;
-  tsDesp_IBSCBS.TabVisible := YesNoEnum(CadNf.fint('dfe_trib_ignorar')) = ynNo;
+  tsMerc_IS.TabVisible := False;
+  tsMerc_IBSCBS.TabVisible := True;
+  tsVeic_IBSCBS.TabVisible := True;
+  tsDesp_IBSCBS.TabVisible := True;
 end;
 
 procedure TfrmCadNF.ItensAreaDeTransferenciaMenuVisualizar1Click(Sender: TObject);

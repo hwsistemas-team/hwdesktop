@@ -186,6 +186,7 @@ uses
   TributoDFeIbsCbsCompraGovEtdUnit in '..\Modern\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeIbsCbsCompraGovEtdUnit.pas',
   TributoDFeIbsCbsTribRegEtdUnit in '..\Modern\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeIbsCbsTribRegEtdUnit.pas',
   TributoDFeIbsCbsEtdUnit in '..\Modern\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeIbsCbsEtdUnit.pas',
+  TributoDFeTribSNIbsCbsEtdUnit in '..\Modern\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeTribSNIbsCbsEtdUnit.pas',
   TributoDFeImpostoSeletivoEtdUnit in '..\Modern\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeImpostoSeletivoEtdUnit.pas',
   TributoDFeMonofasiaIbsCbsEtdUnit in '..\Modern\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeMonofasiaIbsCbsEtdUnit.pas',
   ITributosDFeRepositoryUnit in '..\Modern\ERP.Features\Core\Domain\Ports\ITributosDFeRepositoryUnit.pas',
@@ -200,6 +201,7 @@ uses
   ContainerDFeUnit in '..\Modern\Core\Infrastructure\DI\ContainerDFeUnit.pas',
   ErpFeaturesFactoryDFeUnit in '..\Modern\ERP.Features\Infrastructure\ErpFeaturesFactoryDFeUnit.pas',
   TributosDFeFactoryUnit in 'Modern\Services\TributosDFeFactoryUnit.pas',
+  PresencaGruposXmlNFeServiceUnit in '..\Modern\ERP.Features\Core\Domain\Services\TributosDFe\PresencaGruposXmlNFeServiceUnit.pas',
   SalvarTributoDFeUseCaseUnit in '..\Modern\ERP.Features\Core\Application\UseCases\TributosDFe\SalvarTributoDFeUseCaseUnit.pas',
   CreateEntityUseCaseOutputUnit in '..\Modern\ERP.Features\Core\Application\OutputPorts\CreateEntityUseCaseOutputUnit.pas',
   TributosDFePersistentHandler in '..\Ativos\fonte\Fiscal\TributosDFe\TributosDFePersistentHandler.pas',
@@ -259,6 +261,7 @@ uses
   MessageTransferType in '..\Modern\UI\Infrastructure\Types\MessageTransferType.pas',
   UIFormValidatorFactoryUnit in '..\Modern\UI\Infrastructure\Components\UIFormValidatorFactoryUnit.pas',
   SimpleStringDictionaryUnit in '..\Modern\Fiscal.Calculos\Core\Domain\Services\SimpleStringDictionaryUnit.pas',
+  InicioVigenciaRtcUnit in '..\Modern\Fiscal.Calculos\Core\Domain\Services\InicioVigenciaRtcUnit.pas',
   USock in '..\Utils\USock.pas',
   DFeDLLExport in 'Modern\Exports\DFeDLLExport.pas',
   ResultadoOperacaoDFeUnit in '..\Modern\ERP.Features\Core\Domain\Types\DFe\ResultadoOperacaoDFeUnit.pas',
@@ -290,9 +293,17 @@ uses
   IMarcoFiscalRepositoryUnit in '..\Modern\ERP.Features\Core\Domain\Ports\IMarcoFiscalRepositoryUnit.pas',
   IMarcoFiscalVigenciaResolverUnit in '..\Modern\ERP.Features\Core\Domain\Services\Fiscal\IMarcoFiscalVigenciaResolverUnit.pas',
   MarcoFiscalVigenciaResolverUnit in '..\Modern\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalVigenciaResolverUnit.pas',
+  IMarcoFiscalCacheUnit in '..\Modern\ERP.Features\Core\Domain\Services\Fiscal\IMarcoFiscalCacheUnit.pas',
+  MarcoFiscalCacheUnit in '..\Modern\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalCacheUnit.pas',
+  ISincronizacaoEstadoRepositoryUnit in '..\Modern\ERP.Features\Core\Domain\Ports\ISincronizacaoEstadoRepositoryUnit.pas',
+  ISincronizacaoLockServiceUnit in '..\Modern\ERP.Features\Core\Domain\Ports\ISincronizacaoLockServiceUnit.pas',
+  ISincronizacaoConfiguracaoProviderUnit in '..\Modern\ERP.Features\Core\Domain\Ports\ISincronizacaoConfiguracaoProviderUnit.pas',
+  SincronizacaoRotinaRepositoryUnit in '..\Modern\ERP.Features\Adapters\Secondary\Repositories\SincronizacaoRotinaRepositoryUnit.pas',
+  MarcoFiscalSincronizacaoConfiguracaoUnit in '..\Modern\ERP.Features\Adapters\Secondary\Services\MarcoFiscalSincronizacaoConfiguracaoUnit.pas',
   MarcoFiscalPadraoRegistryUnit in '..\Modern\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalPadraoRegistryUnit.pas',
   MarcoFiscalEtdUnit in '..\Modern\ERP.Features\Core\Domain\Entities\Fiscal\MarcoFiscalEtdUnit.pas',
   MarcoFiscalTypesUnit in '..\Modern\ERP.Features\Core\Domain\Types\Fiscal\MarcoFiscalTypesUnit.pas',
+  DecisaoCortePisCofinsTypesUnit in '..\Modern\ERP.Features\Core\Domain\Types\Fiscal\DecisaoCortePisCofinsTypesUnit.pas',
   MarcoFiscalConstantsUnit in '..\Modern\ERP.Features\Core\Domain\Constants\Fiscal\MarcoFiscalConstantsUnit.pas',
   MarcoFiscalRepositoryUnit in '..\Modern\ERP.Features\Adapters\Secondary\Repositories\MarcoFiscalRepositoryUnit.pas',
   SincronizacaoTypesUnit in '..\Modern\ERP.Features\Core\Domain\Types\Sincronizacao\SincronizacaoTypesUnit.pas',
@@ -958,7 +969,7 @@ begin
               if CadNfevenda.buscaNFDestinada(idLote, codempresa, '') then
                 Result := enviaeventoNFeDestinadas(idLote)
               else
-                Result := false;              
+                Result := false;
             except
               on E: Exception do
               begin

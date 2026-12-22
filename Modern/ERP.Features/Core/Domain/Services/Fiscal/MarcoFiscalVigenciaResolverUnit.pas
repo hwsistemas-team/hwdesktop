@@ -6,31 +6,23 @@ uses
   TipoComunsUnit,
   IMarcoFiscalVigenciaResolverUnit,
   IMarcoFiscalRepositoryUnit,
-  IErrorLoggerUnit,
+  IMarcoFiscalCacheUnit,
   MarcoFiscalTypesUnit;
 
 type
   MarcoFiscalVigenciaResolver = class(TInterfacedObject, IMarcoFiscalVigenciaResolver)
   private
     FRepository: IMarcoFiscalRepository;
-    FLogger: IErrorLogger;
+    FCache: IMarcoFiscalCache;
 
-    function CriarResultado(
-      const AFonte: TFonteMarcoFiscal;
-      const ADataMarco: TDate;
-      const ADataExecucao: TDate;
-      const ADiagnostico: string
-    ): ResultadoVigenciaFiscal;
+    function CarregarVigencias(const AChave: ChaveMarcoFiscal): TVigenciasMarcoFiscal;
   public
-    constructor Create(
-      ARepository: IMarcoFiscalRepository;
-      ALogger: IErrorLogger
-    );
+    constructor Create(ARepository: IMarcoFiscalRepository;
+      ACache: IMarcoFiscalCache);
     function Resolver(
       const AChave: ChaveMarcoFiscal;
-      const AAmbiente: AmbienteExecucao;
-      const ADataExecucao: TDate
-    ): ResultadoVigenciaFiscal;
+      const AAmbiente: AmbienteExecucao
+    ): TDate;
 
     function EstaAtiva(
       const AChave: ChaveMarcoFiscal;
@@ -45,112 +37,64 @@ uses
   SysUtils,
   DateUtils,
   MarcoFiscalEtdUnit,
-  MarcoFiscalConstantsUnit,
   MarcoFiscalPadraoRegistryUnit;
 
 constructor MarcoFiscalVigenciaResolver.Create(
   ARepository: IMarcoFiscalRepository;
-  ALogger: IErrorLogger
+  ACache: IMarcoFiscalCache
 );
 begin
   inherited Create;
   FRepository := ARepository;
-  FLogger := ALogger;
+  FCache := ACache;
 end;
 
-function MarcoFiscalVigenciaResolver.CriarResultado(
-  const AFonte: TFonteMarcoFiscal;
-  const ADataMarco: TDate;
-  const ADataExecucao: TDate;
-  const ADiagnostico: string
-): ResultadoVigenciaFiscal;
+function MarcoFiscalVigenciaResolver.CarregarVigencias(
+  const AChave: ChaveMarcoFiscal
+): TVigenciasMarcoFiscal;
 var
-  Ativacao: TAtivacaoMarcoFiscal;
+  Marco: MarcoFiscalEtd;
+  Padrao: MarcoFiscalPadrao;
 begin
-  if DateOf(ADataExecucao) >= DateOf(ADataMarco) then
-    Ativacao := amaAtiva
-  else
-    Ativacao := amaInativaAntesDoMarco;
+  Marco := FRepository.ObterPorChave(AChave.Valor);
+  try
+    if Assigned(Marco) and Marco.ValidoParaGate then
+    begin
+      Result.Producao := Marco.VigenciaProducao;
+      Result.Homologacao := Marco.VigenciaHomologacao;
+      Exit;
+    end;
+  finally
+    Marco.Free;
+  end;
 
-  Result := ResultadoVigenciaFiscal.Create(
-    AFonte, Ativacao, DataVigencia.Create(ADataMarco), ADiagnostico
-  );
+  if not MarcoFiscalPadraoRegistry.TentarObter(AChave, Padrao) then
+    raise Exception.CreateFmt(
+      'Marco fiscal "%s" não encontrado no banco nem no registro padrão.',
+      [AChave.Valor]
+    );
+
+  Result.Producao := Padrao.VigenciaProducao;
+  Result.Homologacao := Padrao.VigenciaHomologacao;
 end;
 
 function MarcoFiscalVigenciaResolver.Resolver(
   const AChave: ChaveMarcoFiscal;
-  const AAmbiente: AmbienteExecucao;
-  const ADataExecucao: TDate
-): ResultadoVigenciaFiscal;
+  const AAmbiente: AmbienteExecucao
+): TDate;
 var
-  DataExecucao: TDate;
-  DataMarco: TDate;
-  Marco: MarcoFiscalEtd;
-  Padrao: MarcoFiscalPadrao;
+  Vigencias: TVigenciasMarcoFiscal;
 begin
-  DataExecucao := ADataExecucao;
-
-  if DataExecucao <= 0 then
-    DataExecucao := Date;
-
-  if DataExecucao <= 0 then
+  if not FCache.TentarObter(AChave.Valor, Vigencias) then
   begin
-    Result := ResultadoVigenciaFiscal.Create(
-      fmfNenhuma, amaInativaAntesDoMarco, DataVigencia.NullInstance,
-      'Sem data de execucao para avaliar o marco fiscal.'
-    );
-    Exit;
+    Vigencias := CarregarVigencias(AChave);
+    FCache.Guardar(AChave.Valor, Vigencias);
   end;
 
-  Marco := nil;
-
-  try
-    try
-      Marco := FRepository.ObterPorChave(AChave.Valor);
-    except
-      on E: Exception do
-      begin
-        if Assigned(FLogger) then
-          FLogger.LogError(Format('%s: falha ao ler o marco fiscal %s: %s',
-            [MARCO_FISCAL_LOG_PREFIX, AChave.Valor, E.Message]));
-
-        Marco := nil;
-      end;
-    end;
-
-    if Assigned(Marco) and Marco.ValidoParaGate then
-    begin
-      if AAmbiente.Tipo = aeProducao then
-        DataMarco := Marco.VigenciaProducao
-      else
-        DataMarco := Marco.VigenciaHomologacao;
-
-      Result := CriarResultado(
-        fmfLocal, DataMarco, DataExecucao, 'Marco fiscal local.'
-      );
-      Exit;
-    end;
-
-    if MarcoFiscalPadraoRegistry.TentarObter(AChave, Padrao) then
-    begin
-      if AAmbiente.Tipo = aeProducao then
-        DataMarco := Padrao.VigenciaProducao
-      else
-        DataMarco := Padrao.VigenciaHomologacao;
-
-      Result := CriarResultado(
-        fmfPadraoFonte, DataMarco, DataExecucao, 'Padrao de fonte do marco fiscal.'
-      );
-      Exit;
-    end;
-
-    Result := ResultadoVigenciaFiscal.Create(
-      fmfNenhuma, amaInativaAntesDoMarco, DataVigencia.NullInstance,
-      'Sem marco fiscal local ou padrao de fonte para a chave informada.'
-    );
-  finally
-    Marco.Free;
-  end;
+  if AAmbiente.Tipo = aeProducao then
+    Result := DateOf(Vigencias.Producao)
+  else
+    Result := DateOf(Vigencias.Homologacao);
 end;
 
 function MarcoFiscalVigenciaResolver.EstaAtiva(
@@ -158,11 +102,14 @@ function MarcoFiscalVigenciaResolver.EstaAtiva(
   const AAmbiente: AmbienteExecucao;
   const ADataExecucao: TDate
 ): Boolean;
-var
-  Resultado: ResultadoVigenciaFiscal;
 begin
-  Resultado := Resolver(AChave, AAmbiente, ADataExecucao);
-  Result := Resultado.Ativa;
+  if ADataExecucao <= 0 then
+    raise Exception.CreateFmt(
+      'Data de execução inválida para avaliar o marco fiscal "%s".',
+      [AChave.Valor]
+    );
+
+  Result := DateOf(ADataExecucao) >= Resolver(AChave, AAmbiente);
 end;
 
 end.

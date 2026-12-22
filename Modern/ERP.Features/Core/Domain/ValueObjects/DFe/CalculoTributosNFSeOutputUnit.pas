@@ -11,6 +11,7 @@ uses
   TributoDFeContextEtdUnit,
   CalculoTotaisNFSeTypes,
 	CurrencyNullableUnit,
+  DecisaoCortePisCofinsTypesUnit,
   ValidacaoOutputUnit;
 
 type
@@ -23,6 +24,9 @@ type
     FTribAprox: TributoNFSeAproximadosOutput;
     FTributoDFe: TributoDFeContextEtd;
     FValidacoes: ValidacaoOutput;
+    FSituacaoConferenciaCorte: TSituacaoConferenciaCorte;
+    FPisCofinsPropriosZerados: Boolean;
+    FPisCofinsRetidosZerados: Boolean;
 	public
 		constructor Create(
       const ATotaisNFSe: CalculoTotaisNFSeResult;
@@ -31,7 +35,10 @@ type
 			ARetenFederal: TributoNFSeRetenFederalOutput;
       ATribAprox: TributoNFSeAproximadosOutput;
       ATributoDFe: TributoDFeContextEtd;
-      AValidacoes: ValidacaoOutput
+      AValidacoes: ValidacaoOutput;
+      ASituacaoConferenciaCorte: TSituacaoConferenciaCorte;
+      APisCofinsPropriosZerados: Boolean;
+      APisCofinsRetidosZerados: Boolean
 		);
 		destructor Destroy; override;
 
@@ -42,6 +49,9 @@ type
     property TribAprox: TributoNFSeAproximadosOutput read FTribAprox;
     property TributoDFe: TributoDFeContextEtd read FTributoDFe;
     property Validacoes: ValidacaoOutput read FValidacoes;
+    property SituacaoConferenciaCorte: TSituacaoConferenciaCorte read FSituacaoConferenciaCorte;
+    property PisCofinsPropriosZerados: Boolean read FPisCofinsPropriosZerados;
+    property PisCofinsRetidosZerados: Boolean read FPisCofinsRetidosZerados;
   end;
 
 implementation
@@ -55,7 +65,10 @@ constructor CalculoTributosNFSeOutput.Create(
 	ARetenFederal: TributoNFSeRetenFederalOutput;
   ATribAprox: TributoNFSeAproximadosOutput;
   ATributoDFe: TributoDFeContextEtd;
-  AValidacoes: ValidacaoOutput
+  AValidacoes: ValidacaoOutput;
+  ASituacaoConferenciaCorte: TSituacaoConferenciaCorte;
+  APisCofinsPropriosZerados: Boolean;
+  APisCofinsRetidosZerados: Boolean
 );
 begin
   FTotaisNFSe := ATotaisNFSe;
@@ -65,6 +78,9 @@ begin
   FTribAprox := ATribAprox;
   FTributoDFe := ATributoDFe;
   FValidacoes := AValidacoes;
+  FSituacaoConferenciaCorte := ASituacaoConferenciaCorte;
+  FPisCofinsPropriosZerados := APisCofinsPropriosZerados;
+  FPisCofinsRetidosZerados := APisCofinsRetidosZerados;
 end;
 
 destructor CalculoTributosNFSeOutput.Destroy;

@@ -9,12 +9,8 @@ uses
   TipoTributoEnumUnit,
   TipoComunsUnit;
 
-type                                                                                
-  {$IFDEF INTF_ON}
-  TributoSituacaoTributariaRepository = class(CacheableRepository, ITributoSituacaoTributariaRepository)
-  {$ELSE}                                                                                               
+type
   TributoSituacaoTributariaRepository = class(ITributoSituacaoTributariaRepository)
-  {$ENDIF}
   public
     function Obter(const CST: string; TipoTributoId: TipoTributoEnum; Data: TDate): TributoSituacaoTributariaEtd; override;
   end;

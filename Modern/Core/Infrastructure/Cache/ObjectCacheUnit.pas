@@ -10,11 +10,7 @@ type
   RecordWrapper = class
   end;
 
-  {$IFDEF INTF_ON}
-  ObjectCache = class(TInterfacedObject, IObjectCache)
-  {$ELSE}
   ObjectCache = class(IObjectCache)
-  {$ENDIF}
   private
     FList: TStringList;                                                      
     procedure Clear;
@@ -22,15 +18,9 @@ type
     constructor Create;
     destructor Destroy; override;
 
-    {$IFDEF INTF_ON}
-    procedure Add(const Key: string; Obj: TObject; TTLMinutes: Integer = 0);
-    function TryGetValue(const Key: string; out ClonedObj: TObject): Boolean;
-    {$ELSE}
     procedure Add(const Key: string; Obj: TObject; TTLMinutes: Integer = 0); override;
     function TryGetValue(const Key: string; out ClonedObj: TObject): Boolean; override;
-    {$ENDIF}
     procedure Invalidate(); override;
-
   end;
 
 implementation

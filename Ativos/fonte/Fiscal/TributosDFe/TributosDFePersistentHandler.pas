@@ -12,25 +12,21 @@ uses
   ISalvarTributoDFeUseCaseUnit, IRemoverTributoDFeUseCaseUnit;
 
 type 
-  {$IFDEF INTF_ON}
+  // TODO contrato: converter para interface (ver handoff INTF_ON)
+  (*
   ITributosPersistentHandler = interface
     ['{8E2CBB1C-EA58-477A-BE3D-C37E4C95B4FB}']
     procedure SetItem(Item: TributoDFeContextEtd; Origem: TributoDFeOrigemEnum);
     procedure Delete(const Id: string; Origem: TributoDFeOrigemEnum);
   end;
-  {$ELSE}
+  *)
   ITributosPersistentHandler = class(BaseClass)
   public
     procedure SetItem(Item: TributoDFeContextEtd; Origem: TributoDFeOrigemEnum); virtual; abstract;
     procedure Delete(const Id: string; Origem: TributoDFeOrigemEnum); virtual; abstract;
   end;
-  {$ENDIF}
       
-  {$IFDEF INTF_ON}
-  TributosPersistentHandler = class(TInterfacedObject, ITributosPersistentHandler)
-  {$ELSE}
   TributosPersistentHandler = class(ITributosPersistentHandler)
-  {$ENDIF}
   private
     FIBTransaction: TIBTransaction;
     FSalvarUseCase: ISalvarTributoDFeUseCase;
@@ -45,15 +41,9 @@ type
     );
     destructor Destroy; override;
           
-  {$IFDEF INTF_ON}
-    // O parametro Origem é para certificar que está gravando para o tipo correto
-    procedure SetItem(Item: TributoDFeContextEtd; Origem: TributoDFeOrigemEnum);
-    procedure Delete(const Id: string; Origem: TributoDFeOrigemEnum);
-  {$ELSE}
     // O parametro Origem é para certificar que está gravando para o tipo correto
     procedure SetItem(Item: TributoDFeContextEtd; Origem: TributoDFeOrigemEnum); override;
     procedure Delete(const Id: string; Origem: TributoDFeOrigemEnum); override;
-  {$ENDIF}
   end;
 
 implementation

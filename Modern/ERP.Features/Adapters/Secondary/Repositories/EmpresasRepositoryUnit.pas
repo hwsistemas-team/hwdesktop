@@ -8,12 +8,8 @@ uses
   QueryResultUnit,
   ParameterValueUnit;
 
-type                                                         
-  {$IFDEF INTF_ON}
-  EmpresasRepository = class(CacheableRepository, IEmpresasRepository)
-  {$ELSE}
+type
   EmpresasRepository = class(IEmpresasRepository)
-  {$ENDIF}
   private
     function GetCampos(): string;
     function ObterPorSQL(const CacheKey, SQL: string; const Params: ParametersValues): EmpresasEtd;

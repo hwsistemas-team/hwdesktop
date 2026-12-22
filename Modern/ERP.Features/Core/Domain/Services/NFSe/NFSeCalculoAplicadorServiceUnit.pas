@@ -27,6 +27,8 @@ var
 begin
   FNFSe := Nota.NFSe;
 
+  FNFSe.PCCorteSit := Calculo.SituacaoConferenciaCorte;
+
   FNFSe.VLiq := CurrencyNullable.CreateOrNull( Calculo.TotaisNFSe.ValorLiquido );
   FNFSe.VTotNf := CurrencyNullable.CreateOrNull( Calculo.TotaisNFSe.ValorTotalNF );
   FNFSe.VTotalRet := CurrencyNullable.CreateOrNull( Calculo.TotaisNFSe.TotalRetencoes );
@@ -42,23 +44,31 @@ begin
     FNFSe.VRetIrrf := Calculo.RetenFederal.ValorIRRF;
     FNFSe.VRetCsll := Calculo.RetenFederal.ValorCSLL;
     FNFSe.VRetCP := Calculo.RetenFederal.ValorCP;
-    FNFSe.VRetPis := Calculo.RetenFederal.ValorPIS;
-    FNFSe.VRetCofins := Calculo.RetenFederal.ValorCOFINS;
-
-    FNFSe.TpRetPisCofins := Calculo.PISCOFINS.TipoRetencao;
-
-    FNFSe.PCCst := Calculo.PISCOFINS.CST;
-    FNFSe.PCVBcPisCofins := Calculo.PISCOFINS.BaseCalculo;
-    FNFSe.PCPAliqPis := Calculo.PISCOFINS.PPis;
-    FNFSe.PCPAliqCofins := Calculo.PISCOFINS.PCofins;
-    FNFSe.PCVPis := Calculo.PISCOFINS.VPis;
-    FNFSe.PCVCofins := Calculo.PISCOFINS.VCofins;
 
     // Ficou setando tudo, o usuario ve e pode decidir alterar o IndTotTrib
     FNFSe.PTotTribFed.SetValue( Calculo.TribAprox.PTotTribFed );
     FNFSe.PTotTribEst.SetValue( Calculo.TribAprox.PTotTribEst );
     FNFSe.PTotTribMun.SetValue( Calculo.TribAprox.PTotTribMun );
     FNFSe.PTotTribSN.SetValue( Calculo.TribAprox.PTotTribSN );
+  end;
+
+  if ATributosLegados or Calculo.PisCofinsPropriosZerados then
+  begin
+    FNFSe.PCCst := Calculo.PISCOFINS.CST;
+    FNFSe.PCVBcPisCofins := Calculo.PISCOFINS.BaseCalculo;
+    FNFSe.PCPAliqPis := Calculo.PISCOFINS.PPis;
+    FNFSe.PCPAliqCofins := Calculo.PISCOFINS.PCofins;
+    FNFSe.PCVPis := Calculo.PISCOFINS.VPis;
+    FNFSe.PCVCofins := Calculo.PISCOFINS.VCofins;
+  end;
+
+  if ATributosLegados or Calculo.PisCofinsRetidosZerados then
+  begin
+    FNFSe.TpRetPisCofins := Calculo.PISCOFINS.TipoRetencao;
+
+    FNFSe.VRetPis := Calculo.RetenFederal.ValorPIS;
+    FNFSe.VRetCofins := Calculo.RetenFederal.ValorCOFINS;
+    FNFSe.VRetCsll := Calculo.RetenFederal.ValorCSLL;
   end;
 
   if ATributosRTC then

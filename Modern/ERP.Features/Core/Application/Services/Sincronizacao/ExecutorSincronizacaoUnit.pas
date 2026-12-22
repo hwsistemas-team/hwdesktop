@@ -67,7 +67,6 @@ implementation
 
 uses
   SysUtils,
-  DateUtils,
   ITransactionUnit;
 
 { TContextoSincronizacao }
@@ -133,7 +132,6 @@ function TExecutorSincronizacao.PrecisaExecutar(
   const AAgora: TDateTime): Boolean;
 var
   Estado: TSincronizacaoEstado;
-  UltimaTentativaFalhou: Boolean;
 begin
   try
     Estado := FEstado.ObterEstado(AConfig.ChaveEstado, AConfig.EmpresaId);
@@ -147,19 +145,7 @@ begin
     end;
   end;
 
-  // Resultado so desempata quando os instantes da tentativa e do sucesso coincidem.
-  UltimaTentativaFalhou := (Estado.UltimaTentativa > Estado.UltimaSincronizacao) or
-    ((Estado.UltimaSincronizacao > 0) and
-     (Estado.UltimaTentativa = Estado.UltimaSincronizacao) and
-     (Estado.Resultado = 'falha'));
-
-  if UltimaTentativaFalhou then
-    Result := not (AAgora < IncMinute(Estado.UltimaTentativa,
-      AConfig.FrequenciaFalhaMinutos))
-  else
-    Result := (Estado.UltimaSincronizacao <= 0) or
-      (AAgora >= IncMinute(Estado.UltimaSincronizacao,
-        AConfig.FrequenciaSucessoMinutos));
+  Result := AAgora >= Estado.ProximaExecucaoPrevista(AConfig);
 end;
 
 procedure TExecutorSincronizacao.RegistrarFalha(

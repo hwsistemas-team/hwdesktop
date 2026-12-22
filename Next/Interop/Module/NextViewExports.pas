@@ -9,6 +9,18 @@ uses
   Vcl.Forms, Vcl.Controls, HwNextViewApi, NextBaseForm,
   NextViewCatalog, NextSetup, NextAuthorizationBridge;
 
+type
+  TNextHintSuppressor = class
+  private
+    FPreviousOnShowHint: TShowHintEvent;
+    FInstalled: Boolean;
+  public
+    procedure Install;
+    procedure Uninstall;
+    procedure ApplicationHint(Sender: TObject);
+    procedure ApplicationShowHint(var HintStr: string; var CanShow: Boolean; var HintInfo: THintInfo);
+  end;
+
 const
   KnownOptionsMask: Cardinal = HW_NEXT_OPT_KNOWN;
   SessionRejectedMessage = 'O contexto da empresa nao foi aceito.';
@@ -22,6 +34,55 @@ var
   UiThread: Cardinal;
   HostApplication: HWND;
   CleanupIncomplete: Boolean;
+  HintSuppressor: TNextHintSuppressor;
+
+function IsMenuActive: Boolean;
+var
+  ThreadInfo: TGUIThreadInfo;
+begin
+  ThreadInfo.cbSize := SizeOf(ThreadInfo);
+  Result := GetGUIThreadInfo(GetCurrentThreadId, ThreadInfo) and
+    ((ThreadInfo.flags and (GUI_INMENUMODE or GUI_POPUPMENUMODE)) <> 0);
+end;
+
+procedure TNextHintSuppressor.Install;
+begin
+  if FInstalled then
+    Exit;
+  // Sem OnHint o VCL envia um THintAction do Rio ao host, que nao executa esse objeto.
+  Application.OnHint := ApplicationHint;
+  FPreviousOnShowHint := Application.OnShowHint;
+  Application.OnShowHint := ApplicationShowHint;
+  FInstalled := True;
+end;
+
+procedure TNextHintSuppressor.Uninstall;
+var
+  CurrentOnShowHint: TShowHintEvent;
+begin
+  if not FInstalled then
+    Exit;
+  FInstalled := False;
+  Application.OnHint := nil;
+  CurrentOnShowHint := Application.OnShowHint;
+  if (TMethod(CurrentOnShowHint).Code = @TNextHintSuppressor.ApplicationShowHint) and
+    (TMethod(CurrentOnShowHint).Data = Self) then
+    Application.OnShowHint := FPreviousOnShowHint;
+  FPreviousOnShowHint := nil;
+end;
+
+procedure TNextHintSuppressor.ApplicationHint(Sender: TObject);
+begin
+end;
+
+procedure TNextHintSuppressor.ApplicationShowHint(var HintStr: string; var CanShow: Boolean; var HintInfo: THintInfo);
+begin
+  // Hint exibido com menu aberto deixa a sombra (CS_DROPSHADOW) presa na tela; o VCL cancela o hint com CanShow False.
+  if IsMenuActive then
+    CanShow := False
+  else if Assigned(FPreviousOnShowHint) then
+    FPreviousOnShowHint(HintStr, CanShow, HintInfo);
+end;
 
 procedure ClearError;
 begin
@@ -35,6 +96,7 @@ end;
 
 procedure ClearModuleBinding;
 begin
+  HintSuppressor.Uninstall;
   Application.Handle := 0;
   UiThread := 0;
   HostApplication := 0;
@@ -269,6 +331,7 @@ begin
       InitialBinding := True;
       UiThread := GetCurrentThreadId;
       HostApplication := AApplication;
+      HintSuppressor.Install;
       Application.Handle := AApplication;
     end
     else if (UiThread <> GetCurrentThreadId) or (HostApplication <> AApplication) then
@@ -558,6 +621,7 @@ initialization
   Views := TList.Create;
   ViewsAwaitingInitialization := TList.Create;
   ViewsBlockedByCleanup := TList.Create;
+  HintSuppressor := TNextHintSuppressor.Create;
 
 finalization
   // A descarga do modulo nao deixa ponteiro para o callback do host.
@@ -570,6 +634,8 @@ finalization
   Views.Free;
   ViewsAwaitingInitialization.Free;
   ViewsBlockedByCleanup.Free;
+  HintSuppressor.Uninstall;
   Application.Handle := 0;
+  HintSuppressor.Free;
 
 end.

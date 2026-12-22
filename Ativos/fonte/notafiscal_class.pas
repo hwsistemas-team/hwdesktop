@@ -7,12 +7,14 @@ uses
   Classes,
   Contnrs,
   DB,
-  IBQuery;
+  IBQuery,
+  Variants;
 {$ELSE}
   System.Classes,
   System.Contnrs,
   Data.DB,
-  IBX.IBQuery;
+  IBX.IBQuery,
+  System.Variants;
 {$ENDIF}
 
 type
@@ -266,7 +268,6 @@ type
     Fret_fed                 : Integer;
     Fcod_cli_ped             : Integer;
     Fop_interna_id           : string;
-    Fdfe_trib_ignorar        : Integer;
     Fcmunfg                  : Integer;
     Fcmunfgibs               : Integer;
     Fdpreventrega            : TDateTime;
@@ -296,6 +297,10 @@ type
     Fvcbsestcred             : Double;
     Fvis                     : Double;
     Fcindop                  : string;
+    Ftpregimeibscbs          : Variant;
+    Fvibssn                  : Variant;
+    Fvcbssn                  : Variant;
+    Fpc_corte_sit            : Variant;
   public
     constructor Create;
     destructor Destroy; override;
@@ -554,7 +559,6 @@ type
     property ret_fed                 : Integer   read Fret_fed                  write Fret_fed;
     property cod_cli_ped             : Integer   read Fcod_cli_ped              write Fcod_cli_ped;
     property op_interna_id           : string    read Fop_interna_id            write Fop_interna_id;
-    property dfe_trib_ignorar        : Integer   read Fdfe_trib_ignorar         write Fdfe_trib_ignorar;
     property cmunfg                  : Integer   read Fcmunfg                   write Fcmunfg;
     property cmunfgibs               : Integer   read Fcmunfgibs                write Fcmunfgibs;
     property dpreventrega            : TDateTime read Fdpreventrega             write Fdpreventrega;
@@ -584,6 +588,10 @@ type
     property vcbsestcred             : Double    read Fvcbsestcred              write Fvcbsestcred;
     property vis                     : Double    read Fvis                      write Fvis;
     property cindop                  : string    read Fcindop                   write Fcindop;
+    property tpregimeibscbs          : Variant   read Ftpregimeibscbs           write Ftpregimeibscbs;
+    property vibssn                  : Variant   read Fvibssn                   write Fvibssn;
+    property vcbssn                  : Variant   read Fvcbssn                   write Fvcbssn;
+    property pc_corte_sit            : Variant   read Fpc_corte_sit            write Fpc_corte_sit;
   end;
 
   TNotafiscal_classList = class(TObjectList)
@@ -618,6 +626,10 @@ begin
   Fdup_xml_entrada         := TStringList.Create;
   Fxml_nfe                 := TStringList.Create;
   Fconf_bc                 := TStringList.Create;
+  Ftpregimeibscbs          := Null;
+  Fvibssn                  := Null;
+  Fvcbssn                  := Null;
+  Fpc_corte_sit            := Null;
 end;
 
 destructor TNotafiscal_class.Destroy;
@@ -674,11 +686,11 @@ begin
             ' @indintermed, @infintermed_cnpj, @infintermed_idcadinttran, @conf_bc, @vpisdeson, @vcofinsdeson, @conf_isuf,' +
             ' @compra_xnemp, @compra_xped, @compra_xcont, @tipo_desppf, @vretpis, @vretcofins, @vretcsll, @vbcretprev,' +
             ' @vretprev, @qbcmono, @vicmsmono, @qbcmonoreten, @vicmsmonoreten, @qbcmonoret, @vicmsmonoret, @ret_fed,' +
-            ' @cod_cli_ped, @op_interna_id, @dfe_trib_ignorar, @cmunfg, @cmunfgibs, @dpreventrega, @vnftot, @vbcibscbs,' +
+            ' @cod_cli_ped, @op_interna_id, @cmunfg, @cmunfgibs, @dpreventrega, @vnftot, @vbcibscbs,' +
             ' @ibsuf_vdif, @ibsuf_vdevtrib, @vibsuf, @ibsmun_vdif, @ibsmun_vdevtrib, @vibsmun, @vibs, @ibs_vcredpres,' +
             ' @ibs_vcredprescondsus, @cbs_vdif, @cbs_vdevtrib, @vcbs, @cbs_vcredpres, @cbs_vcredprescondsus, @vibsmono,' +
             ' @vcbsmono, @vibsmonoreten, @vcbsmonoreten, @vibsmonoret, @vcbsmonoret, @vibsestcred, @vcbsestcred, @vis,' +
-            ' @tpimp, @cindop';
+            ' @tpimp, @cindop, @tpregimeibscbs, @vibssn, @vcbssn, @pc_corte_sit';
   if (Trim(Aalias) <> '') and (Trim(Aalias) <> ':') then
     Aalias := Trim(Aalias) + '.';
   Result := StringReplace(Result, '@', Aalias, [rfReplaceAll]);
@@ -936,7 +948,6 @@ begin
     Fret_fed                      := ADataSet.FieldByName('RET_FED').AsInteger;
     Fcod_cli_ped                  := ADataSet.FieldByName('COD_CLI_PED').AsInteger;
     Fop_interna_id                := Trim(ADataSet.FieldByName('OP_INTERNA_ID').AsString);
-    Fdfe_trib_ignorar             := ADataSet.FieldByName('DFE_TRIB_IGNORAR').AsInteger;
     Fcmunfg                       := ADataSet.FieldByName('CMUNFG').AsInteger;
     Fcmunfgibs                    := ADataSet.FieldByName('CMUNFGIBS').AsInteger;
     Fdpreventrega                 := ADataSet.FieldByName('DPREVENTREGA').AsDateTime;
@@ -966,6 +977,26 @@ begin
     Fvcbsestcred                  := ADataSet.FieldByName('VCBSESTCRED').AsFloat;
     Fvis                          := ADataSet.FieldByName('VIS').AsFloat;
     Fcindop                       := Trim(ADataSet.FieldByName('CINDOP').AsString);
+
+    if ADataSet.FieldByName('TPREGIMEIBSCBS').IsNull then
+      Ftpregimeibscbs := Null
+    else
+      Ftpregimeibscbs := ADataSet.FieldByName('TPREGIMEIBSCBS').AsInteger;
+
+    if ADataSet.FieldByName('VIBSSN').IsNull then
+      Fvibssn := Null
+    else
+      Fvibssn := ADataSet.FieldByName('VIBSSN').AsFloat;
+
+    if ADataSet.FieldByName('VCBSSN').IsNull then
+      Fvcbssn := Null
+    else
+      Fvcbssn := ADataSet.FieldByName('VCBSSN').AsFloat;
+
+    if ADataSet.FieldByName('PC_CORTE_SIT').IsNull then
+      Fpc_corte_sit := Null
+    else
+      Fpc_corte_sit := ADataSet.FieldByName('PC_CORTE_SIT').AsInteger;
   end
   else
   begin
@@ -1217,7 +1248,6 @@ begin
     if Assigned(ADataSet.FindField('RET_FED'                 )) then Fret_fed                      := ADataSet.FieldByName('RET_FED').AsInteger;
     if Assigned(ADataSet.FindField('COD_CLI_PED'             )) then Fcod_cli_ped                  := ADataSet.FieldByName('COD_CLI_PED').AsInteger;
     if Assigned(ADataSet.FindField('OP_INTERNA_ID'           )) then Fop_interna_id                := Trim(ADataSet.FieldByName('OP_INTERNA_ID').AsString);
-    if Assigned(ADataSet.FindField('DFE_TRIB_IGNORAR'        )) then Fdfe_trib_ignorar             := ADataSet.FieldByName('DFE_TRIB_IGNORAR').AsInteger;
     if Assigned(ADataSet.FindField('CMUNFG'                  )) then Fcmunfg                       := ADataSet.FieldByName('CMUNFG').AsInteger;
     if Assigned(ADataSet.FindField('CMUNFGIBS'               )) then Fcmunfgibs                    := ADataSet.FieldByName('CMUNFGIBS').AsInteger;
     if Assigned(ADataSet.FindField('DPREVENTREGA'            )) then Fdpreventrega                 := ADataSet.FieldByName('DPREVENTREGA').AsDateTime;
@@ -1247,6 +1277,38 @@ begin
     if Assigned(ADataSet.FindField('VCBSESTCRED'             )) then Fvcbsestcred                  := ADataSet.FieldByName('VCBSESTCRED').AsFloat;
     if Assigned(ADataSet.FindField('VIS'                     )) then Fvis                          := ADataSet.FieldByName('VIS').AsFloat;
     if Assigned(ADataSet.FindField('CINDOP'                  )) then Fcindop                       := Trim(ADataSet.FieldByName('CINDOP').AsString);
+
+    if Assigned(ADataSet.FindField('TPREGIMEIBSCBS')) then
+    begin
+      if ADataSet.FieldByName('TPREGIMEIBSCBS').IsNull then
+        Ftpregimeibscbs := Null
+      else
+        Ftpregimeibscbs := ADataSet.FieldByName('TPREGIMEIBSCBS').AsInteger;
+    end;
+
+    if Assigned(ADataSet.FindField('VIBSSN')) then
+    begin
+      if ADataSet.FieldByName('VIBSSN').IsNull then
+        Fvibssn := Null
+      else
+        Fvibssn := ADataSet.FieldByName('VIBSSN').AsFloat;
+    end;
+
+    if Assigned(ADataSet.FindField('VCBSSN')) then
+    begin
+      if ADataSet.FieldByName('VCBSSN').IsNull then
+        Fvcbssn := Null
+      else
+        Fvcbssn := ADataSet.FieldByName('VCBSSN').AsFloat;
+    end;
+
+    if Assigned(ADataSet.FindField('PC_CORTE_SIT')) then
+    begin
+      if ADataSet.FieldByName('PC_CORTE_SIT').IsNull then
+        Fpc_corte_sit := Null
+      else
+        Fpc_corte_sit := ADataSet.FieldByName('PC_CORTE_SIT').AsInteger;
+    end;
   end;
 end;
 
@@ -1504,7 +1566,6 @@ begin
     ADataSet.ParamByName('RET_FED').AsInteger                 := Fret_fed;
     ADataSet.ParamByName('COD_CLI_PED').AsInteger             := Fcod_cli_ped;
     ADataSet.ParamByName('OP_INTERNA_ID').AsString            := Copy(Fop_interna_id           , 1, 36);
-    ADataSet.ParamByName('DFE_TRIB_IGNORAR').AsInteger        := Fdfe_trib_ignorar;
     ADataSet.ParamByName('CMUNFG').AsInteger                  := Fcmunfg;
     ADataSet.ParamByName('CMUNFGIBS').AsInteger               := Fcmunfgibs;
     ADataSet.ParamByName('DPREVENTREGA').AsDateTime           := Fdpreventrega;
@@ -1534,6 +1595,26 @@ begin
     ADataSet.ParamByName('VCBSESTCRED').AsFloat               := Fvcbsestcred;
     ADataSet.ParamByName('VIS').AsFloat                       := Fvis;
     ADataSet.ParamByName('CINDOP').AsString                   := Copy(Fcindop, 1, 6);
+
+    if VarIsNull(Ftpregimeibscbs) then
+      ADataSet.ParamByName('TPREGIMEIBSCBS').Value := Null
+    else
+      ADataSet.ParamByName('TPREGIMEIBSCBS').AsInteger := Ftpregimeibscbs;
+
+    if VarIsNull(Fvibssn) then
+      ADataSet.ParamByName('VIBSSN').Value := Null
+    else
+      ADataSet.ParamByName('VIBSSN').AsFloat := Fvibssn;
+
+    if VarIsNull(Fvcbssn) then
+      ADataSet.ParamByName('VCBSSN').Value := Null
+    else
+      ADataSet.ParamByName('VCBSSN').AsFloat := Fvcbssn;
+
+    if VarIsNull(Fpc_corte_sit) then
+      ADataSet.ParamByName('PC_CORTE_SIT').Value := Null
+    else
+      ADataSet.ParamByName('PC_CORTE_SIT').AsInteger := Fpc_corte_sit;
   end
   else
   begin
@@ -1785,7 +1866,6 @@ begin
     if Assigned(ADataSet.Params.FindParam('RET_FED'                 )) then   ADataSet.ParamByName('RET_FED').AsInteger                 := Fret_fed;
     if Assigned(ADataSet.Params.FindParam('COD_CLI_PED'             )) then   ADataSet.ParamByName('COD_CLI_PED').AsInteger             := Fcod_cli_ped;
     if Assigned(ADataSet.Params.FindParam('OP_INTERNA_ID'           )) then   ADataSet.ParamByName('OP_INTERNA_ID').AsString            := Copy(Fop_interna_id           , 1, 36);
-    if Assigned(ADataSet.Params.FindParam('DFE_TRIB_IGNORAR'        )) then   ADataSet.ParamByName('DFE_TRIB_IGNORAR').AsInteger        := Fdfe_trib_ignorar;
     if Assigned(ADataSet.Params.FindParam('CMUNFG'                  )) then   ADataSet.ParamByName('CMUNFG').AsInteger                  := Fcmunfg;
     if Assigned(ADataSet.Params.FindParam('CMUNFGIBS'               )) then   ADataSet.ParamByName('CMUNFGIBS').AsInteger               := Fcmunfgibs;
     if Assigned(ADataSet.Params.FindParam('DPREVENTREGA'            )) then   ADataSet.ParamByName('DPREVENTREGA').AsDateTime           := Fdpreventrega;
@@ -1815,6 +1895,38 @@ begin
     if Assigned(ADataSet.Params.FindParam('VCBSESTCRED'             )) then   ADataSet.ParamByName('VCBSESTCRED').AsFloat               := Fvcbsestcred;
     if Assigned(ADataSet.Params.FindParam('VIS'                     )) then   ADataSet.ParamByName('VIS').AsFloat                       := Fvis;
     if Assigned(ADataSet.Params.FindParam('CINDOP'                  )) then   ADataSet.ParamByName('CINDOP').AsString                   := Copy(Fcindop, 1, 6);
+
+    if Assigned(ADataSet.Params.FindParam('TPREGIMEIBSCBS')) then
+    begin
+      if VarIsNull(Ftpregimeibscbs) then
+        ADataSet.ParamByName('TPREGIMEIBSCBS').Value := Null
+      else
+        ADataSet.ParamByName('TPREGIMEIBSCBS').AsInteger := Ftpregimeibscbs;
+    end;
+
+    if Assigned(ADataSet.Params.FindParam('VIBSSN')) then
+    begin
+      if VarIsNull(Fvibssn) then
+        ADataSet.ParamByName('VIBSSN').Value := Null
+      else
+        ADataSet.ParamByName('VIBSSN').AsFloat := Fvibssn;
+    end;
+
+    if Assigned(ADataSet.Params.FindParam('VCBSSN')) then
+    begin
+      if VarIsNull(Fvcbssn) then
+        ADataSet.ParamByName('VCBSSN').Value := Null
+      else
+        ADataSet.ParamByName('VCBSSN').AsFloat := Fvcbssn;
+    end;
+
+    if Assigned(ADataSet.Params.FindParam('PC_CORTE_SIT')) then
+    begin
+      if VarIsNull(Fpc_corte_sit) then
+        ADataSet.ParamByName('PC_CORTE_SIT').Value := Null
+      else
+        ADataSet.ParamByName('PC_CORTE_SIT').AsInteger := Fpc_corte_sit;
+    end;
   end;
 end;
 

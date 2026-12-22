@@ -51380,7 +51380,7 @@ begin
 
   if (trim(vDadosIni.vEmp.vRegime) = 'LUCRO REAL')
   	or (trim(vDadosIni.vEmp.vRegime) = 'LUCRO PRESUMIDO')
-    or (trim(vDadosIni.vEmp.vRegime) = 'SIMPLES / EXCESSO') then
+    or (Pos('SIMPLES / EXCESSO', vDadosIni.vEmp.vRegime) > 0) then
   begin
   	if (trim(vunidade_prod) <> trim(vunidade)) then
       if SqlOpen(' select first 1 nped from pedvenda_prod ' +

@@ -29,6 +29,7 @@ begin
   Result.RegisterField('DataCadastro', 'DATA_CADASTRO', 'Data de cadastro');
   Result.RegisterField('DataAlteracao', 'DATA_ALTERACAO', 'Data de alteração');
   Result.RegisterField('Ativo', 'ATIVO', 'Ativo');
+  Result.RegisterField('CAtivSN', 'CATIVSN', 'Atividade do Simples Nacional');
 
   // Atributos sem vinculo com a tabela
   Result.RegisterAttributeOnly('Condicoes', 'Condições de aplicabilidade');

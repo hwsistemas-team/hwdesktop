@@ -11,18 +11,15 @@ uses
   SalvarRegraFiscalIbsCbsTypesUnit;
 
 type
-  {$IFDEF INTF_ON}
+  // TODO contrato: converter para interface (ver handoff INTF_ON)
+  (*
   ISalvarRegraFiscalIbsCbsUseCase = interface
     ['{8706C460-D4E2-48F5-999C-357F3BD2DCCB}']
     function Executar(Input: SalvarRegraFiscalIbsCbsUseCaseInput): CreateEntityUseCaseOutPut;
   end;
-  {$ENDIF}
+  *)
 
-  {$IFDEF INTF_ON}
-  SalvarRegraFiscalIbsCbsUseCase = class(BaseUseCase, ISalvarRegraFiscalIbsCbsUseCase)
-  {$ELSE}
   SalvarRegraFiscalIbsCbsUseCase = class(BaseUseCase)
-  {$ENDIF}
   private
     FRegrasFiscaisIbsCbsRepo: IRegrasFiscaisIbsCbsRepository;
     FTratamentoClassificacaoRepo: ITratamentoClassificacaoRepository;

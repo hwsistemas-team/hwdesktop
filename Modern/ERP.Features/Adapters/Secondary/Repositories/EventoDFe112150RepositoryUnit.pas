@@ -7,11 +7,7 @@ uses
   BaseRepositoryUnit;
 
 type
-  {$IFDEF INTF_ON}
-  EventoDFe112150Repository = class(BaseRepository, IEventoDFe112150Repository)
-  {$ELSE}
   EventoDFe112150Repository = class(IEventoDFe112150Repository)
-  {$ENDIF}
   public
     procedure Inserir(const AEventoId: string; ADataPrevisaoEntrega: TDate); override;
     procedure Atualizar(const AEventoId: string; ADataPrevisaoEntrega: TDate); override;

@@ -869,7 +869,6 @@ type
     ComboBoxMunicipiosFrame2: TComboBoxMunicipiosFrame;
     N5: TMenuItem;
     Frete1: TMenuItem;
-    ckIgnorarTributosRTC: TDBCheckBox;
     ComboBoxOpInternasFrame1: TComboBoxOpInternasFrame;
     pnFreteCampos: TPanel;
     edMemoAlertasSefaz: TMemo;
@@ -2112,7 +2111,7 @@ end;
 procedure TfrmCadNFCe.bt_v2_menu_pagamentoClick(Sender: TObject);
 begin
   inherited;
-  if NFCe.ffloat('vnf') = 0 then
+  if NFCe.ValorTotalNFCe = 0 then
     v2_titulo_alerta('Sem valor para pagar')
   else
   begin
@@ -2438,6 +2437,9 @@ end;
 
 procedure TfrmCadNFCe.ComboBoxOpInternasFrameChange(Sender: TObject;
   OpInterna: OperacaoInternaEtd);
+var
+  NovoId: string;
+  OpInternaAnterior: string;
 begin
   if Sender = ComboBoxOpInternasFrame1 then
   begin
@@ -2445,9 +2447,25 @@ begin
       Exit;
 
     if OpInterna = nil then
+      NovoId := ''
+    else
+      NovoId := OpInterna.Id;
+
+    OpInternaAnterior := Trim(NFCe.dataSet.FieldByName('op_interna_id').AsString);
+    if OpInternaAnterior = Trim(NovoId) then
+      Exit;
+
+    if not (NFCe.dataSet.State in [dsInsert, dsEdit]) then
+      if NFCe.dataSet.State = dsBrowse then
+        NFCe.dataSet.Edit;
+
+    if NovoId = '' then
       NFCe.dataSet.FieldByName('op_interna_id').Clear()
     else
-      NFCe.dataSet.FieldByName('op_interna_id').AsString := OpInterna.Id;
+      NFCe.dataSet.FieldByName('op_interna_id').AsString := NovoId;
+
+    if NFCe.Itens.dataSet.RecordCount > 0 then
+      NFCe.SalvarOperacaoInterna;
   end;
 end;
 
@@ -2735,7 +2753,7 @@ begin
     btCancelaPagamento.Click; // reset
 
   //if not (NFCe.EmEmissaoEx and NFCe.ConfigNFCe.Pedido.AutorizarComPgtoAuto) then
-    if (NFCe.Pagamento.ValorTotal >= NFCe.ffloat('vnf')) and (NFCe.ConfigNFCe.Regras.EmitirAposCompletarPagamentos) then
+    if (NFCe.Pagamento.ValorTotal >= NFCe.ValorTotalNFCe) and (NFCe.ConfigNFCe.Regras.EmitirAposCompletarPagamentos) then
       btAtalhoEmitir.Click;
 end;
 
@@ -3294,13 +3312,13 @@ begin
     with NFCe.ValidacaoQualquerAlteracao do
       if not Permitido then
         v2_titulo_alerta('[NFCe está %s %s%s]', [Status, Situacao, IfThen(TpEmiss = '9', ' Em Contingência')])
-      else if RoundTo(NFCe.Pagamento.ValorTotal, -2) >= NFCe.ffloat('vnf', -2) then
+      else if RoundTo(NFCe.Pagamento.ValorTotal, -2) >= RoundTo(NFCe.ValorTotalNFCe, -2) then
         v2_titulo_alerta('Valor dos pagamentos já atingiu o valor da NFC')
       else
       begin
         v2_titulo_alerta('Pagamentos [' + NFCe.Pagamento.TipoPagamento.fstr('nome_ctrl') + ']');
         currpag_reset;
-        currpag.Valor := NFCe.ffloat('vnf') - NFCe.Pagamento.ValorTotal;
+        currpag.Valor := NFCe.ValorTotalNFCe - NFCe.Pagamento.ValorTotal;
         currpag_to_form_pagamento;
         v2_form_pagamento_configura;
         THackWinControl(pn_v2_pag_valores).SelectFirst;
@@ -4523,7 +4541,7 @@ begin
       v2_titulo_error(NFCe.Pagamento.vMensagemErro)
     else
     begin
-      if NFCe.Pagamento.ValorTotal >= NFCe.ffloat('vnf') then
+      if NFCe.Pagamento.ValorTotal >= NFCe.ValorTotalNFCe then
       begin
         if NFCe.ConfigNFCe.Regras.EmitirAposCompletarPagamentos then
           v2_emitir
@@ -4667,18 +4685,18 @@ procedure TfrmCadNFCe.EventoAtualizarTotalPagamento;
 begin
   if NFCe.EmissaoRapida then
   begin
-    lb_v2_pag_vnf.Caption        := StrNumber(NFCe.ffloat('vnf'));
+    lb_v2_pag_vnf.Caption        := StrNumber(NFCe.ValorTotalNFCe);
     lb_v2_pag_pgto.Caption       := StrNumber(NFCe.Pagamento.ValorTotal);
-    lb_v2_pag_falta.Caption      := StrNumber(Abs(NFCe.Pagamento.ValorTotal - NFCe.ffloat('vnf')));
-    lb_v2_pag_trocofalta.Caption := IfThen(NFCe.Pagamento.ValorTotal > NFCe.ffloat('vnf'), 'Troco  ', 'Falta  ');
-    pn_v2_pag_concluido.Visible  := (RoundTo(NFCe.Pagamento.ValorTotal, -2) >= NFCe.ffloat('vnf', -2)) and (NFCe.fdif('situacao_nfce', sitAutorizada));
+    lb_v2_pag_falta.Caption      := StrNumber(Abs(NFCe.Pagamento.ValorTotal - NFCe.ValorTotalNFCe));
+    lb_v2_pag_trocofalta.Caption := IfThen(NFCe.Pagamento.ValorTotal > NFCe.ValorTotalNFCe, 'Troco  ', 'Falta  ');
+    pn_v2_pag_concluido.Visible  := (RoundTo(NFCe.Pagamento.ValorTotal, -2) >= RoundTo(NFCe.ValorTotalNFCe, -2)) and (NFCe.fdif('situacao_nfce', sitAutorizada));
     pn_v2_pag_concluido.Top      := -1;
   end
   else
   begin
     edPagamentValorTotal.AsValue := NFCe.Pagamento.ValorTotal;
-    edValorQueFaltaPagamento.AsValue := Abs(NFCe.dataSet.FieldByName('vnf').AsFloat - edPagamentValorTotal.AsValue);
-    Panel38.Caption := IfThen((NFCe.dataSet.FieldByName('vnf').AsFloat - edPagamentValorTotal.AsValue) < 0, 'Troco', 'Falta');
+    edValorQueFaltaPagamento.AsValue := Abs(NFCe.ValorTotalNFCe - edPagamentValorTotal.AsValue);
+    Panel38.Caption := IfThen((NFCe.ValorTotalNFCe - edPagamentValorTotal.AsValue) < 0, 'Troco', 'Falta');
   end;
 end;
 
@@ -4721,12 +4739,7 @@ end;
 procedure TfrmCadNFCe.EventoNFCeFieldChange(Sender: TField);
 begin
   if Sender.FieldName = 'CMUNFGIBS' then
-    ComboBoxMunicipiosFrame2.SetCodigoIBGE( Sender.AsInteger )
-  else if Sender.FieldName = 'DFE_TRIB_IGNORAR' then
-  begin
-    if (YesNoEnum(NFCe.fint('dfe_trib_ignorar')) = ynNo) and NFCe.fempty('op_interna_id') then
-      ShowAtencao('Operação interna padrão não configurada. Por favor acesse o cadastro de Operações Internas e configure');
-  end;
+    ComboBoxMunicipiosFrame2.SetCodigoIBGE( Sender.AsInteger );
 end;
 
 procedure TfrmCadNFCe.FormClose(Sender: TObject; var Action: TCloseAction);
@@ -5144,6 +5157,9 @@ begin
       if NFCe.dataSet.FieldByName('COD_NFCE').AsInteger = DadosForm.CodNFCeAtiva then
         if DadosForm.EmCadastro then
         begin
+          if NFCe.dataSet.Active and (not NFCe.dataSet.IsEmpty) and
+            (NFCe.dataSet.FieldByName('cod_nfce').AsInteger > 0) then
+            NFCe.dataSet.RefreshRecord;
           NFCe.Edit;
           montarComponentes;
           PageControl1.ActivePage := TabSheet1;
@@ -5496,14 +5512,14 @@ begin
     EventoChangeStatusNFC;
     EventoAtualizarTotalPagamento;
 
-    ckIgnorarTributosRTC.Enabled := NFCe.Auditor.Habilitar.InibirMensagens.Processo('NFC046', 'NUM NF '+ NFCe.fstr('NUM_NF'), NFCe.fstr('COD_NFCE')).Permitido;
-
     ComboBoxMunicipiosFrame2.Setup( TSetupComboBoxMunicipiosFrame.Create(
       NFCe.fint('cmunfgibs'), False, True
     ));
 
-    ComboBoxOpInternasFrame1.Visible := not NFCe.fnull('dfe_trib_ignorar') and (YesNoEnum(NFCe.fint('dfe_trib_ignorar')) = ynNo);
-    edNaturezaOperacao.Visible := not ComboBoxOpInternasFrame1.Visible;
+    // NFC-e e sempre emissao propria e saida: a operacao interna e
+    // obrigatoria (S1-S7) ou facultativa (S0/S8), sempre visivel.
+    ComboBoxOpInternasFrame1.Visible := True;
+    edNaturezaOperacao.Visible := False;
     lbOperacao.Caption := IfThen(edNaturezaOperacao.Visible, 'Natureza de Operação', 'Operação Interna');
 
     if ComboBoxOpInternasFrame1.Visible then
@@ -5543,7 +5559,6 @@ begin
 
     NFCe.FieldChangeEvnt := EventoNFCeFieldChange;
     NFCe.RegisterNotificationToField('CMUNFGIBS');
-    NFCe.RegisterNotificationToField('DFE_TRIB_IGNORAR');
   end;
 end;
 
@@ -6869,6 +6884,10 @@ begin
 
   nfce_v2_change_imagem_prod(nil);
 
+  if NFCe.dataSet.Active and (not NFCe.dataSet.IsEmpty) and
+    (NFCe.dataSet.FieldByName('cod_nfce').AsInteger > 0) then
+    NFCe.dataSet.RefreshRecord;
+
   if not NFCe.Edit then
     exit;
 
@@ -7023,8 +7042,9 @@ begin
   inherited;
   if pageDadosNFCe.ActivePage.Name = tsCabecalho.Name then
   begin
-    ComboBoxOpInternasFrame1.Visible := not NFCe.fnull('dfe_trib_ignorar') and (YesNoEnum(NFCe.fint('dfe_trib_ignorar')) = ynNo);
-    edNaturezaOperacao.Visible := not ComboBoxOpInternasFrame1.Visible;
+    // Operacao interna obrigatoria (S1-S7) ou facultativa (S0/S8).
+    ComboBoxOpInternasFrame1.Visible := True;
+    edNaturezaOperacao.Visible := False;
     lbOperacao.Caption := IfThen(edNaturezaOperacao.Visible, 'Natureza de Operação', 'Operação Interna');
 
     if ComboBoxOpInternasFrame1.Visible then
@@ -7805,6 +7825,10 @@ begin
       Exit;
     end;
     
+    if NFCe.dataSet.Active and (not NFCe.dataSet.IsEmpty) and
+      (NFCe.dataSet.FieldByName('cod_nfce').AsInteger > 0) then
+      NFCe.dataSet.RefreshRecord;
+
     if not NFCe.Edit then
       exit;
 

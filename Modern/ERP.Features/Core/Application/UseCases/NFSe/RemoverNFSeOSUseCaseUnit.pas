@@ -59,8 +59,12 @@ begin
 			Tributos.Free();
 		end;
 
-	except on E: Exception do
-    raise EValidacaoNegocio.Create( 'Erro de execução: ' + E.Message );
+	except
+    on EValidacaoNegocio do
+      raise;
+
+    on E: Exception do
+      raise EValidacaoNegocio.Create( 'Erro de execução: ' + E.Message );
 	end;
 end;
 

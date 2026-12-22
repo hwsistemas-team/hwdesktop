@@ -86,7 +86,10 @@ type
 
 function DataDeTeste(AAno, AMes, ADia: Word): TDate;
 function NovaVigenciaDeTeste(const AId: string; AEmpresaId: Integer; AInicio: TDate;
-  const AFim: TDateTime; ARegime: RegimeApuracaoSimples): RegimeSimplesEtd;
+  const AFim: TDateTime; ARegime: RegimeApuracaoSimples): RegimeSimplesEtd; overload;
+function NovaVigenciaDeTeste(const AId: string; AEmpresaId: Integer; AInicio: TDate;
+  const AFim: TDateTime; ARegime: RegimeApuracaoSimples;
+  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples): RegimeSimplesEtd; overload;
 
 implementation
 
@@ -98,8 +101,24 @@ begin
   Result := EncodeDate(AAno, AMes, ADia);
 end;
 
+function TipoRegimeIbsCbsPadraoParaTeste(ARegime: RegimeApuracaoSimples): TipoRegimeIbsCbsSimples;
+begin
+  if ARegime = rasAmbosRegulares then
+    Result := trisSnRegimeRegular
+  else
+    Result := trisNaoInformado;
+end;
+
 function NovaVigenciaDeTeste(const AId: string; AEmpresaId: Integer; AInicio: TDate;
   const AFim: TDateTime; ARegime: RegimeApuracaoSimples): RegimeSimplesEtd;
+begin
+  Result := NovaVigenciaDeTeste(AId, AEmpresaId, AInicio, AFim, ARegime,
+    TipoRegimeIbsCbsPadraoParaTeste(ARegime));
+end;
+
+function NovaVigenciaDeTeste(const AId: string; AEmpresaId: Integer; AInicio: TDate;
+  const AFim: TDateTime; ARegime: RegimeApuracaoSimples;
+  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples): RegimeSimplesEtd;
 var
   fim: DateNullable;
 begin
@@ -109,12 +128,14 @@ begin
     fim := DateNullable.Create(AFim);
 
   Result := RegimeSimplesEtd.Create(AId, AEmpresaId, AInicio, fim, ARegime, 0, 0);
+  Result.TpRegimeIbsCbs := ATpRegimeIbsCbs;
 end;
 
 function CopiarVigencia(const AOrigem: RegimeSimplesEtd): RegimeSimplesEtd;
 begin
   Result := RegimeSimplesEtd.Create(AOrigem.Id, AOrigem.CodEmpresa, AOrigem.InicioVigencia,
     AOrigem.FimVigencia, AOrigem.Regime, AOrigem.DataCadastro, AOrigem.DataAlteracao);
+  Result.TpRegimeIbsCbs := AOrigem.TpRegimeIbsCbs;
 end;
 
 function MesmoFim(const AAtual, AAutorizado: DateNullable): Boolean;
@@ -214,6 +235,7 @@ begin
   Inc(FProximoId);
   gravada := RegimeSimplesEtd.Create('NOVO-' + IntToStr(FProximoId), AVigencia.CodEmpresa,
     AVigencia.InicioVigencia, AVigencia.FimVigencia, AVigencia.Regime, Now, Now);
+  gravada.TpRegimeIbsCbs := AVigencia.TpRegimeIbsCbs;
   FVigencias.Add(gravada);
   Result := CopiarVigencia(gravada);
 end;

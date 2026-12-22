@@ -3131,6 +3131,28 @@ object dtmNF: TdtmNF
       EditMask = '!999999;0;_'
       Size = 6
     end
+    object cdsNfTPREGIMEIBSCBS: TSmallintField
+      DisplayLabel = 'Tipo de regime IBS/CBS'
+      FieldName = 'TPREGIMEIBSCBS'
+    end
+    object cdsNfVIBSSN: TBCDField
+      DisplayLabel = 'Valor IBS Simples Nacional'
+      FieldName = 'VIBSSN'
+      DisplayFormat = '#,##0.00'
+      Precision = 18
+      Size = 2
+    end
+    object cdsNfVCBSSN: TBCDField
+      DisplayLabel = 'Valor CBS Simples Nacional'
+      FieldName = 'VCBSSN'
+      DisplayFormat = '#,##0.00'
+      Precision = 18
+      Size = 2
+    end
+    object cdsNfPC_CORTE_SIT: TSmallintField
+      DisplayLabel = 'Situa'#231#227'o do corte PIS/COFINS'
+      FieldName = 'PC_CORTE_SIT'
+    end
   end
   object dsNf: TDataSource
     AutoEdit = False

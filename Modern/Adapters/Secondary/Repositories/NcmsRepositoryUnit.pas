@@ -10,12 +10,8 @@ uses
   TipoTributoEnumUnit,
   TipoComunsUnit;
 
-type                                                                
-  {$IFDEF INTF_ON}
-  NcmsRepository = class(CacheableRepository, INcmRepository)
-  {$ELSE}
+type
   NcmsRepository = class(INcmsRepository)
-  {$ENDIF}
   private
     function CreateItemFromQuery(Q: QueryResult): NcmEtd;
   public

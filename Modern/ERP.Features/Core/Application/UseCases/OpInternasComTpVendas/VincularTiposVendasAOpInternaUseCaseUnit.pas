@@ -10,18 +10,15 @@ uses
   VincularTiposVendasAOpInternaInputUnit;
 
 type
-  {$IFDEF INTF_ON}
+  // TODO contrato: converter para interface (ver handoff INTF_ON)
+  (*
   IVincularTiposVendasAOpInternaUseCase = interface
     ['{21031AF1-53ED-4FFF-8225-0A35566E7CFE}']
     function Executar(Input: VincularTiposVendasAOpInternaInput): CreateEntityUseCaseOutPut;
   end;
-  {$ENDIF}
+  *)
 
-  {$IFDEF INTF_ON}
-  VincularTiposVendasAOpInternaUseCase = class(BaseUseCase, IVincularTiposVendasAOpInternaUseCase)
-  {$ELSE}
   VincularTiposVendasAOpInternaUseCase = class(BaseUseCase)
-  {$ENDIF}
   private
     FOpInternasComTpVendasRepo: IOpInternasComTpVendasRepository;
   public

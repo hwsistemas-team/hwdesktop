@@ -15,11 +15,14 @@ type
     edFimVigencia: TMaskEdit;
     lblRegime: TLabel;
     cbRegime: TComboBox;
+    lblTpRegimeIBSCBS: TLabel;
+    cbTpRegimeIBSCBS: TComboBox;
   private
     // A alteração recebe uma cópia independente do registro carregado; o frame libera o rascunho ao ser destruído,
     // junto com a aba.
     FRascunho: RegimeSimplesEtd;
     procedure CarregarOpcoesRegime;
+    procedure CarregarOpcoesTpRegimeIbsCbs;
     function GetPresenter: TRegimesSimplesNacionalCadastroPresenter;
     // Não valida nem grava: validação pertence ao domínio, a gravação ao apresentador.
     function AplicarCamposAoRascunho: Boolean;
@@ -54,9 +57,11 @@ begin
 
   // A base carrega o DFM antes deste trecho, portanto as opções podem ser montadas aqui.
   CarregarOpcoesRegime;
+  CarregarOpcoesTpRegimeIbsCbs;
 
   fraValidacao.Bind('InicioVigencia', edInicioVigencia, '');
   fraValidacao.Bind('Regime', cbRegime, '');
+  fraValidacao.Bind('TpRegimeIbsCbs', cbTpRegimeIBSCBS, '');
 end;
 
 destructor TfrmRegimesSimplesNacionalCadastroFrame.Destroy;
@@ -90,6 +95,18 @@ begin
   cbRegime.ItemIndex := Ord(rasNaoDefinido);
 end;
 
+procedure TfrmRegimesSimplesNacionalCadastroFrame.CarregarOpcoesTpRegimeIbsCbs;
+var
+  TipoRegime: TipoRegimeIbsCbsSimples;
+begin
+  cbTpRegimeIBSCBS.Items.Clear;
+  // O índice do item é o código do tipo; o item vazio representa "não informado".
+  cbTpRegimeIBSCBS.Items.Add('');
+  for TipoRegime := trisSnRegimeRegular to trisPendenteRegimeRegular do
+    cbTpRegimeIBSCBS.Items.Add(TipoRegimeIbsCbsSimplesDescricao(TipoRegime));
+  cbTpRegimeIBSCBS.ItemIndex := Ord(trisNaoInformado);
+end;
+
 procedure TfrmRegimesSimplesNacionalCadastroFrame.LimparCampos;
 begin
   edInicioVigencia.Enabled := True;
@@ -99,6 +116,9 @@ begin
 
   cbRegime.Enabled := True;
   cbRegime.ItemIndex := Ord(rasNaoDefinido);
+
+  cbTpRegimeIBSCBS.Enabled := True;
+  cbTpRegimeIBSCBS.ItemIndex := Ord(trisNaoInformado);
 
   fraValidacao.Limpar;
 end;
@@ -116,6 +136,7 @@ begin
     edFimVigencia.Clear;
 
   cbRegime.ItemIndex := RegimeApuracaoSimplesCodigo(AVigencia.Regime);
+  cbTpRegimeIBSCBS.ItemIndex := TipoRegimeIbsCbsSimplesCodigo(AVigencia.TpRegimeIbsCbs);
 end;
 
 function TfrmRegimesSimplesNacionalCadastroFrame.PrepararInclusao: Boolean;
@@ -141,6 +162,7 @@ begin
   FreeAndNil(FRascunho);
   FRascunho := RegimeSimplesEtd.Create(AVigencia.Id, AVigencia.CodEmpresa, AVigencia.InicioVigencia,
     AVigencia.FimVigencia, AVigencia.Regime, AVigencia.DataCadastro, AVigencia.DataAlteracao);
+  FRascunho.TpRegimeIbsCbs := AVigencia.TpRegimeIbsCbs;
 
   LimparCampos;
   PreencherCampos(FRascunho);
@@ -162,6 +184,7 @@ function TfrmRegimesSimplesNacionalCadastroFrame.AplicarCamposAoRascunho: Boolea
 var
   Inicio: TDate;
   Regime: RegimeApuracaoSimples;
+  TpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
 begin
   Result := False;
   if FRascunho = nil then
@@ -170,10 +193,12 @@ begin
   // Data incompleta vira zero e o domínio reporta o campo; a tela não corrige o que foi digitado.
   Inicio := DateService.FromLocalToDateDef(edInicioVigencia.Text, 0);
   Regime := RegimeApuracaoSimplesDeCodigo(cbRegime.ItemIndex);
+  TpRegimeIbsCbs := TipoRegimeIbsCbsSimplesDeCodigo(cbTpRegimeIBSCBS.ItemIndex);
 
   // O rascunho só é alterado depois que todos os campos foram lidos: uma leitura recusada não pode ser gravada.
   FRascunho.InicioVigencia := Inicio;
   FRascunho.Regime := Regime;
+  FRascunho.TpRegimeIbsCbs := TpRegimeIbsCbs;
   Result := True;
 end;
 
@@ -193,6 +218,8 @@ begin
     edInicioVigencia.SetFocus
   else if cbRegime.CanFocus then
     cbRegime.SetFocus
+  else if cbTpRegimeIBSCBS.CanFocus then
+    cbTpRegimeIBSCBS.SetFocus
   else
     Exit;
 

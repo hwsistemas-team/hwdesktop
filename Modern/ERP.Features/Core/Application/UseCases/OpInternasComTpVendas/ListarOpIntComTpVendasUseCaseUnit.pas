@@ -7,7 +7,8 @@ uses
   OpInternaComTpVendaEtdUnit, IOpInternasComTpVendasRepositoryUnit;
 
 type     
-  {$IFDEF INTF_ON}
+  // TODO contrato: converter para interface (ver handoff INTF_ON)
+  (*
   IListarOpInternasComTpVendasPorTpVendaUseCase = interface
     ['{E64BD40D-F54D-474C-8BE5-19AB59973D33}']
     function Executar(CodTpVenda: Integer; const TipoTpVenda: string): OpInternasComTpVendasEtd;
@@ -22,13 +23,9 @@ type
     ['{D5479C26-27FA-4BDC-95C7-6666D36CCCC3}']
     function Executar(const TipoVenda, TipoSigla: string; EmpresaId: Integer): OpInternasComTpVendasEtd;
   end;
-  {$ENDIF}
+  *)
 
-  {$IFDEF INTF_ON}
-  ListarOpInternasComTpVendasUseCase = class(BaseUseCase, IListarOpInternasComTpVendasPorTpVendaUseCase, IListarOpInternasComTpVendasPorOpInternaUseCase, IListarOpInternasComTpVendasPorVendaUseCase)
-  {$ELSE}
   ListarOpInternasComTpVendasUseCase = class(BaseUseCase)
-  {$ENDIF}
   private
     FOpInternaComTpVendaRepo: IOpInternasComTpVendasRepository;
   public

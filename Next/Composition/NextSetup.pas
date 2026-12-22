@@ -3,7 +3,7 @@ unit NextSetup;
 interface
 
 uses
-  System.SysUtils, FireDACDatabaseConnectionUnit,
+  System.SysUtils, FireDACDatabaseConnectionUnit, ISqlLoggerUnit, IErrorLoggerUnit,
   IDataBaseConnectionUnit, IDataSetReaderUnit, IDataSetSorterUnit,
   ISessionContextUnit, SessionContextUnit, Spring.Container,
   NextCallContract;
@@ -16,6 +16,8 @@ type
     FSessionContext: ISessionContext;
     FAdapter: FireDACDatabaseConnection;
     FReaderFactory: ISqlDataSetReaderFactory;
+    FErrorLogger: IErrorLogger;
+    FSqlLogger: ISqlLogger;
     FContainer: TContainer;
     FSessionSet: Boolean;
     FInfrastructureReady: Boolean;
@@ -49,8 +51,8 @@ uses
   // FireDAC.Phys.FB registra o driver Firebird usado na primeira conexao; FireDAC.DApt fornece TFDQuery/TFDTransaction.
   // System.Hash identifica o banco sem reter usuario ou senha.
   System.Hash, NextFeaturesComposition, Winapi.Windows, Winapi.SHFolder, Winapi.ShlObj, System.Classes,
-  RegistrarProcessosUseCaseUnit, FireDACDataSetSorterUnit, DatasetResultOperations,
-  IConfigReaderAndWriterUnit, IniConfigReaderAndWriterUnit, FileConfigUnit;
+  RegistrarProcessosUseCaseUnit, FireDACDataSetSorterUnit, DatasetResultOperations, SqlFileLoggerUnit,
+  IConfigReaderAndWriterUnit, IniConfigReaderAndWriterUnit, FileConfigUnit, FileErrorLoggerUnit, InicioVigenciaRtcUnit;
 
 const
   InvalidSessionMessage = 'O contexto da empresa nao foi aceito.';
@@ -103,6 +105,7 @@ begin
 
   // Consultas ativas dependem da conexao e da fabrica: o chamador deve liberar telas e leitores antes. O container sai
   // primeiro, depois a fabrica e por ultimo o adaptador, que possui a conexao.
+  InicioVigenciaRtc.Registrar(nil);
   Container := FContainer;
   FContainer := nil;
   if Container <> nil then
@@ -128,6 +131,9 @@ begin
     except
     end;
   end;
+
+  FreeAndNil(FErrorLogger);
+  FreeAndNil(FSqlLogger);
 end;
 
 procedure TNextSetup.SetSession(ACompanyCode: Integer; const AUserLogin: string);
@@ -186,7 +192,13 @@ begin
   begin
     ClearInfrastructure;
     try
+      FErrorLogger := FileErrorLogger.Create(FileConfig.Create(ExtractFilePath(ParamStr(0)), 'erros.log'));
+      FSqlLogger := SqlFileLogger.Create(FileConfig.Create(ExtractFilePath(ParamStr(0)) + 'log\',  ''));
+      FSqlLogger.SetOptions([loQuery, loParam]);
+
       FAdapter := FireDACDatabaseConnection.Create(nil);
+      FAdapter.SetLogger(FErrorLogger);
+      FAdapter.SetLogger(FSqlLogger);
       FAdapter.SetConnectionString(ConnectionString);
 
       // A fabrica reutiliza a conexao do adaptador, que o primeiro Initialize abre uma unica vez.
@@ -212,6 +224,9 @@ begin
       FContainer.Build;
 
       FAdapter.EnsureConnection;
+
+      // O Simples Nacional le o inicio do IBS/CBS pelo registro global da calculadora, ligado aqui ao Marco Fiscal.
+      InicioVigenciaRtc.Registrar(FContainer.Resolve<IInicioVigenciaRtcProvider>);
 
       FDatabaseFingerprint := DatabaseFingerprint;
       FInfrastructureReady := True;

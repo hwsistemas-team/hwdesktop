@@ -249,6 +249,42 @@ object NFSeFrame: TNFSeFrame
             MaxLength = 10
             TabOrder = 1
             Text = '  /  /    '
+            OnExit = edDataPrestacaoExit
+          end
+        end
+        object pnConferenciaCorte: TPanel
+          AlignWithMargins = True
+          Left = 3
+          Top = 33
+          Width = 809
+          Height = 27
+          Align = alTop
+          BevelOuter = bvNone
+          TabOrder = 8
+          Visible = False
+          object lbConferenciaCorte: TLabel
+            AlignWithMargins = True
+            Left = 3
+            Top = 3
+            Width = 152
+            Height = 21
+            Align = alLeft
+            Alignment = taRightJustify
+            AutoSize = False
+            Caption = 'Tratamento PIS/Cofins'
+            Layout = tlCenter
+          end
+          object edPCCorteSit: TComboBox
+            AlignWithMargins = True
+            Left = 161
+            Top = 3
+            Width = 318
+            Height = 21
+            Align = alLeft
+            Style = csDropDownList
+            ItemHeight = 13
+            TabOrder = 0
+            OnChange = edPCCorteSitChange
           end
         end
         object PanelResumo6: TPanel

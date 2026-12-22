@@ -7,7 +7,8 @@ uses
   EmpresaEtdUnit, IEmpresasRepositoryUnit;
 
 type    
-  {$IFDEF INTF_ON}
+  // TODO contrato: converter para interface (ver handoff INTF_ON)
+  (*
   IListarEmpresasPermitidasUseCase = interface
     ['{DD11B08C-9A96-433C-9094-3346503199BD}']
     function Executar(const Usuario: string): EmpresasEtd;
@@ -17,13 +18,9 @@ type
     ['{DA160A88-D21B-415C-951F-9CB1D6445B38}']
     function Executar(): EmpresasEtd;
   end;
-  {$ENDIF}
+  *)
                                          
-  {$IFDEF INTF_ON}
-  ListarEmpresasUseCase = class(BaseUseCase, IListarEmpresasPermitidasUseCase, IListarTodasEmpresasUseCase)
-  {$ELSE}
   ListarEmpresasUseCase = class(BaseUseCase)
-  {$ENDIF}
   private
     FEmpresaRepo: IEmpresasRepository;
   public

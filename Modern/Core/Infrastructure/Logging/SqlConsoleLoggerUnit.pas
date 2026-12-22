@@ -3,16 +3,12 @@ unit SqlConsoleLoggerUnit;
 interface
 
 uses
-  SysUtils, Classes, ISqlLoggerUnit, BaseSqlLoggerUnit;
+  SysUtils, Classes, BaseSqlLoggerUnit;
 
 type
   SqlConsoleLoggerEvent = procedure(const Value: string) of object;
                                                      
-  {$IFDEF INTF_ON}      
-  SqlConsoleLogger = class(BaseSqlLogger, ISqlLogger)
-  {$ELSE}                                            
   SqlConsoleLogger = class(BaseSqlLogger)
-  {$ENDIF}
   private
     FLogEvent: SqlConsoleLoggerEvent;
   protected

@@ -18,7 +18,6 @@ object frmEmpresaChecklistFrame: TfrmEmpresaChecklistFrame
     Width = 600
     Height = 110
     Align = alClient
-    IntegralHeight = False
     TabOrder = 0
   end
 end

@@ -175,7 +175,7 @@ inherited frmCadOperacoesInternas: TfrmCadOperacoesInternas
               end
               inherited SpeedButton11: TSpeedButton
                 Left = 178
-                Hint = 'Selecionar Opera'#231#227'o Interna padr'#227'o para NFCe'
+                Hint = 'Definir opera'#231#227'o interna padr'#227'o'
                 Glyph.Data = {
                   F6060000424DF606000000000000360000002800000018000000180000000100
                   180000000000C0060000120B0000120B00000000000000000000FFFFFFFFFFFF
@@ -340,6 +340,24 @@ inherited frmCadOperacoesInternas: TfrmCadOperacoesInternas
     inherited lbTextoProcessamento: TLabel
       Width = 477
       Height = 21
+    end
+  end
+  object popMenuOperacaoPadrao: TPopupMenu
+    object miNFCe: TMenuItem
+      Caption = 'NFC-e'
+      OnClick = miNFCeClick
+    end
+    object miAjusteICMSST: TMenuItem
+      Caption = 'Nota de ajuste de ICMS ST (restitui'#231#227'o/complemento)'
+      OnClick = miAjusteICMSSTClick
+    end
+    object miAjusteEstoque: TMenuItem
+      Caption = 'Nota de ajuste de estoque'
+      OnClick = miAjusteEstoqueClick
+    end
+    object miNfceComplementar: TMenuItem
+      Caption = 'NFC-e complementar'
+      OnClick = miNfceComplementarClick
     end
   end
 end

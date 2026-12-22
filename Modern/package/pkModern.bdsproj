@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <BorlandProject>
 	<PersonalityInfo>
 		<Option>
@@ -347,6 +347,7 @@
     ..\Fiscal.Calculos.SN\Core\Domain\Types\TipoAliquotaSimplesEnumUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Domain\Types\CodigoValidacaoSimplesUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Domain\Types\SimplesNacionalForaDoRecorteUnit.pas;
+    ..\Fiscal.Calculos.SN\Core\Domain\Types\CatalogoAtividadeSimplesInvalidoUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Domain\ValueObjects\DecimalCalculoNullableUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Domain\ValueObjects\DestinoValorSimplesNullableUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Domain\ValueObjects\MotivoEstadoSimplesDomainUnit.pas;
@@ -360,15 +361,18 @@
     ..\Fiscal.Calculos.SN\Core\Domain\Entities\TipoDfeCalculoSimplesUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Domain\Entities\TransicaoAliquotaCompraGovSimplesUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Domain\Entities\AtividadeSimplesNacionalUnit.pas;
+    ..\Fiscal.Calculos.SN\Core\Domain\Entities\AtividadeSimplesCatalogoUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Domain\Entities\TipoDfeAtividadeSimplesNacionalUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Domain\Entities\ClassificacaoTributariaSimplesUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Domain\Entities\TipoDfeSimplesUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Domain\Entities\ParametrizacaoSimplesNacionalUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Domain\Ports\IParametrizacaoSimplesNacionalRepositoryUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Domain\Ports\IClassificacaoTributariaSimplesRepositoryUnit.pas;
+    ..\Fiscal.Calculos.SN\Core\Domain\Ports\IAtividadeSimplesRepositoryUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Domain\Services\SimplesNacionalCalculoServiceUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Domain\Services\ParametroCalculoSimplesServiceUnit.pas;
 ..\Fiscal.Calculos.SN\Core\Domain\Services\EscolhaParAliquotasServiceUnit.pas;
+    ..\Fiscal.Calculos.SN\Core\Application\Services\AtividadeSimplesServiceUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Application\InputPorts\OperacaoSimplesNaoAssistidaInputUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Application\InputPorts\AliquotasEfetivasInputUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Application\OutputPorts\ErroDetalheUnit.pas;
@@ -378,10 +382,12 @@
     ..\Fiscal.Calculos.SN\Core\Application\OutputPorts\TotalSimplesDomainUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Application\OutputPorts\OperacaoSimplesDomainUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Application\OutputPorts\ObservabilidadeSimplesDomainUnit.pas;
+    ..\Fiscal.Calculos.SN\Core\Application\OutputPorts\AtividadeSimplesDomainUnit.pas;
     ..\Fiscal.Calculos.SN\Core\Application\Services\ProcessadorItemSimplesUnit.pas;
 ..\Fiscal.Calculos.SN\Core\Application\Services\CalculoSimplesUnificadoServiceUnit.pas;
 ..\Fiscal.Calculos.SN\Core\Application\UseCases\SimplesNacionalNaoAssistidoServiceUnit.pas;
 ..\Fiscal.Calculos.SN\Adapters\Secondary\Repositories\ClassificacaoTributariaSimplesRepositoryUnit.pas;
+..\Fiscal.Calculos.SN\Adapters\Secondary\Repositories\AtividadeSimplesRepositoryUnit.pas;
 ..\Fiscal.Calculos.SN\Adapters\Secondary\Repositories\ParametrizacaoSimplesNacionalRepositoryUnit.pas;
 ..\Fiscal.Calculos.SN\Infrastructure\FiscalCalculosSNFactoryUnit.pas;
     ..\Fiscal.Calculos\Core\Domain\ValueObjects\DevolucaoTributosModelUnit.pas;
@@ -452,6 +458,8 @@
     ..\Core\Infrastructure\DI\ContainerUnit.pas;
     ..\ERP.Features\Infrastructure\ErpFeaturesFactoryUnit.pas;
     ..\ERP.Features\Infrastructure\ErpFeaturesRepoContainerUnit.pas;
+    ..\ERP.Features\Infrastructure\InicioVigenciaRtcMarcoFiscalProviderUnit.pas;
+    ..\ERP.Features\Core\Domain\Services\Fiscal\InicioVigenciaRtcResolverProviderUnit.pas;
     ..\Core\Infrastructure\Services\StringServiceUnit.pas;
     ..\Core\Infrastructure\Services\ArrayServiceUnit.pas;
     ..\Core\Infrastructure\Exceptions\EValidacaoNegocioUnit.pas;
@@ -463,6 +471,21 @@
     ..\ERP.Features\Core\Application\UseCases\OperacoesInternas\ObterOperacaoInternaPorIdUseCaseUnit.pas;
     ..\ERP.Features\Core\Application\UseCases\OperacoesInternas\SalvarOperacaoInternaUseCaseUnit.pas;
     ..\ERP.Features\Core\Application\UseCases\OperacoesInternas\RemoverOperacaoInternaUseCaseUnit.pas;
+    ..\ERP.Features\Core\Domain\Types\Fiscal\RegimeSimplesTypesUnit.pas;
+    ..\ERP.Features\Core\Domain\Entities\RegimeSimplesEtdUnit.pas;
+    ..\ERP.Features\Core\Domain\Metadata\RegimeSimplesMetadataUnit.pas;
+    ..\ERP.Features\Core\Domain\Ports\IRegimesSimplesRepositoryUnit.pas;
+    ..\ERP.Features\Adapters\Secondary\Repositories\RegimesSimplesRepositoryUnit.pas;
+    ..\ERP.Features\Core\Domain\Services\Fiscal\RegimeSimplesServiceUnit.pas;
+    ..\ERP.Features\Core\Domain\Services\Fiscal\RegimeSimplesValidacaoFactoryUnit.pas;
+    ..\ERP.Features\Core\Application\UseCases\SimplesNacional\ResolverRegimeSimplesUseCaseUnit.pas;
+    ..\ERP.Features\Core\Application\UseCases\SimplesNacional\ListarRegimesSimplesUseCaseUnit.pas;
+    ..\ERP.Features\Core\Domain\Types\Fiscal\AliquotasSimplesTypesUnit.pas;
+    ..\ERP.Features\Core\Domain\Entities\AliquotasEfetivasSimplesEtdUnit.pas;
+    ..\ERP.Features\Core\Application\UseCases\SimplesNacional\LinhaAliquotasSimplesModelUnit.pas;
+    ..\ERP.Features\Core\Domain\Ports\IAliquotasEfetivasSimplesRepositoryUnit.pas;
+    ..\ERP.Features\Adapters\Secondary\Repositories\AliquotasEfetivasSimplesRepositoryUnit.pas;
+    ..\ERP.Features\Core\Application\UseCases\SimplesNacional\ObterLinhaAliquotasSimplesUseCaseUnit.pas;
     ..\ERP.Features\Core\Domain\Entities\RegraFiscalIbsCbsEtdUnit.pas;
     ..\ERP.Features\Core\Domain\Ports\IRegrasFiscaisIbsCbsRepositoryUnit.pas;
     ..\ERP.Features\Adapters\Secondary\Repositories\RegrasFiscaisIbsCbsRepositoryUnit.pas;
@@ -537,6 +560,7 @@
     ..\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeIbsCbsCompraGovEtdUnit.pas;
     ..\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeIbsCbsTribRegEtdUnit.pas;
     ..\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeIbsCbsEtdUnit.pas;
+    ..\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeTribSNIbsCbsEtdUnit.pas;
     ..\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeImpostoSeletivoEtdUnit.pas;
     ..\ERP.Features\Core\Domain\Entities\TributosDFe\TributoDFeMonofasiaIbsCbsEtdUnit.pas;
     ..\ERP.Features\Core\Domain\Ports\ITributosDFeRepositoryUnit.pas;
@@ -549,6 +573,22 @@
     ..\ERP.Features\Core\Domain\Types\TipoRegraTributoDFeEnumUnit.pas;
     ..\ERP.Features\Core\Domain\Services\TributosDFe\TributosDFeServiceTypes.pas;
     ..\ERP.Features\Core\Domain\Services\TributosDFe\TributosDFeSerivceUnit.pas;
+    ..\ERP.Features\Core\Domain\Types\Fiscal\SituacaoSimplesDocumentoTypesUnit.pas;
+    ..\ERP.Features\Core\Domain\Types\Fiscal\CustoEntradaRtcTypesUnit.pas;
+    ..\ERP.Features\Core\Domain\Services\TributosDFe\SituacaoSimplesDocumentoServiceUnit.pas;
+    ..\ERP.Features\Core\Domain\Services\TributosDFe\CustoEntradaRtcServiceUnit.pas;
+    ..\ERP.Features\Core\Domain\Services\TributosDFe\ExigenciaGruposRtcServiceUnit.pas;
+    ..\ERP.Features\Core\Domain\Services\TributosDFe\TipoRegraInclusaoServiceUnit.pas;
+    ..\ERP.Features\Core\Domain\Services\TributosDFe\TributacaoSimplesMapperUnit.pas;
+    ..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarTotaisTributacaoSimplesServiceUnit.pas;
+    ..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarIbsSimplesRegimeEmissaoServiceUnit.pas;
+    ..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarIcmsItensEmissaoNFCeServiceUnit.pas;
+    ..\ERP.Features\Core\Domain\Services\TributosDFe\ValidarDevolucaoGruposRtcServiceUnit.pas;
+    ..\ERP.Features\Core\Application\UseCases\SimplesNacional\ResolverRegimeDocumentoUseCaseUnit.pas;
+    ..\ERP.Features\Core\Application\InputPorts\ResolverTributosRtcItemInputUnit.pas;
+    ..\ERP.Features\Core\Application\OutputPorts\ResolverTributosRtcItemResultUnit.pas;
+    ..\ERP.Features\Core\Application\UseCases\TributosDFe\ResolverTributosRtcItemUseCaseUnit.pas;
+    ..\ERP.Features\Core\Application\UseCases\TributosDFe\ObterAtividadeSimplesEmitenteUseCaseUnit.pas;
     ..\Core\Infrastructure\Services\GuidServiceUnit.pas;
     ..\Adapters\Secondary\Database\Firebird\IBXTransactionBaseUnit.pas;
     ..\Adapters\Secondary\Database\Firebird\IBXTransactionLegacyUnit.pas;
@@ -952,6 +992,7 @@
     ..\Fiscal.Calculos\Core\Domain\Services\ProcessamentoItemServiceNovoUnit.pas;
     ..\Fiscal.Calculos\Core\Domain\Services\RedutorCompraGovernamentalServiceUnit.pas;
     ..\Fiscal.Calculos\Core\Domain\Services\TransferenciaCBSServiceUnit.pas;
+    ..\Fiscal.Calculos\Core\Domain\Services\InicioVigenciaRtcUnit.pas;
     ..\Fiscal.Calculos\Core\Infrastructure\Exceptions\EValidacaoRTCUnit.pas;
     ..\Fiscal.Calculos\Core\Domain\Ports\ISituacaoTributariaRepositoryUnit.pas;
     ..\Fiscal.Calculos\Adapters\Secondary\Repositories\SituacaoTributariaRepositoryUnit.pas;

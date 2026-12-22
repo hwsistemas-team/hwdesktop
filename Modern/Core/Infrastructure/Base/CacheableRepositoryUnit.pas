@@ -46,16 +46,9 @@ begin
 end;
 
 destructor CacheableRepository.Destroy;
-begin  
-
-  {$IFDEF INTF_ON}
-  FCacheRecords := nil;
-  FCacheObjs    := nil;
-  {$ELSE}
+begin
   FreeAndNil(FCacheRecords);
   FreeAndNil(FCacheObjs);
-  {$ENDIF}
-
   inherited;
 end;
 
