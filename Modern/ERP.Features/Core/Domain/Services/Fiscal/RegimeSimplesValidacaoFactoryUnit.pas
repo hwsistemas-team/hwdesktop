@@ -30,7 +30,7 @@ begin
   Result.FieldD('InicioVigencia', AVigencia.InicioVigencia).IsRequired();
 
   if AVigencia.Regime = rasNaoDefinido then
-    Result.Add('Regime', 'Informe o regime de apuração do IBS e da CBS no Simples Nacional.');
+    Result.Add('Regime', 'Informe o regime de apuração do IBS/CBS no Simples Nacional.');
 
   if not (AVigencia.TpRegimeIbsCbs in [trisNaoInformado..trisPendenteRegimeRegular]) then
     Result.Add('TpRegimeIbsCbs', 'Informe um tipo de regime do IBS/CBS válido (não informado ou de 1 a 4).')
@@ -38,21 +38,21 @@ begin
   begin
     case AVigencia.TpRegimeIbsCbs of
       trisSnRegimeRegular, trisPendenteRegimeRegular:
-        if AVigencia.Regime <> rasAmbosRegulares then
+        if not (AVigencia.Regime in [rasAmbosRegulares, rasCbsNoDASIbsRegular]) then
           Result.Add('TpRegimeIbsCbs',
-            'Os tipos de regime do IBS/CBS 1 e 4 exigem o regime de apuração "IBS e CBS no regime regular".');
+            'Os tipos de regime do IBS/CBS 1 e 4 exigem o Regime IBS/CBS com valor 2 ou 3.');
       trisPendenteCrt1:
         if AVigencia.Regime <> rasIbsCbsNoDAS then
           Result.Add('TpRegimeIbsCbs',
-            'O tipo de regime do IBS/CBS 2 exige o regime de apuração "IBS e CBS no DAS".');
+            'O tipo de regime do IBS/CBS 2 exige o regime de apuração "IBS/CBS no DAS".');
       trisPendenteCrt2:
-        if AVigencia.Regime <> rasCbsNoDASIbsRegular then
+        if AVigencia.Regime <> rasIbsCbsNoDAS then
           Result.Add('TpRegimeIbsCbs',
-            'O tipo de regime do IBS/CBS 3 exige o regime de apuração "IBS regular e CBS no DAS".');
+            'O tipo de regime do IBS/CBS 3 exige o regime de apuração "IBS/CBS no DAS".');
       trisNaoInformado:
-        if AVigencia.Regime = rasAmbosRegulares then
+        if AVigencia.Regime in [rasAmbosRegulares, rasCbsNoDASIbsRegular] then
           Result.Add('TpRegimeIbsCbs',
-            'Sem tipo de regime do IBS/CBS informado, o regime de apuração deve ser "IBS e CBS no DAS" ou "IBS regular e CBS no DAS".');
+            'Sem tipo de regime do IBS/CBS informado, é exigido quando Regime IBS/CBS igual a 2 ou 3.');
     end;
   end;
 

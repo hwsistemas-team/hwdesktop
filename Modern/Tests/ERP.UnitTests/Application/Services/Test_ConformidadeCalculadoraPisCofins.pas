@@ -8,7 +8,7 @@ uses
   ICalculoBaseCalculoServiceUnit,
   CalcularBaseCalculoModelUnit,
   CalculoBaseCalculoServiceUnit,
-  CalculadoraFiscalLimitesUnit;
+  InicioVigenciaRtcUnit;
 
 type
   [TestFixture]
@@ -49,10 +49,13 @@ type
     procedure DeveDeduzirPisCofinsApenasAntesDe2027;
 
     [Test]
-    procedure DeveManterConstantesEspelhadasIgualAsDaCalculadora;
+    procedure DeveSeguirOMarcoDaVigenciaRtcPelaDataDoFatoGerador;
   end;
 
 implementation
+
+uses
+  FakeInicioVigenciaRtcProviderUnit;
 
 { TTestConformidadeCalculadoraPisCofins }
 
@@ -134,28 +137,28 @@ begin
   Assert.AreEqual(100.0, Double(FCalculadora.CalculaIbsCbs(Modelo(2027, 0, 0))), 0.0001);
 end;
 
-procedure TTestConformidadeCalculadoraPisCofins.DeveManterConstantesEspelhadasIgualAsDaCalculadora;
+procedure TTestConformidadeCalculadoraPisCofins.DeveSeguirOMarcoDaVigenciaRtcPelaDataDoFatoGerador;
+var
+  Fevereiro, Marco: BaseCalculoIbsCbsModel;
 begin
-  Assert.AreEqual(2027, ANO_LIMITE_PIS_COFINS_CALCULADORA);
-  Assert.AreEqual(2026, ANO_INICIO_IBS_CBS_CALCULADORA);
+  InicioVigenciaRtc.Registrar(TFakeInicioVigenciaRtcProvider.Create(EncodeDate(2027, 3, 1)));
+  try
+    Fevereiro := BaseCalculoIbsCbsModel.CreatePorData(EncodeDate(2027, 2, 28),
+      100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 14, 0, 0);
+    Marco := BaseCalculoIbsCbsModel.CreatePorData(EncodeDate(2027, 3, 1),
+      100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 14, 0, 0);
 
-  FCalculadora.CalculaIbsCbs(Modelo(ANO_LIMITE_PIS_COFINS_CALCULADORA - 1, 3, 14));
+    Assert.AreEqual(83.0, Double(FCalculadora.CalculaIbsCbs(Fevereiro)), 0.0001);
 
-  Assert.WillRaise(
-    procedure
-    begin
-      FCalculadora.CalculaIbsCbs(Modelo(ANO_LIMITE_PIS_COFINS_CALCULADORA, 3, 14));
-    end,
-    Exception);
-
-  Assert.WillRaise(
-    procedure
-    begin
-      FCalculadora.CalculaIbsCbs(Modelo(ANO_INICIO_IBS_CBS_CALCULADORA - 1, 0, 0));
-    end,
-    Exception);
-
-  FCalculadora.CalculaIbsCbs(Modelo(ANO_INICIO_IBS_CBS_CALCULADORA, 0, 0));
+    Assert.WillRaise(
+      procedure
+      begin
+        FCalculadora.CalculaIbsCbs(Marco);
+      end,
+      Exception);
+  finally
+    InicioVigenciaRtc.Registrar(nil);
+  end;
 end;
 
 initialization

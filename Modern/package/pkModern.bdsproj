@@ -458,6 +458,8 @@
     ..\Core\Infrastructure\DI\ContainerUnit.pas;
     ..\ERP.Features\Infrastructure\ErpFeaturesFactoryUnit.pas;
     ..\ERP.Features\Infrastructure\ErpFeaturesRepoContainerUnit.pas;
+    ..\ERP.Features\Infrastructure\InicioVigenciaRtcMarcoFiscalProviderUnit.pas;
+    ..\ERP.Features\Core\Domain\Services\Fiscal\InicioVigenciaRtcResolverProviderUnit.pas;
     ..\Core\Infrastructure\Services\StringServiceUnit.pas;
     ..\Core\Infrastructure\Services\ArrayServiceUnit.pas;
     ..\Core\Infrastructure\Exceptions\EValidacaoNegocioUnit.pas;
@@ -990,6 +992,7 @@
     ..\Fiscal.Calculos\Core\Domain\Services\ProcessamentoItemServiceNovoUnit.pas;
     ..\Fiscal.Calculos\Core\Domain\Services\RedutorCompraGovernamentalServiceUnit.pas;
     ..\Fiscal.Calculos\Core\Domain\Services\TransferenciaCBSServiceUnit.pas;
+    ..\Fiscal.Calculos\Core\Domain\Services\InicioVigenciaRtcUnit.pas;
     ..\Fiscal.Calculos\Core\Infrastructure\Exceptions\EValidacaoRTCUnit.pas;
     ..\Fiscal.Calculos\Core\Domain\Ports\ISituacaoTributariaRepositoryUnit.pas;
     ..\Fiscal.Calculos\Adapters\Secondary\Repositories\SituacaoTributariaRepositoryUnit.pas;

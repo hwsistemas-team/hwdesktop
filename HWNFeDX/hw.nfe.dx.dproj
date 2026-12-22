@@ -384,6 +384,7 @@
         <DCCReference Include="..\Modern\UI\Infrastructure\Types\MessageTransferType.pas"/>
         <DCCReference Include="..\Modern\UI\Infrastructure\Components\UIFormValidatorFactoryUnit.pas"/>
         <DCCReference Include="..\Modern\Fiscal.Calculos\Core\Domain\Services\SimpleStringDictionaryUnit.pas"/>
+        <DCCReference Include="..\Modern\Fiscal.Calculos\Core\Domain\Services\InicioVigenciaRtcUnit.pas"/>
         <DCCReference Include="..\Utils\USock.pas"/>
         <DCCReference Include="Modern\Exports\DFeDLLExport.pas"/>
         <DCCReference Include="..\Modern\ERP.Features\Core\Domain\Types\DFe\ResultadoOperacaoDFeUnit.pas"/>

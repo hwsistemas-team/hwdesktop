@@ -49,9 +49,12 @@ function InicioCustoRtcEntradas: TDate;
 
 implementation
 
+uses
+  InicioVigenciaRtcUnit;
+
 function InicioCustoRtcEntradas: TDate;
 begin
-  Result := EncodeDate(2027, 1, 1);
+  Result := InicioVigenciaRtc.DataIbsCbs;
 end;
 
 class function EntradaCustoRtc.Nova: EntradaCustoRtc;

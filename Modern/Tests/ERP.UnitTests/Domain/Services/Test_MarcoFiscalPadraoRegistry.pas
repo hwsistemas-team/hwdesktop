@@ -22,6 +22,12 @@ type
     procedure DeveRetornarPadraoDoCortePisCofinsComDatasDeProducaoEHomologacao;
 
     [Test]
+    procedure DeveRetornarPadraoDaVigenciaDoIbsCbsEmMarcoDe2027;
+
+    [Test]
+    procedure DeveRetornarPadraoDaVigenciaDoImpostoSeletivoEmMarcoDe2027;
+
+    [Test]
     procedure DeveRetornarFalsoParaChaveDesconhecida;
 
     [Test]
@@ -69,10 +75,34 @@ begin
     ChaveMarcoFiscal.Create(CHAVE_PISCOFINS_EXTINCAO_CORTE), Padrao));
 
   Assert.AreEqual(CHAVE_PISCOFINS_EXTINCAO_CORTE, Padrao.Chave);
-  Assert.AreEqual(EncodeDate(2027, 1, 1), Padrao.VigenciaProducao);
-  Assert.AreEqual(EncodeDate(2027, 1, 1), Padrao.VigenciaHomologacao);
-  Assert.AreEqual('2027-01-01', FormatDateTime('yyyy-mm-dd', Padrao.VigenciaProducao));
-  Assert.AreEqual('2027-01-01', FormatDateTime('yyyy-mm-dd', Padrao.VigenciaHomologacao));
+  Assert.AreEqual(EncodeDate(2027, 3, 1), Padrao.VigenciaProducao);
+  Assert.AreEqual(EncodeDate(2027, 3, 1), Padrao.VigenciaHomologacao);
+  Assert.AreEqual('2027-03-01', FormatDateTime('yyyy-mm-dd', Padrao.VigenciaProducao));
+  Assert.AreEqual('2027-03-01', FormatDateTime('yyyy-mm-dd', Padrao.VigenciaHomologacao));
+end;
+
+procedure TTestMarcoFiscalPadraoRegistry.DeveRetornarPadraoDaVigenciaDoIbsCbsEmMarcoDe2027;
+var
+  Padrao: MarcoFiscalPadrao;
+begin
+  Assert.IsTrue(MarcoFiscalPadraoRegistry.TentarObter(
+    ChaveMarcoFiscal.Create(CHAVE_RTC_IBSCBS_VIGENCIA), Padrao));
+
+  Assert.AreEqual('RTC.IBSCBS.VIGENCIA', Padrao.Chave);
+  Assert.AreEqual('2027-03-01', FormatDateTime('yyyy-mm-dd', Padrao.VigenciaProducao));
+  Assert.AreEqual('2027-03-01', FormatDateTime('yyyy-mm-dd', Padrao.VigenciaHomologacao));
+end;
+
+procedure TTestMarcoFiscalPadraoRegistry.DeveRetornarPadraoDaVigenciaDoImpostoSeletivoEmMarcoDe2027;
+var
+  Padrao: MarcoFiscalPadrao;
+begin
+  Assert.IsTrue(MarcoFiscalPadraoRegistry.TentarObter(
+    ChaveMarcoFiscal.Create(CHAVE_RTC_IS_VIGENCIA), Padrao));
+
+  Assert.AreEqual('RTC.IS.VIGENCIA', Padrao.Chave);
+  Assert.AreEqual('2027-03-01', FormatDateTime('yyyy-mm-dd', Padrao.VigenciaProducao));
+  Assert.AreEqual('2027-03-01', FormatDateTime('yyyy-mm-dd', Padrao.VigenciaHomologacao));
 end;
 
 procedure TTestMarcoFiscalPadraoRegistry.DeveRetornarFalsoParaChaveDesconhecida;

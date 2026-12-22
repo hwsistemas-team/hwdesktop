@@ -22,7 +22,7 @@ inherited frmRegimesSimplesNacionalCadastroFrame: TfrmRegimesSimplesNacionalCada
         Top = 12
         Width = 35
         Height = 13
-        Caption = 'Regime'
+        Caption = 'Regime do IBS/CBS'
       end
       object edInicioVigencia: TMaskEdit
         Left = 16
@@ -60,7 +60,7 @@ inherited frmRegimesSimplesNacionalCadastroFrame: TfrmRegimesSimplesNacionalCada
         Top = 56
         Width = 129
         Height = 13
-        Caption = 'Tipo de regime do IBS/CBS'
+        Caption = 'Regime Federal, Regime IBS CBS, Pendencia Simples (NFe/NFCe apenas)'
       end
       object cbTpRegimeIBSCBS: TComboBox
         Left = 16

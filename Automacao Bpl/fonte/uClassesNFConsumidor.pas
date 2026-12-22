@@ -962,6 +962,7 @@ uses uDtmNFConsumidor, uDtmAtivo, IBDatabase, Forms, Windows, SysUtils,
   IntegerNullableUnit,
   ValidacaoOutputUnit,
   MarcoFiscalTypesUnit,
+  InicioVigenciaRtcUnit,
   IDecisaoCortePisCofinsServiceUnit,
   DecisaoCortePisCofinsTypesUnit,
   SituacaoSimplesDocumentoTypesUnit,
@@ -1650,8 +1651,8 @@ begin
     cofins := Input.COFINS;
   end;
 
-  baseCalculo := BaseCalculoIbsCbsModel.Create(
-    {AnoFatoGerador} YearOf(Input.DhFatoGerador),
+  baseCalculo := BaseCalculoIbsCbsModel.CreatePorData(
+    {DataFatoGerador} Input.DhFatoGerador,
     {ValorBem} vliq,
     {AjusteAcrescimos} Input.Acrescimos,
     {Juros} 0,
@@ -7469,7 +7470,7 @@ begin
     '      + coalesce(ni.vfrete, 0) ' +
     '      + coalesce(ni.voutro, 0) ' +
     '      + coalesce(ni.vseg, 0) ' +
-    IfThen(fdate('dhemi') >= EncodeDate(2027, 01, 01),
+    IfThen(not InicioVigenciaRtc.AntesDoInicioIbsCbs(fdate('dhemi')),
       '      + coalesce(g.vibs, 0)  ' +
       '      + coalesce(g.vcbs, 0)  ' +
       '      + coalesce(s.vis, 0) ' +
@@ -7625,7 +7626,7 @@ begin
   Result := dataSet.FieldByName('vnf').AsFloat;
   if vDadosIni.strIn(fstr('NFE_VERSAO'), [strVerVazio, strVer310]) then
     Exit;
-  if (fdate('dhemi') >= EncodeDate(2027, 01, 01)) and
+  if (not InicioVigenciaRtc.AntesDoInicioIbsCbs(fdate('dhemi'))) and
      (not dataSet.FieldByName('vnftot').IsNull) and
      (dataSet.FieldByName('vnftot').AsFloat > Result) then
     Result := dataSet.FieldByName('vnftot').AsFloat;
@@ -10882,7 +10883,7 @@ begin
       '      + coalesce(ni.vfrete, 0) ' +
       '      + coalesce(ni.voutro, 0) ' +
       '      + coalesce(ni.vseg, 0) ' +
-      IfThen(NFCeAOwer.fdate('dhemi') >= EncodeDate(2027, 01,01),
+      IfThen(not InicioVigenciaRtc.AntesDoInicioIbsCbs(NFCeAOwer.fdate('dhemi')),
         '      + coalesce(g.vibs, 0)  ' +
         '      + coalesce(g.vcbs, 0)  ' +
         '      + coalesce(s.vis, 0) ' +

@@ -15,7 +15,7 @@ uses
   FiscalCalculosFactoryUnit, ErpFeaturesFactoryUnit, ISharedFactoryUnit, SharedFactoryContainerUnit, SetupUnit,
   SetupConfigUnit, FileConfigUnit, ISqlLoggerUnit, ContainerUnit, ErpFeaturesRepoContainerUnit, SharedRepoContainerUnit,
   FiscalRepoContainerUnit, ISessionContextUnit, DFeDLLAdapterUnit, ErpFeaturesFactoryDFeUnit, ContainerDFeUnit,
-  EmpresaEtdUnit;
+  EmpresaEtdUnit, InicioVigenciaRtcUnit, InicioVigenciaRtcMarcoFiscalProviderUnit;
 
 var
   GFiscalFactoryInst: IFiscalCalculosFactory;
@@ -56,6 +56,7 @@ begin
 
   GFiscalFactoryInst := FiscalCalculosFactory.Create(AppSetup.DatabaseConnection, FSharedFactory);
   GErpFeaturesInst := ErpFeaturesFactory.Create(AppSetup.DatabaseConnection, FSharedFactory, Session);
+  InicioVigenciaRtc.Registrar(InicioVigenciaRtcMarcoFiscalProvider.Create);
 
 
   Container.GetInstance().RegisterFiscalCalculosFactory(GFiscalFactoryInst);
@@ -103,6 +104,7 @@ end;
 
 procedure ModernShutDown();
 begin
+  InicioVigenciaRtc.Registrar(nil);
   AppSetup.DatabaseConnection.Disconnect();
 
   Container.ReleaseInstance();

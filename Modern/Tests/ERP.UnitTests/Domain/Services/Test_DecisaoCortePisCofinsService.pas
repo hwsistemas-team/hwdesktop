@@ -128,33 +128,33 @@ end;
 
 procedure TTestDecisaoCortePisCofinsService.DeveAplicarAntesDoMarcoNoLimite;
 begin
-  Assert.IsTrue(Decidir(EncodeDate(2026, 12, 31)) = scpAplica);
+  Assert.IsTrue(Decidir(EncodeDate(2027, 2, 28)) = scpAplica);
 end;
 
 procedure TTestDecisaoCortePisCofinsService.DeveExtinguirNoDiaDoMarcoEDepois;
 begin
-  Assert.IsTrue(Decidir(EncodeDate(2027, 1, 1)) = scpExtinto);
+  Assert.IsTrue(Decidir(EncodeDate(2027, 3, 1)) = scpExtinto);
   Assert.IsTrue(Decidir(EncodeDate(2027, 6, 15)) = scpExtinto);
 end;
 
 procedure TTestDecisaoCortePisCofinsService.DeveRetornarIndicioArt408QuandoIndicioAnteriorAoMarco;
 begin
-  Assert.IsTrue(Decidir(EncodeDate(2027, 1, 1), EncodeDate(2026, 6, 15)) = scpIndicioArt408);
+  Assert.IsTrue(Decidir(EncodeDate(2027, 3, 1), EncodeDate(2027, 2, 15)) = scpIndicioArt408);
 end;
 
 procedure TTestDecisaoCortePisCofinsService.NaoDeveGerarIndicioQuandoIndicioIgualAoMarco;
 begin
-  Assert.IsTrue(Decidir(EncodeDate(2027, 1, 10), EncodeDate(2027, 1, 1)) = scpExtinto);
+  Assert.IsTrue(Decidir(EncodeDate(2027, 3, 10), EncodeDate(2027, 3, 1)) = scpExtinto);
 end;
 
 procedure TTestDecisaoCortePisCofinsService.NaoDeveGerarIndicioQuandoIndicioPosteriorAoMarco;
 begin
-  Assert.IsTrue(Decidir(EncodeDate(2027, 2, 10), EncodeDate(2027, 1, 15)) = scpExtinto);
+  Assert.IsTrue(Decidir(EncodeDate(2027, 4, 10), EncodeDate(2027, 3, 15)) = scpExtinto);
 end;
 
 procedure TTestDecisaoCortePisCofinsService.NaoDeveGerarIndicioQuandoFatoGeradorAnteriorAoMarco;
 begin
-  Assert.IsTrue(Decidir(EncodeDate(2026, 12, 31), EncodeDate(2026, 11, 15)) = scpAplica);
+  Assert.IsTrue(Decidir(EncodeDate(2027, 2, 28), EncodeDate(2027, 1, 15)) = scpAplica);
 end;
 
 procedure TTestDecisaoCortePisCofinsService.DevePrevalecerMarcoLocalSobreOPadrao;

@@ -88,9 +88,9 @@ end;
 function RegimeApuracaoSimplesDescricao(ARegime: RegimeApuracaoSimples): string;
 begin
   case ARegime of
-    rasIbsCbsNoDAS: Result := 'IBS e CBS no DAS';
-    rasCbsNoDASIbsRegular: Result := 'IBS regular e CBS no DAS';
-    rasAmbosRegulares: Result := 'IBS e CBS no regime regular';
+    rasIbsCbsNoDAS: Result := '1 - IBS/CBS no DAS';
+    rasCbsNoDASIbsRegular: Result := '2 - IBS regular e CBS no DAS';
+    rasAmbosRegulares: Result := '3 - IBS/CBS no regime regular';
   else
     Result := '';
   end;
@@ -117,13 +117,13 @@ function TipoRegimeIbsCbsSimplesDescricao(ATipo: TipoRegimeIbsCbsSimples): strin
 begin
   case ATipo of
     trisSnRegimeRegular:
-      Result := 'Contribuinte do Simples Nacional (CRT=1 ou 2) com opção pelo regime regular do IBS e da CBS';
+      Result := '1 - Regime Simples (CRT=1 ou 2), IBS/CBS no regime regular';
     trisPendenteCrt1:
-      Result := 'Contribuinte do Regime Normal (CRT=3) com opção pendente pelo CRT=1 - Simples Nacional sem regime regular do IBS e da CBS';
+      Result := '2 - Regime Normal (CRT=3), sem regime regular IBS/CBS, opção pendente CRT=1';
     trisPendenteCrt2:
-      Result := 'Contribuinte do Regime Normal (CRT=3) com opção pendente pelo CRT=2 - Simples Nacional, excesso sublimite de receita bruta, sem regime regular do IBS e da CBS';
+      Result := '3 - Regime Normal (CRT=3), sem regime regular IBS/CBS, opção pendente CRT=2';
     trisPendenteRegimeRegular:
-      Result := 'Contribuinte do Regime Normal (CRT=3) com opção pendente pelo Simples Nacional (CRT=1 ou 2), com regime regular do IBS e da CBS';
+      Result := '4 - Regime Normal (CRT=3), IBS/CBS no regime regular, opção pendente CRT=1 ou 2';
   else
     Result := '';
   end;

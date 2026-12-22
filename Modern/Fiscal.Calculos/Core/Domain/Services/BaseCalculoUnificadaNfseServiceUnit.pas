@@ -68,10 +68,10 @@ uses
   OpcaoSimplesNacionalEnumUnit,
   RegimeApuracaoIbsCbsSNEnumUnit,
   TipoAjusteNfseEnumUnit,
-  EValidacaoRTCUnit;
+  EValidacaoRTCUnit,
+  InicioVigenciaRtcUnit;
 
 const
-  ANO_EXTINCAO_PIS_COFINS = 2027;
   ANO_EXTINCAO_ISSQN = 2033;
 
   MSG_LOCACAO_OBRIGATORIA =
@@ -290,7 +290,7 @@ begin
   else
     deduzISSQN := DecimalCalculo.Zero;
 
-  if ano < ANO_EXTINCAO_PIS_COFINS then
+  if InicioVigenciaRtc.AntesDoInicioIbsCbsFatoGerador(ano, AInput.DataFatoGerador) then
   begin
     deduzPIS := ValorOuZero(AInput.VPIS);
     deduzCOFINS := ValorOuZero(AInput.VCOFINS);
@@ -316,7 +316,6 @@ var
   pCopropriedade, vTotOper, vDescIncondTot, somaAjustesLocImoveis: DecimalCalculo;
   fator, vServEfetivo, vDescIncondEfetivo, vCalcAjusteBCLocImoveis: DecimalCalculo;
   vPIS, vCOFINS: DecimalCalculo;
-  ano: Integer;
 begin
   locacao := AInput.Locacao;
   pCopropriedade := locacao.PCopropriedade;
@@ -329,8 +328,7 @@ begin
   vDescIncondEfetivo := fator.Multiplicar(vDescIncondTot);
   vCalcAjusteBCLocImoveis := fator.Multiplicar(somaAjustesLocImoveis);
 
-  ano := AInput.AnoFatoGerador;
-  if ano < ANO_EXTINCAO_PIS_COFINS then
+  if InicioVigenciaRtc.AntesDoInicioIbsCbsFatoGerador(AInput.AnoFatoGerador, AInput.DataFatoGerador) then
   begin
     vPIS := ValorOuZero(AInput.VPIS);
     vCOFINS := ValorOuZero(AInput.VCOFINS);

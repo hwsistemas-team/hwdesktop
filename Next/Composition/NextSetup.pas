@@ -52,7 +52,7 @@ uses
   // System.Hash identifica o banco sem reter usuario ou senha.
   System.Hash, NextFeaturesComposition, Winapi.Windows, Winapi.SHFolder, Winapi.ShlObj, System.Classes,
   RegistrarProcessosUseCaseUnit, FireDACDataSetSorterUnit, DatasetResultOperations, SqlFileLoggerUnit,
-  IConfigReaderAndWriterUnit, IniConfigReaderAndWriterUnit, FileConfigUnit, FileErrorLoggerUnit;
+  IConfigReaderAndWriterUnit, IniConfigReaderAndWriterUnit, FileConfigUnit, FileErrorLoggerUnit, InicioVigenciaRtcUnit;
 
 const
   InvalidSessionMessage = 'O contexto da empresa nao foi aceito.';
@@ -105,6 +105,7 @@ begin
 
   // Consultas ativas dependem da conexao e da fabrica: o chamador deve liberar telas e leitores antes. O container sai
   // primeiro, depois a fabrica e por ultimo o adaptador, que possui a conexao.
+  InicioVigenciaRtc.Registrar(nil);
   Container := FContainer;
   FContainer := nil;
   if Container <> nil then
@@ -223,6 +224,9 @@ begin
       FContainer.Build;
 
       FAdapter.EnsureConnection;
+
+      // O Simples Nacional le o inicio do IBS/CBS pelo registro global da calculadora, ligado aqui ao Marco Fiscal.
+      InicioVigenciaRtc.Registrar(FContainer.Resolve<IInicioVigenciaRtcProvider>);
 
       FDatabaseFingerprint := DatabaseFingerprint;
       FInfrastructureReady := True;

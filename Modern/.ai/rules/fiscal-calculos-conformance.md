@@ -45,6 +45,11 @@ oficial da calculadora. As tabelas de decisão, exemplos e justificativas estão
     export atual da tabela ou evidência nas migrações (estado final); nunca se inventa
     expressão nem se altera a do banco. Expressão sintética de teste fica fora da tabela de
     produção.
+12. **O início da fase 2027 vem do Marco Fiscal.** Ao portar ou atualizar código Java que
+    compara o fato gerador com 2027 (ou com 01/01/2027), use `InicioVigenciaRtc`, nunca o ano
+    literal: `DataIbsCbs` para o IBS/CBS e o PIS/Cofins, `DataImpostoSeletivo` para o IS.
+    Enquanto o Java fixar a data, a divergência fica registrada no DEC-13. Exceções: a
+    exigência das alíquotas nominais e a base de cálculo do IS seguem o ano do Java (2027).
 
 ## Comentários de correspondência
 

@@ -6,13 +6,14 @@ uses
   ICalculoBaseCalculoServiceUnit,
   ICalculadorBaseCalculoServiceUnit,
   CalcularBaseCalculoModelUnit,
-  DecimalCalculoUnit;
+  DecimalCalculoUnit,
+  TipoComunsUnit;
 
 type
   CalculoBaseCalculoService = class(TInterfacedObject, ICalculoBaseCalculoService)
   private
     procedure ValidaAnoInicioTributo(AnoFatoGerador, AnoInicioTributo: SmallInt; const MensagemErro: string);
-    procedure ValidaValoresForaLimiteVigenciaPermitido(AnoFatoGerador: SmallInt; icms, iss: Currency; pis: Currency = 0.00; cofins: Currency = 0.00);
+    procedure ValidaValoresForaLimiteVigenciaPermitido(AnoFatoGerador: SmallInt; DataFatoGerador: TDate; icms, iss: Currency; pis: Currency = 0.00; cofins: Currency = 0.00);
     procedure ValidaValorFinalBaseCalculo(const ValorFinal: DecimalCalculo);
   public
     function CalculaIS(const Input: BaseCalculoISMercadoriasModel): Currency;
@@ -26,13 +27,13 @@ implementation
 
 uses
   SysUtils,
-  ArredondamentoCalculoUnit;
+  ArredondamentoCalculoUnit,
+  InicioVigenciaRtcUnit;
 
 
 const
   ANO_INICIO_CBS_IBS = 2026;
   ANO_INICIO_IS = 2027;
-  ANO_EXTINCAO_PIS_COFINS = 2027;
   ANO_EXTINCAO_ICMS_ISS = 2033;
   MENSAGEM_ERRO_IS = 'Para IS, o ano do fato gerador deve ser 2027 ou superior';
   MENSAGEM_ERRO_CBS_IBS = 'Para CBS/IBS, o ano do fato gerador deve ser 2026 ou superior';
@@ -46,7 +47,8 @@ var
 begin
   ValidaAnoInicioTributo( Input.AnoFatoGerador, ANO_INICIO_CBS_IBS, MENSAGEM_ERRO_CBS_IBS );
 
-  ValidaValoresForaLimiteVigenciaPermitido(Input.AnoFatoGerador, Input.ICMS, Input.ISS, Input.PIS, Input.COFINS);
+  ValidaValoresForaLimiteVigenciaPermitido(Input.AnoFatoGerador, Input.DataFatoGerador, Input.ICMS, Input.ISS,
+    Input.PIS, Input.COFINS);
 
   integra := DecimalCalculo.DeCurrency(input.ValorBem);
   integra := integra.Somar(DecimalCalculo.DeCurrency(input.AjusteAcrescimos));
@@ -60,7 +62,7 @@ begin
 
   naoIntegra := DecimalCalculo.DeCurrency(input.IPI);
   naoIntegra := naoIntegra.Somar(DecimalCalculo.DeCurrency(input.DescontoIncondicional));
-  if Input.AnoFatoGerador < ANO_EXTINCAO_PIS_COFINS then
+  if InicioVigenciaRtc.AntesDoInicioIbsCbsFatoGerador(Input.AnoFatoGerador, Input.DataFatoGerador) then
   begin
     naoIntegra := naoIntegra.Somar(DecimalCalculo.DeCurrency(input.PIS));
     naoIntegra := naoIntegra.Somar(DecimalCalculo.DeCurrency(input.COFINS));
@@ -84,7 +86,7 @@ var
 begin
   ValidaAnoInicioTributo( Input.AnoFatoGerador, ANO_INICIO_IS, MENSAGEM_ERRO_IS );
 
-  ValidaValoresForaLimiteVigenciaPermitido(Input.AnoFatoGerador, Input.ICMS, Input.ISS);
+  ValidaValoresForaLimiteVigenciaPermitido(Input.AnoFatoGerador, Input.DataFatoGerador, Input.ICMS, Input.ISS);
 
   integra := DecimalCalculo.DeCurrency(input.ValorBem);
   integra := integra.Somar(DecimalCalculo.DeCurrency(input.AjusteAcrescimos));
@@ -118,13 +120,15 @@ begin
     raise Exception.Create(MensagemErro);
 end;
 
-procedure CalculoBaseCalculoService.ValidaValoresForaLimiteVigenciaPermitido(AnoFatoGerador: SmallInt; icms, iss, pis, cofins: Currency);
+procedure CalculoBaseCalculoService.ValidaValoresForaLimiteVigenciaPermitido(AnoFatoGerador: SmallInt;
+  DataFatoGerador: TDate; icms, iss, pis, cofins: Currency);
 begin
   if (AnoFatoGerador >= ANO_EXTINCAO_ICMS_ISS) and ((icms <> 0) or (iss <> 0)) then
     raise Exception.CreateFmt('ICMS e/ou ISS não devem ser informados a partir de %d', [ANO_EXTINCAO_ICMS_ISS]);
 
-  if (AnoFatoGerador >= ANO_EXTINCAO_PIS_COFINS) and ((pis <> 0) or (cofins <> 0)) then
-    raise Exception.CreateFmt('PIS e/ou COFINS não devem ser informados a partir de %d', [ANO_EXTINCAO_PIS_COFINS]);
+  if ((pis <> 0) or (cofins <> 0))
+    and (not InicioVigenciaRtc.AntesDoInicioIbsCbsFatoGerador(AnoFatoGerador, DataFatoGerador)) then
+    raise Exception.CreateFmt('PIS e/ou COFINS não devem ser informados a partir de %s', [InicioVigenciaRtc.DescricaoIbsCbs]);
 end;
 
 procedure CalculoBaseCalculoService.ValidaValorFinalBaseCalculo(const ValorFinal: DecimalCalculo);

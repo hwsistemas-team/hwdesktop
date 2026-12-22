@@ -680,7 +680,7 @@ uses
   ResolverTributosRtcItemResultUnit,
   ResolverTributosRtcItemUseCaseUnit,
   TipoRegraInclusaoServiceUnit,
-  CalculadoraFiscalLimitesUnit,
+  InicioVigenciaRtcUnit,
   IDecisaoCortePisCofinsServiceUnit;
 
 function hw_ibpt_produtos_get( Banco, Usuario, Senha: WideString; CodEmpresa: Integer;
@@ -4768,11 +4768,9 @@ begin
   Result := False;
   DataEmissao := DateOf(data_contabil);
 
+  // A data de emissão vazia é preenchida com a data atual logo antes da transmissão.
   if DataEmissao <= 0 then
-  begin
-    Result := YearOf(Date) > 2026;
-    Exit;
-  end;
+    DataEmissao := Date;
 
   EstadoAtual := EstadoCortePisCofinsNFe(pc_corte_sit);
   if Container.GetInstance().ErpFeaturesFactory
@@ -6654,7 +6652,7 @@ var
   input: ResolverTributosRtcItemInput;
   resultado: ResolverTributosRtcItemResult;
   baseCalculo: BaseCalculoIbsCbsModel;
-  anoFatoGerador: SmallInt;
+  dataFatoGerador: TDateTime;
   valorPisCalculadora, valorCofinsCalculadora, valorBaseCalculadora: Currency;
   compraGov: CompraGovernamentalInput;
   tipoEmissao: TipoEmissaoRtc;
@@ -6743,29 +6741,29 @@ begin
   end;
 
   if FOwnerNF.tipo_emissao = '3' then
-    anoFatoGerador := YearOf(FOwnerNF.data_contabil)
+    dataFatoGerador := FOwnerNF.data_contabil
   else
-    anoFatoGerador := FOwnerNF.GetAnoFatoGerador();
+    dataFatoGerador := FOwnerNF.GetDhFatoGerador();
 
   valorPisCalculadora := valor_pis;
   valorCofinsCalculadora := valor_cofins;
   valorBaseCalculadora := valor_total;
   // O corte do PIS/Cofins próprio usa a data de emissão (data_contabil),
-  // enquanto o ano enviado à calculadora usa a data do fato gerador
-  // (saída/entrega); o indício/estado não altera esse ano. Numa nota emitida
-  // em dez/2026 com saída em jan/2027 o item e o XML seguem 2026, mas a
-  // calculadora usará 2027: subtraem-se PIS/Cofins próprios do valor total
+  // enquanto a data enviada à calculadora é a do fato gerador
+  // (saída/entrega); o indício/estado não altera essa data. Numa nota emitida
+  // antes do marco da RTC com saída a partir dele o item e o XML seguem o
+  // tratamento anterior, mas a calculadora aplicará a RTC: subtraem-se PIS/Cofins próprios do valor total
   // para preservar a exclusão da base e enviam-se valores zero para a
   // calculadora não rejeitar valores não zero, sem alterar o ano do IBS/CBS.
-  if anoFatoGerador >= ANO_LIMITE_PIS_COFINS_CALCULADORA then
+  if not InicioVigenciaRtc.AntesDoInicioIbsCbs(dataFatoGerador) then
   begin
     valorBaseCalculadora := valorBaseCalculadora - valorPisCalculadora - valorCofinsCalculadora;
     valorPisCalculadora := 0;
     valorCofinsCalculadora := 0;
   end;
 
-  baseCalculo := BaseCalculoIbsCbsModel.Create(
-    {AnoFatoGerador} anoFatoGerador,
+  baseCalculo := BaseCalculoIbsCbsModel.CreatePorData(
+    {DataFatoGerador} dataFatoGerador,
     {ValorBem} valorBaseCalculadora,
     {AjusteAcrescimos} ( rateio_seguro + rateio_outdesp ),
     {Juros} 0,
@@ -8425,7 +8423,7 @@ begin
     vitem := valor_total
         - rateio_desconto
         - IfThen(FOwnerNF.totais_com_deson <> 'N', vicmdeson)
-        + valor_icmsub
+        + IfThen(not MatchText(antec_trib, ['D', 'S']), valor_icmsub)
         + vicmsmonoreten
         + fcp_vfcpst
         + IfThen(FOwnerNF.frete_f_nfe <> 'S', rateio_frete)
@@ -8438,7 +8436,7 @@ begin
         + IfThen(indsomacofinsst = 1, valor_cofins_st)
         ;
 
-    if (FOwnerNF.data_contabil >= EncodeDate(2027, 01, 01)) then
+    if not InicioVigenciaRtc.AntesDoInicioIbsCbs(FOwnerNF.data_contabil) then
       //if Assigned(tributosRTC) then
       begin
         if Assigned(tributosRTC.IbsCbs) then

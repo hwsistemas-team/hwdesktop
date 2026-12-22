@@ -36,7 +36,8 @@ type
       ARegime: RegimeApuracaoSimples = rasIbsCbsNoDAS);
     function Salvar(ARascunho: RegimeSimplesEtd; AImpacto: ImpactoSalvarRegime): CreateEntityUseCaseOutPut;
     procedure TestarCoerencia(ARegime: RegimeApuracaoSimples;
-      ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; AAceito: Boolean);
+      ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; AAceito: Boolean;
+      const AMensagemEsperada: string = '');
   public
     [Setup]
     procedure Setup;
@@ -153,12 +154,18 @@ uses
   SysUtils,
   EValidacaoNegocioUnit,
   IEntityValidatorUnit,
+  ValidationEntityOutputUnit,
   RegimeSimplesValidacaoFactoryUnit,
   AvaliarSalvarRegimeSimplesUseCaseUnit;
 
 const
   EMPRESA_ID = 3;
   OUTRA_EMPRESA_ID = 4;
+  MSG_TIPO_FORA_DOMINIO = 'Informe um tipo de regime do IBS/CBS válido (não informado ou de 1 a 4).';
+  MSG_TIPO_1_OU_4_REGIME_2_OU_3 = 'Os tipos de regime do IBS/CBS 1 e 4 exigem o Regime IBS/CBS com valor 2 ou 3.';
+  MSG_TIPO_2_EXIGE_REGIME_1 = 'O tipo de regime do IBS/CBS 2 exige o regime de apuração "IBS/CBS no DAS".';
+  MSG_TIPO_3_EXIGE_REGIME_1 = 'O tipo de regime do IBS/CBS 3 exige o regime de apuração "IBS/CBS no DAS".';
+  MSG_SEM_TIPO_REGIME_2_OU_3 = 'Sem tipo de regime do IBS/CBS informado, é exigido quando Regime IBS/CBS igual a 2 ou 3.';
 
 { TTestSalvarRegimeSimplesUseCase }
 
@@ -566,17 +573,26 @@ begin
 end;
 
 procedure TTestSalvarRegimeSimplesUseCase.TestarCoerencia(ARegime: RegimeApuracaoSimples;
-  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; AAceito: Boolean);
+  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; AAceito: Boolean;
+  const AMensagemEsperada: string);
 var
   vigencia: RegimeSimplesEtd;
   validator: IEntityValidator;
+  resultado: ValidationEntityOutput;
+  contexto: string;
 begin
   vigencia := NovaVigenciaDeTeste('', EMPRESA_ID, DataDeTeste(2027, 1, 1), SEM_FIM,
     ARegime, ATpRegimeIbsCbs);
+  contexto := 'regime ' + IntToStr(Ord(ARegime)) + ' com tipo ' + IntToStr(Ord(ATpRegimeIbsCbs));
   try
     validator := RegimeSimplesValidacaoFactory.Build(vigencia);
-    Assert.IsTrue(validator.IsValid() = AAceito,
-      'regime ' + IntToStr(Ord(ARegime)) + ' com tipo ' + IntToStr(Ord(ATpRegimeIbsCbs)));
+    resultado := validator.Result();
+    Assert.IsTrue(resultado.IsValid() = AAceito, contexto);
+    if not AAceito then
+    begin
+      Assert.AreEqual(1, Length(resultado.Validations), contexto);
+      Assert.AreEqual(AMensagemEsperada, resultado.Validations[0].Detail, contexto);
+    end;
   finally
     vigencia.Free;
   end;
@@ -585,37 +601,37 @@ end;
 procedure TTestSalvarRegimeSimplesUseCase.DeveAceitarCombinacoesCoerentesDeTipoRegimeIbsCbs;
 begin
   TestarCoerencia(rasIbsCbsNoDAS, trisNaoInformado, True);
-  TestarCoerencia(rasCbsNoDASIbsRegular, trisNaoInformado, True);
-  TestarCoerencia(rasAmbosRegulares, trisSnRegimeRegular, True);
   TestarCoerencia(rasIbsCbsNoDAS, trisPendenteCrt1, True);
-  TestarCoerencia(rasCbsNoDASIbsRegular, trisPendenteCrt2, True);
+  TestarCoerencia(rasIbsCbsNoDAS, trisPendenteCrt2, True);
+  TestarCoerencia(rasCbsNoDASIbsRegular, trisSnRegimeRegular, True);
+  TestarCoerencia(rasCbsNoDASIbsRegular, trisPendenteRegimeRegular, True);
+  TestarCoerencia(rasAmbosRegulares, trisSnRegimeRegular, True);
   TestarCoerencia(rasAmbosRegulares, trisPendenteRegimeRegular, True);
 end;
 
 procedure TTestSalvarRegimeSimplesUseCase.DeveRejeitarCombinacoesIncoerentesDeTipoRegimeIbsCbs;
 begin
-  TestarCoerencia(rasAmbosRegulares, trisNaoInformado, False);
-  TestarCoerencia(rasIbsCbsNoDAS, trisSnRegimeRegular, False);
-  TestarCoerencia(rasCbsNoDASIbsRegular, trisSnRegimeRegular, False);
-  TestarCoerencia(rasCbsNoDASIbsRegular, trisPendenteCrt1, False);
-  TestarCoerencia(rasAmbosRegulares, trisPendenteCrt1, False);
-  TestarCoerencia(rasIbsCbsNoDAS, trisPendenteCrt2, False);
-  TestarCoerencia(rasAmbosRegulares, trisPendenteCrt2, False);
-  TestarCoerencia(rasIbsCbsNoDAS, trisPendenteRegimeRegular, False);
-  TestarCoerencia(rasCbsNoDASIbsRegular, trisPendenteRegimeRegular, False);
+  TestarCoerencia(rasCbsNoDASIbsRegular, trisNaoInformado, False, MSG_SEM_TIPO_REGIME_2_OU_3);
+  TestarCoerencia(rasAmbosRegulares, trisNaoInformado, False, MSG_SEM_TIPO_REGIME_2_OU_3);
+  TestarCoerencia(rasIbsCbsNoDAS, trisSnRegimeRegular, False, MSG_TIPO_1_OU_4_REGIME_2_OU_3);
+  TestarCoerencia(rasIbsCbsNoDAS, trisPendenteRegimeRegular, False, MSG_TIPO_1_OU_4_REGIME_2_OU_3);
+  TestarCoerencia(rasCbsNoDASIbsRegular, trisPendenteCrt1, False, MSG_TIPO_2_EXIGE_REGIME_1);
+  TestarCoerencia(rasAmbosRegulares, trisPendenteCrt1, False, MSG_TIPO_2_EXIGE_REGIME_1);
+  TestarCoerencia(rasCbsNoDASIbsRegular, trisPendenteCrt2, False, MSG_TIPO_3_EXIGE_REGIME_1);
+  TestarCoerencia(rasAmbosRegulares, trisPendenteCrt2, False, MSG_TIPO_3_EXIGE_REGIME_1);
 end;
 
 procedure TTestSalvarRegimeSimplesUseCase.DeveRejeitarTipoRegimeIbsCbsForaDoDominio;
 begin
-  TestarCoerencia(rasIbsCbsNoDAS, TipoRegimeIbsCbsSimples(5), False);
-  TestarCoerencia(rasIbsCbsNoDAS, TipoRegimeIbsCbsSimples(-1), False);
+  TestarCoerencia(rasIbsCbsNoDAS, TipoRegimeIbsCbsSimples(5), False, MSG_TIPO_FORA_DOMINIO);
+  TestarCoerencia(rasIbsCbsNoDAS, TipoRegimeIbsCbsSimples(-1), False, MSG_TIPO_FORA_DOMINIO);
 end;
 
 procedure TTestSalvarRegimeSimplesUseCase.DeveSalvarVigenciaComTipoRegimeTres;
 var
   saida: CreateEntityUseCaseOutPut;
 begin
-  saida := Salvar(Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM, rasCbsNoDASIbsRegular, 0,
+  saida := Salvar(Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM, rasIbsCbsNoDAS, 0,
     trisPendenteCrt2), isrNenhum);
   try
     Assert.IsTrue(saida.Validation.IsValid());
