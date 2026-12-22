@@ -42,6 +42,9 @@ function SituacaoSimplesDocumentoDescricao(ASituacao: SituacaoSimplesDocumento):
 
 implementation
 
+uses
+  InicioVigenciaRtcUnit;
+
 function InicioRtcRegimeNormal: TDate;
 begin
   Result := EncodeDate(2026, 1, 1);
@@ -49,7 +52,7 @@ end;
 
 function InicioTributacaoSnRtc: TDate;
 begin
-  Result := EncodeDate(2027, 1, 1);
+  Result := InicioVigenciaRtc.DataIbsCbs;
 end;
 
 function SituacaoSimplesDocumentoDescricao(

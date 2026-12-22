@@ -261,6 +261,7 @@ uses
   MessageTransferType in '..\Modern\UI\Infrastructure\Types\MessageTransferType.pas',
   UIFormValidatorFactoryUnit in '..\Modern\UI\Infrastructure\Components\UIFormValidatorFactoryUnit.pas',
   SimpleStringDictionaryUnit in '..\Modern\Fiscal.Calculos\Core\Domain\Services\SimpleStringDictionaryUnit.pas',
+  InicioVigenciaRtcUnit in '..\Modern\Fiscal.Calculos\Core\Domain\Services\InicioVigenciaRtcUnit.pas',
   USock in '..\Utils\USock.pas',
   DFeDLLExport in 'Modern\Exports\DFeDLLExport.pas',
   ResultadoOperacaoDFeUnit in '..\Modern\ERP.Features\Core\Domain\Types\DFe\ResultadoOperacaoDFeUnit.pas',
@@ -968,7 +969,7 @@ begin
               if CadNfevenda.buscaNFDestinada(idLote, codempresa, '') then
                 Result := enviaeventoNFeDestinadas(idLote)
               else
-                Result := false;              
+                Result := false;
             except
               on E: Exception do
               begin

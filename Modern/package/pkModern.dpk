@@ -320,6 +320,7 @@ contains
   ContainerUnit in '..\Core\Infrastructure\DI\ContainerUnit.pas',
   ErpFeaturesFactoryUnit in '..\ERP.Features\Infrastructure\ErpFeaturesFactoryUnit.pas',
   ErpFeaturesRepoContainerUnit in '..\ERP.Features\Infrastructure\ErpFeaturesRepoContainerUnit.pas',
+  InicioVigenciaRtcMarcoFiscalProviderUnit in '..\ERP.Features\Infrastructure\InicioVigenciaRtcMarcoFiscalProviderUnit.pas',
   StringServiceUnit in '..\Core\Infrastructure\Services\StringServiceUnit.pas',
   ArrayServiceUnit in '..\Core\Infrastructure\Services\ArrayServiceUnit.pas',
   EValidacaoNegocioUnit in '..\Core\Infrastructure\Exceptions\EValidacaoNegocioUnit.pas',
@@ -810,6 +811,7 @@ contains
   ProcessamentoItemServiceNovoUnit in '..\Fiscal.Calculos\Core\Domain\Services\ProcessamentoItemServiceNovoUnit.pas',
   RedutorCompraGovernamentalServiceUnit in '..\Fiscal.Calculos\Core\Domain\Services\RedutorCompraGovernamentalServiceUnit.pas',
   TransferenciaCBSServiceUnit in '..\Fiscal.Calculos\Core\Domain\Services\TransferenciaCBSServiceUnit.pas',
+  InicioVigenciaRtcUnit in '..\Fiscal.Calculos\Core\Domain\Services\InicioVigenciaRtcUnit.pas',
   EValidacaoRTCUnit in '..\Fiscal.Calculos\Core\Infrastructure\Exceptions\EValidacaoRTCUnit.pas',
   ISituacaoTributariaRepositoryUnit in '..\Fiscal.Calculos\Core\Domain\Ports\ISituacaoTributariaRepositoryUnit.pas',
   SituacaoTributariaRepositoryUnit in '..\Fiscal.Calculos\Adapters\Secondary\Repositories\SituacaoTributariaRepositoryUnit.pas',
@@ -849,6 +851,7 @@ contains
   MarcoFiscalVigenciaResolverUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalVigenciaResolverUnit.pas',
   IMarcoFiscalCacheUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\IMarcoFiscalCacheUnit.pas',
   MarcoFiscalCacheUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalCacheUnit.pas',
+  InicioVigenciaRtcResolverProviderUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\InicioVigenciaRtcResolverProviderUnit.pas',
   ISincronizacaoEstadoRepositoryUnit in '..\ERP.Features\Core\Domain\Ports\ISincronizacaoEstadoRepositoryUnit.pas',
   ISincronizacaoLockServiceUnit in '..\ERP.Features\Core\Domain\Ports\ISincronizacaoLockServiceUnit.pas',
   ISincronizacaoConfiguracaoProviderUnit in '..\ERP.Features\Core\Domain\Ports\ISincronizacaoConfiguracaoProviderUnit.pas',
@@ -858,7 +861,6 @@ contains
   IDecisaoCortePisCofinsServiceUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\IDecisaoCortePisCofinsServiceUnit.pas',
   DecisaoCortePisCofinsServiceUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\DecisaoCortePisCofinsServiceUnit.pas',
   AliquotasNominaisServiceUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\AliquotasNominaisServiceUnit.pas',
-  CalculadoraFiscalLimitesUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\CalculadoraFiscalLimitesUnit.pas',
   MarcoFiscalRepositoryUnit in '..\ERP.Features\Adapters\Secondary\Repositories\MarcoFiscalRepositoryUnit.pas';
 
 end.

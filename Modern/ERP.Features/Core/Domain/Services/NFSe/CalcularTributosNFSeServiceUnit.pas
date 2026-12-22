@@ -67,7 +67,8 @@ type
 		): TributoNFSePisCofinsOutput;
     function ObterDataIndicio(ANFSe: NFSeEtd): TDateTime;
     function ResolverTratamento(ANFSe: NFSeEtd): TratamentoCortePisCofins;
-    procedure ResolverPisCofinsParaCalculadora(var AValorLiquido, AValorPis, AValorCofins: Currency; AAnoFatoGerador: SmallInt);
+    procedure ResolverPisCofinsParaCalculadora(var AValorLiquido, AValorPis, AValorCofins: Currency;
+      ADataFatoGerador: TDateTime);
     function CalcularIbsCbsIS(Input: NFSeModel; AValorLiquido, ValorIss, AValorPis, AValorCofins: Currency): TributoDFeContextEtd;
 		function CalcularTodos(const Input: NFSeModel; const ATratamento: TratamentoCortePisCofins): CalculoTributosNFSeOutput;
 		function CalcularSomenteIbsCbs(
@@ -113,7 +114,7 @@ uses
   TributoDFeMonofasiaIbsCbsEtdUnit, TipoRegraTributoDFeEnumUnit, ResolverRegraFiscalIbsCbsTypesUnit,
   RegraFiscalIbsCbsEtdUnit, TributacaoRegularInputUnit, CalcularTributosAproximadosTypesUnit,
   TributoNFSeAproximadosOutputUnit, StringServiceUnit, TipoRetencaoFederalPJEnumUnit, CompraGovernamentalInputUnit,
-  TipoEnteGovernamentalEnumUnit, TipoOperacaoGovernamentalEnumUnit, DFeTypesUnit, CalculadoraFiscalLimitesUnit;
+  TipoEnteGovernamentalEnumUnit, TipoOperacaoGovernamentalEnumUnit, DFeTypesUnit, InicioVigenciaRtcUnit;
 
 const
   ANO_NFSE_SUBSTITUIDA_INDICIO_CORTE = 2026;
@@ -205,7 +206,7 @@ begin
 
   if (not ANFSe.DCompet.HasValue) or (ANFSe.DCompet.Value <= 0) then
   begin
-    Result.ZerarPisCofinsProprio := YearOf(Date) > 2026;  // Mantem um padrao condizente com a data atual
+    Result.ZerarPisCofinsProprio := FDecisaoCorte.Decidir(Date) = scpExtinto;  // Mantem um padrao condizente com a data atual
     Result.ZerarPisCofinsRetido := Result.ZerarPisCofinsProprio;
     FValidacoes.AddDistinct('Data da prestação do serviço inválida para decisão do cálculo do PIS COFINS');
     Exit;
@@ -243,9 +244,9 @@ begin
 end;
 
 procedure CalcularTributosNFSeService.ResolverPisCofinsParaCalculadora(
-  var AValorLiquido, AValorPis, AValorCofins: Currency; AAnoFatoGerador: SmallInt);
+  var AValorLiquido, AValorPis, AValorCofins: Currency; ADataFatoGerador: TDateTime);
 begin
-  if AAnoFatoGerador >= ANO_LIMITE_PIS_COFINS_CALCULADORA then
+  if not InicioVigenciaRtc.AntesDoInicioIbsCbs(ADataFatoGerador) then
   begin
     AValorLiquido := AValorLiquido - AValorPis - AValorCofins;
     AValorPis := 0;
@@ -311,8 +312,8 @@ var
   dataCalcRtc  : TDateTime;
 
   ValorLiquido, ValorPis, ValorCofins: Currency;
-  AnoFatoGerador: SmallInt;
-  BaseCalcIS, BaseCalcIbsCbs: Currency;
+  DataFatoGerador: TDateTime;
+  BaseCalcIbsCbs: Currency;
 begin
   if not Input.NFSe.LayoutNFSeComIbsCbs() then
   begin
@@ -342,11 +343,11 @@ begin
   else
     dataCalcRtc := Date;
 
-  AnoFatoGerador := Input.NFSe.GetAnoFatoGerador();
+  DataFatoGerador := Input.NFSe.GetDhFatoGerador();
   ValorLiquido := AValorLiquido;
   ValorPis := AValorPis;
   ValorCofins := AValorCofins;
-  ResolverPisCofinsParaCalculadora(ValorLiquido, ValorPis, ValorCofins, AnoFatoGerador);
+  ResolverPisCofinsParaCalculadora(ValorLiquido, ValorPis, ValorCofins, DataFatoGerador);
 
   regraManual := nil;
   Resultado := nil;
@@ -379,18 +380,8 @@ begin
       regraFiscal := Resultado.RegraFiscal;
     end;
 
-  if AnoFatoGerador < 2027 then
-    BaseCalcIS := 0.0
-  else
-  BaseCalcIS := FCalculadorBC.CalculaIS( BaseCalculoISMercadoriasModel.Create(
-    AnoFatoGerador,
-    ValorLiquido,
-    0, 0, 0, 0, 0, 0, 0, 0,
-    ValorIss,
-    0, 0, 0, 0
-  ));
-  BaseCalcIbsCbs := FCalculadorBC.CalculaIbsCbs( BaseCalculoIbsCbsModel.Create(
-    AnoFatoGerador,
+  BaseCalcIbsCbs := FCalculadorBC.CalculaIbsCbs( BaseCalculoIbsCbsModel.CreatePorData(
+    DataFatoGerador,
     ValorLiquido,
     0, 0, 0, 0, 0, 0, 0, 0, 0,
     ValorIss,
@@ -399,7 +390,7 @@ begin
     0, 0
   ));
 
-  // 2: Criando inputs e Calculando Base de calculo ImpostoSeletivo, CBS e IBS
+  // 2: Criando inputs e Calculando Base de calculo CBS e IBS
     // A NFS-e nao possui grupo de Imposto Seletivo previamente informado.
     impSelInput := ImpostoSeletivoInput.NullInstance();
 

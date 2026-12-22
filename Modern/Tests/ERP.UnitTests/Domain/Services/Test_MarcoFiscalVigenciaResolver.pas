@@ -213,23 +213,23 @@ end;
 
 procedure TTestMarcoFiscalVigenciaResolver.DeveUsarPadraoDoCortePisCofinsEmProducaoEHomologacao;
 begin
-  Assert.AreEqual(EncodeDate(2027, 1, 1),
+  Assert.AreEqual(EncodeDate(2027, 3, 1),
     Resolver(CHAVE_PISCOFINS_EXTINCAO_CORTE, AmbienteExecucao.Producao));
   Assert.IsTrue(EstaAtiva(CHAVE_PISCOFINS_EXTINCAO_CORTE,
-    AmbienteExecucao.Producao, EncodeDate(2027, 1, 1)));
+    AmbienteExecucao.Producao, EncodeDate(2027, 3, 1)));
 
-  Assert.AreEqual(EncodeDate(2027, 1, 1),
+  Assert.AreEqual(EncodeDate(2027, 3, 1),
     Resolver(CHAVE_PISCOFINS_EXTINCAO_CORTE, AmbienteExecucao.Homologacao));
   Assert.IsTrue(EstaAtiva(CHAVE_PISCOFINS_EXTINCAO_CORTE,
-    AmbienteExecucao.Homologacao, EncodeDate(2027, 1, 1)));
+    AmbienteExecucao.Homologacao, EncodeDate(2027, 3, 1)));
 end;
 
 procedure TTestMarcoFiscalVigenciaResolver.DeveFicarInativoAntesDoMarcoDoCortePisCofins;
 begin
   Assert.IsFalse(EstaAtiva(CHAVE_PISCOFINS_EXTINCAO_CORTE,
-    AmbienteExecucao.Producao, EncodeDate(2026, 12, 31)));
+    AmbienteExecucao.Producao, EncodeDate(2027, 2, 28)));
   Assert.IsFalse(EstaAtiva(CHAVE_PISCOFINS_EXTINCAO_CORTE,
-    AmbienteExecucao.Homologacao, EncodeDate(2026, 12, 31)));
+    AmbienteExecucao.Homologacao, EncodeDate(2027, 2, 28)));
 end;
 
 procedure TTestMarcoFiscalVigenciaResolver.DevePrevalecerMarcoLocalSobrePadraoDoCortePisCofins;
@@ -275,9 +275,9 @@ begin
   ResolverComCache := CriarResolverComCache;
   Chave := ChaveMarcoFiscal.Create(CHAVE_PISCOFINS_EXTINCAO_CORTE);
 
-  Assert.AreEqual(EncodeDate(2027, 1, 1),
+  Assert.AreEqual(EncodeDate(2027, 3, 1),
     ResolverComCache.Resolver(Chave, AmbienteExecucao.Producao));
-  Assert.AreEqual(EncodeDate(2027, 1, 1),
+  Assert.AreEqual(EncodeDate(2027, 3, 1),
     ResolverComCache.Resolver(Chave, AmbienteExecucao.Producao));
   Assert.AreEqual(1, FRepository.ChamadasLeitura);
 end;

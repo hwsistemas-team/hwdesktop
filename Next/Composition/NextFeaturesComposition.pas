@@ -52,6 +52,9 @@ uses
   IHttpJsonClientUnit, MarcoFiscalHttpJsonClientUnit,
   IMarcoFiscalApiReaderUnit, MarcoFiscalApiReaderUnit,
   IMarcoFiscalRepositoryUnit, MarcoFiscalRepositoryUnit,
+  IMarcoFiscalCacheUnit, MarcoFiscalCacheUnit,
+  IMarcoFiscalVigenciaResolverUnit, MarcoFiscalVigenciaResolverUnit,
+  InicioVigenciaRtcUnit, InicioVigenciaRtcResolverProviderUnit,
   ISincronizacaoEstadoRepositoryUnit, ISincronizacaoLockServiceUnit,
   ISincronizacaoConfiguracaoProviderUnit, ISincronizacaoUnit,
   IExecutorSincronizacaoUnit, ExecutorSincronizacaoUnit,
@@ -253,6 +256,9 @@ begin
 
   // Marco fiscal: leitura/escrita e sincronizacao.
   AContainer.RegisterType<IMarcoFiscalRepository, MarcoFiscalRepository>.AsSingleton;
+  AContainer.RegisterType<IMarcoFiscalCache, TMarcoFiscalCache>.AsSingleton;
+  AContainer.RegisterType<IMarcoFiscalVigenciaResolver, MarcoFiscalVigenciaResolver>.AsTransient;
+  AContainer.RegisterType<IInicioVigenciaRtcProvider, InicioVigenciaRtcResolverProvider>.AsSingleton;
   AContainer.RegisterType<IMarcoFiscalApiReader, MarcoFiscalApiReader>.AsTransient;
   AContainer.RegisterType<IHttpJsonClient, TMarcoFiscalHttpJsonClient>.AsTransient;
 

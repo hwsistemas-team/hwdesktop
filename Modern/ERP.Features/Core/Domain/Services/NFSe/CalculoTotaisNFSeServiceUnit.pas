@@ -17,7 +17,8 @@ implementation
 
 uses
   CurrencyNullableUnit, NFSeTypesUnit, NFSeEtdUnit, TributoDFeIbsCbsEtdUnit, TributoDFeGrupoIbsCbsEtdUnit,
-  TributoDFeMonofasiaIbsCbsEtdUnit, TributoDFeContextEtdUnit, TributoDFeImpostoSeletivoEtdUnit, DoubleNullableUnit;
+  TributoDFeMonofasiaIbsCbsEtdUnit, TributoDFeContextEtdUnit, TributoDFeImpostoSeletivoEtdUnit, DoubleNullableUnit,
+  InicioVigenciaRtcUnit;
 
 { CalculoTotaisNFSeService }  
 
@@ -36,7 +37,7 @@ begin
     - Input.Descontos
     - TotalRetencoes;
 
-  if Date() >= EncodeDate(2027,01,01) then
+  if not InicioVigenciaRtc.AntesDoInicioIbsCbs(Date()) then
     ValorTotalNF := ValorLiquido
       + Input.Ibs
       + Input.Cbs

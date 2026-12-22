@@ -91,6 +91,7 @@ uses
   Teste_ValidacaoImpostoSeletivo in 'UnitTests\Service\Teste_ValidacaoImpostoSeletivo.pas',
   Teste_ProcessamentoItemService in 'UnitTests\Service\Teste_ProcessamentoItemService.pas',
   Teste_TributacaoCompraGovernamentalModel in 'UnitTests\Service\Teste_TributacaoCompraGovernamentalModel.pas',
+  Teste_InicioVigenciaRtc in 'UnitTests\Service\Teste_InicioVigenciaRtc.pas',
   Teste_ValidacaoBaseLegado in 'UnitTests\Service\Teste_ValidacaoBaseLegado.pas',
   Teste_ValidacoesNegocioNbsNcm in 'IntegrationTests\ValidacoesNegocio\Teste_ValidacoesNegocioNbsNcm.pas',
   Teste_TipoDfeIntegracao in 'IntegrationTests\ValidacoesNegocio\Teste_TipoDfeIntegracao.pas',

@@ -222,6 +222,7 @@
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalVigenciaResolverUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\IMarcoFiscalCacheUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalCacheUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\InicioVigenciaRtcResolverProviderUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Ports\ISincronizacaoEstadoRepositoryUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Ports\ISincronizacaoLockServiceUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Ports\ISincronizacaoConfiguracaoProviderUnit.pas"/>
@@ -231,7 +232,6 @@
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\IDecisaoCortePisCofinsServiceUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\DecisaoCortePisCofinsServiceUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\AliquotasNominaisServiceUnit.pas"/>
-        <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\CalculadoraFiscalLimitesUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Services\Fiscal\MarcoFiscalPadraoRegistryUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Entities\Fiscal\MarcoFiscalEtdUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Types\Fiscal\MarcoFiscalTypesUnit.pas"/>
@@ -649,6 +649,7 @@
         <DCCReference Include="..\ERP.Features\Infrastructure\ErpFeaturesFactoryEFDUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Infrastructure\ErpFeaturesFactoryUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Infrastructure\ErpFeaturesRepoContainerUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Infrastructure\InicioVigenciaRtcMarcoFiscalProviderUnit.pas"/>
         <DCCReference Include="..\Fiscal.Calculos\Adapters\Secondary\Repositories\AliquotaAdRemProdutoRepositoryUnit.pas"/>
         <DCCReference Include="..\Fiscal.Calculos\Adapters\Secondary\Repositories\AliquotaAdValoremProdutoRepositoryUnit.pas"/>
         <DCCReference Include="..\Fiscal.Calculos\Adapters\Secondary\Repositories\AliquotaAdValoremServicoRepositoryUnit.pas"/>
@@ -931,6 +932,7 @@
         <DCCReference Include="..\Fiscal.Calculos\Core\Domain\Entities\SituacaoIssParAliquotaSimplesNacionalEtdUnit.pas"/>
         <DCCReference Include="..\Fiscal.Calculos\Adapters\Secondary\Repositories\TransferenciaCBSRepositoryUnit.pas"/>
         <DCCReference Include="..\Fiscal.Calculos\Core\Domain\Services\TransferenciaCBSServiceUnit.pas"/>
+        <DCCReference Include="..\Fiscal.Calculos\Core\Domain\Services\InicioVigenciaRtcUnit.pas"/>
         <DCCReference Include="..\Fiscal.Calculos\Core\Domain\Ports\ITransferenciaCBSRepositoryUnit.pas"/>
         <DCCReference Include="..\Fiscal.Calculos\Core\Domain\Services\ProcessamentoItemServiceNovoUnit.pas"/>
         <DCCReference Include="..\Fiscal.Calculos\Core\Domain\Services\RedutorCompraGovernamentalServiceUnit.pas"/>

@@ -3,12 +3,13 @@ unit CalcularBaseCalculoModelUnit;
 interface
  
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, DateUtils, TipoComunsUnit;
 
 type
   BaseCalculoISMercadoriasModel = record
   private
     FAnoFatoGerador: SmallInt;
+    FDataFatoGerador: TDate;
     FValorBem: Currency;
     FAjusteAcrescimos: Currency;
     FJuros: Currency;
@@ -40,9 +41,27 @@ type
       ADescontoIncondicional: Currency;
       ABonificacao: Currency;
       ADevolucaoVendas: Currency
+    ): BaseCalculoISMercadoriasModel; overload; static;
+    class function CreatePorData(
+      ADataFatoGerador: TDate;
+      AValorBem: Currency;
+      AAjusteAcrescimos: Currency;
+      AJuros: Currency;
+      AMultas: Currency;
+      AEncargos: Currency;
+      AFreteCobrado: Currency;
+      AOutrosTributos: Currency;
+      ADemaisImportancias: Currency;
+      AICMS: Currency;
+      AISS: Currency;
+      AIPI: Currency;
+      ADescontoIncondicional: Currency;
+      ABonificacao: Currency;
+      ADevolucaoVendas: Currency
     ): BaseCalculoISMercadoriasModel; static;
 
     property AnoFatoGerador: SmallInt read FAnoFatoGerador;
+    property DataFatoGerador: TDate read FDataFatoGerador;
     property ValorBem: Currency read FValorBem;
     property AjusteAcrescimos: Currency read FAjusteAcrescimos;
     property Juros: Currency read FJuros;
@@ -62,6 +81,7 @@ type
   BaseCalculoIbsCbsModel = record
   private
     FAnoFatoGerador: SmallInt;
+    FDataFatoGerador: TDate;
     FValorBem: Currency;
     FAjusteAcrescimos: Currency;
     FJuros: Currency;
@@ -95,9 +115,28 @@ type
       ACOFINS: Currency;
       AIPI: Currency;
       ADescontoIncondicional: Currency
+    ): BaseCalculoIbsCbsModel; overload; static;
+    class function CreatePorData(
+      ADataFatoGerador: TDate;
+      AValorBem: Currency;
+      AAjusteAcrescimos: Currency;
+      AJuros: Currency;
+      AMultas: Currency;
+      AEncargos: Currency;
+      AFrete: Currency;
+      AOutrosTributos: Currency;
+      AImpostoSeletivo: Currency;
+      ADemaIsImportancias: Currency;
+      AICMS: Currency;
+      AISS: Currency;
+      APIS: Currency;
+      ACOFINS: Currency;
+      AIPI: Currency;
+      ADescontoIncondicional: Currency
     ): BaseCalculoIbsCbsModel; static;
 
     property AnoFatoGerador: SmallInt read FAnoFatoGerador;
+    property DataFatoGerador: TDate read FDataFatoGerador;
     property ValorBem: Currency read FValorBem;
     property AjusteAcrescimos: Currency read FAjusteAcrescimos;
     property Juros: Currency read FJuros;
@@ -137,7 +176,35 @@ class function BaseCalculoISMercadoriasModel.Create(
   ADevolucaoVendas: Currency
 ): BaseCalculoISMercadoriasModel;
 begin
+  Result := CreatePorData(0, AValorBem, AAjusteAcrescimos, AJuros, AMultas, AEncargos, AFreteCobrado,
+    AOutrosTributos, ADemaisImportancias, AICMS, AISS, AIPI, ADescontoIncondicional, ABonificacao,
+    ADevolucaoVendas);
   Result.FAnoFatoGerador := AAnoFatoGerador;
+end;
+
+class function BaseCalculoISMercadoriasModel.CreatePorData(
+  ADataFatoGerador: TDate;
+  AValorBem: Currency;
+  AAjusteAcrescimos: Currency;
+  AJuros: Currency;
+  AMultas: Currency;
+  AEncargos: Currency;
+  AFreteCobrado: Currency;
+  AOutrosTributos: Currency;
+  ADemaisImportancias: Currency;
+  AICMS: Currency;
+  AISS: Currency;
+  AIPI: Currency;
+  ADescontoIncondicional: Currency;
+  ABonificacao: Currency;
+  ADevolucaoVendas: Currency
+): BaseCalculoISMercadoriasModel;
+begin
+  Result.FDataFatoGerador := DateOf(ADataFatoGerador);
+  if ADataFatoGerador > 0 then
+    Result.FAnoFatoGerador := YearOf(ADataFatoGerador)
+  else
+    Result.FAnoFatoGerador := 0;
   Result.FValorBem := AValorBem;
   Result.FAjusteAcrescimos := AAjusteAcrescimos;
   Result.FJuros := AJuros;
@@ -175,7 +242,36 @@ class function BaseCalculoIbsCbsModel.Create(
   ADescontoIncondicional: Currency
 ): BaseCalculoIbsCbsModel;
 begin
+  Result := CreatePorData(0, AValorBem, AAjusteAcrescimos, AJuros, AMultas, AEncargos, AFrete,
+    AOutrosTributos, AImpostoSeletivo, ADemaIsImportancias, AICMS, AISS, APIS, ACOFINS, AIPI,
+    ADescontoIncondicional);
   Result.FAnoFatoGerador := AAnoFatoGerador;
+end;
+
+class function BaseCalculoIbsCbsModel.CreatePorData(
+  ADataFatoGerador: TDate;
+  AValorBem: Currency;
+  AAjusteAcrescimos: Currency;
+  AJuros: Currency;
+  AMultas: Currency;
+  AEncargos: Currency;
+  AFrete: Currency;
+  AOutrosTributos: Currency;
+  AImpostoSeletivo: Currency;
+  ADemaIsImportancias: Currency;
+  AICMS: Currency;
+  AISS: Currency;
+  APIS: Currency;
+  ACOFINS: Currency;
+  AIPI: Currency;
+  ADescontoIncondicional: Currency
+): BaseCalculoIbsCbsModel;
+begin
+  Result.FDataFatoGerador := DateOf(ADataFatoGerador);
+  if ADataFatoGerador > 0 then
+    Result.FAnoFatoGerador := YearOf(ADataFatoGerador)
+  else
+    Result.FAnoFatoGerador := 0;
   Result.FValorBem := AValorBem;
   Result.FAjusteAcrescimos := AAjusteAcrescimos;
   Result.FJuros := AJuros;

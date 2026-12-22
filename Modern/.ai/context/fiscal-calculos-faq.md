@@ -66,3 +66,11 @@ tabela de produção. Ver `fiscal-calculos-java-mapping.md` §9.
 Não necessariamente. O `V0053` remove as alíquotas de CBS/IBS de 2027 da produção, e o banco
 oficial de teste (`calculadora-pro.db`) também não as tem. Os testes oficiais de 2027 usam
 `aliquotasNominais` no item (I14/I16). Ver `fiscal-calculos-test-data.md`.
+
+**15. Por que a calculadora Delphi não usa 2027-01-01 como o Java?**
+Porque o adiamento homologado pelo STF levou os novos tributos para 2027-03-01. O ERP lê as
+datas por meio de `InicioVigenciaRtc`: a do IBS/CBS do Marco Fiscal `RTC.IBSCBS.VIGENCIA` e a
+do IS de `RTC.IS.VIGENCIA`, que pode ser adiado à parte. Sem provedor registrado (como na suíte
+oficial), as duas datas são 2027-01-01, igual ao Java. A exigência das alíquotas nominais não
+muda: vale a partir de 2027-01-01, como no Java. Antes do marco do IS, o IS é calculado quando
+enviado, mas não é exigido. Ao atualizar o Java, preserve essa substituição. Ver DEC-13.

@@ -41,8 +41,8 @@ type
 
     /// <summary>
     ///   Calcula o valor que efetivamente cada ente federativo recebera em compra
-    ///   governamental. Antes de 2027 retorna a propria instancia (sem rateio);
-    ///   a partir de 2027 aplica o rateio conforme o ente. Espelho de getValoresEfetivos.
+    ///   governamental. Antes do inicio da vigencia da RTC retorna a propria instancia (sem rateio);
+    ///   a partir dele aplica o rateio conforme o ente. Espelho de getValoresEfetivos.
     /// </summary>
     function GetValoresEfetivos(
       TpEnteGov: TipoEnteGovernamental;
@@ -63,7 +63,7 @@ implementation
 
 uses
   SysUtils,
-  DecimalCalculoUnit, ArredondamentoCalculoUnit;
+  DecimalCalculoUnit, ArredondamentoCalculoUnit, InicioVigenciaRtcUnit;
 
 function ValorPelaAliquotaPublicada(VBC, Aliquota: Currency): Currency;
 var
@@ -142,9 +142,9 @@ begin
   if PTransferenciaCBS.IsNull then
     raise Exception.Create('Percentual de transferência da CBS obrigatória');
 
-  if DataFatoGerador < EncodeDate(2027, 1, 1) then
+  if InicioVigenciaRtc.AntesDoInicioIbsCbs(DataFatoGerador) then
   begin
-    // antes de 2027, cada um fica com os seus proprios valores
+    // antes do inicio da vigencia da RTC, cada um fica com os seus proprios valores
     Result := Self;
     Exit;
   end;

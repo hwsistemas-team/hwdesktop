@@ -256,10 +256,16 @@ type
     procedure DeveManterRegrasDe2026NoUltimoDiaDeDezembro;
 
     [Test]
-    procedure DeveZerarPisCofinsProprioNoPrimeiroDiaDe2027;
+    procedure DeveZerarPisCofinsProprioNoDiaDoMarcoPadrao;
+
+    [Test]
+    procedure DeveManterPisCofinsProprioEmFevereiroDe2027ComMarcosPadrao;
 
     [Test]
     procedure DeveCalcularComValidacaoQuandoCompetenciaAusente;
+
+    [Test]
+    procedure DeveDecidirPeloMarcoComADataAtualQuandoCompetenciaAusente;
 
 
     [Test]
@@ -368,7 +374,7 @@ type
     procedure DevePassarCompetenciaEOrigemParaADecisao;
 
     [Test]
-    procedure NaoDeveChamarDecisaoQuandoCompetenciaAusente;
+    procedure DeveDecidirUmaVezPelaDataAtualQuandoCompetenciaAusente;
 
     [Test]
     procedure DeveRejeitarEntradaSemCalculoRtc;
@@ -443,6 +449,10 @@ type
   end;
 
 implementation
+
+uses
+  InicioVigenciaRtcUnit,
+  FakeInicioVigenciaRtcProviderUnit;
 
 { TResolverAutomaticoStub }
 
@@ -755,6 +765,7 @@ end;
 
 procedure TTestCalcularTributosNFSeService.TearDown;
 begin
+  InicioVigenciaRtc.Registrar(nil);
   LiberarSaida();
 
   if FModelo <> nil then
@@ -1048,13 +1059,14 @@ begin
   Assert.IsTrue(Saida.Validacoes.IsValid);
 end;
 
-procedure TTestCalcularTributosNFSeService.DeveZerarPisCofinsProprioNoPrimeiroDiaDe2027;
+procedure TTestCalcularTributosNFSeService.DeveZerarPisCofinsProprioNoDiaDoMarcoPadrao;
 var
   Saida: CalculoTributosNFSeOutput;
 begin
   UsarDecisaoReal;
+  InicioVigenciaRtc.Registrar(TFakeInicioVigenciaRtcProvider.Create(EncodeDate(2027, 3, 1)));
 
-  Saida := Calcular(CriarNFSeComCompetencia(EncodeDate(2027, 1, 1)), True);
+  Saida := Calcular(CriarNFSeComCompetencia(EncodeDate(2027, 3, 1)), True);
 
   Assert.AreEqual(0, FPisCofinsStub.Chamadas);
   Assert.AreEqual(1, FCalculadorStub.ChamadasIbsCbs);
@@ -1066,6 +1078,25 @@ begin
   Assert.IsTrue(Saida.PISCOFINS.VPis.IsNull);
   Assert.IsTrue(Saida.PISCOFINS.VCofins.IsNull);
   AssertMoeda(5, Saida.RetenFederal.ValorPIS.Value, 'PIS retido nao e alterado');
+  Assert.IsTrue(Saida.Validacoes.IsValid);
+end;
+
+procedure TTestCalcularTributosNFSeService.DeveManterPisCofinsProprioEmFevereiroDe2027ComMarcosPadrao;
+var
+  Saida: CalculoTributosNFSeOutput;
+begin
+  UsarDecisaoReal;
+  InicioVigenciaRtc.Registrar(TFakeInicioVigenciaRtcProvider.Create(EncodeDate(2027, 3, 1)));
+
+  Saida := Calcular(CriarNFSeComCompetencia(EncodeDate(2027, 2, 28)), True);
+
+  Assert.AreEqual(1, FPisCofinsStub.Chamadas);
+  Assert.AreEqual(2027, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
+  AssertMoeda(3, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado a calculadora');
+  AssertMoeda(14, FCalculadorStub.UltimoIbsCbs.COFINS, 'Cofins enviado a calculadora');
+  AssertMoeda(3, Saida.PISCOFINS.VPis.Value, 'PIS da saida');
+  Assert.IsFalse(Saida.PisCofinsPropriosZerados);
+  Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNenhuma);
   Assert.IsTrue(Saida.Validacoes.IsValid);
 end;
 
@@ -1088,6 +1119,19 @@ begin
   Assert.IsNotNull(Saida.TributoDFe);
 end;
 
+
+procedure TTestCalcularTributosNFSeService.DeveDecidirPeloMarcoComADataAtualQuandoCompetenciaAusente;
+var
+  Saida: CalculoTributosNFSeOutput;
+begin
+  UsarDecisaoReal(0, False, scpExtinto);
+
+  Saida := Calcular(CriarNFSe, True);
+
+  Assert.IsFalse(Saida.Validacoes.IsValid);
+  Assert.IsTrue(Saida.PisCofinsPropriosZerados);
+  Assert.IsTrue(Saida.PisCofinsRetidosZerados);
+end;
 
 procedure TTestCalcularTributosNFSeService.DeveAplicarRegrasDe2026ParaCompetenciaDeDezembroEmitidaEmJaneiro;
 var
@@ -1212,7 +1256,7 @@ var
 begin
   UsarDecisaoReal;
 
-  Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2026, 11, 20), sccNenhuma), True);
+  Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 3, 10), EncodeDate(2026, 11, 20), sccNenhuma), True);
 
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccPendente);
   Assert.AreEqual(1, FPisCofinsStub.Chamadas);
@@ -1230,7 +1274,7 @@ var
 begin
   UsarDecisaoReal;
 
-  Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2026, 11, 20), sccNormal2027), True);
+  Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 3, 10), EncodeDate(2026, 11, 20), sccNormal2027), True);
 
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNormal2027);
   Assert.AreEqual(0, FPisCofinsStub.Chamadas);
@@ -1265,7 +1309,7 @@ var
 begin
   UsarDecisaoReal;
 
-  Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2026, 11, 20), sccPendente), True);
+  Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 3, 10), EncodeDate(2026, 11, 20), sccPendente), True);
 
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccPendente);
   Assert.AreEqual(2027, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
@@ -1292,7 +1336,7 @@ var
   Saida: CalculoTributosNFSeOutput;
 begin
   UsarDecisaoReal;
-  NFSe := CriarNFSeComCompetencia(EncodeDate(2027, 2, 1));
+  NFSe := CriarNFSeComCompetencia(EncodeDate(2027, 4, 1));
   NFSe.PCCorteSit := sccPendente;
 
   Saida := Calcular(NFSe, True);
@@ -1308,7 +1352,7 @@ var
   Saida: CalculoTributosNFSeOutput;
 begin
   UsarDecisaoReal;
-  NFSe := CriarNFSeComCompetencia(EncodeDate(2027, 2, 1));
+  NFSe := CriarNFSeComCompetencia(EncodeDate(2027, 4, 1));
   NFSe.PCCorteSit := sccNormal2027;
 
   Saida := Calcular(NFSe, True);
@@ -1340,7 +1384,7 @@ var
   Saida: CalculoTributosNFSeOutput;
 begin
   UsarDecisaoReal;
-  NFSe := CriarNFSeComCompetencia(EncodeDate(2027, 2, 1));
+  NFSe := CriarNFSeComCompetencia(EncodeDate(2027, 4, 1));
   NFSe.PCCorteSit := sccAnterior;
 
   Saida := Calcular(NFSe, True);
@@ -1399,7 +1443,7 @@ var
 begin
   UsarDecisaoReal;
 
-  Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 2, 10), EncodeDate(2027, 1, 2), sccNenhuma), True);
+  Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 4, 10), EncodeDate(2027, 3, 2), sccNenhuma), True);
 
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNenhuma);
   Assert.IsTrue(Saida.PisCofinsPropriosZerados);
@@ -1429,7 +1473,7 @@ var
 begin
   UsarDecisaoReal;
 
-  Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2026, 12, 31), sccNenhuma), True);
+  Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 3, 10), EncodeDate(2026, 12, 31), sccNenhuma), True);
 
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccPendente);
   Assert.IsFalse(Saida.PisCofinsPropriosZerados);
@@ -1442,7 +1486,7 @@ var
 begin
   UsarDecisaoReal;
 
-  Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2025, 6, 15), sccNenhuma), True);
+  Saida := Calcular(CriarNFSeSubstituta(EncodeDate(2027, 3, 10), EncodeDate(2025, 6, 15), sccNenhuma), True);
 
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNenhuma);
   Assert.IsTrue(Saida.PisCofinsPropriosZerados);
@@ -1540,7 +1584,7 @@ begin
   Saida := Calcular(NFSe, True);
 
   Assert.IsFalse(Saida.Validacoes.IsValid);
-  Assert.AreEqual(0, FDecisaoFake.Chamadas);
+  Assert.AreEqual(1, FDecisaoFake.Chamadas);
   if Saida.PisCofinsPropriosZerados then
     Assert.AreEqual(0, FPisCofinsStub.Chamadas)
   else
@@ -1599,14 +1643,15 @@ begin
   Assert.IsTrue(FDecisaoFake.UltimaDataFatoGerador = EncodeDate(2026, 12, 31));
   Assert.IsTrue(FDecisaoFake.UltimaDataIndicio = 0);
 end;
-procedure TTestCalcularTributosNFSeService.NaoDeveChamarDecisaoQuandoCompetenciaAusente;
+procedure TTestCalcularTributosNFSeService.DeveDecidirUmaVezPelaDataAtualQuandoCompetenciaAusente;
 var
   Saida: CalculoTributosNFSeOutput;
 begin
   Saida := Calcular(CriarNFSe, True);
 
   Assert.IsFalse(Saida.Validacoes.IsValid);
-  Assert.AreEqual(0, FDecisaoFake.Chamadas);
+  Assert.AreEqual(1, FDecisaoFake.Chamadas);
+  Assert.AreEqual(Double(Date), Double(FDecisaoFake.PrimeiraDataFatoGerador), 0);
 end;
 
 procedure TTestCalcularTributosNFSeService.DeveRejeitarEntradaSemCalculoRtc;
@@ -1633,14 +1678,14 @@ begin
   Assert.AreEqual(2026, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
   AssertMoeda(3, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado em 31/12/2026');
 
-  AlterarCompetencia(EncodeDate(2027, 1, 1));
+  AlterarCompetencia(EncodeDate(2027, 3, 1));
   ConfigurarNotaSubstituida(EncodeDate(2026, 11, 20));
   Recalcular(False);
 
   Assert.IsTrue(FSaida.SituacaoConferenciaCorte = sccPendente);
   Assert.IsTrue(FModelo.NFSe.PCCorteSit = sccPendente);
   Assert.AreEqual(2027, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
-  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado em 01/01/2027 com indicio');
+  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado em 01/03/2027 com indicio');
   AssertMoeda(3, FModelo.NFSe.PCVPis.Value, 'PIS da nota preservado enquanto Pendente');
   AssertMoeda(14, FModelo.NFSe.PCVCofins.Value, 'Cofins da nota preservado enquanto Pendente');
   Assert.IsFalse(FSaida.PisCofinsPropriosZerados);
@@ -1664,7 +1709,7 @@ begin
 
   Assert.IsTrue(FModelo.NFSe.PCCorteSit = sccNenhuma);
 
-  AlterarCompetencia(EncodeDate(2027, 1, 1));
+  AlterarCompetencia(EncodeDate(2027, 3, 1));
   ConfigurarNotaSubstituida(EncodeDate(2026, 11, 20));
   Recalcular(True);
 
@@ -1693,14 +1738,14 @@ begin
   AssertMoeda(3, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado em 31/12/2026');
   AssertMoeda(3, FModelo.NFSe.PCVPis.Value, 'PIS da nota em 31/12/2026');
 
-  AlterarCompetencia(EncodeDate(2027, 1, 1));
+  AlterarCompetencia(EncodeDate(2027, 3, 1));
   Recalcular(False);
 
   Assert.IsTrue(FSaida.PisCofinsPropriosZerados);
   Assert.IsFalse(FSaida.PisCofinsRetidosZerados);
   Assert.AreEqual(2027, Integer(FCalculadorStub.UltimoIbsCbs.AnoFatoGerador));
-  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado em 01/01/2027');
-  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.COFINS, 'Cofins enviado em 01/01/2027');
+  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.PIS, 'PIS enviado em 01/03/2027');
+  AssertMoeda(0, FCalculadorStub.UltimoIbsCbs.COFINS, 'Cofins enviado em 01/03/2027');
   Assert.IsTrue(FModelo.NFSe.PCVPis.IsNull);
   Assert.IsTrue(FModelo.NFSe.PCVCofins.IsNull);
   Assert.IsTrue(FModelo.NFSe.PCCorteSit = sccNenhuma);
@@ -1710,7 +1755,7 @@ end;
 procedure TTestCalcularTributosNFSeService.DeveRestaurarPisCofinsNoCalculoCompletoAoVoltarACompetenciaParaAntesDoMarco;
 begin
   UsarDecisaoReal;
-  PrepararModeloComPisCofinsProprios(EncodeDate(2027, 1, 1));
+  PrepararModeloComPisCofinsProprios(EncodeDate(2027, 3, 1));
 
   Recalcular(True);
 
@@ -1751,7 +1796,7 @@ begin
   UsarDecisaoReal(0, False, scpExtinto);
   ConfigurarAliquotasRetencao(1.65, 7.6, 1.5, 1, 0.5);
 
-  Saida := Calcular(CriarNFSeComCompetencia(EncodeDate(2027, 1, 10)), True);
+  Saida := Calcular(CriarNFSeComCompetencia(EncodeDate(2027, 3, 10)), True);
 
   Assert.AreEqual(1, FRetenStub.Chamadas);
   AssertMoeda(0, FRetenStub.UltimaEntrada.AliqPis, 'AliqPis');
@@ -1791,7 +1836,7 @@ begin
   ConfigurarAliquotasRetencao(1.65, 7.6, 1.5, 1, 0.5);
 
   Saida := Calcular(
-    CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2026, 11, 20), sccNenhuma), True);
+    CriarNFSeSubstituta(EncodeDate(2027, 3, 10), EncodeDate(2026, 11, 20), sccNenhuma), True);
 
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccPendente);
   Assert.IsFalse(Saida.PisCofinsPropriosZerados);
@@ -1833,7 +1878,7 @@ begin
   ConfigurarAliquotasRetencao(1.65, 7.6, 1.5, 1, 0.5);
 
   Saida := Calcular(
-    CriarNFSeSubstituta(EncodeDate(2027, 1, 10), EncodeDate(2026, 11, 20), sccNormal2027), True);
+    CriarNFSeSubstituta(EncodeDate(2027, 3, 10), EncodeDate(2026, 11, 20), sccNormal2027), True);
 
   Assert.IsTrue(Saida.SituacaoConferenciaCorte = sccNormal2027);
   Assert.IsTrue(Saida.PisCofinsPropriosZerados);
@@ -1854,7 +1899,7 @@ begin
   UsarDecisaoReal(0, True, scpExtinto);
   ConfigurarAliquotasRetencao(1.65, 7.6, 1.5, 1, 0);
   FParametrosStub.RetsFedCliente := [trfIRRF, trfPIS, trfCOFINS, trfCSLL, trfCP];
-  NFSe := CriarNFSeComCompetencia(EncodeDate(2027, 1, 10));
+  NFSe := CriarNFSeComCompetencia(EncodeDate(2027, 3, 10));
   NFSe.VServ := CurrencyNullable.Create(2000);
 
   Saida := Calcular(NFSe, True);
@@ -1920,7 +1965,7 @@ begin
   ConfigurarAliquotasRetencao(1.65, 7.6, 1.5, 1, 0.5);
   FParametrosStub.IsSimplesNacional := True;
   FParametrosStub.RetsFedCliente := [trfIRRF, trfPIS, trfCOFINS, trfCSLL, trfCP];
-  NFSe := CriarNFSeComCompetencia(EncodeDate(2027, 1, 10));
+  NFSe := CriarNFSeComCompetencia(EncodeDate(2027, 3, 10));
   NFSe.VServ := CurrencyNullable.Create(2000);
 
   Saida := Calcular(NFSe, True);
@@ -1972,7 +2017,7 @@ begin
   UsarDecisaoReal(0, True, scpAplica);
   ConfigurarAliquotasRetencao(1.65, 7.6, 1.5, 1, 0.5);
   FParametrosStub.RetsFedCliente := [trfIRRF, trfPIS, trfCOFINS, trfCSLL, trfCP];
-  NFSe := CriarNFSeComCompetencia(EncodeDate(2027, 1, 31));
+  NFSe := CriarNFSeComCompetencia(EncodeDate(2027, 3, 31));
   NFSe.VServ := CurrencyNullable.Create(2000);
 
   Saida := Calcular(NFSe, True);

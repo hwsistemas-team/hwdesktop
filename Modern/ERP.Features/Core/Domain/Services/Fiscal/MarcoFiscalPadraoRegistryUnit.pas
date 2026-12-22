@@ -55,8 +55,20 @@ begin
   else if AChave.Valor = CHAVE_PISCOFINS_EXTINCAO_CORTE then
   begin
     APadrao.Chave := CHAVE_PISCOFINS_EXTINCAO_CORTE;
-    APadrao.VigenciaProducao := EncodeDate(2027, 1, 1);
-    APadrao.VigenciaHomologacao := EncodeDate(2027, 1, 1);
+    APadrao.VigenciaProducao := EncodeDate(2027, 3, 1);
+    APadrao.VigenciaHomologacao := EncodeDate(2027, 3, 1);
+  end
+  else if AChave.Valor = CHAVE_RTC_IBSCBS_VIGENCIA then
+  begin
+    APadrao.Chave := CHAVE_RTC_IBSCBS_VIGENCIA;
+    APadrao.VigenciaProducao := EncodeDate(2027, 3, 1);
+    APadrao.VigenciaHomologacao := EncodeDate(2027, 3, 1);
+  end
+  else if AChave.Valor = CHAVE_RTC_IS_VIGENCIA then
+  begin
+    APadrao.Chave := CHAVE_RTC_IS_VIGENCIA;
+    APadrao.VigenciaProducao := EncodeDate(2027, 3, 1);
+    APadrao.VigenciaHomologacao := EncodeDate(2027, 3, 1);
   end;
 
   Result := (APadrao.Chave <> '') and (APadrao.VigenciaProducao > 0)

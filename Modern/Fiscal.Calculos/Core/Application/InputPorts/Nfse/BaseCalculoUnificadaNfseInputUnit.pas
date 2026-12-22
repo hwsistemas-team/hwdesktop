@@ -7,6 +7,7 @@ interface
 
 uses
   CurrencyNullableUnit,
+  TipoComunsUnit,
   DocumentoAjusteNfseInputUnit,
   LocacaoNfseInputUnit,
   OpcaoSimplesNacionalEnumUnit,
@@ -17,6 +18,7 @@ type
   BaseCalculoUnificadaNfseInput = record
   private
     FAnoFatoGerador: Integer;
+    FDataFatoGerador: TDate;
     FOpSimpNac: OpcaoSimplesNacional;
     FSituacao: SituacaoOperacaoNfse;
     FVServ: CurrencyNullable;
@@ -32,6 +34,8 @@ type
 
     property AnoFatoGerador: Integer
       read FAnoFatoGerador write FAnoFatoGerador;
+    property DataFatoGerador: TDate
+      read FDataFatoGerador write FDataFatoGerador;
     property OpSimpNac: OpcaoSimplesNacional
       read FOpSimpNac write FOpSimpNac;
     property Situacao: SituacaoOperacaoNfse
@@ -53,6 +57,7 @@ implementation
 class function BaseCalculoUnificadaNfseInput.Create: BaseCalculoUnificadaNfseInput;
 begin
   Result.FAnoFatoGerador := 0;
+  Result.FDataFatoGerador := 0;
   Result.FOpSimpNac := osnNaoDefinido;
   Result.FSituacao := sonNaoDefinido;
   Result.FVServ := CurrencyNullable.NullInstance();
