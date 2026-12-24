@@ -356,6 +356,7 @@ begin
   Assert.AreEqual(Double(IBS_UF_VALOR), AGrupo.VIbsUf, TOLERANCIA, 'vIBSUF');
   Assert.AreEqual(Double(IBS_MUN_PERCENTUAL), AGrupo.Pibsmun, TOLERANCIA, 'pIBSMun');
   Assert.AreEqual(Double(IBS_MUN_VALOR), AGrupo.VIbsmun, TOLERANCIA, 'vIBSMun');
+  Assert.AreEqual(Double(IBS_UF_VALOR + IBS_MUN_VALOR), AGrupo.VIbs, TOLERANCIA, 'vIBS');
 end;
 
 procedure TTestResolverTributosRtcItemTabelaNt.AssertGrupos(
@@ -373,6 +374,8 @@ begin
   Assert.IsNotNull(AResultado.Tributos);
   IbsCbs := AResultado.Tributos.IbsCbs;
   Assert.IsNotNull(IbsCbs);
+  Assert.AreEqual('000', IbsCbs.Cst, 'CST');
+  Assert.AreEqual('000001', IbsCbs.CClasstrib, 'cClassTrib');
   if ASituacao <> ssdRegimeNormal then
     Assert.AreEqual('01', IbsCbs.CAtivSN.Value);
 
