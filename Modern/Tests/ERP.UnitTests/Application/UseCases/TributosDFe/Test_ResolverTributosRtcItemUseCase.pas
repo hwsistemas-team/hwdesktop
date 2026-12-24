@@ -250,6 +250,10 @@ type
     [Test]
     procedure DeveUsarApuracaoDaDataRealNaViradaDeVigencia;
     [Test]
+    procedure DeveGerarGruposComLinhaDeRegimeAntesDoMarcoDaReforma;
+    [Test]
+    procedure DeveRetornarSemRtcSemLinhaDeRegimeAntesDoMarcoDaReforma;
+    [Test]
     procedure DeveTrocarApuracaoNaViradaDeVigenciaPosteriorAoMarco;
     [Test]
     procedure DeveValidarVsn022NoModelo65;
@@ -342,6 +346,10 @@ type
   end;
 
 implementation
+
+uses
+  InicioVigenciaRtcUnit,
+  FakeInicioVigenciaRtcProviderUnit;
 
 { TCalcularBCStub }
 
@@ -1158,7 +1166,7 @@ var
   R: ResolverTributosRtcItemResult;
   Vigencia: RegimeSimplesEtd;
 begin
-  // Marco inativo: a falta da linha de janeiro nao pode dar o mesmo resultado.
+  // Marco do Simples inativo em dezembro e ativo em janeiro, como no padrão de produção.
   FMarco.ConfigurarAtivacao(False);
 
   Vigencia := NovaVigenciaDeTeste('REG-DEZ', 1, EncodeDate(2026, 12, 1),
@@ -1179,24 +1187,33 @@ begin
 
   SemearAliquotas;
 
-  R := Executar(1, trisNaoInformado, EncodeDate(2026, 12, 31));
+  // Reforma depois das datas do teste: sem a linha do dia o resultado seria sem RTC.
+  InicioVigenciaRtc.Registrar(
+    TFakeInicioVigenciaRtcProvider.Create(EncodeDate(2027, 3, 1)));
   try
-    Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
-    Assert.IsNull(R.Tributos);
-    Assert.AreEqual(0, FSN.Chamadas);
-  finally
-    R.Tributos.Free;
-  end;
+    R := Executar(1, trisNaoInformado, EncodeDate(2026, 12, 31));
+    try
+      Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
+      Assert.IsNull(R.Tributos);
+      Assert.AreEqual(0, FSN.Chamadas);
+    finally
+      R.Tributos.Free;
+    end;
 
-  R := Executar(1, trisNaoInformado, EncodeDate(2027, 1, 1));
-  try
-    Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
-    Assert.IsTrue(R.Validacoes.IsValid);
-    Assert.AreEqual(Ord(ssdSnPleno), Ord(R.SituacaoSimples));
-    Assert.AreEqual(1, FSN.Chamadas);
-    Assert.AreEqual(EncodeDate(2027, 1, 1), FSN.UltimaOperacao.Data.Value);
+    FMarco.ConfigurarAtivacao(True);
+
+    R := Executar(1, trisNaoInformado, EncodeDate(2027, 1, 1));
+    try
+      Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+      Assert.IsTrue(R.Validacoes.IsValid);
+      Assert.AreEqual(Ord(ssdSnPleno), Ord(R.SituacaoSimples));
+      Assert.AreEqual(1, FSN.Chamadas);
+      Assert.AreEqual(EncodeDate(2027, 1, 1), FSN.UltimaOperacao.Data.Value);
+    finally
+      R.Tributos.Free;
+    end;
   finally
-    R.Tributos.Free;
+    InicioVigenciaRtc.Registrar(nil);
   end;
 end;
 
@@ -1205,8 +1222,6 @@ var
   R: ResolverTributosRtcItemResult;
   Vigencia: RegimeSimplesEtd;
 begin
-  FMarco.ConfigurarAtivacao(False);
-
   Vigencia := NovaVigenciaDeTeste('REG-JAN', 1, EncodeDate(2027, 1, 1),
     EncodeDate(2027, 1, 31), rasAmbosRegulares, trisSnRegimeRegular);
   try
@@ -1225,28 +1240,84 @@ begin
 
   SemearAliquotas;
 
-  R := Executar(1, trisNaoInformado, EncodeDate(2027, 1, 31));
+  // Reforma depois das datas do teste: sem a linha do dia o resultado seria sem RTC.
+  InicioVigenciaRtc.Registrar(
+    TFakeInicioVigenciaRtcProvider.Create(EncodeDate(2027, 3, 1)));
   try
-    Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
-    Assert.IsTrue(R.Validacoes.IsValid);
-    Assert.AreEqual(Ord(ssdSnRegimeRegular), Ord(R.SituacaoSimples));
-    Assert.AreEqual(0, FSN.Chamadas);
+    R := Executar(1, trisNaoInformado, EncodeDate(2027, 1, 31));
+    try
+      Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+      Assert.IsTrue(R.Validacoes.IsValid);
+      Assert.AreEqual(Ord(ssdSnRegimeRegular), Ord(R.SituacaoSimples));
+      Assert.AreEqual(0, FSN.Chamadas);
+    finally
+      R.Tributos.Free;
+    end;
+
+    FCalcula.Resultado.Free;
+    FCalcula.Resultado := CriarRoc(0, 100, 50);
+
+    R := Executar(1, trisNaoInformado, EncodeDate(2027, 2, 1));
+    try
+      Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+      Assert.IsTrue(R.Validacoes.IsValid);
+      Assert.AreEqual(Ord(ssdSnPleno), Ord(R.SituacaoSimples));
+      Assert.AreEqual(1, FSN.Chamadas);
+      Assert.AreEqual(EncodeDate(2027, 2, 1), FSN.UltimaOperacao.Data.Value);
+    finally
+      R.Tributos.Free;
+    end;
   finally
-    R.Tributos.Free;
+    InicioVigenciaRtc.Registrar(nil);
   end;
+end;
 
-  FCalcula.Resultado.Free;
-  FCalcula.Resultado := CriarRoc(0, 100, 50);
+procedure TTestResolverTributosRtcItemUseCase.DeveGerarGruposComLinhaDeRegimeAntesDoMarcoDaReforma;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  SemearRegime(rasIbsCbsNoDAS, trisNaoInformado);
+  SemearAliquotas;
 
-  R := Executar(1, trisNaoInformado, EncodeDate(2027, 2, 1));
+  InicioVigenciaRtc.Registrar(
+    TFakeInicioVigenciaRtcProvider.Create(EncodeDate(2027, 3, 1)));
   try
-    Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
-    Assert.IsTrue(R.Validacoes.IsValid);
-    Assert.AreEqual(Ord(ssdSnPleno), Ord(R.SituacaoSimples));
-    Assert.AreEqual(1, FSN.Chamadas);
-    Assert.AreEqual(EncodeDate(2027, 2, 1), FSN.UltimaOperacao.Data.Value);
+    R := Executar(1, trisNaoInformado, EncodeDate(2027, 1, 15));
+    try
+      Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+      Assert.IsTrue(R.Validacoes.IsValid);
+      Assert.AreEqual(Ord(ssdSnPleno), Ord(R.SituacaoSimples));
+      Assert.IsNull(R.Tributos.IbsCbs.GIbsCbs);
+      Assert.IsNotNull(R.Tributos.IbsCbs.TribSN);
+      Assert.AreEqual(EncodeDate(2027, 1, 15), FSN.UltimaOperacao.Data.Value);
+    finally
+      R.Tributos.Free;
+    end;
   finally
-    R.Tributos.Free;
+    InicioVigenciaRtc.Registrar(nil);
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveRetornarSemRtcSemLinhaDeRegimeAntesDoMarcoDaReforma;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  SemearAliquotas;
+
+  InicioVigenciaRtc.Registrar(
+    TFakeInicioVigenciaRtcProvider.Create(EncodeDate(2027, 3, 1)));
+  try
+    R := Executar(1, trisNaoInformado, EncodeDate(2027, 1, 15));
+    try
+      Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
+      Assert.IsNull(R.Tributos);
+      Assert.AreEqual(0, FCalcula.Chamadas);
+      Assert.AreEqual(0, FSN.Chamadas);
+    finally
+      R.Tributos.Free;
+    end;
+  finally
+    InicioVigenciaRtc.Registrar(nil);
   end;
 end;
 

@@ -41,7 +41,7 @@ type
     [Test]
     procedure DeveRetornarS0ParaCrt1ComRegistroAntesDe2027EmProducao;
     [Test]
-    procedure DeveRetornarS0ParaCrt1ComRegistroAntesDe2027EmHomologacao;
+    procedure DeveRetornarS2ParaCrt1ComRegistroAntesDe2027EmHomologacao;
     [Test]
     procedure DeveRetornarS7ParaCrt3ComRegistroAntesDe2027EmProducao;
     [Test]
@@ -78,9 +78,81 @@ type
     procedure DeveFormatarTerceiroDoRegimeNormalPeloCabecalho;
     [Test]
     procedure DeveFormatarTerceiroComCrtForaDaTabelaSemValidar;
+    [Test]
+    procedure DeveExigirOsDoisMarcosParaCrt1ECrt2SemLinhaDeRegime;
+    [Test]
+    procedure DeveSeguirSoOMarcoDoSimplesParaCrt1ECrt2ComLinhaDeRegime;
+    [Test]
+    procedure DeveSeguirSoOMarcoDoSimplesParaCrt3ComLinhaDeRegime;
+    [Test]
+    procedure DeveManterRegimeNormalParaCrt3SemLinhaDeRegimeEmQualquerMarco;
+    [Test]
+    procedure DeveIgnorarALinhaDeRegimeAntesDoMarcoDoSimples;
+    [Test]
+    procedure DeveManterSemRtcParaCrt3ComLinhaAntesDe2026;
   end;
 
 implementation
+
+uses
+  InicioVigenciaRtcUnit,
+  FakeInicioVigenciaRtcProviderUnit;
+
+procedure ConferirEmissaoPropria(ACrt: Integer; AExisteLinha: Boolean;
+  AApuracao: RegimeApuracaoSimples; ATp: TipoRegimeIbsCbsSimples; AData: TDate;
+  AMarcoAtivo: Boolean; AEsperada: SituacaoSimplesDocumento);
+var
+  R: ResultadoSituacaoSimplesDocumento;
+  V: ValidacaoOutput;
+  EmHomologacao: Boolean;
+  TpEsperado: TipoRegimeIbsCbsSimples;
+  Caso: string;
+begin
+  TpEsperado := trisNaoInformado;
+  if AExisteLinha and not (AEsperada in [ssdSemRtc, ssdRegimeNormal]) then
+    TpEsperado := ATp;
+
+  for EmHomologacao := False to True do
+  begin
+    Caso := Format('CRT %d, linha %d, tp %d, %s, marco do Simples %d, homologação %d',
+      [ACrt, Ord(AExisteLinha), Ord(ATp), DateToStr(AData), Ord(AMarcoAtivo),
+       Ord(EmHomologacao)]);
+    R := SituacaoSimplesDocumentoService.Determinar(ACrt, AExisteLinha, AApuracao,
+      ATp, AData, AMarcoAtivo, EmHomologacao, True, V);
+    Assert.IsTrue(V.IsValid, Caso);
+    Assert.AreEqual(Ord(AEsperada), Ord(R.Situacao), Caso);
+    Assert.AreEqual(Ord(TpEsperado), Ord(R.TpRegimeIbsCbsEsperado), Caso);
+  end;
+end;
+
+// Marco da reforma em 01/03/2027. Com o marco do Simples inativo, a data não muda o resultado.
+procedure ConferirJanelas(ACrt: Integer; AExisteLinha: Boolean;
+  AApuracao: RegimeApuracaoSimples; ATp: TipoRegimeIbsCbsSimples;
+  AMarcoInativo, AAntesDaReforma, ADepoisDaReforma: SituacaoSimplesDocumento);
+begin
+  InicioVigenciaRtc.Registrar(
+    TFakeInicioVigenciaRtcProvider.Create(EncodeDate(2027, 3, 1)));
+  try
+    ConferirEmissaoPropria(ACrt, AExisteLinha, AApuracao, ATp,
+      EncodeDate(2026, 11, 30), False, AMarcoInativo);
+    ConferirEmissaoPropria(ACrt, AExisteLinha, AApuracao, ATp,
+      EncodeDate(2027, 2, 28), False, AMarcoInativo);
+    ConferirEmissaoPropria(ACrt, AExisteLinha, AApuracao, ATp,
+      EncodeDate(2027, 3, 1), False, AMarcoInativo);
+
+    ConferirEmissaoPropria(ACrt, AExisteLinha, AApuracao, ATp,
+      EncodeDate(2026, 12, 1), True, AAntesDaReforma);
+    ConferirEmissaoPropria(ACrt, AExisteLinha, AApuracao, ATp,
+      EncodeDate(2027, 1, 1), True, AAntesDaReforma);
+    ConferirEmissaoPropria(ACrt, AExisteLinha, AApuracao, ATp,
+      EncodeDate(2027, 2, 28), True, AAntesDaReforma);
+
+    ConferirEmissaoPropria(ACrt, AExisteLinha, AApuracao, ATp,
+      EncodeDate(2027, 3, 1), True, ADepoisDaReforma);
+  finally
+    InicioVigenciaRtc.Registrar(nil);
+  end;
+end;
 
 // Linha de terceiro (regime Simples nao aplicavel): nunca bloqueia.
 procedure ConferirTerceiro(ACrt: Integer; ATp: TipoRegimeIbsCbsSimples;
@@ -243,12 +315,12 @@ var
   V: ValidacaoOutput;
 begin
   R := SituacaoSimplesDocumentoService.Determinar(1, True, rasIbsCbsNoDAS,
-    trisNaoInformado, EncodeDate(2026, 6, 1), True, False, True, V);
+    trisNaoInformado, EncodeDate(2026, 6, 1), False, False, True, V);
   Assert.IsTrue(V.IsValid);
   Assert.AreEqual(Ord(ssdSemRtc), Ord(R.Situacao));
 end;
 
-procedure TTestSituacaoSimplesDocumentoService.DeveRetornarS0ParaCrt1ComRegistroAntesDe2027EmHomologacao;
+procedure TTestSituacaoSimplesDocumentoService.DeveRetornarS2ParaCrt1ComRegistroAntesDe2027EmHomologacao;
 var
   R: ResultadoSituacaoSimplesDocumento;
   V: ValidacaoOutput;
@@ -256,7 +328,7 @@ begin
   R := SituacaoSimplesDocumentoService.Determinar(1, True, rasIbsCbsNoDAS,
     trisNaoInformado, EncodeDate(2026, 12, 15), True, True, True, V);
   Assert.IsTrue(V.IsValid);
-  Assert.AreEqual(Ord(ssdSemRtc), Ord(R.Situacao));
+  Assert.AreEqual(Ord(ssdSnPleno), Ord(R.Situacao));
 end;
 
 procedure TTestSituacaoSimplesDocumentoService.DeveRetornarS7ParaCrt3ComRegistroAntesDe2027EmProducao;
@@ -464,6 +536,59 @@ procedure TTestSituacaoSimplesDocumentoService.DeveFormatarTerceiroComCrtForaDaT
 begin
   ConferirTerceiro(4, trisNaoInformado, EncodeDate(2027, 6, 1), ssdSemRtc);
   ConferirTerceiro(0, trisNaoInformado, EncodeDate(2027, 6, 1), ssdRegimeNormal);
+end;
+
+procedure TTestSituacaoSimplesDocumentoService.DeveExigirOsDoisMarcosParaCrt1ECrt2SemLinhaDeRegime;
+begin
+  ConferirJanelas(1, False, rasNaoDefinido, trisNaoInformado,
+    ssdSemRtc, ssdSemRtc, ssdSnPleno);
+  ConferirJanelas(2, False, rasNaoDefinido, trisNaoInformado,
+    ssdSemRtc, ssdSemRtc, ssdSnSublimite);
+end;
+
+procedure TTestSituacaoSimplesDocumentoService.DeveSeguirSoOMarcoDoSimplesParaCrt1ECrt2ComLinhaDeRegime;
+begin
+  ConferirJanelas(1, True, rasIbsCbsNoDAS, trisNaoInformado,
+    ssdSemRtc, ssdSnPleno, ssdSnPleno);
+  ConferirJanelas(1, True, rasAmbosRegulares, trisSnRegimeRegular,
+    ssdSemRtc, ssdSnRegimeRegular, ssdSnRegimeRegular);
+  ConferirJanelas(2, True, rasCbsNoDASIbsRegular, trisNaoInformado,
+    ssdSemRtc, ssdSnSublimite, ssdSnSublimite);
+  ConferirJanelas(2, True, rasAmbosRegulares, trisSnRegimeRegular,
+    ssdSemRtc, ssdSnRegimeRegular, ssdSnRegimeRegular);
+end;
+
+procedure TTestSituacaoSimplesDocumentoService.DeveSeguirSoOMarcoDoSimplesParaCrt3ComLinhaDeRegime;
+begin
+  ConferirJanelas(3, True, rasIbsCbsNoDAS, trisPendenteCrt1,
+    ssdRegimeNormal, ssdPendenteCrt1, ssdPendenteCrt1);
+  ConferirJanelas(3, True, rasCbsNoDASIbsRegular, trisPendenteCrt2,
+    ssdRegimeNormal, ssdPendenteCrt2, ssdPendenteCrt2);
+  ConferirJanelas(3, True, rasAmbosRegulares, trisPendenteRegimeRegular,
+    ssdRegimeNormal, ssdPendenteRegimeRegular, ssdPendenteRegimeRegular);
+end;
+
+procedure TTestSituacaoSimplesDocumentoService.DeveManterRegimeNormalParaCrt3SemLinhaDeRegimeEmQualquerMarco;
+begin
+  ConferirJanelas(3, False, rasNaoDefinido, trisNaoInformado,
+    ssdRegimeNormal, ssdRegimeNormal, ssdRegimeNormal);
+end;
+
+procedure TTestSituacaoSimplesDocumentoService.DeveIgnorarALinhaDeRegimeAntesDoMarcoDoSimples;
+begin
+  // Pares que Determinar recusa com o marco ativo: a trava vem antes das conferências da linha.
+  ConferirEmissaoPropria(1, True, rasCbsNoDASIbsRegular, trisNaoInformado,
+    EncodeDate(2027, 6, 1), False, ssdSemRtc);
+  ConferirEmissaoPropria(2, True, rasIbsCbsNoDAS, trisSnRegimeRegular,
+    EncodeDate(2027, 6, 1), False, ssdSemRtc);
+  ConferirEmissaoPropria(3, True, rasIbsCbsNoDAS, trisNaoInformado,
+    EncodeDate(2027, 6, 1), False, ssdRegimeNormal);
+end;
+
+procedure TTestSituacaoSimplesDocumentoService.DeveManterSemRtcParaCrt3ComLinhaAntesDe2026;
+begin
+  ConferirEmissaoPropria(3, True, rasIbsCbsNoDAS, trisPendenteCrt1,
+    EncodeDate(2025, 12, 31), True, ssdSemRtc);
 end;
 
 initialization

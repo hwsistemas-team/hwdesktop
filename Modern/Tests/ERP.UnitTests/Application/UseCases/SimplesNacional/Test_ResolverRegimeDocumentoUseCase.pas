@@ -30,6 +30,10 @@ type
       ARegime: RegimeApuracaoSimples; const AMensagemEsperada: string);
     procedure VerificarSituacao(ACrt: Integer; ATp: TipoRegimeIbsCbsSimples;
       ARegime: RegimeApuracaoSimples; ASituacao: SituacaoSimplesDocumento);
+    procedure VerificarComMarcosPadrao(ACrt: Integer; const AAmbiente: AmbienteExecucao;
+      AData: TDate; ASituacao: SituacaoSimplesDocumento);
+    procedure VerificarJanelasPadrao(ACrt: Integer; ATp: TipoRegimeIbsCbsSimples;
+      ARegime: RegimeApuracaoSimples; ASemGrupos, ASemLinha, AComLinha: SituacaoSimplesDocumento);
   public
     [Setup]
     procedure Setup;
@@ -70,12 +74,32 @@ type
     procedure DeveRecusarCrt4ComRegimeCadastrado;
     [Test]
     procedure DeveResolverCadaLinhaDaTabelaDaNt;
+    [Test]
+    procedure DeveAplicarOsMarcosPadraoParaCrt1SemRegimeRegular;
+    [Test]
+    procedure DeveAplicarOsMarcosPadraoParaCrt1ComRegimeRegular;
+    [Test]
+    procedure DeveAplicarOsMarcosPadraoParaCrt2SemRegimeRegular;
+    [Test]
+    procedure DeveAplicarOsMarcosPadraoParaCrt2ComRegimeRegular;
+    [Test]
+    procedure DeveAplicarOsMarcosPadraoParaCrt3PendenteCrt1;
+    [Test]
+    procedure DeveAplicarOsMarcosPadraoParaCrt3PendenteCrt2;
+    [Test]
+    procedure DeveAplicarOsMarcosPadraoParaCrt3PendenteComRegimeRegular;
   end;
 
 implementation
 
 uses
-  ValidacaoOutputUnit;
+  ValidacaoOutputUnit,
+  InicioVigenciaRtcUnit,
+  InicioVigenciaRtcResolverProviderUnit,
+  IMarcoFiscalVigenciaResolverUnit,
+  MarcoFiscalVigenciaResolverUnit,
+  FakeMarcoFiscalRepositoryUnit,
+  FakeMarcoFiscalCacheUnit;
 
 procedure TTestResolverRegimeDocumentoUseCase.Setup;
 begin
@@ -371,6 +395,113 @@ begin
   VerificarSituacao(3, trisPendenteCrt1, rasIbsCbsNoDAS, ssdPendenteCrt1);
   VerificarSituacao(3, trisPendenteCrt2, rasCbsNoDASIbsRegular, ssdPendenteCrt2);
   VerificarSituacao(3, trisPendenteRegimeRegular, rasAmbosRegulares, ssdPendenteRegimeRegular);
+end;
+
+function CriarUseCaseComMarcos(ARegimesRepo: TRegimesSimplesRepositoryStub;
+  AEmpresasRepo: TEmpresasRepositoryStub;
+  const AMarcos: IMarcoFiscalVigenciaResolver): IResolverRegimeDocumentoUseCase;
+begin
+  Result := ResolverRegimeDocumentoUseCase.Create(
+    ResolverRegimeSimplesUseCase.Create(ARegimesRepo, AEmpresasRepo), AMarcos);
+end;
+
+// Resolver real sobre repositório sem marcos gravados: valem as datas padrão do código.
+procedure TTestResolverRegimeDocumentoUseCase.VerificarComMarcosPadrao(ACrt: Integer;
+  const AAmbiente: AmbienteExecucao; AData: TDate; ASituacao: SituacaoSimplesDocumento);
+var
+  MarcosRepo: TFakeMarcoFiscalRepository;
+  Marcos: IMarcoFiscalVigenciaResolver;
+  UseCase: IResolverRegimeDocumentoUseCase;
+  R: ResultadoRegimeDocumento;
+  Caso: string;
+begin
+  Caso := Format('CRT %d, %s, homologação %d, %d linha(s)', [ACrt,
+    FormatDateTime('yyyy-mm-dd', AData), Ord(AAmbiente.Tipo = aeHomologacao),
+    FRegimesRepo.Quantidade]);
+  MarcosRepo := TFakeMarcoFiscalRepository.Create;
+  try
+    Marcos := MarcoFiscalVigenciaResolver.Create(MarcosRepo, TFakeMarcoFiscalCache.Create);
+    InicioVigenciaRtc.Registrar(InicioVigenciaRtcResolverProvider.Create(Marcos));
+    try
+      UseCase := CriarUseCaseComMarcos(FRegimesRepo, FEmpresasRepo, Marcos);
+      R := UseCase.Executar(1, ACrt, AData, AAmbiente, True, trisNaoInformado, False);
+      Assert.IsTrue(R.Validacoes.IsValid, Caso + ': ' + R.Mensagem);
+      Assert.AreEqual(Ord(ASituacao), Ord(R.Situacao), Caso);
+    finally
+      InicioVigenciaRtc.Registrar(nil);
+    end;
+  finally
+    UseCase := nil;
+    Marcos := nil;
+    MarcosRepo.Free;
+  end;
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.VerificarJanelasPadrao(ACrt: Integer;
+  ATp: TipoRegimeIbsCbsSimples; ARegime: RegimeApuracaoSimples;
+  ASemGrupos, ASemLinha, AComLinha: SituacaoSimplesDocumento);
+begin
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Producao, EncodeDate(2026, 12, 31), ASemGrupos);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Producao, EncodeDate(2027, 1, 1), ASemGrupos);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Producao, EncodeDate(2027, 2, 28), ASemGrupos);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Producao, EncodeDate(2027, 3, 1), ASemLinha);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Homologacao, EncodeDate(2026, 11, 30), ASemGrupos);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Homologacao, EncodeDate(2026, 12, 1), ASemGrupos);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Homologacao, EncodeDate(2027, 2, 28), ASemGrupos);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Homologacao, EncodeDate(2027, 3, 1), ASemLinha);
+
+  Semear('R1', EncodeDate(2026, 6, 1), ARegime, ATp);
+
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Producao, EncodeDate(2026, 12, 31), ASemGrupos);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Producao, EncodeDate(2027, 1, 1), AComLinha);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Producao, EncodeDate(2027, 2, 28), AComLinha);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Producao, EncodeDate(2027, 3, 1), AComLinha);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Homologacao, EncodeDate(2026, 11, 30), ASemGrupos);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Homologacao, EncodeDate(2026, 12, 1), AComLinha);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Homologacao, EncodeDate(2027, 2, 28), AComLinha);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Homologacao, EncodeDate(2027, 3, 1), AComLinha);
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveAplicarOsMarcosPadraoParaCrt1SemRegimeRegular;
+begin
+  VerificarJanelasPadrao(1, trisNaoInformado, rasIbsCbsNoDAS,
+    ssdSemRtc, ssdSnPleno, ssdSnPleno);
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveAplicarOsMarcosPadraoParaCrt1ComRegimeRegular;
+begin
+  VerificarJanelasPadrao(1, trisSnRegimeRegular, rasAmbosRegulares,
+    ssdSemRtc, ssdSnPleno, ssdSnRegimeRegular);
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveAplicarOsMarcosPadraoParaCrt2SemRegimeRegular;
+begin
+  VerificarJanelasPadrao(2, trisNaoInformado, rasCbsNoDASIbsRegular,
+    ssdSemRtc, ssdSnSublimite, ssdSnSublimite);
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveAplicarOsMarcosPadraoParaCrt2ComRegimeRegular;
+begin
+  VerificarJanelasPadrao(2, trisSnRegimeRegular, rasAmbosRegulares,
+    ssdSemRtc, ssdSnSublimite, ssdSnRegimeRegular);
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveAplicarOsMarcosPadraoParaCrt3PendenteCrt1;
+begin
+  VerificarJanelasPadrao(3, trisPendenteCrt1, rasIbsCbsNoDAS,
+    ssdRegimeNormal, ssdRegimeNormal, ssdPendenteCrt1);
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveAplicarOsMarcosPadraoParaCrt3PendenteCrt2;
+begin
+  VerificarJanelasPadrao(3, trisPendenteCrt2, rasCbsNoDASIbsRegular,
+    ssdRegimeNormal, ssdRegimeNormal, ssdPendenteCrt2);
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveAplicarOsMarcosPadraoParaCrt3PendenteComRegimeRegular;
+begin
+  VerificarJanelasPadrao(3, trisPendenteRegimeRegular, rasAmbosRegulares,
+    ssdRegimeNormal, ssdRegimeNormal, ssdPendenteRegimeRegular);
 end;
 
 initialization

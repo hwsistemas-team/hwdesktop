@@ -122,6 +122,9 @@ begin
     Exit;
   end;
 
+  // A linha de regime vigente é a adesão aos grupos da NT 2026.005: com ela vale
+  // só o marco do Simples (AMarcoAtivo). Sem linha, CRT 1 e 2 esperam também o
+  // marco da reforma, para ninguém ser obrigado antes dele.
   case ACrt of
     4:
       begin
@@ -131,7 +134,8 @@ begin
 
     1, 2:
       begin
-        if ADataDocumento < InicioTributacaoSnRtc then
+        if (not AMarcoAtivo) or
+          ((not AExisteRegistro) and (ADataDocumento < InicioTributacaoSnRtc)) then
         begin
           Result := ResultadoSemRtc;
           Exit;
@@ -139,15 +143,10 @@ begin
 
         if not AExisteRegistro then
         begin
-          if AMarcoAtivo then
-          begin
-            if ACrt = 1 then
-              Result := ResultadoComRtc(ssdSnPleno)
-            else
-              Result := ResultadoComRtc(ssdSnSublimite);
-          end
+          if ACrt = 1 then
+            Result := ResultadoComRtc(ssdSnPleno)
           else
-            Result := ResultadoSemRtc;
+            Result := ResultadoComRtc(ssdSnSublimite);
           Exit;
         end;
 
@@ -227,7 +226,7 @@ begin
           Exit;
         end;
 
-        if (not AExisteRegistro) or (ADataDocumento < InicioTributacaoSnRtc) then
+        if (not AExisteRegistro) or (not AMarcoAtivo) then
         begin
           Result := ResultadoSituacaoSimplesDocumento.Create(ssdRegimeNormal,
             trisNaoInformado);
