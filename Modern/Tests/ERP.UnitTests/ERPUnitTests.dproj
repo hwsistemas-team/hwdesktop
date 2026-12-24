@@ -242,6 +242,7 @@
         <DCCReference Include="Application\UseCases\Test_ResolverRegimeSimplesUseCase.pas"/>
         <DCCReference Include="Application\UseCases\SimplesNacional\Test_ResolverRegimeDocumentoUseCase.pas"/>
         <DCCReference Include="Application\UseCases\TributosDFe\Test_ResolverTributosRtcItemUseCase.pas"/>
+        <DCCReference Include="Application\UseCases\TributosDFe\Test_ResolverTributosRtcItemTabelaNt.pas"/>
         <DCCReference Include="Application\UseCases\TributosDFe\Test_ObterAtividadeSimplesEmitenteUseCase.pas"/>
         <DCCReference Include="Domain\Services\TributosDFe\Test_SituacaoSimplesDocumentoService.pas"/>
         <DCCReference Include="Domain\Services\TributosDFe\Test_ExigenciaGruposRtcService.pas"/>

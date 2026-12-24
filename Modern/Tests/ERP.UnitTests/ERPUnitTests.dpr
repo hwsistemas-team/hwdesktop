@@ -66,6 +66,7 @@ uses
   Test_ResolverRegimeSimplesUseCase in 'Application\UseCases\Test_ResolverRegimeSimplesUseCase.pas',
   Test_ResolverRegimeDocumentoUseCase in 'Application\UseCases\SimplesNacional\Test_ResolverRegimeDocumentoUseCase.pas',
   Test_ResolverTributosRtcItemUseCase in 'Application\UseCases\TributosDFe\Test_ResolverTributosRtcItemUseCase.pas',
+  Test_ResolverTributosRtcItemTabelaNt in 'Application\UseCases\TributosDFe\Test_ResolverTributosRtcItemTabelaNt.pas',
   Test_ObterAtividadeSimplesEmitenteUseCase in 'Application\UseCases\TributosDFe\Test_ObterAtividadeSimplesEmitenteUseCase.pas',
   Test_SituacaoSimplesDocumentoService in 'Domain\Services\TributosDFe\Test_SituacaoSimplesDocumentoService.pas',
   Test_ExigenciaGruposRtcService in 'Domain\Services\TributosDFe\Test_ExigenciaGruposRtcService.pas',

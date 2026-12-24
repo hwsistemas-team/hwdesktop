@@ -1,0 +1,535 @@
+unit Test_ResolverTributosRtcItemTabelaNt;
+
+// Cada teste reproduz uma linha da tabela "Como Preencher" da NT 2026.005 com o motor do Simples real.
+// O motor regular continua sendo um dublê: só importa quais grupos o item mantém, descarta ou zera.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  SysUtils,
+  FmtBcd,
+  BcdNullableUnit,
+  DateAndTimeNullableUnit,
+  CurrencyNullableUnit,
+  StringNullableUnit,
+  IntegerNullableUnit,
+  BooleanNullableUnit,
+  DoubleNullableUnit,
+  AliquotasSimplesTypesUnit,
+  AliquotasEfetivasSimplesEtdUnit,
+  CalcularBaseCalculoModelUnit,
+  CompraGovernamentalInputUnit,
+  DFeTypesUnit,
+  ROCDomainUnit,
+  ROCItemDomainUnit,
+  TributosModelUnit,
+  IBSCBSModelUnit,
+  GrupoIBSCBSModelUnit,
+  IBSUFModelUnit,
+  IBSMunModelUnit,
+  CBSModelUnit,
+  DiferimentoModelUnit,
+  DevolucaoTributosModelUnit,
+  ReducaoAliquotaModelUnit,
+  TributacaoRegularModelUnit,
+  TributacaoCompraGovernamentalModelUnit,
+  TransferenciaCreditoModelUnit,
+  AjusteCompetenciaModelUnit,
+  EstornoCreditoModelUnit,
+  CreditoPresumidoOperacaoModelUnit,
+  CreditoPresumidoIBSZFMModelUnit,
+  ImpostoSeletivoModelUnit,
+  ValoresTotaisDomainUnit,
+  OperacaoConsumoModelUnit,
+  ValidacaoOutputUnit,
+  SituacaoTributariaEtdUnit,
+  TipoTributoEnumUnit,
+  StubSituacaoTributariaRepositoryUnit,
+  TributoDFeContextEtdUnit,
+  TributoDFeOrigemEnumUnit,
+  TributoDFeIbsCbsEtdUnit,
+  TributoDFeTribSNIbsCbsEtdUnit,
+  TipoRegraTributoDFeEnumUnit,
+  CalcularBCIbsCbsUseCaseUnit,
+  CalculaTributoUseCaseUnit,
+  StatusRegistroEnumUnit,
+  ResolverRegimeSimplesUseCaseUnit,
+  MarcoFiscalTypesUnit,
+  RegimeSimplesTypesUnit,
+  RegimeSimplesEtdUnit,
+  RegraFiscalIbsCbsEtdUnit,
+  OperacaoFiscalIbsCbsEtdUnit,
+  OperacaoFiscalCondicaoEtdUnit,
+  ResolverRegimeDocumentoUseCaseUnit,
+  ResolverRegraFiscalIbsCbsUseCaseUnit,
+  ResolverRegraFiscalIbsCbsServiceUnit,
+  ObterRegraFiscalIbsCbsPorIdUseCaseUnit,
+  ObterLinhaAliquotasSimplesUseCaseUnit,
+  SimplesNacionalNaoAssistidoServiceUnit,
+  TipoEnteGovernamentalEnumUnit,
+  ResolverTributosRtcItemInputUnit,
+  ResolverTributosRtcItemResultUnit,
+  ResolverTributosRtcItemUseCaseUnit,
+  SituacaoSimplesDocumentoTypesUnit,
+  StubRegimesSimplesRepositoryUnit,
+  StubEmpresasRepositoryUnit,
+  StubAliquotasEfetivasSimplesRepositoryUnit,
+  StubOperacoesFiscaisIbsCbsRepositoryUnit,
+  StubRegrasFiscaisIbsCbsRepositoryUnit,
+  FakeMarcoFiscalVigenciaResolverUnit,
+  CargaSimplesNacionalTesteUnit,
+  FakeParametrizacaoSimplesNacionalRepositoryUnit,
+  StubClassificacaoTributariaSimplesRepositoryUnit,
+  Test_ResolverTributosRtcItemUseCase;
+
+type
+  TGrupoRegularEsperado = (greAusente, greRegular, greCbsZerada);
+  TGrupoSimplesEsperado = (gseAusente, gseIbsECbs, gseSomenteCbs);
+
+  [TestFixture]
+  TTestResolverTributosRtcItemTabelaNt = class
+  private
+    FRegimesRepo: TRegimesSimplesRepositoryStub;
+    FEmpresasRepo: TEmpresasRepositoryStub;
+    FAliquotasRepo: TAliquotasEfetivasSimplesRepositoryStub;
+    FOperacoesRepo: TOperacoesFiscaisIbsCbsRepositoryStub;
+    FRegrasRepo: TRegrasFiscaisIbsCbsRepositoryStub;
+    FCstRepo: TSituacaoTributariaRepositoryStub;
+    FCalcula: TCalculaTributoStub;
+    FUseCase: ResolverTributosRtcItemUseCase;
+    procedure SemearRegime(ARegime: RegimeApuracaoSimples;
+      ATp: TipoRegimeIbsCbsSimples);
+    procedure SemearAliquotas;
+    function CriarRoc(ACst: Integer; AVibs, AVcbs: Currency): ROCDomain;
+    function SituacaoCst(const ACst: string; AGIbsCbs,
+      AMono: Boolean): SituacaoTributariaEtd;
+    function Executar(ACrt: Integer; ATp: TipoRegimeIbsCbsSimples;
+      AApuracao: RegimeApuracaoSimples;
+      ASemLinha: Boolean): ResolverTributosRtcItemResult;
+    function Mensagens(const AResultado: ResolverTributosRtcItemResult): string;
+    procedure AssertGrupos(const AResultado: ResolverTributosRtcItemResult;
+      ASituacao: SituacaoSimplesDocumento;
+      AGrupoRegular: TGrupoRegularEsperado;
+      AGrupoSimples: TGrupoSimplesEsperado);
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+
+    [Test]
+    procedure Linha1DeveGerarGIbsCbsSemGTribSNParaCrt1ComTpRegimeRegular;
+    [Test]
+    procedure Linha2DeveGerarGIbsCbsSemGTribSNParaCrt2ComTpRegimeRegular;
+    [Test]
+    procedure Linha3DeveGerarSoGTribSNParaCrt1SemLinhaDeRegime;
+    [Test]
+    procedure Linha3DeveGerarSoGTribSNParaCrt1ComRegimeIbsCbsNoDas;
+    [Test]
+    procedure Linha4DeveGerarGIbsCbsComCbsZeradaESoCbsNoGTribSNParaCrt2SemLinhaDeRegime;
+    [Test]
+    procedure Linha4DeveGerarGIbsCbsComCbsZeradaESoCbsNoGTribSNParaCrt2ComRegimeCbsNoDas;
+    [Test]
+    procedure Linha5DeveGerarGIbsCbsEGTribSNComIbsECbsParaCrt3ComTp2;
+    [Test]
+    [Ignore('Ignorado enquanto o item emula o tpRegimeIBSCBS 2 para o CRT 3 com tpRegimeIBSCBS 3 (TpRegimeMotorSimples). ' +
+      'Habilitar quando a emulação for removida e o item enviar o tpRegimeIBSCBS real ao motor.')]
+    procedure Linha6DeveRecusarCrt3ComTp3PeloMotorDoSimples;
+    [Test]
+    [Ignore('O motor oficial do Simples recusa tpRegimeIBSCBS 3 (VSN-017) e não tem enquadramento para CRT 3 com tpRegimeIBSCBS 3. ' +
+      'Habilitar e remover o teste de recusa quando o Fiscal.Calculos.SN for atualizado para uma versão oficial que aceite a linha 6 da NT 2026.005.')]
+    procedure Linha6DeveGerarGIbsCbsESoCbsNoGTribSNParaCrt3ComTp3;
+    [Test]
+    procedure Linha7DeveGerarGIbsCbsSemGTribSNParaCrt3ComTp4;
+    [Test]
+    procedure DeveGerarGIbsCbsSemGTribSNParaCrt3SemLinhaDeRegime;
+  end;
+
+implementation
+
+function DataDoDocumento: TDate;
+begin
+  Result := EncodeDate(2027, 2, 15);
+end;
+
+procedure TTestResolverTributosRtcItemTabelaNt.Setup;
+var
+  Regra: RegraFiscalIbsCbsEtd;
+  Operacao: OperacaoFiscalIbsCbsEtd;
+  Marco: TFakeMarcoFiscalVigenciaResolver;
+  CalcularBC: TCalcularBCStub;
+  Atividade: TAtividadeSimplesStub;
+begin
+  FRegimesRepo := TRegimesSimplesRepositoryStub.Create;
+  FEmpresasRepo := TEmpresasRepositoryStub.Create;
+  FAliquotasRepo := TAliquotasEfetivasSimplesRepositoryStub.Create;
+  FOperacoesRepo := TOperacoesFiscaisIbsCbsRepositoryStub.Create;
+  FRegrasRepo := TRegrasFiscaisIbsCbsRepositoryStub.Create;
+  FCstRepo := TSituacaoTributariaRepositoryStub.Create;
+  FCstRepo.SituacaoToReturn := SituacaoCst('000', True, False);
+  Marco := TFakeMarcoFiscalVigenciaResolver.Create;
+  Marco.ConfigurarAtivacao(True);
+
+  Regra := RegraFiscalIbsCbsEtd.Create(
+    'REGRA-1', 'Regra 1', '000001',
+    CurrencyNullable.Create(0), CurrencyNullable.Create(0),
+    CurrencyNullable.Create(0), IntegerNullable.Create(0),
+    EncodeDate(2024, 1, 1), DateNullable.NullInstance(),
+    EncodeDate(2024, 1, 1), EncodeDate(2024, 1, 1), saAtivo,
+    StringNullable.NullInstance(), StringNullable.NullInstance(), nil);
+  FRegrasRepo.AdicionarRegra(Regra);
+
+  Operacao := OperacaoFiscalIbsCbsEtd.Create(
+    'OP-1', 'OPINT-1', 'REGRA-1', StringNullable.NullInstance(),
+    EncodeDate(2024, 1, 1), DateNullable.NullInstance(),
+    EncodeDate(2024, 1, 1), EncodeDate(2024, 1, 1), saAtivo, nil);
+  Operacao.CAtivSN := StringNullable.Create('01');
+  FOperacoesRepo.AdicionarCandidato(Operacao);
+
+  CalcularBC := TCalcularBCStub.Create;
+  CalcularBC.Valor := 1000;
+  FCalcula := TCalculaTributoStub.Create;
+  FCalcula.Resultado := CriarRoc(0, 100, 50);
+  Atividade := TAtividadeSimplesStub.Create;
+  Atividade.CodigoExistente := '01';
+  Atividade.Admissivel := BooleanNullable.NullInstance;
+  Atividade.Compativel := BooleanNullable.NullInstance;
+
+  FUseCase := ResolverTributosRtcItemUseCase.Create(
+    ResolverRegimeDocumentoUseCase.Create(
+      ResolverRegimeSimplesUseCase.Create(FRegimesRepo, FEmpresasRepo), Marco),
+    ResolverRegraFiscalIbsCbsUseCase.Create(
+      ResolverRegraFiscalIbsCbsService.Create(FOperacoesRepo, FRegrasRepo)),
+    ObterRegraFiscalIbsCbsPorIdUseCase.Create(FRegrasRepo),
+    CalcularBC,
+    FCalcula,
+    ObterLinhaAliquotasSimplesUseCase.Create(FAliquotasRepo,
+      ResolverRegimeSimplesUseCase.Create(FRegimesRepo, FEmpresasRepo)),
+    SimplesNacionalNaoAssistidoService.Create(
+      FakeParametrizacaoSimplesNacionalRepository.Create(
+        CargaSimplesNacionalTeste),
+      StubClassificacaoTributariaSimplesRepository.Create),
+    Atividade,
+    FCstRepo);
+end;
+
+procedure TTestResolverTributosRtcItemTabelaNt.TearDown;
+begin
+  if Assigned(FCalcula.Resultado) then
+    FCalcula.Resultado.Free;
+  FUseCase.Free;
+  FCstRepo.Free;
+  FRegrasRepo.Free;
+  FOperacoesRepo.Free;
+  FAliquotasRepo.Free;
+  FEmpresasRepo.Free;
+  FRegimesRepo.Free;
+end;
+
+procedure TTestResolverTributosRtcItemTabelaNt.SemearRegime(
+  ARegime: RegimeApuracaoSimples; ATp: TipoRegimeIbsCbsSimples);
+var
+  Vigencia: RegimeSimplesEtd;
+begin
+  Vigencia := NovaVigenciaDeTeste('REG-1', 1,
+    EncodeDate(2027, 1, 1), 0, ARegime, ATp);
+  try
+    FRegimesRepo.Semear(Vigencia);
+  finally
+    Vigencia.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemTabelaNt.SemearAliquotas;
+var
+  Aliquotas: AliquotasEfetivasSimplesEtd;
+begin
+  Aliquotas := NovaAliquotaDeTeste('ALIQ-2', 1, '202702');
+  Aliquotas.AnexoI := ParAliquotasSimples.Create(
+    BcdNullable.Create(DoubleToBcd(1)),
+    BcdNullable.Create(DoubleToBcd(0.5)));
+  FAliquotasRepo.Semear(Aliquotas);
+  Aliquotas.Free;
+end;
+
+function TTestResolverTributosRtcItemTabelaNt.CriarRoc(ACst: Integer;
+  AVibs, AVcbs: Currency): ROCDomain;
+var
+  Grupo: GrupoIBSCBSModel;
+  IbsCbs: IBSCBSModel;
+  Trib: TributosModel;
+  ItemRoc: ROCItemDomain;
+begin
+  Grupo := GrupoIBSCBSModel.Create(
+    CurrencyNullable.Create(1000),
+    IBSUFModel.Create(10, DiferimentoModel.NullInstance,
+      DevolucaoTributosModel.NullInstance, ReducaoAliquotaModel.NullInstance,
+      AVibs),
+    IBSMunModel.Create(5, DiferimentoModel.NullInstance,
+      DevolucaoTributosModel.NullInstance, ReducaoAliquotaModel.NullInstance,
+      AVibs / 2),
+    AVibs,
+    CBSModel.Create(9, DiferimentoModel.NullInstance,
+      DevolucaoTributosModel.NullInstance, ReducaoAliquotaModel.NullInstance,
+      AVcbs),
+    TributacaoRegularModel.NullInstance,
+    TributacaoCompraGovernamentalModel.NullInstance);
+
+  IbsCbs := IBSCBSModel.Create(ACst, '000001', Grupo, nil,
+    TransferenciaCreditoModel.NullInstance,
+    AjusteCompetenciaModel.NullInstance, EstornoCreditoModel.NullInstance,
+    CreditoPresumidoOperacaoModel.NullInstance,
+    CreditoPresumidoIBSZFMModel.NullInstance);
+  Trib := TributosModel.Create(ImpostoSeletivoModel.NullInstance, IbsCbs);
+  ItemRoc := ROCItemDomain.Create(1, Trib);
+  Result := ROCDomain.Create(OperacaoConsumoModel.NullInstance, [ItemRoc],
+    ValoresTotaisDomain.CreateVazio, ValidacaoOutput.Create);
+end;
+
+function TTestResolverTributosRtcItemTabelaNt.SituacaoCst(const ACst: string;
+  AGIbsCbs, AMono: Boolean): SituacaoTributariaEtd;
+begin
+  Result := SituacaoTributariaEtd.Create(1, ACst, 'CST ' + ACst, False, False,
+    AGIbsCbs, False, False, False, AMono, EncodeDate(2026, 1, 1),
+    DateNullable.NullInstance);
+end;
+
+function TTestResolverTributosRtcItemTabelaNt.Executar(ACrt: Integer;
+  ATp: TipoRegimeIbsCbsSimples; AApuracao: RegimeApuracaoSimples;
+  ASemLinha: Boolean): ResolverTributosRtcItemResult;
+var
+  Documento: ResolverTributosRtcDocumentoInput;
+  Base: BaseCalculoIbsCbsModel;
+  Item: ResolverTributosRtcItemDadosInput;
+begin
+  SemearAliquotas;
+  if not ASemLinha then
+    SemearRegime(AApuracao, ATp);
+
+  Documento := ResolverTributosRtcDocumentoInput.Create(
+    55, tdfoNotaFiscal, 1, ACrt, ATp, DataDoDocumento,
+    AmbienteExecucao.DeProducao(True), terNormal,
+    OperacaoFiscalCondicoes.TipoEmissaoDePropria(True),
+    OperacaoFiscalCondicoes.NaturezaDeSaida(True),
+    tgvNenhum, 3550308, 'SP', CompraGovernamentalInput.NullInstance);
+  Base := BaseCalculoIbsCbsModel.Create(2027, 1000, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0);
+  Item := ResolverTributosRtcItemDadosInput.Create(
+    1, '00000001', '', Base, CurrencyNullable.Create(1), 'UN',
+    tctAutomatica, StringNullable.NullInstance, StringNullable.Create('01'),
+    False, 'CTX-1', nil);
+
+  Result := FUseCase.Executar(
+    ResolverTributosRtcItemInput.Create(Documento, 'OPINT-1', Item));
+end;
+
+function TTestResolverTributosRtcItemTabelaNt.Mensagens(
+  const AResultado: ResolverTributosRtcItemResult): string;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 0 to High(AResultado.Validacoes.Validacoes) do
+    Result := Result + AResultado.Validacoes.Validacoes[I].Detalhe + ' ';
+end;
+
+procedure TTestResolverTributosRtcItemTabelaNt.AssertGrupos(
+  const AResultado: ResolverTributosRtcItemResult;
+  ASituacao: SituacaoSimplesDocumento;
+  AGrupoRegular: TGrupoRegularEsperado;
+  AGrupoSimples: TGrupoSimplesEsperado);
+var
+  IbsCbs: TributoDFeIbsCbsEtd;
+begin
+  Assert.AreEqual(Ord(rtrTributos), Ord(AResultado.Situacao),
+    Mensagens(AResultado));
+  Assert.AreEqual(Ord(ASituacao), Ord(AResultado.SituacaoSimples));
+  Assert.IsNotNull(AResultado.Tributos);
+  IbsCbs := AResultado.Tributos.IbsCbs;
+  Assert.IsNotNull(IbsCbs);
+  if ASituacao <> ssdRegimeNormal then
+    Assert.AreEqual('01', IbsCbs.CAtivSN.Value);
+
+  case AGrupoRegular of
+    greAusente:
+      Assert.IsNull(IbsCbs.GIbsCbs);
+    greRegular:
+      begin
+        Assert.IsNotNull(IbsCbs.GIbsCbs);
+        Assert.AreEqual(Double(50), IbsCbs.GIbsCbs.VCbs);
+      end;
+    greCbsZerada:
+      begin
+        Assert.IsNotNull(IbsCbs.GIbsCbs);
+        Assert.AreEqual(Double(0), IbsCbs.GIbsCbs.PCbs);
+        Assert.AreEqual(Double(0), IbsCbs.GIbsCbs.VCbs);
+      end;
+  end;
+
+  case AGrupoSimples of
+    gseAusente:
+      Assert.IsNull(IbsCbs.TribSN);
+    gseIbsECbs:
+      begin
+        Assert.IsNotNull(IbsCbs.TribSN);
+        Assert.IsFalse(IbsCbs.TribSN.VIbsSN.IsNull);
+      end;
+    gseSomenteCbs:
+      begin
+        Assert.IsNotNull(IbsCbs.TribSN);
+        Assert.IsTrue(IbsCbs.TribSN.VIbsSN.IsNull);
+      end;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemTabelaNt.
+  Linha1DeveGerarGIbsCbsSemGTribSNParaCrt1ComTpRegimeRegular;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  R := Executar(1, trisSnRegimeRegular, rasAmbosRegulares, False);
+  try
+    AssertGrupos(R, ssdSnRegimeRegular, greRegular, gseAusente);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemTabelaNt.
+  Linha2DeveGerarGIbsCbsSemGTribSNParaCrt2ComTpRegimeRegular;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  R := Executar(2, trisSnRegimeRegular, rasAmbosRegulares, False);
+  try
+    AssertGrupos(R, ssdSnRegimeRegular, greRegular, gseAusente);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemTabelaNt.
+  Linha3DeveGerarSoGTribSNParaCrt1SemLinhaDeRegime;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  R := Executar(1, trisNaoInformado, rasNaoDefinido, True);
+  try
+    AssertGrupos(R, ssdSnPleno, greAusente, gseIbsECbs);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemTabelaNt.
+  Linha3DeveGerarSoGTribSNParaCrt1ComRegimeIbsCbsNoDas;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  R := Executar(1, trisNaoInformado, rasIbsCbsNoDAS, False);
+  try
+    AssertGrupos(R, ssdSnPleno, greAusente, gseIbsECbs);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemTabelaNt.
+  Linha4DeveGerarGIbsCbsComCbsZeradaESoCbsNoGTribSNParaCrt2SemLinhaDeRegime;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  R := Executar(2, trisNaoInformado, rasNaoDefinido, True);
+  try
+    AssertGrupos(R, ssdSnSublimite, greCbsZerada, gseSomenteCbs);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemTabelaNt.
+  Linha4DeveGerarGIbsCbsComCbsZeradaESoCbsNoGTribSNParaCrt2ComRegimeCbsNoDas;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  R := Executar(2, trisNaoInformado, rasCbsNoDASIbsRegular, False);
+  try
+    AssertGrupos(R, ssdSnSublimite, greCbsZerada, gseSomenteCbs);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemTabelaNt.
+  Linha5DeveGerarGIbsCbsEGTribSNComIbsECbsParaCrt3ComTp2;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  R := Executar(3, trisPendenteCrt1, rasIbsCbsNoDAS, False);
+  try
+    AssertGrupos(R, ssdPendenteCrt1, greRegular, gseIbsECbs);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+// Fixa a recusa atual do motor oficial (VSN-017) para a linha 6. Quando o motor oficial passar a aceitar a linha 6,
+// este teste passa a falhar e deve ser removido; vale então o teste da expectativa da NT, hoje ignorado.
+procedure TTestResolverTributosRtcItemTabelaNt.
+  Linha6DeveRecusarCrt3ComTp3PeloMotorDoSimples;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  R := Executar(3, trisPendenteCrt2, rasCbsNoDASIbsRegular, False);
+  try
+    Assert.AreEqual(Ord(rtrValidacoes), Ord(R.Situacao), Mensagens(R));
+    Assert.IsTrue(Pos('VSN-017', Mensagens(R)) > 0, Mensagens(R));
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemTabelaNt.
+  Linha6DeveGerarGIbsCbsESoCbsNoGTribSNParaCrt3ComTp3;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  R := Executar(3, trisPendenteCrt2, rasCbsNoDASIbsRegular, False);
+  try
+    AssertGrupos(R, ssdPendenteCrt2, greRegular, gseSomenteCbs);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemTabelaNt.
+  Linha7DeveGerarGIbsCbsSemGTribSNParaCrt3ComTp4;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  R := Executar(3, trisPendenteRegimeRegular, rasAmbosRegulares, False);
+  try
+    AssertGrupos(R, ssdPendenteRegimeRegular, greRegular, gseAusente);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemTabelaNt.
+  DeveGerarGIbsCbsSemGTribSNParaCrt3SemLinhaDeRegime;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  R := Executar(3, trisNaoInformado, rasNaoDefinido, True);
+  try
+    AssertGrupos(R, ssdRegimeNormal, greRegular, gseAusente);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TTestResolverTributosRtcItemTabelaNt);
+
+end.
