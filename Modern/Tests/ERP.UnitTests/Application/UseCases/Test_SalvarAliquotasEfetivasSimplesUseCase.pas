@@ -90,6 +90,9 @@ type
     procedure NaoDeveGerarAvisoQuandoRegime2SemIbs;
 
     [Test]
+    procedure NaoDeveGerarAvisoQuandoVigenciaDeRegimeEIncoerente;
+
+    [Test]
     procedure NaoDeveGerarAvisoQuandoRegime1;
 
     [Test]
@@ -487,6 +490,33 @@ begin
   rascunho := Aliquota('', '202701');
   rascunho.AnexoI := ParAliquotasSimples.Create(BcdNullableDe('1'),
     BcdNullable.NullInstance());
+
+  saida := Salvar(rascunho);
+  try
+    Assert.IsTrue(saida.Validation.IsValid());
+    Assert.AreEqual(0, Length(saida.Avisos));
+  finally
+    saida.Free();
+  end;
+end;
+
+procedure TTestSalvarAliquotasEfetivasSimplesUseCase.NaoDeveGerarAvisoQuandoVigenciaDeRegimeEIncoerente;
+var
+  vigencia: RegimeSimplesEtd;
+  rascunho: AliquotasEfetivasSimplesEtd;
+  saida: AliquotasEfetivasSimplesSalvarOutput;
+begin
+  vigencia := NovaVigenciaDeTeste('R1', EMPRESA_ID, DataDeTeste(2026, 1, 1), SEM_FIM,
+    rasCbsNoDASIbsRegular, trisPendenteCrt1);
+  try
+    FRegimesRepo.Semear(vigencia);
+  finally
+    vigencia.Free();
+  end;
+
+  rascunho := Aliquota('', '202701');
+  rascunho.AnexoI := ParAliquotasSimples.Create(BcdNullable.NullInstance(),
+    BcdNullableDe('1.5'));
 
   saida := Salvar(rascunho);
   try

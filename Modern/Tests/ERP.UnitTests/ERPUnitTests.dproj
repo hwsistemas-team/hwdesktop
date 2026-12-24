@@ -235,6 +235,7 @@
         <DCCReference Include="Support\Fakes\StubRegimesSimplesRepositoryUnit.pas"/>
         <DCCReference Include="Domain\Types\Test_RegimeSimplesTypes.pas"/>
         <DCCReference Include="Domain\Services\Test_RegimeSimplesService.pas"/>
+        <DCCReference Include="Domain\Services\Test_RegimeSimplesValidacaoFactory.pas"/>
         <DCCReference Include="Application\UseCases\Test_SalvarRegimeSimplesUseCase.pas"/>
         <DCCReference Include="Application\UseCases\Test_AvaliarSalvarRegimeSimplesUseCase.pas"/>
         <DCCReference Include="Application\UseCases\Test_ExcluirRegimeSimplesUseCase.pas"/>

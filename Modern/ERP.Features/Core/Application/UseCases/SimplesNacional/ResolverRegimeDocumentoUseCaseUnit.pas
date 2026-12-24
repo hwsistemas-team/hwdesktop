@@ -61,6 +61,7 @@ implementation
 uses
   DateTimeServiceUnit,
   MarcoFiscalConstantsUnit,
+  RegimeSimplesValidacaoFactoryUnit,
   SituacaoSimplesDocumentoServiceUnit;
 
 function DescricaoCurtaTipoRegime(ATipo: TipoRegimeIbsCbsSimples): string;
@@ -155,6 +156,7 @@ var
   ExisteRegistro, MarcoAtivo: Boolean;
   Apuracao: RegimeApuracaoSimples;
   TpRegimeVigente: TipoRegimeIbsCbsSimples;
+  Incoerencia: string;
 begin
   Validacoes := ValidacaoOutput.Create;
   ExisteRegistro := False;
@@ -176,6 +178,21 @@ begin
     ExisteRegistro := Regime.Situacao = srsHabilitado;
     Apuracao := Regime.Regime;
     TpRegimeVigente := Regime.TpRegimeIbsCbs;
+
+    if ExisteRegistro then
+    begin
+      Incoerencia := RegimeSimplesValidacaoFactory.IncoerenciaComCrt(ACrt, TpRegimeVigente, Apuracao);
+
+      if Incoerencia <> '' then
+      begin
+        Validacoes.Add('O regime do Simples Nacional vigente em ' + DateService.ParseLocal(ADataDocumento) +
+          ' é incoerente com o CRT da nota. ' + Incoerencia +
+          ' Corrija o cadastro de regimes ou o CRT da nota.');
+        Result := ResultadoRegimeDocumento.Create(ssdSemRtc, trisNaoInformado,
+          Validacoes);
+        Exit;
+      end;
+    end;
   end
   else
     TpRegimeVigente := ATpRegimeDocumento;

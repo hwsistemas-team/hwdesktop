@@ -59,6 +59,7 @@ uses
   StubRegimesSimplesRepositoryUnit in 'Support\Fakes\StubRegimesSimplesRepositoryUnit.pas',
   Test_RegimeSimplesTypes in 'Domain\Types\Test_RegimeSimplesTypes.pas',
   Test_RegimeSimplesService in 'Domain\Services\Test_RegimeSimplesService.pas',
+  Test_RegimeSimplesValidacaoFactory in 'Domain\Services\Test_RegimeSimplesValidacaoFactory.pas',
   Test_SalvarRegimeSimplesUseCase in 'Application\UseCases\Test_SalvarRegimeSimplesUseCase.pas',
   Test_AvaliarSalvarRegimeSimplesUseCase in 'Application\UseCases\Test_AvaliarSalvarRegimeSimplesUseCase.pas',
   Test_ExcluirRegimeSimplesUseCase in 'Application\UseCases\Test_ExcluirRegimeSimplesUseCase.pas',

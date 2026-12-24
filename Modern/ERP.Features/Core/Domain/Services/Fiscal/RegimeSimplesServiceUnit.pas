@@ -25,7 +25,7 @@ type
     class function DescreverPeriodo(AInicio: TDate; const AFim: DateNullable): string; static;
     class function TextoEmpresa(AEmpresaId: Integer; const ANome: string): string; static;
     class function Planejar(const ARascunho: RegimeSimplesEtd; AExistentes: RegimeSimplesEtdList;
-      AHoje: TDate; const AEmpresaTexto: string): PlanoGravacaoRegime; static;
+      AHoje: TDate; const AEmpresaTexto: string; ACrt: Integer): PlanoGravacaoRegime; static;
     class function Resolver(AEmpresaId: Integer; const AEmpresaTexto: string;
       AVigencias: RegimeSimplesEtdList; ADataFiscal: TDate): ResultadoRegimeSimples; static;
   end;
@@ -306,7 +306,8 @@ begin
 end;
 
 class function RegimeSimplesService.Planejar(const ARascunho: RegimeSimplesEtd;
-  AExistentes: RegimeSimplesEtdList; AHoje: TDate; const AEmpresaTexto: string): PlanoGravacaoRegime;
+  AExistentes: RegimeSimplesEtdList; AHoje: TDate; const AEmpresaTexto: string;
+  ACrt: Integer): PlanoGravacaoRegime;
 var
   validator: IEntityValidator;
   atual: RegimeSimplesEtd;
@@ -324,7 +325,7 @@ begin
       ARascunho.FimVigencia := atual.FimVigencia;
   end;
 
-  validator := RegimeSimplesValidacaoFactory.Build(ARascunho);
+  validator := RegimeSimplesValidacaoFactory.Build(ARascunho, ACrt);
 
   if validator.IsValid() then
   begin
@@ -355,6 +356,7 @@ var
   dia: Integer;
   alcancam: Integer;
   periodos: string;
+  incoerencia: string;
 begin
   dia := Trunc(ADataFiscal);
   encontrada := nil;
@@ -392,8 +394,17 @@ begin
     Result := ResultadoRegimeSimples.CriarErro(AEmpresaId, ADataFiscal, PrefixoEmpresa(AEmpresaTexto) +
       'a vigência ' + DescreverVigencia(encontrada) + ' tem fim anterior ao início. Corrija o cadastro de regimes.')
   else
-    Result := ResultadoRegimeSimples.CriarHabilitado(AEmpresaId, ADataFiscal, encontrada.Regime,
-      encontrada.InicioVigencia, encontrada.FimVigencia, encontrada.TpRegimeIbsCbs);
+  begin
+    incoerencia := RegimeSimplesValidacaoFactory.IncoerenciaSemCrt(encontrada.TpRegimeIbsCbs, encontrada.Regime);
+
+    if incoerencia <> '' then
+      Result := ResultadoRegimeSimples.CriarErro(AEmpresaId, ADataFiscal, PrefixoEmpresa(AEmpresaTexto) +
+        'a vigência ' + DescreverVigencia(encontrada) + ' está incoerente. ' + incoerencia +
+        ' Corrija o cadastro de regimes.')
+    else
+      Result := ResultadoRegimeSimples.CriarHabilitado(AEmpresaId, ADataFiscal, encontrada.Regime,
+        encontrada.InicioVigencia, encontrada.FimVigencia, encontrada.TpRegimeIbsCbs);
+  end;
 end;
 
 end.

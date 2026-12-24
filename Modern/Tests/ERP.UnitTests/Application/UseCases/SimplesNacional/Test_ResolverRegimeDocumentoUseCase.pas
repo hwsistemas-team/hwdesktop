@@ -5,6 +5,7 @@ interface
 uses
   DUnitX.TestFramework,
   SysUtils,
+  DateAndTimeNullableUnit,
   MarcoFiscalTypesUnit,
   RegimeSimplesTypesUnit,
   RegimeSimplesEtdUnit,
@@ -25,6 +26,10 @@ type
     FUseCase: ResolverRegimeDocumentoUseCase;
     procedure Semear(const AId: string; AInicio: TDate;
       ARegime: RegimeApuracaoSimples; ATp: TipoRegimeIbsCbsSimples);
+    procedure VerificarErroAntesDosMarcos(ACrt: Integer; ATp: TipoRegimeIbsCbsSimples;
+      ARegime: RegimeApuracaoSimples; const AMensagemEsperada: string);
+    procedure VerificarSituacao(ACrt: Integer; ATp: TipoRegimeIbsCbsSimples;
+      ARegime: RegimeApuracaoSimples; ASituacao: SituacaoSimplesDocumento);
   public
     [Setup]
     procedure Setup;
@@ -55,6 +60,16 @@ type
     procedure DeveRetornarS2SemRegistroDepoisDoMarco;
     [Test]
     procedure DeveManterTpDoDocumentoDeTerceiro;
+    [Test]
+    procedure DeveRecusarRegimeIncoerenteComOCrtDaNotaAntesDosMarcos;
+    [Test]
+    procedure DeveRecusarRegimeIncoerenteParaCrt3AntesDosMarcos;
+    [Test]
+    procedure DeveRecusarParIncoerenteAntesDosMarcos;
+    [Test]
+    procedure DeveRecusarCrt4ComRegimeCadastrado;
+    [Test]
+    procedure DeveResolverCadaLinhaDaTabelaDaNt;
   end;
 
 implementation
@@ -261,6 +276,101 @@ begin
   Assert.IsTrue(R.Validacoes.IsValid);
   Assert.AreEqual(Ord(ssdPendenteCrt2), Ord(R.Situacao));
   Assert.AreEqual(Ord(trisPendenteCrt2), Ord(R.TpRegimeIbsCbs));
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.VerificarErroAntesDosMarcos(ACrt: Integer;
+  ATp: TipoRegimeIbsCbsSimples; ARegime: RegimeApuracaoSimples; const AMensagemEsperada: string);
+var
+  Id: string;
+  Inicio: TDate;
+  R: ResultadoRegimeDocumento;
+begin
+  // Cada chamada usa um dia próprio de 2026, anterior ao início do IBS/CBS e ao marco do Simples.
+  Inicio := EncodeDate(2026, 6, 1) + FRegimesRepo.Quantidade;
+  Id := 'R' + IntToStr(FRegimesRepo.Quantidade);
+  Semear(Id, Inicio, ARegime, ATp);
+  FRegimesRepo.Armazenada(Id).FimVigencia := DateNullable.Create(Inicio);
+  FMarco.ConfigurarAtivacao(False);
+
+  R := FUseCase.Executar(1, ACrt, Inicio, AmbienteExecucao.Producao, True, trisNaoInformado, False);
+
+  Assert.IsFalse(R.Validacoes.IsValid, AMensagemEsperada);
+  Assert.IsTrue(Pos(AMensagemEsperada, R.Mensagem) > 0, R.Mensagem);
+  Assert.AreEqual(Ord(ssdSemRtc), Ord(R.Situacao));
+  Assert.AreEqual(Ord(trisNaoInformado), Ord(R.TpRegimeIbsCbs));
+  Assert.AreEqual(0, FMarco.Chamadas);
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveRecusarRegimeIncoerenteComOCrtDaNotaAntesDosMarcos;
+begin
+  VerificarErroAntesDosMarcos(1, trisNaoInformado, rasCbsNoDASIbsRegular,
+    'Para o CRT 1 com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".');
+  VerificarErroAntesDosMarcos(2, trisNaoInformado, rasIbsCbsNoDAS,
+    'Para o CRT 2 com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser ' +
+    '"2 - IBS regular e CBS no DAS".');
+  VerificarErroAntesDosMarcos(1, trisPendenteCrt1, rasIbsCbsNoDAS,
+    'Para o CRT 1, o tpRegimeIBSCBS deve ser não informado ou 1.');
+  VerificarErroAntesDosMarcos(2, trisPendenteCrt2, rasCbsNoDASIbsRegular,
+    'Para o CRT 2, o tpRegimeIBSCBS deve ser não informado ou 1.');
+  VerificarErroAntesDosMarcos(2, trisPendenteRegimeRegular, rasAmbosRegulares,
+    'Para o CRT 2, o tpRegimeIBSCBS deve ser não informado ou 1.');
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveRecusarRegimeIncoerenteParaCrt3AntesDosMarcos;
+begin
+  VerificarErroAntesDosMarcos(3, trisNaoInformado, rasIbsCbsNoDAS,
+    'Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.');
+  VerificarErroAntesDosMarcos(3, trisNaoInformado, rasCbsNoDASIbsRegular,
+    'Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.');
+  VerificarErroAntesDosMarcos(3, trisSnRegimeRegular, rasAmbosRegulares,
+    'Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.');
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveRecusarParIncoerenteAntesDosMarcos;
+begin
+  VerificarErroAntesDosMarcos(3, trisPendenteCrt2, rasIbsCbsNoDAS,
+    'Com tpRegimeIBSCBS 3, o regimeRegularOuSN deve ser "2 - IBS regular e CBS no DAS".');
+  VerificarErroAntesDosMarcos(1, trisSnRegimeRegular, rasIbsCbsNoDAS,
+    'Com tpRegimeIBSCBS 1, o regimeRegularOuSN deve ser "3 - IBS/CBS no regime regular".');
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveRecusarCrt4ComRegimeCadastrado;
+begin
+  VerificarErroAntesDosMarcos(4, trisNaoInformado, rasIbsCbsNoDAS,
+    'O CRT 4 não admite regime IBS/CBS do Simples Nacional cadastrado.');
+  VerificarErroAntesDosMarcos(4, trisSnRegimeRegular, rasAmbosRegulares,
+    'O CRT 4 não admite regime IBS/CBS do Simples Nacional cadastrado.');
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.VerificarSituacao(ACrt: Integer;
+  ATp: TipoRegimeIbsCbsSimples; ARegime: RegimeApuracaoSimples; ASituacao: SituacaoSimplesDocumento);
+var
+  Id: string;
+  Inicio: TDate;
+  R: ResultadoRegimeDocumento;
+begin
+  Inicio := EncodeDate(2027, 6, 1) + FRegimesRepo.Quantidade;
+  Id := 'R' + IntToStr(FRegimesRepo.Quantidade);
+  Semear(Id, Inicio, ARegime, ATp);
+  FRegimesRepo.Armazenada(Id).FimVigencia := DateNullable.Create(Inicio);
+  FMarco.ConfigurarAtivacao(True);
+
+  R := FUseCase.Executar(1, ACrt, Inicio, AmbienteExecucao.Producao, True, trisNaoInformado, False);
+
+  Assert.IsTrue(R.Validacoes.IsValid, R.Mensagem);
+  Assert.AreEqual(Ord(ASituacao), Ord(R.Situacao));
+  Assert.AreEqual(Ord(ATp), Ord(R.TpRegimeIbsCbs));
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveResolverCadaLinhaDaTabelaDaNt;
+begin
+  VerificarSituacao(1, trisSnRegimeRegular, rasAmbosRegulares, ssdSnRegimeRegular);
+  VerificarSituacao(2, trisSnRegimeRegular, rasAmbosRegulares, ssdSnRegimeRegular);
+  VerificarSituacao(1, trisNaoInformado, rasIbsCbsNoDAS, ssdSnPleno);
+  VerificarSituacao(2, trisNaoInformado, rasCbsNoDASIbsRegular, ssdSnSublimite);
+  VerificarSituacao(3, trisPendenteCrt1, rasIbsCbsNoDAS, ssdPendenteCrt1);
+  VerificarSituacao(3, trisPendenteCrt2, rasCbsNoDASIbsRegular, ssdPendenteCrt2);
+  VerificarSituacao(3, trisPendenteRegimeRegular, rasAmbosRegulares, ssdPendenteRegimeRegular);
 end;
 
 initialization

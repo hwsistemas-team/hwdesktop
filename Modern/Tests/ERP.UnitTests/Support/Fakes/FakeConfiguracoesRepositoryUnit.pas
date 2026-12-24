@@ -26,6 +26,7 @@ type
   TFakeConfiguracoesRepository = class(IConfiguracoesRepository)
   private
     FConfiguracoes: TObjectDictionary<string, ConfiguracaoEtd>;
+    FRegimeEmpresa: string;
 
     function MontarChave(const AChave: string; AEmpresaId: Integer): string;
     function ClonarConfiguracao(const AOrigem: ConfiguracaoEtd): ConfiguracaoEtd;
@@ -48,12 +49,16 @@ type
     function GetEmailConfig(RemetenteConfig: EmailConfigRemetenteEnum): EmailConfigModel; override;
     procedure SaveLegacy(const AConfigs: ConfigLegacyData); override;
     function GetLegacyPrefeituraNFSe(): string; override;
+
+    // Valor de EMPRESA.REGIME devolvido por GetLegacy([ceRegimeFederal]).
+    property RegimeEmpresa: string read FRegimeEmpresa write FRegimeEmpresa;
   end;
 
 implementation
 
 uses
-  SysUtils;
+  SysUtils,
+  ScalarResultUnit;
 
 { TFakeConfiguracoesRepository }
 
@@ -200,9 +205,14 @@ begin
 end;
 
 function TFakeConfiguracoesRepository.GetLegacy(AConfigs: ConfigLegacySet): ConfigLegacyData;
+var
+  Valores: ConfigLegacyArray;
 begin
-  NaoSuportado('GetLegacy');
-  Result := Default(ConfigLegacyData);
+  if AConfigs <> [ceRegimeFederal] then
+    NaoSuportado('GetLegacy');
+
+  Valores[ceRegimeFederal] := ScalarResult.FromString(FRegimeEmpresa);
+  Result := ConfigLegacyData.Create(AConfigs, Valores);
 end;
 
 function TFakeConfiguracoesRepository.GetEmailConfig(
