@@ -44,11 +44,11 @@ uses
   OperacaoConsumoModelUnit,
   ValidacaoOutputUnit,
   SituacaoTributariaEtdUnit,
-  TipoTributoEnumUnit,
   StubSituacaoTributariaRepositoryUnit,
   TributoDFeContextEtdUnit,
   TributoDFeOrigemEnumUnit,
   TributoDFeIbsCbsEtdUnit,
+  TributoDFeGrupoIbsCbsEtdUnit,
   TributoDFeTribSNIbsCbsEtdUnit,
   TipoRegraTributoDFeEnumUnit,
   CalcularBCIbsCbsUseCaseUnit,
@@ -67,7 +67,6 @@ uses
   ObterRegraFiscalIbsCbsPorIdUseCaseUnit,
   ObterLinhaAliquotasSimplesUseCaseUnit,
   SimplesNacionalNaoAssistidoServiceUnit,
-  TipoEnteGovernamentalEnumUnit,
   ResolverTributosRtcItemInputUnit,
   ResolverTributosRtcItemResultUnit,
   ResolverTributosRtcItemUseCaseUnit,
@@ -108,6 +107,7 @@ type
       AApuracao: RegimeApuracaoSimples;
       ASemLinha: Boolean): ResolverTributosRtcItemResult;
     function Mensagens(const AResultado: ResolverTributosRtcItemResult): string;
+    procedure AssertIbsRegular(const AGrupo: TributoDFeGrupoIbsCbsEtd);
     procedure AssertGrupos(const AResultado: ResolverTributosRtcItemResult;
       ASituacao: SituacaoSimplesDocumento;
       AGrupoRegular: TGrupoRegularEsperado;
@@ -147,6 +147,21 @@ type
   end;
 
 implementation
+
+const
+  // Retorno do motor regular dublê (CriarRoc), mantido, descartado ou zerado pelo item.
+  IBS_UF_PERCENTUAL = 10;
+  IBS_UF_VALOR = 100;
+  IBS_MUN_PERCENTUAL = 5;
+  IBS_MUN_VALOR = 50;
+  CBS_PERCENTUAL = 9;
+  CBS_VALOR = 50;
+  // Alíquotas efetivas semeadas em SemearAliquotas (CBS 1%, IBS 0,5%) sobre a base de 1000.
+  CBS_SIMPLES_PERCENTUAL = 1;
+  CBS_SIMPLES_VALOR = 10;
+  IBS_SIMPLES_PERCENTUAL = 0.5;
+  IBS_SIMPLES_VALOR = 5;
+  TOLERANCIA = 0.0001;
 
 function DataDoDocumento: TDate;
 begin
@@ -334,6 +349,15 @@ begin
     Result := Result + AResultado.Validacoes.Validacoes[I].Detalhe + ' ';
 end;
 
+procedure TTestResolverTributosRtcItemTabelaNt.AssertIbsRegular(
+  const AGrupo: TributoDFeGrupoIbsCbsEtd);
+begin
+  Assert.AreEqual(Double(IBS_UF_PERCENTUAL), AGrupo.PIbsUf, TOLERANCIA, 'pIBSUF');
+  Assert.AreEqual(Double(IBS_UF_VALOR), AGrupo.VIbsUf, TOLERANCIA, 'vIBSUF');
+  Assert.AreEqual(Double(IBS_MUN_PERCENTUAL), AGrupo.Pibsmun, TOLERANCIA, 'pIBSMun');
+  Assert.AreEqual(Double(IBS_MUN_VALOR), AGrupo.VIbsmun, TOLERANCIA, 'vIBSMun');
+end;
+
 procedure TTestResolverTributosRtcItemTabelaNt.AssertGrupos(
   const AResultado: ResolverTributosRtcItemResult;
   ASituacao: SituacaoSimplesDocumento;
@@ -341,6 +365,7 @@ procedure TTestResolverTributosRtcItemTabelaNt.AssertGrupos(
   AGrupoSimples: TGrupoSimplesEsperado);
 var
   IbsCbs: TributoDFeIbsCbsEtd;
+  TribSN: TributoDFeTribSNIbsCbsEtd;
 begin
   Assert.AreEqual(Ord(rtrTributos), Ord(AResultado.Situacao),
     Mensagens(AResultado));
@@ -357,13 +382,16 @@ begin
     greRegular:
       begin
         Assert.IsNotNull(IbsCbs.GIbsCbs);
-        Assert.AreEqual(Double(50), IbsCbs.GIbsCbs.VCbs);
+        AssertIbsRegular(IbsCbs.GIbsCbs);
+        Assert.AreEqual(Double(CBS_PERCENTUAL), IbsCbs.GIbsCbs.PCbs, TOLERANCIA, 'pCBS');
+        Assert.AreEqual(Double(CBS_VALOR), IbsCbs.GIbsCbs.VCbs, TOLERANCIA, 'vCBS');
       end;
     greCbsZerada:
       begin
         Assert.IsNotNull(IbsCbs.GIbsCbs);
-        Assert.AreEqual(Double(0), IbsCbs.GIbsCbs.PCbs);
-        Assert.AreEqual(Double(0), IbsCbs.GIbsCbs.VCbs);
+        AssertIbsRegular(IbsCbs.GIbsCbs);
+        Assert.AreEqual(Double(0), IbsCbs.GIbsCbs.PCbs, TOLERANCIA, 'pCBS');
+        Assert.AreEqual(Double(0), IbsCbs.GIbsCbs.VCbs, TOLERANCIA, 'vCBS');
       end;
   end;
 
@@ -372,13 +400,23 @@ begin
       Assert.IsNull(IbsCbs.TribSN);
     gseIbsECbs:
       begin
-        Assert.IsNotNull(IbsCbs.TribSN);
-        Assert.IsFalse(IbsCbs.TribSN.VIbsSN.IsNull);
+        TribSN := IbsCbs.TribSN;
+        Assert.IsNotNull(TribSN);
+        Assert.IsFalse(TribSN.PIbsSN.IsNull, 'pIBSSN');
+        Assert.IsFalse(TribSN.VIbsSN.IsNull, 'vIBSSN');
+        Assert.AreEqual(IBS_SIMPLES_PERCENTUAL, TribSN.PIbsSN.Value, TOLERANCIA, 'pIBSSN');
+        Assert.AreEqual(IBS_SIMPLES_VALOR, TribSN.VIbsSN.Value, TOLERANCIA, 'vIBSSN');
+        Assert.AreEqual(Double(CBS_SIMPLES_PERCENTUAL), TribSN.PCbsSN, TOLERANCIA, 'pCBSSN');
+        Assert.AreEqual(Double(CBS_SIMPLES_VALOR), TribSN.VCbsSN, TOLERANCIA, 'vCBSSN');
       end;
     gseSomenteCbs:
       begin
-        Assert.IsNotNull(IbsCbs.TribSN);
-        Assert.IsTrue(IbsCbs.TribSN.VIbsSN.IsNull);
+        TribSN := IbsCbs.TribSN;
+        Assert.IsNotNull(TribSN);
+        Assert.IsTrue(TribSN.PIbsSN.IsNull, 'pIBSSN deve ficar ausente');
+        Assert.IsTrue(TribSN.VIbsSN.IsNull, 'vIBSSN deve ficar ausente');
+        Assert.AreEqual(Double(CBS_SIMPLES_PERCENTUAL), TribSN.PCbsSN, TOLERANCIA, 'pCBSSN');
+        Assert.AreEqual(Double(CBS_SIMPLES_VALOR), TribSN.VCbsSN, TOLERANCIA, 'vCBSSN');
       end;
   end;
 end;
@@ -474,8 +512,7 @@ begin
   end;
 end;
 
-// Fixa a recusa atual do motor oficial (VSN-017) para a linha 6. Quando o motor oficial passar a aceitar a linha 6,
-// este teste passa a falhar e deve ser removido; vale então o teste da expectativa da NT, hoje ignorado.
+// Fixa a recusa do motor oficial (VSN-017) para a linha 6. Remover este teste quando o motor oficial aceitar a linha 6.
 procedure TTestResolverTributosRtcItemTabelaNt.
   Linha6DeveRecusarCrt3ComTp3PeloMotorDoSimples;
 var
