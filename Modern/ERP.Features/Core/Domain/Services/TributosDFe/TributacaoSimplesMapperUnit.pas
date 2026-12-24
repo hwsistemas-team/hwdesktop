@@ -49,6 +49,9 @@ begin
   end;
 end;
 
+// Só a emulação da linha 6 zera o IBS ausente (ver TpRegimeMotorSimples). O regime
+// de cálculo 3 do motor gera IBS e exige o pIBSSN (VSN-006); a linha de alíquotas do
+// regimeRegularOuSN 2 pode vir sem IBS. O zero é descartado em ParaTribSN.
 function BcdParaDecimalIbs(const AValor: BcdNullable;
   AZerarAusente: Boolean): DecimalCalculoNullable;
 begin

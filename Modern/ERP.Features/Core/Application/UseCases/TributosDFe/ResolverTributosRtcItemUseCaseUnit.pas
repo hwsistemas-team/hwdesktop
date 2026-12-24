@@ -189,6 +189,16 @@ begin
     Result := IntegerNullable.NullInstance;
 end;
 
+// Linha 5 da NT 2026.005 (tpRegimeIBSCBS 2): valor real. Linha 6 (CRT 3 com
+// tpRegimeIBSCBS 3): emulação. O motor oficial recusa o tipo 3 (VSN-017) e não
+// tem enquadramento para ele; para entregar o gTribSN que a NT pede (só gCBSSN),
+// envia-se o tipo 2 (regime de cálculo 3, pendente, que gera IBS) e o IBS é
+// descartado em ParaTribSN.
+// Ao atualizar o Fiscal.Calculos.SN: se a sentinela
+// Linha6DeveRecusarCrt3ComTp3PeloMotorDoSimples falhar, o motor mudou o tratamento
+// do tipo 3; investigar. Se o motor atualizado calcular a linha 6 com o tipo real,
+// enviar o tipo real e remover esta emulação, AZerarIbsAusente e os testes que as
+// fixam (a sentinela inclusive); o teste da expectativa da NT continua valendo.
 function TpRegimeMotorSimples(
   ASituacao: SituacaoSimplesDocumento): IntegerNullable;
 begin
@@ -759,6 +769,9 @@ begin
           CurrencyNullable.Create(0));
         ItensSimples[0] := ItemSimples;
 
+        // CRT real; tpRegimeIBSCBS emulado na linha 6, com o IBS ausente zerado (ver
+        // TpRegimeMotorSimples). Com o regime de cálculo 3 o motor pode emitir aviso de
+        // divergência do ImpedimentoSublimite; este item só lê erros.
         Operacao := OperacaoSimplesNaoAssistidaInput.Create(
           DateNullable.Create(DataReferenciaSN),
           IntegerNullable.Create(AInput.Documento.Modelo),

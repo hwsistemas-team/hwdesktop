@@ -172,6 +172,8 @@ begin
   end;
 end;
 
+// Fixa a emulação da linha 6 (ver TpRegimeMotorSimples): o IBS ausente vira zero. Sai
+// junto com a emulação.
 procedure TTestTributacaoSimplesMapper.DeveZerarIbsAusenteQuandoSolicitado;
 var
   Linha: LinhaAliquotasSimplesModel;

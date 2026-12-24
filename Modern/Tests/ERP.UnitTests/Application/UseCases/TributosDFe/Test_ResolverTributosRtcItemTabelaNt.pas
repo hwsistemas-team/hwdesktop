@@ -18,6 +18,7 @@ uses
   DoubleNullableUnit,
   AliquotasSimplesTypesUnit,
   AliquotasEfetivasSimplesEtdUnit,
+  AliquotasEfetivasInputUnit,
   CalcularBaseCalculoModelUnit,
   CompraGovernamentalInputUnit,
   DFeTypesUnit,
@@ -67,6 +68,9 @@ uses
   ObterRegraFiscalIbsCbsPorIdUseCaseUnit,
   ObterLinhaAliquotasSimplesUseCaseUnit,
   SimplesNacionalNaoAssistidoServiceUnit,
+  OperacaoSimplesNaoAssistidaInputUnit,
+  ObservabilidadeSimplesDomainUnit,
+  CodigoValidacaoSimplesUnit,
   ResolverTributosRtcItemInputUnit,
   ResolverTributosRtcItemResultUnit,
   ResolverTributosRtcItemUseCaseUnit,
@@ -133,12 +137,8 @@ type
     [Test]
     procedure Linha5DeveGerarGIbsCbsEGTribSNComIbsECbsParaCrt3ComTp2;
     [Test]
-    [Ignore('Ignorado enquanto o item emula o tpRegimeIBSCBS 2 para o CRT 3 com tpRegimeIBSCBS 3 (TpRegimeMotorSimples). ' +
-      'Habilitar quando a emulação for removida e o item enviar o tpRegimeIBSCBS real ao motor.')]
     procedure Linha6DeveRecusarCrt3ComTp3PeloMotorDoSimples;
     [Test]
-    [Ignore('O motor oficial do Simples recusa tpRegimeIBSCBS 3 (VSN-017) e não tem enquadramento para CRT 3 com tpRegimeIBSCBS 3. ' +
-      'Habilitar e remover o teste de recusa quando o Fiscal.Calculos.SN for atualizado para uma versão oficial que aceite a linha 6 da NT 2026.005.')]
     procedure Linha6DeveGerarGIbsCbsESoCbsNoGTribSNParaCrt3ComTp3;
     [Test]
     procedure Linha7DeveGerarGIbsCbsSemGTribSNParaCrt3ComTp4;
@@ -515,18 +515,42 @@ begin
   end;
 end;
 
-// Fixa a recusa do motor oficial (VSN-017) para a linha 6. Remover este teste quando o motor oficial aceitar a linha 6.
+// Sentinela da emulação da linha 6 (ver TpRegimeMotorSimples): o motor oficial do
+// Simples recusa tpRegimeIBSCBS 3 (VSN-017). Se este teste falhar, o motor mudou o
+// tratamento do tipo 3 (a carga de teste não tem enquadramento para ele): investigar
+// e, se o motor atualizado calcular a linha 6, remover a emulação e este teste; a
+// expectativa da NT é o teste seguinte.
 procedure TTestResolverTributosRtcItemTabelaNt.
   Linha6DeveRecusarCrt3ComTp3PeloMotorDoSimples;
 var
-  R: ResolverTributosRtcItemResult;
+  Servico: SimplesNacionalNaoAssistidoService;
+  Itens: ItemSimplesUnificadoInputArray;
+  Operacao: OperacaoSimplesNaoAssistidaInput;
+  Resultado: ObservabilidadeSimplesDomain;
 begin
-  R := Executar(3, trisPendenteCrt2, rasCbsNoDASIbsRegular, False);
+  SetLength(Itens, 1);
+  Itens[0] := ItemSimplesUnificadoInput.Create(
+    IntegerNullable.Create(1), StringNullable.Create('01'),
+    StringNullable.Create('000001'), CurrencyNullable.Create(1000),
+    CurrencyNullable.Create(0));
+  Operacao := OperacaoSimplesNaoAssistidaInput.Create(
+    DateNullable.Create(EncodeDate(2027, 2, 15)),
+    IntegerNullable.Create(55), IntegerNullable.Create(3),
+    IntegerNullable.Create(3), IntegerNullable.NullInstance,
+    AliquotasEfetivasInput.NullInstance, Itens);
+  Servico := SimplesNacionalNaoAssistidoService.Create(
+    FakeParametrizacaoSimplesNacionalRepository.Create(
+      CargaSimplesNacionalTeste),
+    StubClassificacaoTributariaSimplesRepository.Create);
   try
-    Assert.AreEqual(Ord(rtrValidacoes), Ord(R.Situacao), Mensagens(R));
-    Assert.IsTrue(Pos('VSN-017', Mensagens(R)) > 0, Mensagens(R));
+    Resultado := Servico.ProcessarOperacao(Operacao);
+    Assert.IsTrue(Resultado.Rejeitada);
+    Assert.IsTrue(Length(Resultado.Erros) > 0);
+    Assert.AreEqual(Ord(cvsVsn017), Ord(Resultado.Erros[0].Codigo));
+    Assert.IsTrue(Pos('recebido: ''3''', Resultado.Erros[0].Detalhe) > 0,
+      Resultado.Erros[0].Detalhe);
   finally
-    R.Tributos.Free;
+    Servico.Free;
   end;
 end;
 

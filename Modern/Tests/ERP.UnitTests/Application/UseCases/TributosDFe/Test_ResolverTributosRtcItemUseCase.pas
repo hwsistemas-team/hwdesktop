@@ -754,6 +754,8 @@ begin
   end;
 end;
 
+// Fixa a emulação da linha 6 (ver TpRegimeMotorSimples): CRT 3 com tpRegimeIBSCBS 3
+// chega ao motor como tipo 2. Sai junto com a emulação.
 procedure TTestResolverTributosRtcItemUseCase.DeveEnviarTp2AoCrt3PendenteCrt2;
 var
   R: ResolverTributosRtcItemResult;
