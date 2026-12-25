@@ -41,6 +41,9 @@ When Code Review Graph is available and useful for the task, follow
 [the local graph guidance](.ai/context/code-review-graph.md). If the file does
 not exist, it means it is not available.
 
+For questions about ERP behavior or module-specific context, use the
+[Context index](.ai/context/README.md) to select the relevant pages.
+
 For Modern/ work, read Modern/AGENTS.md. For Next/ work or a Modern source marked
 with a Next compatibility header, read Next/AGENTS.md. For Modern and Next Delphi
 sources, load .ai/rules/delphi-coding-standards.md according to its path scope.
@@ -102,3 +105,17 @@ Setup automation may read its technical sources in _automation/ai/tool-setup/.
 New Workflow runs use .ai-runs/<run-id>/ at the checkout root, ignored by Git.
 For resumed work, use its explicitly identified path and preserve its history.
 Apply repository-safety.md's run isolation and search boundaries.
+
+## Context updates and handoffs
+
+When handing off an ERP demand, save a short summary in
+`.ai-runs/handoffs/<yyyy-mm-dd>_<demand-id>.md` in the working checkout. Record
+the branch and commit when available, delivery and validation status, remaining
+delivery steps, and relevant findings with their consequences and where to
+verify them.
+
+When work confirms or changes reusable ERP behavior, propose the Context update
+in the handoff or final report. Identify the page, the fact, and where it was
+verified. Prefer the existing page for the same subject. Apply the update on the
+demand branch after the developer approves it. Write ERP product context pages
+and their index entries in Brazilian Portuguese, preserving technical identifiers.
