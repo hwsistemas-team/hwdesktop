@@ -71,6 +71,8 @@ type
     [Test]
     procedure DeveRecusarParIncoerenteAntesDosMarcos;
     [Test]
+    procedure DeveRecusarRegimeNaoDefinidoAntesDosMarcos;
+    [Test]
     procedure DeveRecusarCrt4ComRegimeCadastrado;
     [Test]
     procedure DeveResolverCadaLinhaDaTabelaDaNt;
@@ -356,6 +358,17 @@ begin
     'Com tpRegimeIBSCBS 3, o regimeRegularOuSN deve ser "2 - IBS regular e CBS no DAS".');
   VerificarErroAntesDosMarcos(1, trisSnRegimeRegular, rasIbsCbsNoDAS,
     'Com tpRegimeIBSCBS 1, o regimeRegularOuSN deve ser "3 - IBS/CBS no regime regular".');
+  VerificarErroAntesDosMarcos(3, trisPendenteCrt1, rasCbsNoDASIbsRegular,
+    'Com tpRegimeIBSCBS 2, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".');
+  VerificarErroAntesDosMarcos(1, trisNaoInformado, rasAmbosRegulares,
+    'Com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS" ou ' +
+    '"2 - IBS regular e CBS no DAS".');
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveRecusarRegimeNaoDefinidoAntesDosMarcos;
+begin
+  VerificarErroAntesDosMarcos(1, trisNaoInformado, rasNaoDefinido, 'tem regime inválido');
+  VerificarErroAntesDosMarcos(3, trisPendenteCrt1, rasNaoDefinido, 'tem regime inválido');
 end;
 
 procedure TTestResolverRegimeDocumentoUseCase.DeveRecusarCrt4ComRegimeCadastrado;

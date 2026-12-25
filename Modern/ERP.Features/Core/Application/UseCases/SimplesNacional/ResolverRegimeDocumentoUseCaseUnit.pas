@@ -154,13 +154,11 @@ var
   Situacao: ResultadoSituacaoSimplesDocumento;
   Validacoes: ValidacaoOutput;
   ExisteRegistro, MarcoAtivo: Boolean;
-  Apuracao: RegimeApuracaoSimples;
   TpRegimeVigente: TipoRegimeIbsCbsSimples;
   Incoerencia: string;
 begin
   Validacoes := ValidacaoOutput.Create;
   ExisteRegistro := False;
-  Apuracao := rasNaoDefinido;
   TpRegimeVigente := trisNaoInformado;
 
   if ARegimeSimplesAplicavel then
@@ -176,12 +174,11 @@ begin
     end;
 
     ExisteRegistro := Regime.Situacao = srsHabilitado;
-    Apuracao := Regime.Regime;
     TpRegimeVigente := Regime.TpRegimeIbsCbs;
 
     if ExisteRegistro then
     begin
-      Incoerencia := RegimeSimplesValidacaoFactory.IncoerenciaComCrt(ACrt, TpRegimeVigente, Apuracao);
+      Incoerencia := RegimeSimplesValidacaoFactory.IncoerenciaComCrt(ACrt, TpRegimeVigente, Regime.Regime);
 
       if Incoerencia <> '' then
       begin
@@ -201,8 +198,8 @@ begin
     ChaveMarcoFiscal.Create(CHAVE_NFE_NT2026005_SN), AAmbiente, ADataDocumento);
 
   Situacao := SituacaoSimplesDocumentoService.Determinar(ACrt, ExisteRegistro,
-    Apuracao, TpRegimeVigente, ADataDocumento, MarcoAtivo,
-    AAmbiente.Tipo = aeHomologacao, ARegimeSimplesAplicavel, Validacoes);
+    TpRegimeVigente, ADataDocumento, MarcoAtivo, ARegimeSimplesAplicavel,
+    Validacoes);
 
   if AValidarTpGravado and ARegimeSimplesAplicavel and Situacao.LevaRtc and
     (ATpRegimeDocumento <> Situacao.TpRegimeIbsCbsEsperado) then

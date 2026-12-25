@@ -97,7 +97,6 @@ uses
   CodigoValidacaoSimplesUnit,
   DateTimeServiceUnit,
   DFeTypesUnit,
-  RegimeSimplesTypesUnit,
   TipoEnteGovernamentalEnumUnit,
   AliquotasSimplesTypesUnit,
   SituacaoTributariaEtdUnit,
@@ -206,19 +205,6 @@ begin
     Result := IntegerNullable.Create(2)
   else
     Result := IntegerNullable.NullInstance;
-end;
-
-function ApuracaoMotorSimples(
-  ASituacao: SituacaoSimplesDocumento): RegimeApuracaoSimples;
-begin
-  case ASituacao of
-    ssdSnPleno, ssdPendenteCrt1:
-      Result := rasIbsCbsNoDAS;
-    ssdSnSublimite, ssdPendenteCrt2:
-      Result := rasCbsNoDASIbsRegular;
-  else
-    Result := rasNaoDefinido;
-  end;
 end;
 
 function TemRegistroPreservado(ATributo: TributoDFeContextEtd): Boolean;
@@ -354,7 +340,7 @@ var
   Atividade: AtividadeSimplesDomain;
   EncontrouAtividade: Boolean;
   Validacoes: ValidacaoOutput;
-  ExecutaMotorSimples: Boolean;
+  ExecutaMotorSimples, ImpedimentoSublimite: Boolean;
   OperacaoDescricao: string;
   OperacaoInicioVigencia: TDate;
 begin
@@ -720,42 +706,17 @@ begin
 
     if ExecutaMotorSimples then
     begin
-      Linha := FObterLinhaAliquotas.ExecutarComApuracao(
-        AInput.Documento.EmpresaId, DataReferenciaSN,
-        ApuracaoMotorSimples(RegimeDoc.Situacao));
-      if Linha = nil then
-      begin
-        Validacoes.Add('Alíquotas efetivas do Simples Nacional não cadastradas ' +
-          'para o período do documento.');
-        Result := ResolverTributosRtcItemResult.Create(rtrValidacoes,
-          Validacoes, nil, RegimeDoc.Situacao);
-        Exit;
-      end;
+      Linha := FObterLinhaAliquotas.Executar(
+        AInput.Documento.EmpresaId, DataReferenciaSN);
       try
-        case Linha.Situacao of
-          slaErro:
-            begin
-              Validacoes.Add(Linha.Mensagem);
-              Result := ResolverTributosRtcItemResult.Create(rtrValidacoes,
-                Validacoes, nil, RegimeDoc.Situacao);
-              Exit;
-            end;
-          slaNaoSeAplica:
-            begin
-              Validacoes.Add(Linha.Mensagem);
-              Result := ResolverTributosRtcItemResult.Create(rtrValidacoes,
-                Validacoes, nil, RegimeDoc.Situacao);
-              Exit;
-            end;
-          slaAusente:
-            begin
-              Validacoes.Add(Format(
-                'Alíquotas efetivas do Simples Nacional não cadastradas para ' +
-                'o período %s.', [PeriodoSimplesExibicao(Linha.Periodo)]));
-              Result := ResolverTributosRtcItemResult.Create(rtrValidacoes,
-                Validacoes, nil, RegimeDoc.Situacao);
-              Exit;
-            end;
+        if Linha.Situacao = slaAusente then
+        begin
+          Validacoes.Add(Format(
+            'Alíquotas efetivas do Simples Nacional não cadastradas para ' +
+            'o período %s.', [PeriodoSimplesExibicao(Linha.Periodo)]));
+          Result := ResolverTributosRtcItemResult.Create(rtrValidacoes,
+            Validacoes, nil, RegimeDoc.Situacao);
+          Exit;
         end;
 
         SetLength(ItensSimples, 1);
@@ -769,6 +730,8 @@ begin
           CurrencyNullable.Create(0));
         ItensSimples[0] := ItemSimples;
 
+        ImpedimentoSublimite := RegimeDoc.Situacao in [ssdSnSublimite, ssdPendenteCrt2];
+
         // CRT real; tpRegimeIBSCBS emulado na linha 6, com o IBS ausente zerado (ver
         // TpRegimeMotorSimples). Com o regime de cálculo 3 o motor pode emitir aviso de
         // divergência do ImpedimentoSublimite; este item só lê erros.
@@ -779,7 +742,7 @@ begin
           TpRegimeMotorSimples(RegimeDoc.Situacao),
           TpEnteGovSimples(AInput.Documento),
           TributacaoSimplesMapper.ParaAliquotasEfetivasInput(Linha,
-            RegimeDoc.Situacao = ssdPendenteCrt2),
+            ImpedimentoSublimite, RegimeDoc.Situacao = ssdPendenteCrt2),
           ItensSimples);
 
         Observabilidade := FSimplesNacional.ProcessarOperacao(Operacao);

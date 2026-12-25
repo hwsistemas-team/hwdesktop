@@ -219,8 +219,7 @@ begin
     ObterRegraFiscalIbsCbsPorIdUseCase.Create(FRegrasRepo),
     CalcularBC,
     FCalcula,
-    ObterLinhaAliquotasSimplesUseCase.Create(FAliquotasRepo,
-      ResolverRegimeSimplesUseCase.Create(FRegimesRepo, FEmpresasRepo)),
+    ObterLinhaAliquotasSimplesUseCase.Create(FAliquotasRepo),
     SimplesNacionalNaoAssistidoService.Create(
       FakeParametrizacaoSimplesNacionalRepository.Create(
         CargaSimplesNacionalTeste),

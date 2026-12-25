@@ -12,7 +12,6 @@ uses
   CurrencyNullableUnit,
   DoubleNullableUnit,
   DecimalCalculoNullableUnit,
-  RegimeSimplesTypesUnit,
   AliquotasSimplesTypesUnit,
   AliquotasEfetivasSimplesEtdUnit,
   AliquotasEfetivasInputUnit,
@@ -40,6 +39,8 @@ type
     [Test]
     procedure DeveZerarIbsAusenteQuandoSolicitado;
     [Test]
+    procedure DeveInformarImpedimentoSublimiteSemZerarIbsAusente;
+    [Test]
     procedure DeveSomarIbsDevidoEPendente;
     [Test]
     procedure DeveSomarCbsDevidoEPendente;
@@ -54,9 +55,6 @@ type
   end;
 
 implementation
-
-const
-  DATA_FISCAL = 46423; // 2027-02-15
 
 function Bcd(const AValor: Double): BcdNullable;
 begin
@@ -80,8 +78,7 @@ begin
     ParAliquotasSimples.Vazio,
     0, 0);
   try
-    Result := LinhaAliquotasSimplesModel.CriarEncontrada(1, DATA_FISCAL,
-      Aliquotas, rasIbsCbsNoDAS, nil);
+    Result := LinhaAliquotasSimplesModel.CriarEncontrada(Aliquotas);
   finally
     Aliquotas.Free;
   end;
@@ -104,8 +101,7 @@ begin
     ParAliquotasSimples.Vazio,
     0, 0);
   try
-    Result := LinhaAliquotasSimplesModel.CriarEncontrada(1, DATA_FISCAL,
-      Aliquotas, rasIbsCbsNoDAS, nil);
+    Result := LinhaAliquotasSimplesModel.CriarEncontrada(Aliquotas);
   finally
     Aliquotas.Free;
   end;
@@ -134,7 +130,7 @@ var
 begin
   Linha := LinhaComAnexoI(BcdNullable.NullInstance, BcdNullable.NullInstance);
   try
-    Aliquotas := TributacaoSimplesMapper.ParaAliquotasEfetivasInput(Linha, False);
+    Aliquotas := TributacaoSimplesMapper.ParaAliquotasEfetivasInput(Linha, False, False);
     Assert.IsFalse(Aliquotas.AnexoI.PCBSSN.HasValue);
     Assert.IsFalse(Aliquotas.AnexoI.PIBSSN.HasValue);
   finally
@@ -149,7 +145,7 @@ var
 begin
   Linha := LinhaComAnexoI(Bcd(0), Bcd(0));
   try
-    Aliquotas := TributacaoSimplesMapper.ParaAliquotasEfetivasInput(Linha, False);
+    Aliquotas := TributacaoSimplesMapper.ParaAliquotasEfetivasInput(Linha, False, False);
     Assert.IsTrue(Aliquotas.AnexoI.PCBSSN.HasValue);
     Assert.IsTrue(Aliquotas.AnexoI.PCBSSN.Value.EhZero);
   finally
@@ -164,7 +160,7 @@ var
 begin
   Linha := LinhaComAnexoI(Bcd(12.34567), Bcd(0.01234));
   try
-    Aliquotas := TributacaoSimplesMapper.ParaAliquotasEfetivasInput(Linha, False);
+    Aliquotas := TributacaoSimplesMapper.ParaAliquotasEfetivasInput(Linha, False, False);
     Assert.AreEqual('12.34567', Aliquotas.AnexoI.PCBSSN.Value.ParaTexto(5));
     Assert.AreEqual('0.01234', Aliquotas.AnexoI.PIBSSN.Value.ParaTexto(5));
   finally
@@ -181,9 +177,27 @@ var
 begin
   Linha := LinhaComAnexoI(Bcd(1), BcdNullable.NullInstance);
   try
-    Aliquotas := TributacaoSimplesMapper.ParaAliquotasEfetivasInput(Linha, True);
+    Aliquotas := TributacaoSimplesMapper.ParaAliquotasEfetivasInput(Linha, False, True);
     Assert.IsTrue(Aliquotas.AnexoI.PIBSSN.HasValue);
     Assert.IsTrue(Aliquotas.AnexoI.PIBSSN.Value.EhZero);
+    Assert.IsFalse(Aliquotas.ImpedimentoSublimite.IsNull);
+    Assert.IsFalse(Aliquotas.ImpedimentoSublimite.Value);
+  finally
+    Linha.Free;
+  end;
+end;
+
+procedure TTestTributacaoSimplesMapper.DeveInformarImpedimentoSublimiteSemZerarIbsAusente;
+var
+  Linha: LinhaAliquotasSimplesModel;
+  Aliquotas: AliquotasEfetivasInput;
+begin
+  Linha := LinhaComAnexoI(Bcd(1), BcdNullable.NullInstance);
+  try
+    Aliquotas := TributacaoSimplesMapper.ParaAliquotasEfetivasInput(Linha, True, False);
+    Assert.IsFalse(Aliquotas.ImpedimentoSublimite.IsNull);
+    Assert.IsTrue(Aliquotas.ImpedimentoSublimite.Value);
+    Assert.IsFalse(Aliquotas.AnexoI.PIBSSN.HasValue);
   finally
     Linha.Free;
   end;
@@ -295,7 +309,7 @@ var
 begin
   Linha := LinhaComAnexoIii(Bcd(1), Bcd(2), Bcd(3), Bcd(4));
   try
-    Aliquotas := TributacaoSimplesMapper.ParaAliquotasEfetivasInput(Linha, False);
+    Aliquotas := TributacaoSimplesMapper.ParaAliquotasEfetivasInput(Linha, False, False);
     Assert.IsFalse(Aliquotas.AnexoIII.SemRedistribuicaoISS.IsNull);
     Assert.AreEqual(Double(3.0), Aliquotas.AnexoIII.SemRedistribuicaoISS.PCBSSN.Value.ParaDouble);
     Assert.AreEqual(Double(4.0), Aliquotas.AnexoIII.SemRedistribuicaoISS.PIBSSN.Value.ParaDouble);

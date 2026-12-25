@@ -17,7 +17,7 @@ type
   public
     class function ParaAliquotasEfetivasInput(
       const ALinha: LinhaAliquotasSimplesModel;
-      AZerarIbsAusente: Boolean): AliquotasEfetivasInput; static;
+      AImpedimentoSublimite, AZerarIbsAusente: Boolean): AliquotasEfetivasInput; static;
     class function ParaTribSN(const ATrib: TributosSimplesDomain;
       AInformaIbs: Boolean): TributoDFeTribSNIbsCbsEtd; static;
     class procedure ZerarCbsRegular(const AGrupo: TributoDFeGrupoIbsCbsEtd); static;
@@ -107,11 +107,11 @@ end;
 
 class function TributacaoSimplesMapper.ParaAliquotasEfetivasInput(
   const ALinha: LinhaAliquotasSimplesModel;
-  AZerarIbsAusente: Boolean): AliquotasEfetivasInput;
+  AImpedimentoSublimite, AZerarIbsAusente: Boolean): AliquotasEfetivasInput;
 begin
   Result := AliquotasEfetivasInput.Create(
     ALinha.FatorR,
-    BooleanNullable.Create(ALinha.ImpedimentoSublimite),
+    BooleanNullable.Create(AImpedimentoSublimite),
     ParInput(ALinha.AnexoI, AZerarIbsAusente),
     ParInput(ALinha.AnexoII, AZerarIbsAusente),
     AnexoComIss(ALinha.AnexoIII, ALinha.AnexoIIISemRedistribuicao,

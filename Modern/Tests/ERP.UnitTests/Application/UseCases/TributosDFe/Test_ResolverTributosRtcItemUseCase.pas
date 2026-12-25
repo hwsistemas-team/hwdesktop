@@ -191,6 +191,9 @@ type
     function ExecutarItem(const ADocumento: ResolverTributosRtcDocumentoInput;
       const AOperacaoInternaId: string;
       const AItem: ResolverTributosRtcItemDadosInput): ResolverTributosRtcItemResult;
+    procedure ConferirImpedimentoSublimite(ACrt: Integer; ATp: TipoRegimeIbsCbsSimples;
+      ARegime: RegimeApuracaoSimples; ASituacao: SituacaoSimplesDocumento;
+      AImpedimento, AIbsAusenteZerado: Boolean);
   public
     [Setup]
     procedure Setup;
@@ -201,6 +204,18 @@ type
     procedure DeveCalcularItemNoSimplesECriarContexto;
     [Test]
     procedure DeveEnviarTp2AoCrt3PendenteCrt2;
+    [Test]
+    procedure DeveInformarImpedimentoSublimiteEmSnSublimite;
+    [Test]
+    procedure DeveInformarImpedimentoSublimiteEmCrt2SemLinhaDeRegime;
+    [Test]
+    procedure DeveInformarImpedimentoSublimiteEmPendenteCrt2;
+    [Test]
+    procedure NaoDeveInformarImpedimentoSublimiteEmSnPleno;
+    [Test]
+    procedure NaoDeveInformarImpedimentoSublimiteEmPendenteCrt1;
+    [Test]
+    procedure DeveRetornarValidacaoQuandoNaoHaAliquotasDoPeriodo;
     [Test]
     procedure DeveRetornarValidacoesQuandoMotorSimplesRejeitar;
     [Test]
@@ -454,8 +469,7 @@ begin
     ObterRegraFiscalIbsCbsPorIdUseCase.Create(FRegrasRepo),
     FBC,
     FCalcula,
-    ObterLinhaAliquotasSimplesUseCase.Create(FAliquotasRepo,
-      ResolverRegimeSimplesUseCase.Create(FRegimesRepo, FEmpresasRepo)),
+    ObterLinhaAliquotasSimplesUseCase.Create(FAliquotasRepo),
     FSN,
     FAtividade,
     FCstRepo);
@@ -778,6 +792,89 @@ begin
     Assert.AreEqual(3, FSN.UltimaOperacao.Crt.Value);
     Assert.IsTrue(R.Tributos.IbsCbs.TribSN.PIbsSN.IsNull);
     Assert.AreEqual(Double(10.0), R.Tributos.IbsCbs.TribSN.VCbsSN);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+// A alíquota sem IBS separa o ImpedimentoSublimite do IBS ausente zerado, que só a linha 6 pede.
+// Com ARegime igual a rasNaoDefinido, a empresa fica sem linha de regime.
+procedure TTestResolverTributosRtcItemUseCase.ConferirImpedimentoSublimite(ACrt: Integer;
+  ATp: TipoRegimeIbsCbsSimples; ARegime: RegimeApuracaoSimples;
+  ASituacao: SituacaoSimplesDocumento; AImpedimento, AIbsAusenteZerado: Boolean);
+var
+  R: ResolverTributosRtcItemResult;
+  Aliquotas: AliquotasEfetivasSimplesEtd;
+begin
+  if ARegime <> rasNaoDefinido then
+    SemearRegime(ARegime, ATp);
+  Aliquotas := NovaAliquotaDeTeste('ALIQ-2', 1, '202702');
+  try
+    Aliquotas.AnexoI := ParAliquotasSimples.Create(
+      BcdNullable.Create(DoubleToBcd(1)), BcdNullable.NullInstance);
+    FAliquotasRepo.Semear(Aliquotas);
+  finally
+    Aliquotas.Free;
+  end;
+
+  R := Executar(ACrt, ATp, EncodeDate(2027, 2, 15));
+  try
+    Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+    Assert.AreEqual(Ord(ASituacao), Ord(R.SituacaoSimples));
+    Assert.AreEqual(1, FSN.Chamadas);
+    Assert.IsFalse(FSN.UltimaOperacao.AliquotasEfetivas.ImpedimentoSublimite.IsNull);
+    Assert.AreEqual(AImpedimento,
+      FSN.UltimaOperacao.AliquotasEfetivas.ImpedimentoSublimite.Value);
+    Assert.AreEqual(AIbsAusenteZerado,
+      FSN.UltimaOperacao.AliquotasEfetivas.AnexoI.PIBSSN.HasValue);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveInformarImpedimentoSublimiteEmSnSublimite;
+begin
+  ConferirImpedimentoSublimite(2, trisNaoInformado, rasCbsNoDASIbsRegular,
+    ssdSnSublimite, True, False);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveInformarImpedimentoSublimiteEmCrt2SemLinhaDeRegime;
+begin
+  ConferirImpedimentoSublimite(2, trisNaoInformado, rasNaoDefinido,
+    ssdSnSublimite, True, False);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveInformarImpedimentoSublimiteEmPendenteCrt2;
+begin
+  ConferirImpedimentoSublimite(3, trisPendenteCrt2, rasCbsNoDASIbsRegular,
+    ssdPendenteCrt2, True, True);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.NaoDeveInformarImpedimentoSublimiteEmSnPleno;
+begin
+  ConferirImpedimentoSublimite(1, trisNaoInformado, rasIbsCbsNoDAS,
+    ssdSnPleno, False, False);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.NaoDeveInformarImpedimentoSublimiteEmPendenteCrt1;
+begin
+  ConferirImpedimentoSublimite(3, trisPendenteCrt1, rasIbsCbsNoDAS,
+    ssdPendenteCrt1, False, False);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveRetornarValidacaoQuandoNaoHaAliquotasDoPeriodo;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  SemearRegime(rasIbsCbsNoDAS, trisNaoInformado);
+
+  R := Executar(1, trisNaoInformado, EncodeDate(2027, 2, 15));
+  try
+    Assert.AreEqual(Ord(rtrValidacoes), Ord(R.Situacao));
+    Assert.IsNull(R.Tributos);
+    Assert.AreEqual('Alíquotas efetivas do Simples Nacional não cadastradas para o período 02/2027.',
+      R.Validacoes.Validacoes[0].Detalhe);
+    Assert.AreEqual(0, FSN.Chamadas);
   finally
     R.Tributos.Free;
   end;

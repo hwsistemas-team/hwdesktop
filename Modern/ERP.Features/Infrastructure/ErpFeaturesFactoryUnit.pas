@@ -1294,8 +1294,7 @@ end;
 function ErpFeaturesFactory.CreateObterLinhaAliquotasSimplesUseCase: IObterLinhaAliquotasSimplesUseCase;
 begin
   Result := ObterLinhaAliquotasSimplesUseCase.Create(
-    ErpFeaturesRepoContainer.GetInstance().AliquotasEfetivasSimplesRepo,
-    CreateResolverRegimeSimplesUseCase
+    ErpFeaturesRepoContainer.GetInstance().AliquotasEfetivasSimplesRepo
   );
 end;
 
