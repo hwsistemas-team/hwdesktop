@@ -2239,14 +2239,19 @@ var
   ATemItemIBSCBS: Boolean;
   Adet: TNotafiscal_item_class_hw;
 begin
-  Result := (ANFe.Ide.finNFe = fnDevolucao) and
+  Result := ((ANFe.Ide.finNFe = fnDevolucao) or
+             ((ANFe.Ide.finNFe = fnCredito) and
+              (ANFe.Ide.tpNFCredito in [tcRetorno, tcRetornoRecusaParcial])) or
+             ((ANFe.Ide.finNFe = fnDebito) and
+              (ANFe.Ide.tpNFDebito = tdRetornoRecusaParcial))) and
             (ANFe.Emit.CRT = crtSimplesNacional) and
             (ANFe.Emit.tpRegimeIBSCBS = trNenhum);
   if not Result then
     Exit;
 
-  // Usa fggSomentegIBSCBS apenas na devolucao CRT 1 sem tpRegimeIBSCBS quando
-  // ha item que geraria gIBSCBS e todos esses itens tem GIbsCbs no contexto.
+  // Na devolução e no retorno por recusa, o grupo IBSCBS espelha o item da nota de
+  // origem (NT 2026.005, seção 2.4): vai só gIBSCBS, se todos os itens que o geram
+  // o tiverem no contexto.
   ATemItemIBSCBS := False;
   for Adet in AAnf.prod do
     if Assigned(Adet.TributoRtc) and Assigned(Adet.TributoRtc.IbsCbs) and
@@ -2578,6 +2583,10 @@ begin
         //cDV
         tpAmb     := StrToTpAmb(Aok, Anf.nfe_tpamb);
         finNFe    := StrToFinNFe(AOk, anf.tipo_emissao);
+        if (finNFe = fnCredito) and not VarIsNull(Anf.tpnfcredito) then
+          tpNFCredito := StrTotpNFCredito(Format('%.2d', [Integer(Anf.tpnfcredito)]));
+        if (finNFe = fnDebito) and not VarIsNull(Anf.tpnfdebito) then
+          tpNFDebito := StrTotpNFDebito(Format('%.2d', [Integer(Anf.tpnfdebito)]));
         indFinal  := StrToConsumidorFinal(Aok, Anf.consumidor_final.Replace('S', '1').Replace('N', '0'));
         indPres   := StrToPresencaComprador(AOk, Anf.nfe_indpres);
         procEmi   := peAplicativoContribuinte;
