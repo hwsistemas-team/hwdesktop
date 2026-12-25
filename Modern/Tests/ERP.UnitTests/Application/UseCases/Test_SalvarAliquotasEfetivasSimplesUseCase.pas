@@ -90,7 +90,7 @@ type
     procedure NaoDeveGerarAvisoQuandoRegime2SemIbs;
 
     [Test]
-    procedure NaoDeveGerarAvisoQuandoVigenciaDeRegimeEIncoerente;
+    procedure DeveGerarAvisoQuandoRegime2MesmoComTipoIncoerente;
 
     [Test]
     procedure NaoDeveGerarAvisoQuandoRegime1;
@@ -500,7 +500,7 @@ begin
   end;
 end;
 
-procedure TTestSalvarAliquotasEfetivasSimplesUseCase.NaoDeveGerarAvisoQuandoVigenciaDeRegimeEIncoerente;
+procedure TTestSalvarAliquotasEfetivasSimplesUseCase.DeveGerarAvisoQuandoRegime2MesmoComTipoIncoerente;
 var
   vigencia: RegimeSimplesEtd;
   rascunho: AliquotasEfetivasSimplesEtd;
@@ -521,7 +521,7 @@ begin
   saida := Salvar(rascunho);
   try
     Assert.IsTrue(saida.Validation.IsValid());
-    Assert.AreEqual(0, Length(saida.Avisos));
+    VerificarAvisoIbs(saida.Avisos);
   finally
     saida.Free();
   end;

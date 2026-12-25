@@ -162,6 +162,7 @@ const
   EMPRESA_ID = 3;
   OUTRA_EMPRESA_ID = 4;
   MSG_TIPO_FORA_DOMINIO = 'Informe um tipo de regime do IBS/CBS válido (não informado ou de 1 a 4).';
+  MSG_REGIME_SEM_TIPO = 'Com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".';
   MSG_TIPO_DO_CRT_1 = 'Para o CRT 1, o tpRegimeIBSCBS deve ser não informado ou 1.';
   MSG_TIPO_DO_CRT_2 = 'Para o CRT 2, o tpRegimeIBSCBS deve ser não informado ou 1.';
   MSG_TIPO_DO_CRT_3 = 'Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.';
@@ -620,28 +621,29 @@ procedure TTestSalvarRegimeSimplesUseCase.DeveAceitarCombinacoesCoerentesDeTipoR
 begin
   VerificarAceite('SIMPLES', trisSnRegimeRegular, rasAmbosRegulares);
   VerificarAceite('SIMPLES / EXCESSO', trisSnRegimeRegular, rasAmbosRegulares);
+  VerificarAceite('SIMPLES', trisSnRegimeRegular, rasCbsNoDASIbsRegular);
+  VerificarAceite('SIMPLES / EXCESSO', trisSnRegimeRegular, rasCbsNoDASIbsRegular);
   VerificarAceite('SIMPLES', trisNaoInformado, rasIbsCbsNoDAS);
-  VerificarAceite('SIMPLES / EXCESSO', trisNaoInformado, rasCbsNoDASIbsRegular);
+  VerificarAceite('SIMPLES / EXCESSO', trisNaoInformado, rasIbsCbsNoDAS);
   VerificarAceite('LUCRO REAL', trisPendenteCrt1, rasIbsCbsNoDAS);
-  VerificarAceite('LUCRO PRESUMIDO', trisPendenteCrt2, rasCbsNoDASIbsRegular);
+  VerificarAceite('LUCRO PRESUMIDO', trisPendenteCrt2, rasIbsCbsNoDAS);
   VerificarAceite('LUCRO REAL', trisPendenteRegimeRegular, rasAmbosRegulares);
+  VerificarAceite('LUCRO REAL', trisPendenteRegimeRegular, rasCbsNoDASIbsRegular);
 end;
 
 procedure TTestSalvarRegimeSimplesUseCase.DeveRejeitarCombinacoesIncoerentesDeTipoRegimeIbsCbs;
 begin
-  VerificarRecusa('SIMPLES', trisNaoInformado, rasCbsNoDASIbsRegular,
-    'Para o CRT 1 com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".');
-  VerificarRecusa('SIMPLES / EXCESSO', trisNaoInformado, rasIbsCbsNoDAS,
-    'Para o CRT 2 com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser ' +
-    '"2 - IBS regular e CBS no DAS".');
-  VerificarRecusa('SIMPLES', trisSnRegimeRegular, rasCbsNoDASIbsRegular,
-    'Para o CRT 1 com tpRegimeIBSCBS 1, o regimeRegularOuSN deve ser "3 - IBS/CBS no regime regular".');
+  VerificarRecusa('SIMPLES', trisNaoInformado, rasCbsNoDASIbsRegular, MSG_REGIME_SEM_TIPO);
+  VerificarRecusa('SIMPLES / EXCESSO', trisNaoInformado, rasCbsNoDASIbsRegular, MSG_REGIME_SEM_TIPO);
+  VerificarRecusa('SIMPLES', trisSnRegimeRegular, rasIbsCbsNoDAS,
+    'Com tpRegimeIBSCBS 1, o regimeRegularOuSN deve ser "2 - IBS regular e CBS no DAS" ou ' +
+    '"3 - IBS/CBS no regime regular".');
   VerificarRecusa('SIMPLES', trisPendenteCrt1, rasIbsCbsNoDAS, MSG_TIPO_DO_CRT_1);
   VerificarRecusa('SIMPLES / EXCESSO', trisPendenteCrt2, rasCbsNoDASIbsRegular, MSG_TIPO_DO_CRT_2);
   VerificarRecusa('LUCRO REAL', trisNaoInformado, rasIbsCbsNoDAS, MSG_TIPO_DO_CRT_3);
   VerificarRecusa('LUCRO PRESUMIDO', trisSnRegimeRegular, rasAmbosRegulares, MSG_TIPO_DO_CRT_3);
-  VerificarRecusa('LUCRO REAL', trisPendenteCrt2, rasIbsCbsNoDAS,
-    'Para o CRT 3 com tpRegimeIBSCBS 3, o regimeRegularOuSN deve ser "2 - IBS regular e CBS no DAS".');
+  VerificarRecusa('LUCRO REAL', trisPendenteCrt2, rasCbsNoDASIbsRegular,
+    'Com tpRegimeIBSCBS 3, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".');
 end;
 
 procedure TTestSalvarRegimeSimplesUseCase.DeveRejeitarTipoRegimeIbsCbsForaDoDominio;
@@ -656,7 +658,7 @@ var
 begin
   FConfigsRepo.RegimeEmpresa := 'LUCRO REAL';
 
-  saida := Salvar(Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM, rasCbsNoDASIbsRegular, 0,
+  saida := Salvar(Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM, rasIbsCbsNoDAS, 0,
     trisPendenteCrt2), isrNenhum);
   try
     Assert.IsTrue(saida.Validation.IsValid());

@@ -178,7 +178,7 @@ begin
 
     if ExisteRegistro then
     begin
-      Incoerencia := RegimeSimplesValidacaoFactory.IncoerenciaComCrt(ACrt, TpRegimeVigente, Regime.Regime);
+      Incoerencia := RegimeSimplesValidacaoFactory.IncoerenciaTpComCrt(ACrt, TpRegimeVigente);
 
       if Incoerencia <> '' then
       begin

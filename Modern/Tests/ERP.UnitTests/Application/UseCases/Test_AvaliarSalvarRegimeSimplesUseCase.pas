@@ -60,10 +60,10 @@ type
     procedure DeveConsiderarSomenteVigenciasDaEmpresaDaSessao;
 
     [Test]
-    procedure DeveAceitarCombinacoesDaTabelaDaNtConformeORegimeDaEmpresa;
+    procedure DeveAceitarCombinacoesCoerentesConformeORegimeDaEmpresa;
 
     [Test]
-    procedure DeveRejeitarCombinacoesForaDaTabelaDaNtConformeORegimeDaEmpresa;
+    procedure DeveRejeitarCombinacoesIncoerentesConformeORegimeDaEmpresa;
   end;
 
 implementation
@@ -229,21 +229,22 @@ begin
     Result := avaliacao.Validation.Validations[0].Detail;
 end;
 
-procedure TTestAvaliarSalvarRegimeSimplesUseCase.DeveAceitarCombinacoesDaTabelaDaNtConformeORegimeDaEmpresa;
+procedure TTestAvaliarSalvarRegimeSimplesUseCase.DeveAceitarCombinacoesCoerentesConformeORegimeDaEmpresa;
 begin
   Assert.AreEqual('', MensagemDe('SIMPLES', trisSnRegimeRegular, rasAmbosRegulares));
   Assert.AreEqual('', MensagemDe('SIMPLES / EXCESSO', trisSnRegimeRegular, rasAmbosRegulares));
   Assert.AreEqual('', MensagemDe('SIMPLES', trisNaoInformado, rasIbsCbsNoDAS));
-  Assert.AreEqual('', MensagemDe('SIMPLES / EXCESSO', trisNaoInformado, rasCbsNoDASIbsRegular));
+  Assert.AreEqual('', MensagemDe('SIMPLES / EXCESSO', trisNaoInformado, rasIbsCbsNoDAS));
+  Assert.AreEqual('', MensagemDe('SIMPLES', trisSnRegimeRegular, rasCbsNoDASIbsRegular));
   Assert.AreEqual('', MensagemDe('LUCRO REAL', trisPendenteCrt1, rasIbsCbsNoDAS));
-  Assert.AreEqual('', MensagemDe('LUCRO PRESUMIDO', trisPendenteCrt2, rasCbsNoDASIbsRegular));
+  Assert.AreEqual('', MensagemDe('LUCRO PRESUMIDO', trisPendenteCrt2, rasIbsCbsNoDAS));
   Assert.AreEqual('', MensagemDe('LUCRO REAL', trisPendenteRegimeRegular, rasAmbosRegulares));
 end;
 
-procedure TTestAvaliarSalvarRegimeSimplesUseCase.DeveRejeitarCombinacoesForaDaTabelaDaNtConformeORegimeDaEmpresa;
+procedure TTestAvaliarSalvarRegimeSimplesUseCase.DeveRejeitarCombinacoesIncoerentesConformeORegimeDaEmpresa;
 begin
   Assert.AreEqual(
-    'Para o CRT 1 com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".',
+    'Com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".',
     MensagemDe('SIMPLES', trisNaoInformado, rasCbsNoDASIbsRegular));
   Assert.AreEqual('Para o CRT 2, o tpRegimeIBSCBS deve ser não informado ou 1.',
     MensagemDe('SIMPLES / EXCESSO', trisPendenteCrt2, rasCbsNoDASIbsRegular));

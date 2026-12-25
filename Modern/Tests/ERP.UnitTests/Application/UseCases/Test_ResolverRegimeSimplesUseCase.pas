@@ -56,7 +56,7 @@ type
     procedure DeveExporTipoRegimeIbsCbsDaVigencia;
 
     [Test]
-    procedure DeveInformarErroComNomeDaEmpresaQuandoVigenciaEIncoerente;
+    procedure DeveHabilitarVigenciaComRegimeETipoIncoerentes;
 
     [Test]
     procedure DevePropagarFalhaTecnicaComoExcecao;
@@ -229,19 +229,17 @@ begin
   Assert.IsTrue(resultado.TpRegimeIbsCbs = trisPendenteCrt2);
 end;
 
-procedure TTestResolverRegimeSimplesUseCase.DeveInformarErroComNomeDaEmpresaQuandoVigenciaEIncoerente;
+procedure TTestResolverRegimeSimplesUseCase.DeveHabilitarVigenciaComRegimeETipoIncoerentes;
 var
   resultado: ResultadoRegimeSimples;
 begin
-  AdicionarEmpresa(EMPRESA_ALFA, 'Alfa Comercio Ltda', 'Alfa', 'ALFA MATRIZ');
-  Semear('A1', EMPRESA_ALFA, DataDeTeste(2027, 1, 1), SEM_FIM, rasIbsCbsNoDAS, trisPendenteCrt2);
+  Semear('A1', EMPRESA_ALFA, DataDeTeste(2027, 1, 1), SEM_FIM, rasIbsCbsNoDAS, trisSnRegimeRegular);
 
   resultado := FUseCase.Executar(EMPRESA_ALFA, DataDeTeste(2027, 6, 1));
 
-  Assert.IsTrue(resultado.Situacao = srsErro);
-  Assert.IsTrue(resultado.Regime = rasNaoDefinido);
-  Assert.IsTrue(Pos('ALFA MATRIZ', resultado.Mensagem) > 0, resultado.Mensagem);
-  Assert.IsTrue(Pos('tpRegimeIBSCBS 3', resultado.Mensagem) > 0, resultado.Mensagem);
+  Assert.IsTrue(resultado.Situacao = srsHabilitado, resultado.Mensagem);
+  Assert.IsTrue(resultado.Regime = rasIbsCbsNoDAS);
+  Assert.IsTrue(resultado.TpRegimeIbsCbs = trisSnRegimeRegular);
 end;
 
 procedure TTestResolverRegimeSimplesUseCase.DevePropagarFalhaTecnicaComoExcecao;

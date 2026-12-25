@@ -122,8 +122,8 @@ begin
 
   // A linha de regime vigente é a adesão aos grupos da NT 2026.005: com ela vale
   // só o marco do Simples (AMarcoAtivo). Sem linha, CRT 1 e 2 esperam também o
-  // marco da reforma, para ninguém ser obrigado antes dele. O regimeRegularOuSN não é
-  // lido aqui: a linha incoerente já foi recusada na resolução do regime.
+  // marco da reforma, para ninguém ser obrigado antes dele. O regimeRegularOuSN é da
+  // NFS-e e não é lido aqui.
   case ACrt of
     4:
       begin

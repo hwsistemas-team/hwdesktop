@@ -30,6 +30,8 @@ type
       ARegime: RegimeApuracaoSimples; const AMensagemEsperada: string);
     procedure VerificarSituacao(ACrt: Integer; ATp: TipoRegimeIbsCbsSimples;
       ARegime: RegimeApuracaoSimples; ASituacao: SituacaoSimplesDocumento);
+    procedure VerificarSituacaoAntesDosMarcos(ACrt: Integer; ATp: TipoRegimeIbsCbsSimples;
+      ARegime: RegimeApuracaoSimples; ASituacao: SituacaoSimplesDocumento);
     procedure VerificarComMarcosPadrao(ACrt: Integer; const AAmbiente: AmbienteExecucao;
       AData: TDate; ASituacao: SituacaoSimplesDocumento);
     procedure VerificarJanelasPadrao(ACrt: Integer; ATp: TipoRegimeIbsCbsSimples;
@@ -69,7 +71,13 @@ type
     [Test]
     procedure DeveRecusarRegimeIncoerenteParaCrt3AntesDosMarcos;
     [Test]
-    procedure DeveRecusarParIncoerenteAntesDosMarcos;
+    procedure NaoDeveRecusarPeloRegimeRegularOuSnAntesDosMarcos;
+    [Test]
+    procedure DeveDeterminarASituacaoSemConsiderarORegimeRegularOuSn;
+    [Test]
+    procedure DeveAceitarNotaCrt1ComTipo1ERegimeRegularOuSn2;
+    [Test]
+    procedure DeveRecusarTipoRegimeForaDoDominioAntesDosMarcos;
     [Test]
     procedure DeveRecusarRegimeNaoDefinidoAntesDosMarcos;
     [Test]
@@ -329,11 +337,6 @@ end;
 
 procedure TTestResolverRegimeDocumentoUseCase.DeveRecusarRegimeIncoerenteComOCrtDaNotaAntesDosMarcos;
 begin
-  VerificarErroAntesDosMarcos(1, trisNaoInformado, rasCbsNoDASIbsRegular,
-    'Para o CRT 1 com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".');
-  VerificarErroAntesDosMarcos(2, trisNaoInformado, rasIbsCbsNoDAS,
-    'Para o CRT 2 com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser ' +
-    '"2 - IBS regular e CBS no DAS".');
   VerificarErroAntesDosMarcos(1, trisPendenteCrt1, rasIbsCbsNoDAS,
     'Para o CRT 1, o tpRegimeIBSCBS deve ser não informado ou 1.');
   VerificarErroAntesDosMarcos(2, trisPendenteCrt2, rasCbsNoDASIbsRegular,
@@ -352,17 +355,61 @@ begin
     'Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.');
 end;
 
-procedure TTestResolverRegimeDocumentoUseCase.DeveRecusarParIncoerenteAntesDosMarcos;
+procedure TTestResolverRegimeDocumentoUseCase.VerificarSituacaoAntesDosMarcos(ACrt: Integer;
+  ATp: TipoRegimeIbsCbsSimples; ARegime: RegimeApuracaoSimples; ASituacao: SituacaoSimplesDocumento);
+var
+  Id: string;
+  Inicio: TDate;
+  R: ResultadoRegimeDocumento;
 begin
-  VerificarErroAntesDosMarcos(3, trisPendenteCrt2, rasIbsCbsNoDAS,
-    'Com tpRegimeIBSCBS 3, o regimeRegularOuSN deve ser "2 - IBS regular e CBS no DAS".');
-  VerificarErroAntesDosMarcos(1, trisSnRegimeRegular, rasIbsCbsNoDAS,
-    'Com tpRegimeIBSCBS 1, o regimeRegularOuSN deve ser "3 - IBS/CBS no regime regular".');
-  VerificarErroAntesDosMarcos(3, trisPendenteCrt1, rasCbsNoDASIbsRegular,
-    'Com tpRegimeIBSCBS 2, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".');
-  VerificarErroAntesDosMarcos(1, trisNaoInformado, rasAmbosRegulares,
-    'Com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS" ou ' +
-    '"2 - IBS regular e CBS no DAS".');
+  Inicio := EncodeDate(2026, 6, 1) + FRegimesRepo.Quantidade;
+  Id := 'R' + IntToStr(FRegimesRepo.Quantidade);
+  Semear(Id, Inicio, ARegime, ATp);
+  FRegimesRepo.Armazenada(Id).FimVigencia := DateNullable.Create(Inicio);
+  FMarco.ConfigurarAtivacao(False);
+
+  R := FUseCase.Executar(1, ACrt, Inicio, AmbienteExecucao.Producao, True, trisNaoInformado, False);
+
+  Assert.IsTrue(R.Validacoes.IsValid, R.Mensagem);
+  Assert.AreEqual(Ord(ASituacao), Ord(R.Situacao));
+  Assert.AreEqual(Ord(trisNaoInformado), Ord(R.TpRegimeIbsCbs));
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.NaoDeveRecusarPeloRegimeRegularOuSnAntesDosMarcos;
+begin
+  VerificarSituacaoAntesDosMarcos(1, trisNaoInformado, rasCbsNoDASIbsRegular, ssdSemRtc);
+  VerificarSituacaoAntesDosMarcos(2, trisNaoInformado, rasIbsCbsNoDAS, ssdSemRtc);
+  VerificarSituacaoAntesDosMarcos(3, trisPendenteCrt2, rasIbsCbsNoDAS, ssdRegimeNormal);
+  VerificarSituacaoAntesDosMarcos(1, trisSnRegimeRegular, rasIbsCbsNoDAS, ssdSemRtc);
+  VerificarSituacaoAntesDosMarcos(3, trisPendenteCrt1, rasCbsNoDASIbsRegular, ssdRegimeNormal);
+  VerificarSituacaoAntesDosMarcos(1, trisNaoInformado, rasAmbosRegulares, ssdSemRtc);
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveDeterminarASituacaoSemConsiderarORegimeRegularOuSn;
+var
+  Regime: RegimeApuracaoSimples;
+begin
+  for Regime := rasIbsCbsNoDAS to rasAmbosRegulares do
+  begin
+    VerificarSituacao(1, trisNaoInformado, Regime, ssdSnPleno);
+    VerificarSituacao(1, trisSnRegimeRegular, Regime, ssdSnRegimeRegular);
+    VerificarSituacao(2, trisNaoInformado, Regime, ssdSnSublimite);
+    VerificarSituacao(2, trisSnRegimeRegular, Regime, ssdSnRegimeRegular);
+    VerificarSituacao(3, trisPendenteCrt1, Regime, ssdPendenteCrt1);
+    VerificarSituacao(3, trisPendenteCrt2, Regime, ssdPendenteCrt2);
+    VerificarSituacao(3, trisPendenteRegimeRegular, Regime, ssdPendenteRegimeRegular);
+  end;
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveAceitarNotaCrt1ComTipo1ERegimeRegularOuSn2;
+begin
+  VerificarSituacao(1, trisSnRegimeRegular, rasCbsNoDASIbsRegular, ssdSnRegimeRegular);
+end;
+
+procedure TTestResolverRegimeDocumentoUseCase.DeveRecusarTipoRegimeForaDoDominioAntesDosMarcos;
+begin
+  VerificarErroAntesDosMarcos(1, TipoRegimeIbsCbsSimples(5), rasIbsCbsNoDAS,
+    'Informe um tipo de regime do IBS/CBS válido (não informado ou de 1 a 4).');
 end;
 
 procedure TTestResolverRegimeDocumentoUseCase.DeveRecusarRegimeNaoDefinidoAntesDosMarcos;

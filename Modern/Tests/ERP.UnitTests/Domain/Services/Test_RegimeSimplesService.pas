@@ -186,8 +186,8 @@ type
   private
     FLista: RegimeSimplesEtdList;
     procedure Existe(const AId: string; AInicio: TDate; AFim: TDateTime; ARegime: RegimeApuracaoSimples);
-    procedure VerificarErroEmQualquerData(ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
-      ARegime: RegimeApuracaoSimples; const AMensagemEsperada: string);
+    procedure VerificarHabilitadoEmQualquerData(ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
+      ARegime: RegimeApuracaoSimples);
     function Resolver(ADataFiscal: TDate): ResultadoRegimeSimples;
   public
     [Setup]
@@ -221,13 +221,10 @@ type
     procedure DeveInformarErroQuandoFimEAnteriorAoInicio;
 
     [Test]
-    procedure DeveInformarErroEmQualquerDataQuandoVigenciaEIncoerente;
+    procedure DeveHabilitarEmQualquerDataQuandoRegimeETipoSaoIncoerentes;
 
     [Test]
-    procedure DeveRetornarErroQuandoTipoRegimeEstaForaDoDominio;
-
-    [Test]
-    procedure DeveHabilitarCadaParCoerenteComATabelaDaNt;
+    procedure DeveHabilitarCadaParDeRegimeETipoGravado;
 
     [Test]
     procedure DeveHabilitarComCadaUmDosRegimes;
@@ -941,8 +938,8 @@ begin
   ContemTexto(resultado.Mensagem, '01/06/2027');
 end;
 
-procedure TTestRegimeSimplesResolucao.VerificarErroEmQualquerData(ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
-  ARegime: RegimeApuracaoSimples; const AMensagemEsperada: string);
+procedure TTestRegimeSimplesResolucao.VerificarHabilitadoEmQualquerData(
+  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; ARegime: RegimeApuracaoSimples);
 var
   ano: Integer;
   resultado: ResultadoRegimeSimples;
@@ -954,36 +951,23 @@ begin
   begin
     resultado := Resolver(DataDeTeste(ano, 6, 1));
 
-    Assert.IsTrue(resultado.Situacao = srsErro, AMensagemEsperada);
-    Assert.IsFalse(resultado.Habilitado);
-    ContemTexto(resultado.Mensagem, 'Empresa Alfa');
-    ContemTexto(resultado.Mensagem, '01/01/2025');
-    ContemTexto(resultado.Mensagem, AMensagemEsperada);
+    Assert.IsTrue(resultado.Situacao = srsHabilitado, resultado.Mensagem);
+    Assert.IsTrue(resultado.Regime = ARegime);
+    Assert.IsTrue(resultado.TpRegimeIbsCbs = ATpRegimeIbsCbs);
+    Assert.AreEqual('', resultado.Mensagem);
   end;
 end;
 
-procedure TTestRegimeSimplesResolucao.DeveInformarErroEmQualquerDataQuandoVigenciaEIncoerente;
+procedure TTestRegimeSimplesResolucao.DeveHabilitarEmQualquerDataQuandoRegimeETipoSaoIncoerentes;
 begin
-  VerificarErroEmQualquerData(trisNaoInformado, rasAmbosRegulares,
-    'Com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser ' +
-    '"1 - IBS/CBS no DAS" ou "2 - IBS regular e CBS no DAS".');
-  VerificarErroEmQualquerData(trisSnRegimeRegular, rasCbsNoDASIbsRegular,
-    'Com tpRegimeIBSCBS 1, o regimeRegularOuSN deve ser "3 - IBS/CBS no regime regular".');
-  VerificarErroEmQualquerData(trisPendenteCrt1, rasCbsNoDASIbsRegular,
-    'Com tpRegimeIBSCBS 2, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".');
-  VerificarErroEmQualquerData(trisPendenteCrt2, rasIbsCbsNoDAS,
-    'Com tpRegimeIBSCBS 3, o regimeRegularOuSN deve ser "2 - IBS regular e CBS no DAS".');
-  VerificarErroEmQualquerData(trisPendenteRegimeRegular, rasIbsCbsNoDAS,
-    'Com tpRegimeIBSCBS 4, o regimeRegularOuSN deve ser "3 - IBS/CBS no regime regular".');
+  VerificarHabilitadoEmQualquerData(trisNaoInformado, rasAmbosRegulares);
+  VerificarHabilitadoEmQualquerData(trisSnRegimeRegular, rasIbsCbsNoDAS);
+  VerificarHabilitadoEmQualquerData(trisPendenteCrt1, rasCbsNoDASIbsRegular);
+  VerificarHabilitadoEmQualquerData(trisPendenteCrt2, rasCbsNoDASIbsRegular);
+  VerificarHabilitadoEmQualquerData(trisPendenteRegimeRegular, rasIbsCbsNoDAS);
 end;
 
-procedure TTestRegimeSimplesResolucao.DeveRetornarErroQuandoTipoRegimeEstaForaDoDominio;
-begin
-  VerificarErroEmQualquerData(TipoRegimeIbsCbsSimples(5), rasIbsCbsNoDAS,
-    'Informe um tipo de regime do IBS/CBS válido (não informado ou de 1 a 4).');
-end;
-
-procedure TTestRegimeSimplesResolucao.DeveHabilitarCadaParCoerenteComATabelaDaNt;
+procedure TTestRegimeSimplesResolucao.DeveHabilitarCadaParDeRegimeETipoGravado;
 
   procedure Verificar(ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; ARegime: RegimeApuracaoSimples);
   var

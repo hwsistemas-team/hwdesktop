@@ -356,7 +356,6 @@ var
   dia: Integer;
   alcancam: Integer;
   periodos: string;
-  incoerencia: string;
 begin
   dia := Trunc(ADataFiscal);
   encontrada := nil;
@@ -394,17 +393,8 @@ begin
     Result := ResultadoRegimeSimples.CriarErro(AEmpresaId, ADataFiscal, PrefixoEmpresa(AEmpresaTexto) +
       'a vigência ' + DescreverVigencia(encontrada) + ' tem fim anterior ao início. Corrija o cadastro de regimes.')
   else
-  begin
-    incoerencia := RegimeSimplesValidacaoFactory.IncoerenciaSemCrt(encontrada.TpRegimeIbsCbs, encontrada.Regime);
-
-    if incoerencia <> '' then
-      Result := ResultadoRegimeSimples.CriarErro(AEmpresaId, ADataFiscal, PrefixoEmpresa(AEmpresaTexto) +
-        'a vigência ' + DescreverVigencia(encontrada) + ' está incoerente. ' + incoerencia +
-        ' Corrija o cadastro de regimes.')
-    else
-      Result := ResultadoRegimeSimples.CriarHabilitado(AEmpresaId, ADataFiscal, encontrada.Regime,
-        encontrada.InicioVigencia, encontrada.FimVigencia, encontrada.TpRegimeIbsCbs);
-  end;
+    Result := ResultadoRegimeSimples.CriarHabilitado(AEmpresaId, ADataFiscal, encontrada.Regime,
+      encontrada.InicioVigencia, encontrada.FimVigencia, encontrada.TpRegimeIbsCbs);
 end;
 
 end.

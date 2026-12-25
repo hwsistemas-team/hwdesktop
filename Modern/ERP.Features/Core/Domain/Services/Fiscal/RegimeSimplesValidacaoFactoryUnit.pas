@@ -12,11 +12,11 @@ type
   public
     class function Build(const AVigencia: RegimeSimplesEtd; ACrt: Integer): IEntityValidator; static;
 
-    // Descrevem a incoerência com a tabela da NT 2026.005; o texto vazio indica combinação coerente.
-    class function IncoerenciaSemCrt(ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
+    // Descrevem a incoerência; o texto vazio indica combinação coerente.
+    class function IncoerenciaRegimeComTp(ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
       ARegimeRegularOuSn: RegimeApuracaoSimples): string; static;
-    class function IncoerenciaComCrt(ACrt: Integer; ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
-      ARegimeRegularOuSn: RegimeApuracaoSimples): string; static;
+    class function IncoerenciaTpComCrt(ACrt: Integer;
+      ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples): string; static;
   end;
 
 implementation
@@ -28,13 +28,22 @@ uses
   RegimeSimplesMetadataUnit;
 
 const
-  // Tabela da NT 2026.005: o regimeRegularOuSN de cada CRT (linha) com cada tpRegimeIBSCBS (coluna).
-  // rasNaoDefinido marca a combinação que a NT não prevê.
-  REGIME_REGULAR_OU_SN: array[1..3, TipoRegimeIbsCbsSimples] of RegimeApuracaoSimples = (
-    // não informado        1                  2               3                      4
-    (rasIbsCbsNoDAS,        rasAmbosRegulares, rasNaoDefinido, rasNaoDefinido,        rasNaoDefinido),
-    (rasCbsNoDASIbsRegular, rasAmbosRegulares, rasNaoDefinido, rasNaoDefinido,        rasNaoDefinido),
-    (rasNaoDefinido,        rasNaoDefinido,    rasIbsCbsNoDAS, rasCbsNoDASIbsRegular, rasAmbosRegulares)
+  // O regimeRegularOuSN é da NFS-e e não está na NT 2026.005: a linha só precisa ser coerente consigo mesma
+  // (o 2 e o 3 alcançam o regime regular; o 1, não). Não consulta o CRT: a vigência iniciada não pode ser
+  // corrigida, e a linha não pode depender do estado atual da empresa.
+  REGIMES_ACEITOS_POR_TP: array[TipoRegimeIbsCbsSimples] of set of RegimeApuracaoSimples = (
+    [rasIbsCbsNoDAS],
+    [rasCbsNoDASIbsRegular, rasAmbosRegulares],
+    [rasIbsCbsNoDAS],
+    [rasIbsCbsNoDAS],
+    [rasCbsNoDASIbsRegular, rasAmbosRegulares]
+  );
+
+  // Regra da NT 2026.005, a única que consulta o CRT.
+  TIPOS_ACEITOS_POR_CRT: array[1..3] of set of TipoRegimeIbsCbsSimples = (
+    [trisNaoInformado, trisSnRegimeRegular],
+    [trisNaoInformado, trisSnRegimeRegular],
+    [trisPendenteCrt1, trisPendenteCrt2, trisPendenteRegimeRegular]
   );
 
   MSG_TIPO_REGIME_FORA_DO_DOMINIO = 'Informe um tipo de regime do IBS/CBS válido (não informado ou de 1 a 4).';
@@ -54,7 +63,7 @@ end;
 
 { RegimeSimplesValidacaoFactory }
 
-class function RegimeSimplesValidacaoFactory.IncoerenciaSemCrt(ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
+class function RegimeSimplesValidacaoFactory.IncoerenciaRegimeComTp(ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
   ARegimeRegularOuSn: RegimeApuracaoSimples): string;
 var
   regime: RegimeApuracaoSimples;
@@ -68,16 +77,14 @@ begin
     Exit;
   end;
 
+  if ARegimeRegularOuSn in REGIMES_ACEITOS_POR_TP[ATpRegimeIbsCbs] then
+    Exit;
+
   aceitos := '';
 
   for regime := rasIbsCbsNoDAS to rasAmbosRegulares do
-    if (REGIME_REGULAR_OU_SN[1, ATpRegimeIbsCbs] = regime) or
-       (REGIME_REGULAR_OU_SN[2, ATpRegimeIbsCbs] = regime) or
-       (REGIME_REGULAR_OU_SN[3, ATpRegimeIbsCbs] = regime) then
+    if regime in REGIMES_ACEITOS_POR_TP[ATpRegimeIbsCbs] then
     begin
-      if regime = ARegimeRegularOuSn then
-        Exit;
-
       if aceitos <> '' then
         aceitos := aceitos + ' ou ';
 
@@ -88,10 +95,8 @@ begin
     ', o regimeRegularOuSN deve ser ' + aceitos + '.';
 end;
 
-class function RegimeSimplesValidacaoFactory.IncoerenciaComCrt(ACrt: Integer;
-  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; ARegimeRegularOuSn: RegimeApuracaoSimples): string;
-var
-  previsto: RegimeApuracaoSimples;
+class function RegimeSimplesValidacaoFactory.IncoerenciaTpComCrt(ACrt: Integer;
+  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples): string;
 begin
   Result := '';
 
@@ -101,24 +106,19 @@ begin
     Exit;
   end;
 
-  if (ACrt < Low(REGIME_REGULAR_OU_SN)) or (ACrt > High(REGIME_REGULAR_OU_SN)) then
+  if (ACrt < Low(TIPOS_ACEITOS_POR_CRT)) or (ACrt > High(TIPOS_ACEITOS_POR_CRT)) then
   begin
     Result := 'O CRT ' + IntToStr(ACrt) + ' não admite regime IBS/CBS do Simples Nacional cadastrado.';
     Exit;
   end;
 
-  previsto := REGIME_REGULAR_OU_SN[ACrt, ATpRegimeIbsCbs];
+  if ATpRegimeIbsCbs in TIPOS_ACEITOS_POR_CRT[ACrt] then
+    Exit;
 
-  if previsto = rasNaoDefinido then
-  begin
-    if ACrt = 3 then
-      Result := 'Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.'
-    else
-      Result := 'Para o CRT ' + IntToStr(ACrt) + ', o tpRegimeIBSCBS deve ser não informado ou 1.';
-  end
-  else if ARegimeRegularOuSn <> previsto then
-    Result := 'Para o CRT ' + IntToStr(ACrt) + ' com tpRegimeIBSCBS ' + TextoTpRegimeIbsCbs(ATpRegimeIbsCbs) +
-      ', o regimeRegularOuSN deve ser "' + RegimeApuracaoSimplesDescricao(previsto) + '".';
+  if ACrt = 3 then
+    Result := 'Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.'
+  else
+    Result := 'Para o CRT ' + IntToStr(ACrt) + ', o tpRegimeIBSCBS deve ser não informado ou 1.';
 end;
 
 class function RegimeSimplesValidacaoFactory.Build(const AVigencia: RegimeSimplesEtd;
@@ -137,7 +137,10 @@ begin
     Result.Add('TpRegimeIbsCbs', MSG_TIPO_REGIME_FORA_DO_DOMINIO)
   else if AVigencia.Regime <> rasNaoDefinido then
   begin
-    incoerencia := IncoerenciaComCrt(ACrt, AVigencia.TpRegimeIbsCbs, AVigencia.Regime);
+    incoerencia := IncoerenciaTpComCrt(ACrt, AVigencia.TpRegimeIbsCbs);
+
+    if incoerencia = '' then
+      incoerencia := IncoerenciaRegimeComTp(AVigencia.TpRegimeIbsCbs, AVigencia.Regime);
 
     if incoerencia <> '' then
       Result.Add('TpRegimeIbsCbs', incoerencia);
