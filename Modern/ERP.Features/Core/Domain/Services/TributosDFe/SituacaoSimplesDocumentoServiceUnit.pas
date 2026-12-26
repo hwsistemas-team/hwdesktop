@@ -13,9 +13,8 @@ type
   SituacaoSimplesDocumentoService = class
   public
     class function Determinar(ACrt: Integer; AExisteRegistro: Boolean;
-      AApuracao: RegimeApuracaoSimples; ATpRegistro: TipoRegimeIbsCbsSimples;
-      ADataDocumento: TDate; AMarcoAtivo: Boolean; AEmHomologacao: Boolean;
-      ARegimeSimplesAplicavel: Boolean;
+      ATpRegistro: TipoRegimeIbsCbsSimples; ADataDocumento: TDate;
+      AMarcoAtivo, ARegimeSimplesAplicavel: Boolean;
       out AValidacoes: ValidacaoOutput): ResultadoSituacaoSimplesDocumento; static;
   end;
 
@@ -94,9 +93,8 @@ end;
 { SituacaoSimplesDocumentoService }
 
 class function SituacaoSimplesDocumentoService.Determinar(ACrt: Integer;
-  AExisteRegistro: Boolean; AApuracao: RegimeApuracaoSimples;
-  ATpRegistro: TipoRegimeIbsCbsSimples; ADataDocumento: TDate;
-  AMarcoAtivo, AEmHomologacao, ARegimeSimplesAplicavel: Boolean;
+  AExisteRegistro: Boolean; ATpRegistro: TipoRegimeIbsCbsSimples;
+  ADataDocumento: TDate; AMarcoAtivo, ARegimeSimplesAplicavel: Boolean;
   out AValidacoes: ValidacaoOutput): ResultadoSituacaoSimplesDocumento;
 var
   DataTexto: string;
@@ -122,6 +120,10 @@ begin
     Exit;
   end;
 
+  // A linha de regime vigente é a adesão aos grupos da NT 2026.005: com ela vale
+  // só o marco do Simples (AMarcoAtivo). Sem linha, CRT 1 e 2 esperam também o
+  // marco da reforma, para ninguém ser obrigado antes dele. O regimeRegularOuSN é da
+  // NFS-e e não é lido aqui.
   case ACrt of
     4:
       begin
@@ -131,7 +133,8 @@ begin
 
     1, 2:
       begin
-        if ADataDocumento < InicioTributacaoSnRtc then
+        if (not AMarcoAtivo) or
+          ((not AExisteRegistro) and (ADataDocumento < InicioTributacaoSnRtc)) then
         begin
           Result := ResultadoSemRtc;
           Exit;
@@ -139,15 +142,10 @@ begin
 
         if not AExisteRegistro then
         begin
-          if AMarcoAtivo then
-          begin
-            if ACrt = 1 then
-              Result := ResultadoComRtc(ssdSnPleno)
-            else
-              Result := ResultadoComRtc(ssdSnSublimite);
-          end
+          if ACrt = 1 then
+            Result := ResultadoComRtc(ssdSnPleno)
           else
-            Result := ResultadoSemRtc;
+            Result := ResultadoComRtc(ssdSnSublimite);
           Exit;
         end;
 
@@ -161,62 +159,12 @@ begin
           Exit;
         end;
 
-        if (ATpRegistro = trisSnRegimeRegular) and
-          (AApuracao <> rasAmbosRegulares) then
-        begin
-          AdicionarErro(AValidacoes, Format(
-            'O tipo de regime IBS/CBS %s é incompatível com a apuração %s do ' +
-            'regime do Simples Nacional vigente em %s.',
-            [DescricaoCurtaTipoRegime(ATpRegistro),
-             RegimeApuracaoSimplesDescricao(AApuracao), DataTexto]));
-          Result := ResultadoSemRtc;
-          Exit;
-        end;
-
-        if (ATpRegistro = trisNaoInformado) and
-          (AApuracao = rasAmbosRegulares) then
-        begin
-          AdicionarErro(AValidacoes, Format(
-            'O tipo de regime IBS/CBS não informado é incompatível com a ' +
-            'apuração %s do regime do Simples Nacional vigente em %s.',
-            [RegimeApuracaoSimplesDescricao(AApuracao), DataTexto]));
-          Result := ResultadoSemRtc;
-          Exit;
-        end;
-
-        if (ACrt = 1) and (AApuracao = rasCbsNoDASIbsRegular) then
-        begin
-          AdicionarErro(AValidacoes, Format(
-            'CRT 1 é incompatível com a apuração %s do regime do Simples ' +
-            'Nacional vigente em %s.',
-            [RegimeApuracaoSimplesDescricao(AApuracao), DataTexto]));
-          Result := ResultadoSemRtc;
-          Exit;
-        end;
-
-        if (ACrt = 2) and (AApuracao = rasIbsCbsNoDAS) then
-        begin
-          AdicionarErro(AValidacoes, Format(
-            'CRT 2 é incompatível com a apuração %s do regime do Simples ' +
-            'Nacional vigente em %s.',
-            [RegimeApuracaoSimplesDescricao(AApuracao), DataTexto]));
-          Result := ResultadoSemRtc;
-          Exit;
-        end;
-
-        case AApuracao of
-          rasAmbosRegulares:
-            Result := ResultadoComRtc(ssdSnRegimeRegular);
-          rasIbsCbsNoDAS:
-            Result := ResultadoComRtc(ssdSnPleno);
-          rasCbsNoDASIbsRegular:
-            Result := ResultadoComRtc(ssdSnSublimite);
+        if ATpRegistro = trisSnRegimeRegular then
+          Result := ResultadoComRtc(ssdSnRegimeRegular)
+        else if ACrt = 1 then
+          Result := ResultadoComRtc(ssdSnPleno)
         else
-          AdicionarErro(AValidacoes, Format(
-            'A apuração do regime do Simples Nacional vigente em %s não foi ' +
-            'informada.', [DataTexto]));
-          Result := ResultadoSemRtc;
-        end;
+          Result := ResultadoComRtc(ssdSnSublimite);
       end;
 
     3:
@@ -227,7 +175,7 @@ begin
           Exit;
         end;
 
-        if (not AExisteRegistro) or (ADataDocumento < InicioTributacaoSnRtc) then
+        if (not AExisteRegistro) or (not AMarcoAtivo) then
         begin
           Result := ResultadoSituacaoSimplesDocumento.Create(ssdRegimeNormal,
             trisNaoInformado);
@@ -240,22 +188,6 @@ begin
             'Empresa com CRT 3 e regime do Simples Nacional vigente em %s: o ' +
             'tipo de regime IBS/CBS deve ser 2, 3 ou 4.',
             [DataTexto]));
-          Result := ResultadoSemRtc;
-          Exit;
-        end;
-
-        if ((ATpRegistro = trisPendenteCrt1) and
-          (AApuracao <> rasIbsCbsNoDAS)) or
-          ((ATpRegistro = trisPendenteCrt2) and
-          (AApuracao <> rasCbsNoDASIbsRegular)) or
-          ((ATpRegistro = trisPendenteRegimeRegular) and
-          (AApuracao <> rasAmbosRegulares)) then
-        begin
-          AdicionarErro(AValidacoes, Format(
-            'O tipo de regime IBS/CBS %s é incompatível com a apuração %s do ' +
-            'regime do Simples Nacional vigente em %s.',
-            [DescricaoCurtaTipoRegime(ATpRegistro),
-             RegimeApuracaoSimplesDescricao(AApuracao), DataTexto]));
           Result := ResultadoSemRtc;
           Exit;
         end;

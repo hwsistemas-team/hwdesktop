@@ -35,6 +35,18 @@ type
     procedure DeveDescreverCadaTipoRegimeIbsCbs;
 
     [Test]
+    [TestCase('Simples', 'SIMPLES,1')]
+    [TestCase('Excesso', 'SIMPLES / EXCESSO,2')]
+    [TestCase('ExcessoOpcaoDoCadastro', 'SIMPLES / EXCESSO : Excesso Sub Limite da Receita Bruta.,2')]
+    [TestCase('LucroReal', 'LUCRO REAL,3')]
+    [TestCase('LucroPresumido', 'LUCRO PRESUMIDO,3')]
+    [TestCase('NaoPreenchido', ',3')]
+    procedure DeveConverterRegimeDaEmpresaEmCrt(const ARegimeEmpresa: string; ACrt: Integer);
+
+    [Test]
+    procedure DeveConverterRegimeDaEmpresaSemDiferenciarCaixaNemEspacosNasPontas;
+
+    [Test]
     procedure DeveCriarResultadoHabilitadoComRegimeEVigencia;
 
     [Test]
@@ -114,6 +126,20 @@ begin
     TipoRegimeIbsCbsSimplesDescricao(trisPendenteCrt2));
   Assert.AreEqual('4 - Regime Normal (CRT=3), IBS/CBS no regime regular, opção pendente CRT=1 ou 2',
     TipoRegimeIbsCbsSimplesDescricao(trisPendenteRegimeRegular));
+end;
+
+procedure TTestRegimeSimplesTypes.DeveConverterRegimeDaEmpresaEmCrt(const ARegimeEmpresa: string;
+  ACrt: Integer);
+begin
+  Assert.AreEqual(ACrt, CrtDoRegimeDaEmpresa(ARegimeEmpresa));
+end;
+
+procedure TTestRegimeSimplesTypes.DeveConverterRegimeDaEmpresaSemDiferenciarCaixaNemEspacosNasPontas;
+begin
+  Assert.AreEqual(1, CrtDoRegimeDaEmpresa(' Simples '));
+  // EMPRESA.REGIME tem 20 posições e corta a descrição da opção de excesso do cadastro.
+  Assert.AreEqual(2, CrtDoRegimeDaEmpresa('SIMPLES / EXCESSO : '));
+  Assert.AreEqual(2, CrtDoRegimeDaEmpresa('simples / excesso'));
 end;
 
 procedure TTestRegimeSimplesTypes.DeveCriarResultadoHabilitadoComRegimeEVigencia;

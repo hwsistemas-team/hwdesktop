@@ -14,6 +14,7 @@ uses
   FakeTransactionUnit,
   FakeDatabaseConnectionUnit,
   FakeDataAtualProviderUnit,
+  FakeConfiguracoesRepositoryUnit,
   StubSessionContextUnit,
   StubRegimesSimplesRepositoryUnit;
 
@@ -27,6 +28,7 @@ type
     FRegimesRepo: TRegimesSimplesRepositoryStub;
     FDataAtual: TFakeDataAtualProvider;
     FDataAtualIntf: IDataAtualProvider;
+    FConfigsRepo: TFakeConfiguracoesRepository;
     FUseCase: ISalvarRegimeSimplesUseCase;
     FRascunhos: TObjectList;
     function Rascunho(const AId: string; AInicio: TDate; AFim: TDateTime;
@@ -35,9 +37,10 @@ type
     procedure Semear(const AId: string; AEmpresaId: Integer; AInicio: TDate; AFim: TDateTime;
       ARegime: RegimeApuracaoSimples = rasIbsCbsNoDAS);
     function Salvar(ARascunho: RegimeSimplesEtd; AImpacto: ImpactoSalvarRegime): CreateEntityUseCaseOutPut;
-    procedure TestarCoerencia(ARegime: RegimeApuracaoSimples;
-      ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; AAceito: Boolean;
-      const AMensagemEsperada: string = '');
+    procedure VerificarAceite(const ARegimeEmpresa: string; ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
+      ARegime: RegimeApuracaoSimples);
+    procedure VerificarRecusa(const ARegimeEmpresa: string; ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
+      ARegime: RegimeApuracaoSimples; const AMensagemEsperada: string);
   public
     [Setup]
     procedure Setup;
@@ -153,19 +156,16 @@ implementation
 uses
   SysUtils,
   EValidacaoNegocioUnit,
-  IEntityValidatorUnit,
-  ValidationEntityOutputUnit,
-  RegimeSimplesValidacaoFactoryUnit,
   AvaliarSalvarRegimeSimplesUseCaseUnit;
 
 const
   EMPRESA_ID = 3;
   OUTRA_EMPRESA_ID = 4;
   MSG_TIPO_FORA_DOMINIO = 'Informe um tipo de regime do IBS/CBS válido (não informado ou de 1 a 4).';
-  MSG_TIPO_1_OU_4_REGIME_2_OU_3 = 'Os tipos de regime do IBS/CBS 1 e 4 exigem o Regime IBS/CBS com valor 2 ou 3.';
-  MSG_TIPO_2_EXIGE_REGIME_1 = 'O tipo de regime do IBS/CBS 2 exige o regime de apuração "IBS/CBS no DAS".';
-  MSG_TIPO_3_EXIGE_REGIME_1 = 'O tipo de regime do IBS/CBS 3 exige o regime de apuração "IBS/CBS no DAS".';
-  MSG_SEM_TIPO_REGIME_2_OU_3 = 'Sem tipo de regime do IBS/CBS informado, é exigido quando Regime IBS/CBS igual a 2 ou 3.';
+  MSG_REGIME_SEM_TIPO = 'Com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".';
+  MSG_TIPO_DO_CRT_1 = 'Para o CRT 1, o tpRegimeIBSCBS deve ser não informado ou 1.';
+  MSG_TIPO_DO_CRT_2 = 'Para o CRT 2, o tpRegimeIBSCBS deve ser não informado ou 1.';
+  MSG_TIPO_DO_CRT_3 = 'Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.';
 
 { TTestSalvarRegimeSimplesUseCase }
 
@@ -178,7 +178,10 @@ begin
   FRegimesRepo := TRegimesSimplesRepositoryStub.Create;
   FDataAtual := TFakeDataAtualProvider.Create(DataDeTeste(2026, 12, 2));
   FDataAtualIntf := FDataAtual;
-  FUseCase := SalvarRegimeSimplesUseCase.Create(FConnection, FSession, FRegimesRepo, FDataAtualIntf);
+  FConfigsRepo := TFakeConfiguracoesRepository.Create;
+  FConfigsRepo.RegimeEmpresa := 'SIMPLES';
+  FUseCase := SalvarRegimeSimplesUseCase.Create(FConnection, FSession, FRegimesRepo, FDataAtualIntf,
+    FConfigsRepo);
   FRascunhos := TObjectList.Create(True);
 end;
 
@@ -188,6 +191,7 @@ begin
   FUseCase := nil;
   FDataAtualIntf := nil;
   FDataAtual := nil;
+  FConfigsRepo.Free;
   FRegimesRepo.Free;
   FSession := nil;
   FConnection.Free;
@@ -296,7 +300,7 @@ begin
   Semear('A1', EMPRESA_ID, DataDeTeste(2026, 12, 2), SEM_FIM);
   rascunhoAvaliado := Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM);
 
-  avaliar := AvaliarSalvarRegimeSimplesUseCase.Create(FSession, FRegimesRepo, FDataAtualIntf);
+  avaliar := AvaliarSalvarRegimeSimplesUseCase.Create(FSession, FRegimesRepo, FDataAtualIntf, FConfigsRepo);
   try
     FDataAtual.DataAtual := DataDeTeste(2026, 12, 1);
     impacto := avaliar.Executar(rascunhoAvaliado).Impacto;
@@ -330,7 +334,7 @@ begin
 
   // Impacto autorizado na vespera (isrNenhum); o relogio vira apos a listagem bloqueada.
   dataAtual := TDataAtualQueViraNaGravacao.Create(FRegimesRepo);
-  useCase := SalvarRegimeSimplesUseCase.Create(FConnection, FSession, FRegimesRepo, dataAtual);
+  useCase := SalvarRegimeSimplesUseCase.Create(FConnection, FSession, FRegimesRepo, dataAtual, FConfigsRepo);
   try
     Assert.WillRaise(
       procedure
@@ -572,65 +576,88 @@ begin
   Assert.AreEqual(0, FTransactionState.TransacoesAbertas);
 end;
 
-procedure TTestSalvarRegimeSimplesUseCase.TestarCoerencia(ARegime: RegimeApuracaoSimples;
-  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; AAceito: Boolean;
-  const AMensagemEsperada: string);
+procedure TTestSalvarRegimeSimplesUseCase.VerificarAceite(const ARegimeEmpresa: string;
+  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; ARegime: RegimeApuracaoSimples);
 var
-  vigencia: RegimeSimplesEtd;
-  validator: IEntityValidator;
-  resultado: ValidationEntityOutput;
-  contexto: string;
+  inicio: TDate;
+  saida: CreateEntityUseCaseOutPut;
+  gravada: RegimeSimplesEtd;
 begin
-  vigencia := NovaVigenciaDeTeste('', EMPRESA_ID, DataDeTeste(2027, 1, 1), SEM_FIM,
-    ARegime, ATpRegimeIbsCbs);
-  contexto := 'regime ' + IntToStr(Ord(ARegime)) + ' com tipo ' + IntToStr(Ord(ATpRegimeIbsCbs));
+  FConfigsRepo.RegimeEmpresa := ARegimeEmpresa;
+  // Cada gravação começa um ano depois da anterior, para não colidir com a vigência aberta.
+  inicio := DataDeTeste(2027 + FRegimesRepo.Quantidade, 1, 1);
+
+  saida := Salvar(Rascunho('', inicio, SEM_FIM, ARegime, 0, ATpRegimeIbsCbs), isrNenhum);
   try
-    validator := RegimeSimplesValidacaoFactory.Build(vigencia);
-    resultado := validator.Result();
-    Assert.IsTrue(resultado.IsValid() = AAceito, contexto);
-    if not AAceito then
-    begin
-      Assert.AreEqual(1, Length(resultado.Validations), contexto);
-      Assert.AreEqual(AMensagemEsperada, resultado.Validations[0].Detail, contexto);
-    end;
+    Assert.IsTrue(saida.Validation.IsValid(), ARegimeEmpresa + ' com tpRegimeIBSCBS ' +
+      IntToStr(Ord(ATpRegimeIbsCbs)) + ' e regimeRegularOuSN ' + IntToStr(Ord(ARegime)));
+    gravada := FRegimesRepo.Armazenada(RegimeSimplesEtd(saida.OutputObj).Id);
+    Assert.IsTrue(gravada.Regime = ARegime);
+    Assert.IsTrue(gravada.TpRegimeIbsCbs = ATpRegimeIbsCbs);
   finally
-    vigencia.Free;
+    saida.Free;
+  end;
+end;
+
+procedure TTestSalvarRegimeSimplesUseCase.VerificarRecusa(const ARegimeEmpresa: string;
+  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; ARegime: RegimeApuracaoSimples; const AMensagemEsperada: string);
+var
+  saida: CreateEntityUseCaseOutPut;
+begin
+  FConfigsRepo.RegimeEmpresa := ARegimeEmpresa;
+
+  saida := Salvar(Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM, ARegime, 0, ATpRegimeIbsCbs), isrNenhum);
+  try
+    Assert.AreEqual(1, Length(saida.Validation.Validations), AMensagemEsperada);
+    Assert.AreEqual(AMensagemEsperada, saida.Validation.Validations[0].Detail);
+    Assert.IsFalse(FConnection.BeginTransactionCalled);
+    Assert.AreEqual(0, FRegimesRepo.InserirChamadas);
+  finally
+    saida.Free;
   end;
 end;
 
 procedure TTestSalvarRegimeSimplesUseCase.DeveAceitarCombinacoesCoerentesDeTipoRegimeIbsCbs;
 begin
-  TestarCoerencia(rasIbsCbsNoDAS, trisNaoInformado, True);
-  TestarCoerencia(rasIbsCbsNoDAS, trisPendenteCrt1, True);
-  TestarCoerencia(rasIbsCbsNoDAS, trisPendenteCrt2, True);
-  TestarCoerencia(rasCbsNoDASIbsRegular, trisSnRegimeRegular, True);
-  TestarCoerencia(rasCbsNoDASIbsRegular, trisPendenteRegimeRegular, True);
-  TestarCoerencia(rasAmbosRegulares, trisSnRegimeRegular, True);
-  TestarCoerencia(rasAmbosRegulares, trisPendenteRegimeRegular, True);
+  VerificarAceite('SIMPLES', trisSnRegimeRegular, rasAmbosRegulares);
+  VerificarAceite('SIMPLES / EXCESSO', trisSnRegimeRegular, rasAmbosRegulares);
+  VerificarAceite('SIMPLES', trisSnRegimeRegular, rasCbsNoDASIbsRegular);
+  VerificarAceite('SIMPLES / EXCESSO', trisSnRegimeRegular, rasCbsNoDASIbsRegular);
+  VerificarAceite('SIMPLES', trisNaoInformado, rasIbsCbsNoDAS);
+  VerificarAceite('SIMPLES / EXCESSO', trisNaoInformado, rasIbsCbsNoDAS);
+  VerificarAceite('LUCRO REAL', trisPendenteCrt1, rasIbsCbsNoDAS);
+  VerificarAceite('LUCRO PRESUMIDO', trisPendenteCrt2, rasIbsCbsNoDAS);
+  VerificarAceite('LUCRO REAL', trisPendenteRegimeRegular, rasAmbosRegulares);
+  VerificarAceite('LUCRO REAL', trisPendenteRegimeRegular, rasCbsNoDASIbsRegular);
 end;
 
 procedure TTestSalvarRegimeSimplesUseCase.DeveRejeitarCombinacoesIncoerentesDeTipoRegimeIbsCbs;
 begin
-  TestarCoerencia(rasCbsNoDASIbsRegular, trisNaoInformado, False, MSG_SEM_TIPO_REGIME_2_OU_3);
-  TestarCoerencia(rasAmbosRegulares, trisNaoInformado, False, MSG_SEM_TIPO_REGIME_2_OU_3);
-  TestarCoerencia(rasIbsCbsNoDAS, trisSnRegimeRegular, False, MSG_TIPO_1_OU_4_REGIME_2_OU_3);
-  TestarCoerencia(rasIbsCbsNoDAS, trisPendenteRegimeRegular, False, MSG_TIPO_1_OU_4_REGIME_2_OU_3);
-  TestarCoerencia(rasCbsNoDASIbsRegular, trisPendenteCrt1, False, MSG_TIPO_2_EXIGE_REGIME_1);
-  TestarCoerencia(rasAmbosRegulares, trisPendenteCrt1, False, MSG_TIPO_2_EXIGE_REGIME_1);
-  TestarCoerencia(rasCbsNoDASIbsRegular, trisPendenteCrt2, False, MSG_TIPO_3_EXIGE_REGIME_1);
-  TestarCoerencia(rasAmbosRegulares, trisPendenteCrt2, False, MSG_TIPO_3_EXIGE_REGIME_1);
+  VerificarRecusa('SIMPLES', trisNaoInformado, rasCbsNoDASIbsRegular, MSG_REGIME_SEM_TIPO);
+  VerificarRecusa('SIMPLES / EXCESSO', trisNaoInformado, rasCbsNoDASIbsRegular, MSG_REGIME_SEM_TIPO);
+  VerificarRecusa('SIMPLES', trisSnRegimeRegular, rasIbsCbsNoDAS,
+    'Com tpRegimeIBSCBS 1, o regimeRegularOuSN deve ser "2 - IBS regular e CBS no DAS" ou ' +
+    '"3 - IBS/CBS no regime regular".');
+  VerificarRecusa('SIMPLES', trisPendenteCrt1, rasIbsCbsNoDAS, MSG_TIPO_DO_CRT_1);
+  VerificarRecusa('SIMPLES / EXCESSO', trisPendenteCrt2, rasCbsNoDASIbsRegular, MSG_TIPO_DO_CRT_2);
+  VerificarRecusa('LUCRO REAL', trisNaoInformado, rasIbsCbsNoDAS, MSG_TIPO_DO_CRT_3);
+  VerificarRecusa('LUCRO PRESUMIDO', trisSnRegimeRegular, rasAmbosRegulares, MSG_TIPO_DO_CRT_3);
+  VerificarRecusa('LUCRO REAL', trisPendenteCrt2, rasCbsNoDASIbsRegular,
+    'Com tpRegimeIBSCBS 3, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".');
 end;
 
 procedure TTestSalvarRegimeSimplesUseCase.DeveRejeitarTipoRegimeIbsCbsForaDoDominio;
 begin
-  TestarCoerencia(rasIbsCbsNoDAS, TipoRegimeIbsCbsSimples(5), False, MSG_TIPO_FORA_DOMINIO);
-  TestarCoerencia(rasIbsCbsNoDAS, TipoRegimeIbsCbsSimples(-1), False, MSG_TIPO_FORA_DOMINIO);
+  VerificarRecusa('SIMPLES', TipoRegimeIbsCbsSimples(5), rasIbsCbsNoDAS, MSG_TIPO_FORA_DOMINIO);
+  VerificarRecusa('SIMPLES', TipoRegimeIbsCbsSimples(-1), rasIbsCbsNoDAS, MSG_TIPO_FORA_DOMINIO);
 end;
 
 procedure TTestSalvarRegimeSimplesUseCase.DeveSalvarVigenciaComTipoRegimeTres;
 var
   saida: CreateEntityUseCaseOutPut;
 begin
+  FConfigsRepo.RegimeEmpresa := 'LUCRO REAL';
+
   saida := Salvar(Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM, rasIbsCbsNoDAS, 0,
     trisPendenteCrt2), isrNenhum);
   try
@@ -655,7 +682,7 @@ begin
   try
     FTransactionState.FalharNoCommit := True;
 
-    useCase := SalvarRegimeSimplesUseCase.Create(FConnection, FSession, stub, FDataAtualIntf);
+    useCase := SalvarRegimeSimplesUseCase.Create(FConnection, FSession, stub, FDataAtualIntf, FConfigsRepo);
     try
       mensagem := '';
       try

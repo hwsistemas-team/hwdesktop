@@ -90,6 +90,9 @@ type
     procedure NaoDeveGerarAvisoQuandoRegime2SemIbs;
 
     [Test]
+    procedure DeveGerarAvisoQuandoRegime2MesmoComTipoIncoerente;
+
+    [Test]
     procedure NaoDeveGerarAvisoQuandoRegime1;
 
     [Test]
@@ -492,6 +495,33 @@ begin
   try
     Assert.IsTrue(saida.Validation.IsValid());
     Assert.AreEqual(0, Length(saida.Avisos));
+  finally
+    saida.Free();
+  end;
+end;
+
+procedure TTestSalvarAliquotasEfetivasSimplesUseCase.DeveGerarAvisoQuandoRegime2MesmoComTipoIncoerente;
+var
+  vigencia: RegimeSimplesEtd;
+  rascunho: AliquotasEfetivasSimplesEtd;
+  saida: AliquotasEfetivasSimplesSalvarOutput;
+begin
+  vigencia := NovaVigenciaDeTeste('R1', EMPRESA_ID, DataDeTeste(2026, 1, 1), SEM_FIM,
+    rasCbsNoDASIbsRegular, trisPendenteCrt1);
+  try
+    FRegimesRepo.Semear(vigencia);
+  finally
+    vigencia.Free();
+  end;
+
+  rascunho := Aliquota('', '202701');
+  rascunho.AnexoI := ParAliquotasSimples.Create(BcdNullable.NullInstance(),
+    BcdNullableDe('1.5'));
+
+  saida := Salvar(rascunho);
+  try
+    Assert.IsTrue(saida.Validation.IsValid());
+    VerificarAvisoIbs(saida.Avisos);
   finally
     saida.Free();
   end;
