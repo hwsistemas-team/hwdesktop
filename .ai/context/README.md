@@ -7,6 +7,9 @@ indica quando consultar a página.
 
 - Visão geral do HWDESKTOP, incluindo os limites entre Legado, Modern e as
   DLLs de emissão. [Visão geral do ERP](hwdesktop-overview.md)
+- Emissão de NF-e e NFC-e por emitente do Simples Nacional na reforma tributária: quais grupos
+  do IBS e da CBS gerar (NT 2026.005), cadastro do regime do Simples e limites com a NFS-e e o
+  ACBr. [Regime do Simples no IBS/CBS](regime-simples-ibscbs.md)
 
 ## Referências técnicas por módulo
 
