@@ -3133,9 +3133,20 @@ begin
 end;
 
 function TNFCe.SalvarOperacaoInterna: Boolean;
+var
+  resultadoRegime: ResultadoRegimeDocumento;
+  regimeResolvido: Boolean;
 begin
+  // A troca da operação não passa por TNFCe.Edit; o regime é carimbado aqui para
+  // o recálculo usar o mesmo CRT e tipo que a emissão confere. Se o regime não
+  // resolver, a troca segue como antes: sair deixaria a operação nova sem recálculo.
+  regimeResolvido := ResolverRegimeSimplesCabecalho(resultadoRegime);
+
   if dataSet.State = dsBrowse then
     dataSet.Edit;
+
+  if regimeResolvido then
+    AplicarRegimeSimplesCabecalho(resultadoRegime);
 
   // O Post interno de Certificar... altera cmunfgibs fora de edicao; aqui os
   // campos sao ajustados e postados uma unica vez pelo chamador.

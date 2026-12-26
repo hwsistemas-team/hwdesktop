@@ -191,6 +191,9 @@ type
     function ExecutarItem(const ADocumento: ResolverTributosRtcDocumentoInput;
       const AOperacaoInternaId: string;
       const AItem: ResolverTributosRtcItemDadosInput): ResolverTributosRtcItemResult;
+    procedure ConferirImpedimentoSublimite(ACrt: Integer; ATp: TipoRegimeIbsCbsSimples;
+      ARegime: RegimeApuracaoSimples; ASituacao: SituacaoSimplesDocumento;
+      AImpedimento, AIbsAusenteZerado: Boolean);
   public
     [Setup]
     procedure Setup;
@@ -201,6 +204,18 @@ type
     procedure DeveCalcularItemNoSimplesECriarContexto;
     [Test]
     procedure DeveEnviarTp2AoCrt3PendenteCrt2;
+    [Test]
+    procedure DeveInformarImpedimentoSublimiteEmSnSublimite;
+    [Test]
+    procedure DeveInformarImpedimentoSublimiteEmCrt2SemLinhaDeRegime;
+    [Test]
+    procedure DeveInformarImpedimentoSublimiteEmPendenteCrt2;
+    [Test]
+    procedure NaoDeveInformarImpedimentoSublimiteEmSnPleno;
+    [Test]
+    procedure NaoDeveInformarImpedimentoSublimiteEmPendenteCrt1;
+    [Test]
+    procedure DeveRetornarValidacaoQuandoNaoHaAliquotasDoPeriodo;
     [Test]
     procedure DeveRetornarValidacoesQuandoMotorSimplesRejeitar;
     [Test]
@@ -249,6 +264,10 @@ type
     procedure DeveCalcularSemRegimeDepoisDoMarcoComLinhaDoPeriodo;
     [Test]
     procedure DeveUsarApuracaoDaDataRealNaViradaDeVigencia;
+    [Test]
+    procedure DeveGerarGruposComLinhaDeRegimeAntesDoMarcoDaReforma;
+    [Test]
+    procedure DeveRetornarSemRtcSemLinhaDeRegimeAntesDoMarcoDaReforma;
     [Test]
     procedure DeveTrocarApuracaoNaViradaDeVigenciaPosteriorAoMarco;
     [Test]
@@ -342,6 +361,10 @@ type
   end;
 
 implementation
+
+uses
+  InicioVigenciaRtcUnit,
+  FakeInicioVigenciaRtcProviderUnit;
 
 { TCalcularBCStub }
 
@@ -446,8 +469,7 @@ begin
     ObterRegraFiscalIbsCbsPorIdUseCase.Create(FRegrasRepo),
     FBC,
     FCalcula,
-    ObterLinhaAliquotasSimplesUseCase.Create(FAliquotasRepo,
-      ResolverRegimeSimplesUseCase.Create(FRegimesRepo, FEmpresasRepo)),
+    ObterLinhaAliquotasSimplesUseCase.Create(FAliquotasRepo),
     FSN,
     FAtividade,
     FCstRepo);
@@ -754,6 +776,8 @@ begin
   end;
 end;
 
+// Fixa a emulação da linha 6 (ver TpRegimeMotorSimples): CRT 3 com tpRegimeIBSCBS 3
+// chega ao motor como tipo 2. Sai junto com a emulação.
 procedure TTestResolverTributosRtcItemUseCase.DeveEnviarTp2AoCrt3PendenteCrt2;
 var
   R: ResolverTributosRtcItemResult;
@@ -768,6 +792,89 @@ begin
     Assert.AreEqual(3, FSN.UltimaOperacao.Crt.Value);
     Assert.IsTrue(R.Tributos.IbsCbs.TribSN.PIbsSN.IsNull);
     Assert.AreEqual(Double(10.0), R.Tributos.IbsCbs.TribSN.VCbsSN);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+// A alíquota sem IBS separa o ImpedimentoSublimite do IBS ausente zerado, que só a linha 6 pede.
+// Com ARegime igual a rasNaoDefinido, a empresa fica sem linha de regime.
+procedure TTestResolverTributosRtcItemUseCase.ConferirImpedimentoSublimite(ACrt: Integer;
+  ATp: TipoRegimeIbsCbsSimples; ARegime: RegimeApuracaoSimples;
+  ASituacao: SituacaoSimplesDocumento; AImpedimento, AIbsAusenteZerado: Boolean);
+var
+  R: ResolverTributosRtcItemResult;
+  Aliquotas: AliquotasEfetivasSimplesEtd;
+begin
+  if ARegime <> rasNaoDefinido then
+    SemearRegime(ARegime, ATp);
+  Aliquotas := NovaAliquotaDeTeste('ALIQ-2', 1, '202702');
+  try
+    Aliquotas.AnexoI := ParAliquotasSimples.Create(
+      BcdNullable.Create(DoubleToBcd(1)), BcdNullable.NullInstance);
+    FAliquotasRepo.Semear(Aliquotas);
+  finally
+    Aliquotas.Free;
+  end;
+
+  R := Executar(ACrt, ATp, EncodeDate(2027, 2, 15));
+  try
+    Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+    Assert.AreEqual(Ord(ASituacao), Ord(R.SituacaoSimples));
+    Assert.AreEqual(1, FSN.Chamadas);
+    Assert.IsFalse(FSN.UltimaOperacao.AliquotasEfetivas.ImpedimentoSublimite.IsNull);
+    Assert.AreEqual(AImpedimento,
+      FSN.UltimaOperacao.AliquotasEfetivas.ImpedimentoSublimite.Value);
+    Assert.AreEqual(AIbsAusenteZerado,
+      FSN.UltimaOperacao.AliquotasEfetivas.AnexoI.PIBSSN.HasValue);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveInformarImpedimentoSublimiteEmSnSublimite;
+begin
+  ConferirImpedimentoSublimite(2, trisNaoInformado, rasCbsNoDASIbsRegular,
+    ssdSnSublimite, True, False);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveInformarImpedimentoSublimiteEmCrt2SemLinhaDeRegime;
+begin
+  ConferirImpedimentoSublimite(2, trisNaoInformado, rasNaoDefinido,
+    ssdSnSublimite, True, False);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveInformarImpedimentoSublimiteEmPendenteCrt2;
+begin
+  ConferirImpedimentoSublimite(3, trisPendenteCrt2, rasCbsNoDASIbsRegular,
+    ssdPendenteCrt2, True, True);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.NaoDeveInformarImpedimentoSublimiteEmSnPleno;
+begin
+  ConferirImpedimentoSublimite(1, trisNaoInformado, rasIbsCbsNoDAS,
+    ssdSnPleno, False, False);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.NaoDeveInformarImpedimentoSublimiteEmPendenteCrt1;
+begin
+  ConferirImpedimentoSublimite(3, trisPendenteCrt1, rasIbsCbsNoDAS,
+    ssdPendenteCrt1, False, False);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveRetornarValidacaoQuandoNaoHaAliquotasDoPeriodo;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  SemearRegime(rasIbsCbsNoDAS, trisNaoInformado);
+
+  R := Executar(1, trisNaoInformado, EncodeDate(2027, 2, 15));
+  try
+    Assert.AreEqual(Ord(rtrValidacoes), Ord(R.Situacao));
+    Assert.IsNull(R.Tributos);
+    Assert.AreEqual('Alíquotas efetivas do Simples Nacional não cadastradas para o período 02/2027.',
+      R.Validacoes.Validacoes[0].Detalhe);
+    Assert.AreEqual(0, FSN.Chamadas);
   finally
     R.Tributos.Free;
   end;
@@ -1156,7 +1263,7 @@ var
   R: ResolverTributosRtcItemResult;
   Vigencia: RegimeSimplesEtd;
 begin
-  // Marco inativo: a falta da linha de janeiro nao pode dar o mesmo resultado.
+  // Marco do Simples inativo em dezembro e ativo em janeiro, como no padrão de produção.
   FMarco.ConfigurarAtivacao(False);
 
   Vigencia := NovaVigenciaDeTeste('REG-DEZ', 1, EncodeDate(2026, 12, 1),
@@ -1177,24 +1284,33 @@ begin
 
   SemearAliquotas;
 
-  R := Executar(1, trisNaoInformado, EncodeDate(2026, 12, 31));
+  // Reforma depois das datas do teste: sem a linha do dia o resultado seria sem RTC.
+  InicioVigenciaRtc.Registrar(
+    TFakeInicioVigenciaRtcProvider.Create(EncodeDate(2027, 3, 1)));
   try
-    Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
-    Assert.IsNull(R.Tributos);
-    Assert.AreEqual(0, FSN.Chamadas);
-  finally
-    R.Tributos.Free;
-  end;
+    R := Executar(1, trisNaoInformado, EncodeDate(2026, 12, 31));
+    try
+      Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
+      Assert.IsNull(R.Tributos);
+      Assert.AreEqual(0, FSN.Chamadas);
+    finally
+      R.Tributos.Free;
+    end;
 
-  R := Executar(1, trisNaoInformado, EncodeDate(2027, 1, 1));
-  try
-    Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
-    Assert.IsTrue(R.Validacoes.IsValid);
-    Assert.AreEqual(Ord(ssdSnPleno), Ord(R.SituacaoSimples));
-    Assert.AreEqual(1, FSN.Chamadas);
-    Assert.AreEqual(EncodeDate(2027, 1, 1), FSN.UltimaOperacao.Data.Value);
+    FMarco.ConfigurarAtivacao(True);
+
+    R := Executar(1, trisNaoInformado, EncodeDate(2027, 1, 1));
+    try
+      Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+      Assert.IsTrue(R.Validacoes.IsValid);
+      Assert.AreEqual(Ord(ssdSnPleno), Ord(R.SituacaoSimples));
+      Assert.AreEqual(1, FSN.Chamadas);
+      Assert.AreEqual(EncodeDate(2027, 1, 1), FSN.UltimaOperacao.Data.Value);
+    finally
+      R.Tributos.Free;
+    end;
   finally
-    R.Tributos.Free;
+    InicioVigenciaRtc.Registrar(nil);
   end;
 end;
 
@@ -1203,8 +1319,6 @@ var
   R: ResolverTributosRtcItemResult;
   Vigencia: RegimeSimplesEtd;
 begin
-  FMarco.ConfigurarAtivacao(False);
-
   Vigencia := NovaVigenciaDeTeste('REG-JAN', 1, EncodeDate(2027, 1, 1),
     EncodeDate(2027, 1, 31), rasAmbosRegulares, trisSnRegimeRegular);
   try
@@ -1223,28 +1337,84 @@ begin
 
   SemearAliquotas;
 
-  R := Executar(1, trisNaoInformado, EncodeDate(2027, 1, 31));
+  // Reforma depois das datas do teste: sem a linha do dia o resultado seria sem RTC.
+  InicioVigenciaRtc.Registrar(
+    TFakeInicioVigenciaRtcProvider.Create(EncodeDate(2027, 3, 1)));
   try
-    Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
-    Assert.IsTrue(R.Validacoes.IsValid);
-    Assert.AreEqual(Ord(ssdSnRegimeRegular), Ord(R.SituacaoSimples));
-    Assert.AreEqual(0, FSN.Chamadas);
+    R := Executar(1, trisNaoInformado, EncodeDate(2027, 1, 31));
+    try
+      Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+      Assert.IsTrue(R.Validacoes.IsValid);
+      Assert.AreEqual(Ord(ssdSnRegimeRegular), Ord(R.SituacaoSimples));
+      Assert.AreEqual(0, FSN.Chamadas);
+    finally
+      R.Tributos.Free;
+    end;
+
+    FCalcula.Resultado.Free;
+    FCalcula.Resultado := CriarRoc(0, 100, 50);
+
+    R := Executar(1, trisNaoInformado, EncodeDate(2027, 2, 1));
+    try
+      Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+      Assert.IsTrue(R.Validacoes.IsValid);
+      Assert.AreEqual(Ord(ssdSnPleno), Ord(R.SituacaoSimples));
+      Assert.AreEqual(1, FSN.Chamadas);
+      Assert.AreEqual(EncodeDate(2027, 2, 1), FSN.UltimaOperacao.Data.Value);
+    finally
+      R.Tributos.Free;
+    end;
   finally
-    R.Tributos.Free;
+    InicioVigenciaRtc.Registrar(nil);
   end;
+end;
 
-  FCalcula.Resultado.Free;
-  FCalcula.Resultado := CriarRoc(0, 100, 50);
+procedure TTestResolverTributosRtcItemUseCase.DeveGerarGruposComLinhaDeRegimeAntesDoMarcoDaReforma;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  SemearRegime(rasIbsCbsNoDAS, trisNaoInformado);
+  SemearAliquotas;
 
-  R := Executar(1, trisNaoInformado, EncodeDate(2027, 2, 1));
+  InicioVigenciaRtc.Registrar(
+    TFakeInicioVigenciaRtcProvider.Create(EncodeDate(2027, 3, 1)));
   try
-    Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
-    Assert.IsTrue(R.Validacoes.IsValid);
-    Assert.AreEqual(Ord(ssdSnPleno), Ord(R.SituacaoSimples));
-    Assert.AreEqual(1, FSN.Chamadas);
-    Assert.AreEqual(EncodeDate(2027, 2, 1), FSN.UltimaOperacao.Data.Value);
+    R := Executar(1, trisNaoInformado, EncodeDate(2027, 1, 15));
+    try
+      Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+      Assert.IsTrue(R.Validacoes.IsValid);
+      Assert.AreEqual(Ord(ssdSnPleno), Ord(R.SituacaoSimples));
+      Assert.IsNull(R.Tributos.IbsCbs.GIbsCbs);
+      Assert.IsNotNull(R.Tributos.IbsCbs.TribSN);
+      Assert.AreEqual(EncodeDate(2027, 1, 15), FSN.UltimaOperacao.Data.Value);
+    finally
+      R.Tributos.Free;
+    end;
   finally
-    R.Tributos.Free;
+    InicioVigenciaRtc.Registrar(nil);
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveRetornarSemRtcSemLinhaDeRegimeAntesDoMarcoDaReforma;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  SemearAliquotas;
+
+  InicioVigenciaRtc.Registrar(
+    TFakeInicioVigenciaRtcProvider.Create(EncodeDate(2027, 3, 1)));
+  try
+    R := Executar(1, trisNaoInformado, EncodeDate(2027, 1, 15));
+    try
+      Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
+      Assert.IsNull(R.Tributos);
+      Assert.AreEqual(0, FCalcula.Chamadas);
+      Assert.AreEqual(0, FSN.Chamadas);
+    finally
+      R.Tributos.Free;
+    end;
+  finally
+    InicioVigenciaRtc.Registrar(nil);
   end;
 end;
 

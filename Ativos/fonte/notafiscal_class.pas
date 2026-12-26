@@ -298,6 +298,8 @@ type
     Fvis                     : Double;
     Fcindop                  : string;
     Ftpregimeibscbs          : Variant;
+    Ftpnfcredito             : Variant;
+    Ftpnfdebito              : Variant;
     Fvibssn                  : Variant;
     Fvcbssn                  : Variant;
     Fpc_corte_sit            : Variant;
@@ -589,6 +591,8 @@ type
     property vis                     : Double    read Fvis                      write Fvis;
     property cindop                  : string    read Fcindop                   write Fcindop;
     property tpregimeibscbs          : Variant   read Ftpregimeibscbs           write Ftpregimeibscbs;
+    property tpnfcredito             : Variant   read Ftpnfcredito              write Ftpnfcredito;
+    property tpnfdebito              : Variant   read Ftpnfdebito               write Ftpnfdebito;
     property vibssn                  : Variant   read Fvibssn                   write Fvibssn;
     property vcbssn                  : Variant   read Fvcbssn                   write Fvcbssn;
     property pc_corte_sit            : Variant   read Fpc_corte_sit            write Fpc_corte_sit;
@@ -627,6 +631,8 @@ begin
   Fxml_nfe                 := TStringList.Create;
   Fconf_bc                 := TStringList.Create;
   Ftpregimeibscbs          := Null;
+  Ftpnfcredito             := Null;
+  Ftpnfdebito              := Null;
   Fvibssn                  := Null;
   Fvcbssn                  := Null;
   Fpc_corte_sit            := Null;
@@ -690,7 +696,7 @@ begin
             ' @ibsuf_vdif, @ibsuf_vdevtrib, @vibsuf, @ibsmun_vdif, @ibsmun_vdevtrib, @vibsmun, @vibs, @ibs_vcredpres,' +
             ' @ibs_vcredprescondsus, @cbs_vdif, @cbs_vdevtrib, @vcbs, @cbs_vcredpres, @cbs_vcredprescondsus, @vibsmono,' +
             ' @vcbsmono, @vibsmonoreten, @vcbsmonoreten, @vibsmonoret, @vcbsmonoret, @vibsestcred, @vcbsestcred, @vis,' +
-            ' @tpimp, @cindop, @tpregimeibscbs, @vibssn, @vcbssn, @pc_corte_sit';
+            ' @tpimp, @cindop, @tpregimeibscbs, @tpnfcredito, @tpnfdebito, @vibssn, @vcbssn, @pc_corte_sit';
   if (Trim(Aalias) <> '') and (Trim(Aalias) <> ':') then
     Aalias := Trim(Aalias) + '.';
   Result := StringReplace(Result, '@', Aalias, [rfReplaceAll]);
@@ -982,6 +988,16 @@ begin
       Ftpregimeibscbs := Null
     else
       Ftpregimeibscbs := ADataSet.FieldByName('TPREGIMEIBSCBS').AsInteger;
+
+    if ADataSet.FieldByName('TPNFCREDITO').IsNull then
+      Ftpnfcredito := Null
+    else
+      Ftpnfcredito := ADataSet.FieldByName('TPNFCREDITO').AsInteger;
+
+    if ADataSet.FieldByName('TPNFDEBITO').IsNull then
+      Ftpnfdebito := Null
+    else
+      Ftpnfdebito := ADataSet.FieldByName('TPNFDEBITO').AsInteger;
 
     if ADataSet.FieldByName('VIBSSN').IsNull then
       Fvibssn := Null
@@ -1284,6 +1300,22 @@ begin
         Ftpregimeibscbs := Null
       else
         Ftpregimeibscbs := ADataSet.FieldByName('TPREGIMEIBSCBS').AsInteger;
+    end;
+
+    if Assigned(ADataSet.FindField('TPNFCREDITO')) then
+    begin
+      if ADataSet.FieldByName('TPNFCREDITO').IsNull then
+        Ftpnfcredito := Null
+      else
+        Ftpnfcredito := ADataSet.FieldByName('TPNFCREDITO').AsInteger;
+    end;
+
+    if Assigned(ADataSet.FindField('TPNFDEBITO')) then
+    begin
+      if ADataSet.FieldByName('TPNFDEBITO').IsNull then
+        Ftpnfdebito := Null
+      else
+        Ftpnfdebito := ADataSet.FieldByName('TPNFDEBITO').AsInteger;
     end;
 
     if Assigned(ADataSet.FindField('VIBSSN')) then
@@ -1601,6 +1633,16 @@ begin
     else
       ADataSet.ParamByName('TPREGIMEIBSCBS').AsInteger := Ftpregimeibscbs;
 
+    if VarIsNull(Ftpnfcredito) then
+      ADataSet.ParamByName('TPNFCREDITO').Value := Null
+    else
+      ADataSet.ParamByName('TPNFCREDITO').AsInteger := Ftpnfcredito;
+
+    if VarIsNull(Ftpnfdebito) then
+      ADataSet.ParamByName('TPNFDEBITO').Value := Null
+    else
+      ADataSet.ParamByName('TPNFDEBITO').AsInteger := Ftpnfdebito;
+
     if VarIsNull(Fvibssn) then
       ADataSet.ParamByName('VIBSSN').Value := Null
     else
@@ -1902,6 +1944,22 @@ begin
         ADataSet.ParamByName('TPREGIMEIBSCBS').Value := Null
       else
         ADataSet.ParamByName('TPREGIMEIBSCBS').AsInteger := Ftpregimeibscbs;
+    end;
+
+    if Assigned(ADataSet.Params.FindParam('TPNFCREDITO')) then
+    begin
+      if VarIsNull(Ftpnfcredito) then
+        ADataSet.ParamByName('TPNFCREDITO').Value := Null
+      else
+        ADataSet.ParamByName('TPNFCREDITO').AsInteger := Ftpnfcredito;
+    end;
+
+    if Assigned(ADataSet.Params.FindParam('TPNFDEBITO')) then
+    begin
+      if VarIsNull(Ftpnfdebito) then
+        ADataSet.ParamByName('TPNFDEBITO').Value := Null
+      else
+        ADataSet.ParamByName('TPNFDEBITO').AsInteger := Ftpnfdebito;
     end;
 
     if Assigned(ADataSet.Params.FindParam('VIBSSN')) then

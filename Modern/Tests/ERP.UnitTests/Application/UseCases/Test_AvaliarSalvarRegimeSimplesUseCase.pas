@@ -12,6 +12,7 @@ uses
   AvaliacaoSalvarRegimeModelUnit,
   AvaliarSalvarRegimeSimplesUseCaseUnit,
   FakeDataAtualProviderUnit,
+  FakeConfiguracoesRepositoryUnit,
   StubSessionContextUnit,
   StubRegimesSimplesRepositoryUnit;
 
@@ -22,11 +23,14 @@ type
     FSession: ISessionContext;
     FRegimesRepo: TRegimesSimplesRepositoryStub;
     FDataAtualIntf: IDataAtualProvider;
+    FConfigsRepo: TFakeConfiguracoesRepository;
     FUseCase: IAvaliarSalvarRegimeSimplesUseCase;
     FRascunhos: TObjectList;
     function Rascunho(const AId: string; AInicio: TDate; AFim: TDateTime;
       ARegime: RegimeApuracaoSimples = rasIbsCbsNoDAS): RegimeSimplesEtd;
     procedure Semear(const AId: string; AEmpresaId: Integer; AInicio: TDate; AFim: TDateTime);
+    function MensagemDe(const ARegimeEmpresa: string; ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
+      ARegime: RegimeApuracaoSimples): string;
   public
     [Setup]
     procedure Setup;
@@ -54,6 +58,12 @@ type
 
     [Test]
     procedure DeveConsiderarSomenteVigenciasDaEmpresaDaSessao;
+
+    [Test]
+    procedure DeveAceitarCombinacoesCoerentesConformeORegimeDaEmpresa;
+
+    [Test]
+    procedure DeveRejeitarCombinacoesIncoerentesConformeORegimeDaEmpresa;
   end;
 
 implementation
@@ -73,7 +83,9 @@ begin
   FSession.SetEmpresa(EMPRESA_ID, 'Alfa', '');
   FRegimesRepo := TRegimesSimplesRepositoryStub.Create;
   FDataAtualIntf := TFakeDataAtualProvider.Create(DataDeTeste(2026, 12, 2));
-  FUseCase := AvaliarSalvarRegimeSimplesUseCase.Create(FSession, FRegimesRepo, FDataAtualIntf);
+  FConfigsRepo := TFakeConfiguracoesRepository.Create;
+  FConfigsRepo.RegimeEmpresa := 'SIMPLES';
+  FUseCase := AvaliarSalvarRegimeSimplesUseCase.Create(FSession, FRegimesRepo, FDataAtualIntf, FConfigsRepo);
   FRascunhos := TObjectList.Create(True);
 end;
 
@@ -82,6 +94,7 @@ begin
   FRascunhos.Free;
   FUseCase := nil;
   FDataAtualIntf := nil;
+  FConfigsRepo.Free;
   FRegimesRepo.Free;
   FSession := nil;
 end;
@@ -196,6 +209,49 @@ begin
   Assert.IsTrue(avaliacao.Validation.IsValid());
   Assert.IsTrue(avaliacao.Impacto = isrNenhum);
   Assert.AreEqual(EMPRESA_ID, FRegimesRepo.UltimaEmpresaListada);
+end;
+
+function TTestAvaliarSalvarRegimeSimplesUseCase.MensagemDe(const ARegimeEmpresa: string;
+  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; ARegime: RegimeApuracaoSimples): string;
+var
+  vigencia: RegimeSimplesEtd;
+  avaliacao: AvaliacaoSalvarRegimeModel;
+begin
+  FConfigsRepo.RegimeEmpresa := ARegimeEmpresa;
+  vigencia := Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM, ARegime);
+  vigencia.TpRegimeIbsCbs := ATpRegimeIbsCbs;
+
+  avaliacao := FUseCase.Executar(vigencia);
+
+  if avaliacao.Validation.IsValid() then
+    Result := ''
+  else
+    Result := avaliacao.Validation.Validations[0].Detail;
+end;
+
+procedure TTestAvaliarSalvarRegimeSimplesUseCase.DeveAceitarCombinacoesCoerentesConformeORegimeDaEmpresa;
+begin
+  Assert.AreEqual('', MensagemDe('SIMPLES', trisSnRegimeRegular, rasAmbosRegulares));
+  Assert.AreEqual('', MensagemDe('SIMPLES / EXCESSO', trisSnRegimeRegular, rasAmbosRegulares));
+  Assert.AreEqual('', MensagemDe('SIMPLES', trisNaoInformado, rasIbsCbsNoDAS));
+  Assert.AreEqual('', MensagemDe('SIMPLES / EXCESSO', trisNaoInformado, rasIbsCbsNoDAS));
+  Assert.AreEqual('', MensagemDe('SIMPLES', trisSnRegimeRegular, rasCbsNoDASIbsRegular));
+  Assert.AreEqual('', MensagemDe('LUCRO REAL', trisPendenteCrt1, rasIbsCbsNoDAS));
+  Assert.AreEqual('', MensagemDe('LUCRO PRESUMIDO', trisPendenteCrt2, rasIbsCbsNoDAS));
+  Assert.AreEqual('', MensagemDe('LUCRO REAL', trisPendenteRegimeRegular, rasAmbosRegulares));
+end;
+
+procedure TTestAvaliarSalvarRegimeSimplesUseCase.DeveRejeitarCombinacoesIncoerentesConformeORegimeDaEmpresa;
+begin
+  Assert.AreEqual(
+    'Com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".',
+    MensagemDe('SIMPLES', trisNaoInformado, rasCbsNoDASIbsRegular));
+  Assert.AreEqual('Para o CRT 2, o tpRegimeIBSCBS deve ser não informado ou 1.',
+    MensagemDe('SIMPLES / EXCESSO', trisPendenteCrt2, rasCbsNoDASIbsRegular));
+  Assert.AreEqual('Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.',
+    MensagemDe('LUCRO REAL', trisNaoInformado, rasIbsCbsNoDAS));
+  Assert.AreEqual('Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.',
+    MensagemDe('LUCRO PRESUMIDO', trisSnRegimeRegular, rasAmbosRegulares));
 end;
 
 initialization

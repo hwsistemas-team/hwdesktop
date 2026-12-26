@@ -1,0 +1,95 @@
+---
+name: regime-simples-ibscbs
+description: Regras que decidem os grupos gIBSCBS e gTribSN da NF-e e da NFC-e do emitente do Simples Nacional (NT 2026.005), o cadastro do regime do Simples e as fronteiras com a NFS-e e com o ACBr.
+---
+
+# Regime do Simples Nacional no IBS/CBS (NF-e e NFC-e)
+
+Consulte esta página ao alterar a decisão dos grupos da reforma para emitentes CRT 1 ou 2,
+o cadastro do regime do Simples ou a entrega desses grupos ao ACBr. A fonte normativa é a
+NT 2026.005 (tabela "Como Preencher" e a página 2.1, que cria a tag C21a), que vale só para a
+NF-e e a NFC-e.
+
+## Vocabulário
+
+- **CRT**: regime tributário do emitente (1 Simples, 2 Simples com excesso de sublimite,
+  3 Regime Normal, 4 MEI). Na NF-e e na NFC-e vem gravado no documento. No cadastro do
+  regime é derivado do texto de `EMPRESA.REGIME` por `CrtDoRegimeDaEmpresa`
+  (`RegimeSimplesTypesUnit.pas`): "SIMPLES" dá 1, texto com "SIMPLES / EXCESSO" dá 2, outro dá 3.
+- **`RegimeIbsCbsNFeNFCe`**: o regime do IBS e da CBS do Simples que a NF-e e a NFC-e usam;
+  é o campo que a NT chama de tpRegimeIBSCBS. Valores: não informado; 1 = CRT 1 ou 2 que optaram
+  pelo regime regular do IBS e da CBS; 2 e 3 = CRT 3 com pedido do Simples pendente pelo CRT 1 e
+  pelo CRT 2, sem regime regular; 4 = CRT 3 pendente, com regime regular. O CRT 3 com valor 2, 3
+  ou 4 é tratado como regime regular para os demais fins. No código é `TipoRegimeIbsCbsSimples`,
+  na coluna `TP_REGIME_IBSCBS`; o motor `Fiscal.Calculos.SN` e a DEC-14 mantêm o nome da NT.
+- **`RegimeIbsCbsNFSe`**: o regime do IBS e da CBS do Simples que a NFS-e usa, com os valores
+  1 = IBS e CBS no DAS, 2 = CBS no DAS e IBS regular, 3 = IBS e CBS regulares. No código é
+  `RegimeApuracaoSimples`, na coluna `REGIME` de `REGIME_IBS_CBS_SIMPLES`. **Não é o CRT** e não
+  consta da NT.
+
+Os dois campos moram na mesma linha do cadastro, mas cada documento lê o seu: a NF-e e a NFC-e
+leem só o `RegimeIbsCbsNFeNFCe`, e a NFS-e, que a NT não atende, lê só o `RegimeIbsCbsNFSe`.
+
+## Quem decide os grupos
+
+A NF-e e a NFC-e decidem os grupos só por CRT e `RegimeIbsCbsNFeNFCe`
+(`SituacaoSimplesDocumentoService.Determinar`). O `RegimeIbsCbsNFSe` não entra na decisão.
+
+| Linha da NT | CRT | RegimeIbsCbsNFeNFCe | gIBSCBS | gIBSSN | gCBSSN | Situação |
+|---|---|---|---|---|---|---|
+| 1 e 2 | 1 ou 2 | 1 | sim | não | não | `ssdSnRegimeRegular` |
+| 3 | 1 | não informado | não | sim | sim | `ssdSnPleno` |
+| 4 | 2 | não informado | sim, CBS zerada | não | sim | `ssdSnSublimite` |
+| 5 | 3 | 2 | sim | sim | sim | `ssdPendenteCrt1` |
+| 6 | 3 | 3 | sim | não | sim | `ssdPendenteCrt2` |
+| 7 | 3 | 4 | sim | não | não | `ssdPendenteRegimeRegular` |
+
+CRT 3 sem `RegimeIbsCbsNFeNFCe` é Regime Normal (`ssdRegimeNormal`); CRT 4 não leva os grupos.
+O teste de conformidade com a tabela é `Test_ResolverTributosRtcItemTabelaNt.pas`.
+
+## Marcos e linha de regime
+
+- O marco do Simples é a chave `CHAVE_NFE_NT2026005_SN` (`MarcoFiscalConstantsUnit.pas`), com
+  padrão de código em `MarcoFiscalPadraoRegistryUnit.pas`; um valor gravado em `MARCO_FISCAL`
+  prevalece sobre o padrão. O marco da reforma é `CHAVE_RTC_IBSCBS_VIGENCIA`, lido por
+  `InicioVigenciaRtc`.
+- **Com linha de regime vigente** (a adesão do emitente), os grupos valem a partir do marco do
+  Simples, mesmo antes do marco da reforma. **Sem linha**, CRT 1 e 2 só entram depois dos dois
+  marcos e o CRT 3 fica em Regime Normal. Motivo: nenhuma versão pode obrigar o cliente a
+  cadastrar regras fiscais antes do marco da reforma.
+- A linha funciona como chave: com ela, todo documento automático da empresa exige a atividade
+  (cAtivSN) e as regras fiscais, e as alíquotas efetivas são exigidas quando o motor do Simples
+  roda (linhas 3 a 6). Faltando algo, a emissão é bloqueada.
+
+## Cadastro do regime (`REGIME_IBS_CBS_SIMPLES`)
+
+- Uma vigência aberta por empresa. Vigência iniciada não pode ser alterada nem excluída. Mudar o
+  `RegimeIbsCbsNFSe` em relação à vigência anterior só vale a partir de 1º de janeiro ou 1º de julho.
+- `RegimeSimplesValidacaoFactory` aplica duas regras separadas:
+  1. **Regra da NT**, CRT × `RegimeIbsCbsNFeNFCe`: CRT 1 e 2 aceitam não informado ou 1; CRT 3
+     aceita 2, 3 ou 4; CRT fora de 1 a 3 é recusado.
+  2. **Coerência interna**, sem CRT, entre `RegimeIbsCbsNFSe` e `RegimeIbsCbsNFeNFCe`: não informado
+     aceita 1; valor 1 aceita 2 ou 3; valor 2 aceita 1; valor 3 aceita 1; valor 4 aceita 2 ou 3.
+- A regra 2 não consulta o CRT porque o `RegimeIbsCbsNFSe` é da NFS-e, que não tem o
+  `RegimeIbsCbsNFeNFCe`, e porque uma vigência iniciada não pode ser corrigida: validar contra o CRT
+  atual prenderia o usuário. A NF-e e a NFC-e não leem, não validam e não bloqueiam por
+  `RegimeIbsCbsNFSe`; a NFS-e continua desacoplada (nenhum código dela consome o Resolver do regime).
+- Consequência: empresa CRT 2 sem `RegimeIbsCbsNFeNFCe` só cadastra `RegimeIbsCbsNFSe` 1.
+
+## Os dois motores
+
+- O gIBSCBS vem do motor regular e o gTribSN, do motor do Simples (`Fiscal.Calculos.SN`). O item
+  só chama o motor do Simples quando a situação pede gTribSN (linhas 3 a 6) e o CST não é 620.
+  O contêiner do item nasce do motor regular, por isso a linha 3 o chama e descarta o gIBSCBS.
+- Linha 6: o motor oficial recusa o valor 3 do regime; o ERP emula o pedido no item. Ver DEC-14 em
+  `Modern/.ai/context/fiscal-calculos-decisions.md`.
+
+## ACBr e XML
+
+- A NF-e (`hw.nfe.classes.dx.pas`) e a NFC-e (`uDLL_ClassesNFC.pas`) usam
+  `GerargIBSCBSEgTribSN := fggPelasRegrasNT`, modo em que o ACBr decide os grupos pela tabela da
+  NT. O ERP repete essa regra em `acbr_regras_ibscbs`.
+- Exceção da NF-e (`acbr_usar_somenteg_ibscbs`): para CRT 1 sem `RegimeIbsCbsNFeNFCe`, a devolução, a
+  nota de crédito com `tpNFCredito` 03 ou 06 e a nota de débito com `tpNFDebito` 09 usam
+  `fggSomentegIBSCBS`, porque o grupo espelha o item da nota de origem (NT 2026.005, seção 2.4).
+  As colunas são `TPNFCREDITO` e `TPNFDEBITO` de `NOTAFISCAL` (`scripts/versoes/027.sql`).

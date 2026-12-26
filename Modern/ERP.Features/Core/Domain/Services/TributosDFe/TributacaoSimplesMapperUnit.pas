@@ -17,7 +17,7 @@ type
   public
     class function ParaAliquotasEfetivasInput(
       const ALinha: LinhaAliquotasSimplesModel;
-      AZerarIbsAusente: Boolean): AliquotasEfetivasInput; static;
+      AImpedimentoSublimite, AZerarIbsAusente: Boolean): AliquotasEfetivasInput; static;
     class function ParaTribSN(const ATrib: TributosSimplesDomain;
       AInformaIbs: Boolean): TributoDFeTribSNIbsCbsEtd; static;
     class procedure ZerarCbsRegular(const AGrupo: TributoDFeGrupoIbsCbsEtd); static;
@@ -49,6 +49,9 @@ begin
   end;
 end;
 
+// Só a emulação da linha 6 zera o IBS ausente (ver TpRegimeMotorSimples). O regime
+// de cálculo 3 do motor gera IBS e exige o pIBSSN (VSN-006); a linha de alíquotas do
+// regimeRegularOuSN 2 pode vir sem IBS. O zero é descartado em ParaTribSN.
 function BcdParaDecimalIbs(const AValor: BcdNullable;
   AZerarAusente: Boolean): DecimalCalculoNullable;
 begin
@@ -104,11 +107,11 @@ end;
 
 class function TributacaoSimplesMapper.ParaAliquotasEfetivasInput(
   const ALinha: LinhaAliquotasSimplesModel;
-  AZerarIbsAusente: Boolean): AliquotasEfetivasInput;
+  AImpedimentoSublimite, AZerarIbsAusente: Boolean): AliquotasEfetivasInput;
 begin
   Result := AliquotasEfetivasInput.Create(
     ALinha.FatorR,
-    BooleanNullable.Create(ALinha.ImpedimentoSublimite),
+    BooleanNullable.Create(AImpedimentoSublimite),
     ParInput(ALinha.AnexoI, AZerarIbsAusente),
     ParInput(ALinha.AnexoII, AZerarIbsAusente),
     AnexoComIss(ALinha.AnexoIII, ALinha.AnexoIIISemRedistribuicao,

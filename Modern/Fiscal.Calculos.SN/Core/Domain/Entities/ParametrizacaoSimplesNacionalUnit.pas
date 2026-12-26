@@ -15,6 +15,11 @@ uses
 
 const
   // Versao da carga exigida pelo motor; o adaptador a compara por igualdade estrita.
+  // Ao subir a versão: o CHECK CK_RTC_ERSN_TPREGIMEIBSCBS (scripts/versoes/029.sql)
+  // aceita NULL, 1 e 2, os valores que o motor oficial enquadra hoje. O ERP emula a
+  // linha 6 da NT no item (TpRegimeMotorSimples), por isso não precisa de enquadramento
+  // com 3 ou 4. Se a carga nova trouxer enquadramento com 3 ou 4, ela é recusada:
+  // afrouxar o CHECK, mantendo o NULL, e rever a emulação.
   VERSAO_CARGA_SIMPLES_SUPORTADA = 73;
 
 type

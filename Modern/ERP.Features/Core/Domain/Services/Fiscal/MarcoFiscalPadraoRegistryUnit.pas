@@ -49,7 +49,7 @@ begin
   else if AChave.Valor = CHAVE_NFE_NT2026005_SN then
   begin
     APadrao.Chave := CHAVE_NFE_NT2026005_SN;
-    APadrao.VigenciaProducao := EncodeDate(2027, 3, 1);
+    APadrao.VigenciaProducao := EncodeDate(2027, 1, 1);
     APadrao.VigenciaHomologacao := EncodeDate(2026, 12, 1);
   end
   else if AChave.Valor = CHAVE_PISCOFINS_EXTINCAO_CORTE then

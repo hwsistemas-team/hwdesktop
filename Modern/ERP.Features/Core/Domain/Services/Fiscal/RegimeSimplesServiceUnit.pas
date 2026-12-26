@@ -25,7 +25,7 @@ type
     class function DescreverPeriodo(AInicio: TDate; const AFim: DateNullable): string; static;
     class function TextoEmpresa(AEmpresaId: Integer; const ANome: string): string; static;
     class function Planejar(const ARascunho: RegimeSimplesEtd; AExistentes: RegimeSimplesEtdList;
-      AHoje: TDate; const AEmpresaTexto: string): PlanoGravacaoRegime; static;
+      AHoje: TDate; const AEmpresaTexto: string; ACrt: Integer): PlanoGravacaoRegime; static;
     class function Resolver(AEmpresaId: Integer; const AEmpresaTexto: string;
       AVigencias: RegimeSimplesEtdList; ADataFiscal: TDate): ResultadoRegimeSimples; static;
   end;
@@ -306,7 +306,8 @@ begin
 end;
 
 class function RegimeSimplesService.Planejar(const ARascunho: RegimeSimplesEtd;
-  AExistentes: RegimeSimplesEtdList; AHoje: TDate; const AEmpresaTexto: string): PlanoGravacaoRegime;
+  AExistentes: RegimeSimplesEtdList; AHoje: TDate; const AEmpresaTexto: string;
+  ACrt: Integer): PlanoGravacaoRegime;
 var
   validator: IEntityValidator;
   atual: RegimeSimplesEtd;
@@ -324,7 +325,7 @@ begin
       ARascunho.FimVigencia := atual.FimVigencia;
   end;
 
-  validator := RegimeSimplesValidacaoFactory.Build(ARascunho);
+  validator := RegimeSimplesValidacaoFactory.Build(ARascunho, ACrt);
 
   if validator.IsValid() then
   begin
