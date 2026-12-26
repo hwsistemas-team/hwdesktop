@@ -57,6 +57,7 @@ inherited FrmCadPedVenda: TFrmCadPedVenda
               Margins.Top = 0
               Margins.Right = 0
               Margins.Bottom = 0
+              ActivePage = tsOrdemServ
               ParentFont = False
               ExplicitWidth = 876
               ExplicitHeight = 552
@@ -4729,7 +4730,7 @@ inherited FrmCadPedVenda: TFrmCadPedVenda
                                 Top = 15
                                 Width = 835
                                 Height = 114
-                                ActivePage = TabSheet10
+                                ActivePage = TabSheet11
                                 Align = alClient
                                 Font.Charset = DEFAULT_CHARSET
                                 Font.Color = clWindowText

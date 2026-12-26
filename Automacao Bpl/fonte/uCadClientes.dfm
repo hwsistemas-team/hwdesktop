@@ -2804,6 +2804,7 @@ inherited FrmCadClientes: TFrmCadClientes
                             item
                               Expanded = False
                               FieldName = 'UF'
+                              Width = 64
                               Visible = True
                             end
                             item
@@ -2821,26 +2822,31 @@ inherited FrmCadClientes: TFrmCadClientes
                             item
                               Expanded = False
                               FieldName = 'ISUF'
+                              Width = 64
                               Visible = True
                             end
                             item
                               Expanded = False
                               FieldName = 'IM'
+                              Width = 64
                               Visible = True
                             end
                             item
                               Expanded = False
                               FieldName = 'CMUN'
+                              Width = 64
                               Visible = True
                             end
                             item
                               Expanded = False
                               FieldName = 'IDESTRANGEIRO'
+                              Width = 64
                               Visible = True
                             end
                             item
                               Expanded = False
                               FieldName = 'INDIEDEST'
+                              Width = 64
                               Visible = True
                             end
                             item
@@ -10522,6 +10528,7 @@ inherited FrmCadClientes: TFrmCadClientes
                             item
                               Expanded = False
                               FieldName = 'DESCONTO_EM'
+                              Width = 64
                               Visible = True
                             end
                             item
@@ -10533,22 +10540,26 @@ inherited FrmCadClientes: TFrmCadClientes
                               Expanded = False
                               FieldName = 'UTIL_PER_VAL'
                               Title.Caption = 'Utlizar per'#237'odo de validade'
+                              Width = 64
                               Visible = True
                             end
                             item
                               Expanded = False
                               FieldName = 'DATA_INI_VL'
+                              Width = 64
                               Visible = True
                             end
                             item
                               Expanded = False
                               FieldName = 'DATA_FIM_VL'
+                              Width = 64
                               Visible = True
                             end
                             item
                               Expanded = False
                               FieldName = 'ID_COMMERCE'
                               Title.Caption = 'Id ECommerce'
+                              Width = 64
                               Visible = True
                             end>
                         end
@@ -19779,6 +19790,7 @@ inherited FrmCadClientes: TFrmCadClientes
                     item
                       Expanded = False
                       FieldName = 'COD_EMPRESA'
+                      Width = 64
                       Visible = True
                     end
                     item
@@ -19790,81 +19802,97 @@ inherited FrmCadClientes: TFrmCadClientes
                     item
                       Expanded = False
                       FieldName = 'CATEGORIA'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'TIPO_CAD'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'NOME'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'ENDERECO'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'BAIRRO'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'CIDADE'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'ESTADO'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'CEP'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'FONE'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'FAX'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'DATA_NASC'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'REFERENC'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'MARCA'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'OBS'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'COD_CIDADE'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'COD_BAIRRO'
+                      Width = 64
                       Visible = True
                     end
                     item
@@ -19876,21 +19904,25 @@ inherited FrmCadClientes: TFrmCadClientes
                       Expanded = False
                       FieldName = 'EMAIL'
                       Title.Caption = 'Email'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'REC_MAIL_MARK'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'IDCONTATO_MARK2'
+                      Width = 64
                       Visible = True
                     end
                     item
                       Expanded = False
                       FieldName = 'US_MOD_US'
+                      Width = 64
                       Visible = True
                     end>
                 end
@@ -23277,11 +23309,13 @@ inherited FrmCadClientes: TFrmCadClientes
                   item
                     Expanded = False
                     FieldName = 'NUM_FAB_PROD'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'DESCR_PROD'
+                    Width = 64
                     Visible = True
                   end
                   item
@@ -23292,6 +23326,7 @@ inherited FrmCadClientes: TFrmCadClientes
                   item
                     Expanded = False
                     FieldName = 'COD_PROD'
+                    Width = 64
                     Visible = True
                   end
                   item
@@ -23302,6 +23337,7 @@ inherited FrmCadClientes: TFrmCadClientes
                   item
                     Expanded = False
                     FieldName = 'APLICACAO_PROD'
+                    Width = 64
                     Visible = True
                   end>
               end
@@ -26064,62 +26100,74 @@ inherited FrmCadClientes: TFrmCadClientes
                   item
                     Expanded = False
                     FieldName = 'NOME_VENDEDOR'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'DIA_VENCIMENTO'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'VALOR_CONTRATO'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'STATUS'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'DATA_INICIAL_VIGENCIA'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'DATA_FINAL_VIGENCIA'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'TIPO_OS'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'COD_SERVICO'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'COD_CONTROLE'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'COD_VENDEDOR'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'DATA_INICIAL_BOLETO'
                     Title.Caption = 'Data Inicial Impress'#227'o Boleto'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'US_MOD_CL'
+                    Width = 64
                     Visible = True
                   end
                   item
@@ -30602,6 +30650,7 @@ inherited FrmCadClientes: TFrmCadClientes
                     item
                       Expanded = False
                       FieldName = 'NUM_FAB_PROD'
+                      Width = 64
                       Visible = True
                     end
                     item
@@ -30612,6 +30661,7 @@ inherited FrmCadClientes: TFrmCadClientes
                     item
                       Expanded = False
                       FieldName = 'DESCR_PROD'
+                      Width = 64
                       Visible = True
                     end
                     item
@@ -30622,6 +30672,7 @@ inherited FrmCadClientes: TFrmCadClientes
                     item
                       Expanded = False
                       FieldName = 'COD_PROD'
+                      Width = 64
                       Visible = True
                     end>
                 end
@@ -30890,11 +30941,13 @@ inherited FrmCadClientes: TFrmCadClientes
                   item
                     Expanded = False
                     FieldName = 'IDENTIFICACAO_EMP'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'CGC_EMP'
+                    Width = 64
                     Visible = True
                   end>
               end
@@ -31061,6 +31114,7 @@ inherited FrmCadClientes: TFrmCadClientes
                   item
                     Expanded = False
                     FieldName = 'DATA'
+                    Width = 64
                     Visible = True
                   end
                   item
@@ -31081,11 +31135,13 @@ inherited FrmCadClientes: TFrmCadClientes
                   item
                     Expanded = False
                     FieldName = 'TIPODOC'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'DATA_VENC_PROG'
+                    Width = 64
                     Visible = True
                   end>
               end
@@ -31261,11 +31317,13 @@ inherited FrmCadClientes: TFrmCadClientes
                   item
                     Expanded = False
                     FieldName = 'DATA'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'DATA_FECH'
+                    Width = 64
                     Visible = True
                   end
                   item
@@ -31276,11 +31334,13 @@ inherited FrmCadClientes: TFrmCadClientes
                   item
                     Expanded = False
                     FieldName = 'COD_VENDEDOR'
+                    Width = 64
                     Visible = True
                   end
                   item
                     Expanded = False
                     FieldName = 'NOME_VENDEDOR'
+                    Width = 64
                     Visible = True
                   end
                   item
@@ -31291,6 +31351,7 @@ inherited FrmCadClientes: TFrmCadClientes
                   item
                     Expanded = False
                     FieldName = 'NOME_CLIENTE'
+                    Width = 64
                     Visible = True
                   end>
               end

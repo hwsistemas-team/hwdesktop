@@ -14448,21 +14448,24 @@ begin
   BitBtnVoltarExtratoContaCorrente.Left := BitBtnSairExtratoContaCorrente.Left;
 
   lnInfEnvAPI.Visible := false;
-  if (trim(Cliente.dataSet.FieldByName('CPFCGC').AsString) = '')
-  	and (trim(Cliente.dataSet.FieldByName('FONE_CELULAR').AsString) = '') then
+  if vDadosIni.vProgFid.vHabilitarProgFidAPI then
   begin
-    lnInfEnvAPI.Visible := true;
-    lnInfEnvAPI.Caption := 'Cliente sem cpf/cnpj e celular informado, os dados não serão sincronizadas com API';
-  end
-	else if (trim(Cliente.dataSet.FieldByName('CPFCGC').AsString) = '') then
-  begin
-	  lnInfEnvAPI.Visible := true;
-    lnInfEnvAPI.Caption := 'Cliente sem cpf/cnpj informado, os dados não serão sincronizadas com API';
-  end
-  else if (trim(Cliente.dataSet.FieldByName('FONE_CELULAR').AsString) = '') then
-  begin
-    lnInfEnvAPI.Visible := true;
-    lnInfEnvAPI.Caption := 'Cliente sem celular informado, os dados não serão sincronizadas com API';
+    if (trim(Cliente.dataSet.FieldByName('CPFCGC').AsString) = '')
+     and (trim(Cliente.dataSet.FieldByName('FONE_CELULAR').AsString) = '') then
+    begin
+      lnInfEnvAPI.Visible := true;
+      lnInfEnvAPI.Caption := 'Cliente sem cpf/cnpj e celular informado, os dados não serão sincronizadas com API';
+    end
+     else if (trim(Cliente.dataSet.FieldByName('CPFCGC').AsString) = '') then
+    begin
+       lnInfEnvAPI.Visible := true;
+      lnInfEnvAPI.Caption := 'Cliente sem cpf/cnpj informado, os dados não serão sincronizadas com API';
+    end
+    else if (trim(Cliente.dataSet.FieldByName('FONE_CELULAR').AsString) = '') then
+    begin
+      lnInfEnvAPI.Visible := true;
+      lnInfEnvAPI.Caption := 'Cliente sem celular informado, os dados não serão sincronizadas com API';
+    end;
   end;
 
   ComboBox15.ItemIndex := _LerConfiguracoesRegistroInteger(ComboBox15.Name, ComboBox15.ItemIndex);
