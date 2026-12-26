@@ -1144,6 +1144,21 @@ object DtmPedVenda: TDtmPedVenda
       Tag = 1
       FieldName = 'NF_AC_VICMDESON'
     end
+    object cdsPedVendaNF_AC_IBS: TFloatField
+      DisplayLabel = 'IBS(NF)'
+      FieldName = 'NF_AC_IBS'
+      currency = True
+    end
+    object cdsPedVendaNF_AC_CBS: TFloatField
+      DisplayLabel = 'CBS(NF)'
+      FieldName = 'NF_AC_CBS'
+      currency = True
+    end
+    object cdsPedVendaNF_AC_IS: TFloatField
+      DisplayLabel = 'IS(NF)'
+      FieldName = 'NF_AC_IS'
+      currency = True
+    end
     object cdsPedVendaCOD_NF: TIntegerField
       DisplayLabel = 'Codigo NF Origem'
       FieldName = 'COD_NF'
@@ -3359,6 +3374,18 @@ object DtmPedVenda: TDtmPedVenda
     end
     object qrPedVendaNF_AC_VICMDESON: TFloatField
       FieldName = 'NF_AC_VICMDESON'
+    end
+    object qrPedVendaNF_AC_IBS: TFloatField
+      FieldName = 'NF_AC_IBS'
+      Origin = '"PEDVENDA"."NF_AC_IBS"'
+    end
+    object qrPedVendaNF_AC_CBS: TFloatField
+      FieldName = 'NF_AC_CBS'
+      Origin = '"PEDVENDA"."NF_AC_CBS"'
+    end
+    object qrPedVendaNF_AC_IS: TFloatField
+      FieldName = 'NF_AC_IS'
+      Origin = '"PEDVENDA"."NF_AC_IS"'
     end
     object qrPedVendaCOD_NF: TIntegerField
       FieldName = 'COD_NF'

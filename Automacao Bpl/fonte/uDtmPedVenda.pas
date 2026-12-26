@@ -1568,6 +1568,12 @@ type
     cdsPedVendaNF_CF_DESON_EMB: TStringField;
     qrPedVendaNF_AC_VICMDESON: TFloatField;
     cdsPedVendaNF_AC_VICMDESON: TFloatField;
+    qrPedVendaNF_AC_IBS: TFloatField;
+    qrPedVendaNF_AC_CBS: TFloatField;
+    qrPedVendaNF_AC_IS: TFloatField;
+    cdsPedVendaNF_AC_IBS: TFloatField;
+    cdsPedVendaNF_AC_CBS: TFloatField;
+    cdsPedVendaNF_AC_IS: TFloatField;
     cdsItemProdTempNF_DC_DESPNF: TFloatField;
     cdsItemProdNF_AC_DES_EMB: TFloatField;
     qrFormasEnvioEC: TIBQuery;
