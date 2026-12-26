@@ -7,7 +7,7 @@ uses
   uClassesInterventor_ECF, QRCtrls, Variants, UCrpeClasses, UCrpe32, DBCtrls,
   uClassesAgenda,Math, ExtCtrls, ComCtrls, Classes, UClassesClientes,
   IBDatabase, Contnrs, uDadosIni, vw_clientes_dest_class, config_sistema_class, uClassesMig, uClassesMigRegistros,
-  uDtmPedVenda;     
+  uDtmPedVenda;
 
 type
 	Tnf_emitir_from_pedvenda = function(numero: Integer; tipo: string): Boolean;
@@ -28,7 +28,7 @@ type
     valorDocumento: arrayextended;
     Controle: array of Integer;
   end;
-  
+
   RConsulta = record
     vSqlAdicional: AnsiString;
     vDataIniAd, vDataFimAd, vCondicaoAd, vCampo, vCampoAd, vValorAd: string;
@@ -593,7 +593,7 @@ type
   	vSeqId: Integer;
   	dtSetTemp: TClientDataSet;
 		descricaoTemp: string;
-    fTempDespesas: TClientDataSet;  
+    fTempDespesas: TClientDataSet;
   end;
 
 //  TImpressaoDAV = class
@@ -655,6 +655,7 @@ type
     Fnf : TObject;
     Ffat: TObject;
     Fped: TObject;
+    procedure limpar_tributos_calculados_sem_itens;
   public
     constructor create(AOwner: TPedVenda);
     destructor Destroy; override;
@@ -1182,7 +1183,7 @@ type
 
     property cod_cidade_dest    : Integer read Get_cod_cidade_dest;
     property cod_localidade_dest: Integer read Get_cod_localidade_dest;
-    property onAfterScroll: Tevent_ read FAfterScroll write FAfterScroll;  
+    property onAfterScroll: Tevent_ read FAfterScroll write FAfterScroll;
   end;
 
   TClientesPed = class(TDataSet_OOP)
@@ -1249,7 +1250,7 @@ type
   TProdutosPorQtde = class(TDataSet_OOP)
   public
     constructor create(pDtm: TDtmPedVenda);
-    function abreProdutosPorQtde(pGrupo: Integer; pCodProd: string; pTIPV: string): boolean; 
+    function abreProdutosPorQtde(pGrupo: Integer; pCodProd: string; pTIPV: string): boolean;
   end;
 
   TOcorreciaPed = class(TDataSet_OOP)
@@ -1825,7 +1826,7 @@ begin
                  'clientes.cod_localidade, localidade.localidade, localidade.cod_setor, setor.setor, ' +
                  'colaborador.nome_vendedor, usfech.nome_vendedor as nome_us_fech, cond_pag.desc_cond_pag as cond_pag, ' +
                  'dev_vnd.valor_total_dev, dev_vnd.valor_total_apos_dev ';
-                 
+
   Fsql_inner  := ' inner join clientes on pedvenda.cod_cliente = clientes.cod_cliente and pedvenda.cod_empresa = clientes.cod_empresa' +
                  ' inner join colaborador on colaborador.cod_vendedor = pedvenda.cod_vendedor and colaborador.cod_empresa = pedvenda.cod_empresa ' +
                  ' left join retorna_qtde_dev_vnd(pedvenda.nped, pedvenda.tipo, pedvenda.cod_empresa, pedvenda.valor_total) dev_vnd on 1 = 1' +
@@ -2652,11 +2653,11 @@ begin
   vSing.vTipoVenda := '';
 
   FreeAndNil(vNFSE_CANCELADAS);
-  if Assigned(FultimosPrecos) then 
+  if Assigned(FultimosPrecos) then
   	FreeAndNil(FultimosPrecos);
-  if Assigned(Fconf) then 
+  if Assigned(Fconf) then
   	FreeAndNil(Fconf);
-  if Assigned(Ffat_ped) then 
+  if Assigned(Ffat_ped) then
   	FreeAndNil(Ffat_ped);
 
   inherited;
@@ -2695,7 +2696,7 @@ end;
 
 procedure TPedVenda.disableControlsDataSets;
 
-  
+
   procedure disableControlsDataSet(pDataSet: TClientDataSet);
   begin
     try
@@ -3113,7 +3114,7 @@ begin
     finally
       formDescricao.Free();
     end;
-    
+
     //if TFrmCadPedVenda(FrmCadPed) <> nil then
       //vDadosIni.abreForm('Editar Observação', TFrmCadPedVenda(FrmCadPed).pnObservacao, TFrmCadPedVenda(FrmCadPed).tsObservacao);
 
@@ -3318,7 +3319,8 @@ begin
           * vValorTotalServ;
         }
         // abaixo estes valores são subtraidos pois estáo somados no campos vl_desp_nf dos itens
-        AimpostosAC := f_float('NF_AC_IPI') + f_float('NF_AC_ICMSST') + f_float('NF_AC_FCPST') + f_float('NF_AC_IMPOSTO_II') + f_float('NF_AC_VICMDESON');
+        AimpostosAC := f_float('NF_AC_IPI') + f_float('NF_AC_ICMSST') + f_float('NF_AC_FCPST') + f_float('NF_AC_IMPOSTO_II') + f_float('NF_AC_VICMDESON') +
+                       f_float('NF_AC_IBS') + f_float('NF_AC_CBS') + f_float('NF_AC_IS');
         AacrescimoSemImpostos := f_float('acrescimo') - AimpostosAC;
 
         if (vValorTotalProd + vValorTotalServ > 0) then
@@ -4075,7 +4077,7 @@ begin
       or (not verificaemissaonf(1)) then
         Exit;
   end;
-  
+
   buscas.close;
   buscas.sql.text := ' select first 1 nped, tipo, ' +
   	' grupo_prod, cod_prod, nitem, cod_empresa, ' +
@@ -4154,7 +4156,7 @@ begin
      buscas.Close;
      buscas.SQL.Text := ' select * from boletas ' +
        ' where num_nf_vnd = :num_nf_vnd ' +
-       ' and tipo_emissao = :tipo_emissao ' + 
+       ' and tipo_emissao = :tipo_emissao ' +
        ' and cod_empresa = :cod_empresa ';
      buscas.ParamByName('num_nf_vnd').AsInteger := dataSet.FieldByName('NPED').AsInteger;
      buscas.ParamByName('tipo_emissao').AsString := dataSet.FieldByName('TIPO').AsString;
@@ -4184,7 +4186,7 @@ begin
        True,
        0
      );
-     
+
      if Result then
         vDadosIni.GravaAuditoria('VND232', 'ENVIAR', 'SUCESSO - ' +
         '"'+dataSet.FieldByName('TIPO').AsString+'" ' + dataSet.FieldByName('NPED').AsString,
@@ -5126,7 +5128,7 @@ begin
   	buscas.Open;
 
     Result := not buscas.IsEmpty;
-      
+
   except on E: Exception do
   	Result := False;
   end;
@@ -5412,7 +5414,7 @@ procedure TPedVenda.GetTextItemFloatFormat(Sender: TField; var Text: string;
 begin
   if (Sender is TFloatField) and (StartsText('##0.', TFloatField(Sender).DisplayFormat)) then
     Text := FormatFloat(ReplaceText(TFloatField(Sender).DisplayFormat, '##0.', '#,##0.'), Sender.AsFloat)
-  else if Trim(TFloatField(Sender).DisplayFormat) <> '' then       
+  else if Trim(TFloatField(Sender).DisplayFormat) <> '' then
     Text := FormatFloat(TFloatField(Sender).DisplayFormat, Sender.AsFloat)
   else
     Text := FloatToStr(Sender.AsFloat);
@@ -5510,7 +5512,7 @@ begin
         ' where cod_vendedor = ' + IntToStr(vCodigo) +
         ' and cod_empresa = ' + IntToStr(dataSet.FieldByName('cod_empresa').AsInteger);
       buscas.Open;
-      
+
       Application.MessageBox(PChar('Outro usuário também está alterando este registro' + #13 +
         'Usuário: ' + IntToStr(vCodigo) + ' - ' + Trim(buscas.FieldByName('nome_vendedor').AsString) + #13 + #13 +
         'As suas alterações não serão salvas!' + #13 +
@@ -6174,7 +6176,7 @@ begin
         vDadosini.TipoDocSendEmail := dataSet.FieldByName('TIPO').AsString;
         vSpeedButton.OnClick := vDadosIni.onClickSendEmailCrystalReport;
       end;
-      
+
       vDadosIni._AlterarFonteCrystalReport(obCrystal);
 
       if not FDadosImpressao.Imprimir2Vias then
@@ -6418,7 +6420,7 @@ begin
 	    FreeAndNil(obCrystal);
     if Assigned(vForm) then
     	FreeAndNil(vForm);
-      
+
   end;
 end;
 
@@ -7233,7 +7235,7 @@ begin
                     vDadosIni.logsPedvenda(Self.ClassName + '.imprimirDocumento - imprimirDav(', 'pedvenda');
 
                     imprimirDav(rdPedido);
-                      
+
                     FDadosImpressao.vImpPrimeiro := False;
                   end;
             end;
@@ -7465,7 +7467,7 @@ begin
       end;
     end;
   finally
-    
+
     vDadosIni.logsPedvenda(Self.ClassName + '.imprimirDocumento - if Assigned(rdPedido) then', 'pedvenda');
 
   	if Assigned(rdPedido) then
@@ -8513,12 +8515,12 @@ begin
         vItProd.dtSetIt.Filtered := false;
         vItProd.dtSetIt.open;
         vItProd.dtSetIt.IndexFieldNames := 'NITEM';
-        
+
         vItServ.dtSetIt.Close;
         vItServ.dtSetIt.Filtered := false;
         vItServ.dtSetIt.open;
         vItServ.dtSetIt.IndexFieldNames := 'NITEM';
-      
+
         vItServTerc.dtSetIt.Close;
         vItServTerc.dtSetIt.Filtered := false;
         vItServTerc.dtSetIt.open;
@@ -8569,7 +8571,7 @@ begin
         vItProd.dtSetIt.Filtered := false;
         vItProd.dtSetIt.open;
         vItProd.dtSetIt.IndexFieldNames := 'NITEM';
-        
+
         vItServ.dtSetIt.Close;
         vItServ.dtSetIt.Filtered := false;
         vItServ.dtSetIt.open;
@@ -8673,7 +8675,7 @@ begin
       vItProd.dtSetIt.Filtered := false;
       vItProd.dtSetIt.open;
       vItProd.dtSetIt.IndexFieldNames := 'NITEM';
-      
+
       vItProd.dtSetIt.First;
       while not vItProd.dtSetIt.Eof do
       begin
@@ -8982,7 +8984,7 @@ begin
         vItServ.dtSetIt.Filtered := false;
         vItServ.dtSetIt.open;
         vItServ.dtSetIt.IndexFieldNames := 'NITEM';
-        
+
         vItServ.dtSetIt.First;
         while not vItServ.dtSetIt.eof do
         begin
@@ -9085,7 +9087,7 @@ begin
         vItServTerc.dtSetIt.Filtered := false;
         vItServTerc.dtSetIt.open;
         vItServTerc.dtSetIt.IndexFieldNames := 'SEQID';
-        
+
         vItServTerc.dtSetIt.First;
         while not vItServTerc.dtSetIt.eof do
         begin
@@ -9171,7 +9173,7 @@ begin
         vItProdTerc.dtSetIt.Filtered := false;
         vItProdTerc.dtSetIt.open;
         vItProdTerc.dtSetIt.IndexFieldNames := 'SEQID';
-        
+
         vItProdTerc.dtSetIt.First;
         while not vItProdTerc.dtSetIt.eof do
         begin
@@ -9443,17 +9445,17 @@ begin
       on e: Exception  do
         begin
           RollBackTransacao;
-          
+
           vItProd.dtSetIt.Close;
           vItProd.dtSetIt.Filtered := false;
           vItProd.dtSetIt.open;
           vItProd.dtSetIt.IndexFieldNames := 'NITEM';
-          
+
           vItServ.dtSetIt.Close;
           vItServ.dtSetIt.Filtered := false;
           vItServ.dtSetIt.open;
           vItServ.dtSetIt.IndexFieldNames := 'NITEM';
-          
+
           registraErro('TPedVenda.exportarOrcamentoParaOsReq. ' +
           	pTipo + ' - ' + IntToStr(nVenda) + ' - ' + 'PEDIDO' + ' - ' + 'Iniciado. Erro: ' + E.Message) ;
           Application.MessageBox(pchar(E.Message),'Atenção', 0 + 64);
@@ -9765,7 +9767,7 @@ var
           RdpDav.Impf(ln, 132, '|', [comp17]);
         end;
       end;
-    end;  
+    end;
   end;
 
   procedure CabReq;
@@ -12951,7 +12953,7 @@ begin
       buscas.Close;
 		  buscas.SQL.Text := 'SELECT GEN_ID(INC_KIT_PEDVENDA_PROD,1) AS VALOR from RDB$DATABASE';
 		  buscas.Open;
-      
+
 		  vIdKit := buscas.FieldByName('VALOR').asinteger;
 
       vKit.vProdKit.First;
@@ -13129,7 +13131,7 @@ begin
                   'sem estoque suficiente.' + sLineBreak +
                   'Quantidade requisitada = ' + floattostr(vQtdeItem) + '.' + sLineBreak +
                   'Quantidade disponível = ' + floattostr(vItProd.vProduto.getQtdeDisponivelEmEstoque(
-                  vKit.vProdKit.dataSet.FieldByName('grupo_prod').AsInteger, vKit.vProdKit.dataSet.FieldByName('cod_prod').AsString)) + '.'), 
+                  vKit.vProdKit.dataSet.FieldByName('grupo_prod').AsInteger, vKit.vProdKit.dataSet.FieldByName('cod_prod').AsString)) + '.'),
                   'Informação', MB_OK + MB_ICONINFORMATION);
                 vItProd.dataSet.cancel;
             end;
@@ -13215,10 +13217,10 @@ begin
                   ' - ' + trim(vKit.vProdKit.dataSet.FieldByName('descr_prod').AsString) + sLineBreak +
                   'sem estoque suficiente.' + sLineBreak +
                   'Quantidade requisitada = ' + floattostr(vQtdeItem)  + '.' + sLineBreak +
-                  'Quantidade disponível = ' + floattostr(vQtdDisponivelItemKit) + '.' + sLineBreak + sLineBreak + 
+                  'Quantidade disponível = ' + floattostr(vQtdDisponivelItemKit) + '.' + sLineBreak + sLineBreak +
                   'Deseja usar o produto similar ' + QuotedStr(trim(vItProd.vProduto.dataSet.FieldByName('num_fab_prod').AsString)) + '.' +
                   ' - ' + trim(vItProd.vProduto.dataSet.FieldByName('descr_prod').AsString) + '?'), 'Confirmação', MB_YESNO + MB_ICONQUESTION + MB_DEFBUTTON1) = mrYES;
-                  
+
                 if vOK then
                 begin
                   try
@@ -13510,7 +13512,7 @@ begin
 			qrNFSE_CANCELADAS.ParamByName('COD_EMPRESA').AsInteger := buscas.FieldByName('COD_EMPRESA').AsInteger;
 
       qrNFSE_CANCELADAS.ExecSQL;
-      
+
     	vExisteCancelamentoItem := existeCancelamentoItem(
                                                         buscas.FieldByName('N_OS').AsInteger,
                                                         buscas.FieldByName('ISS_RETIDO').AsInteger,
@@ -13521,18 +13523,18 @@ begin
                                                         buscas.FieldByName('NFS_SERVICO').AsString,
                                                         buscas.FieldByName('ALIQ_ISS').AsFloat
                                                         );
-                                                              
+
       if vExisteCancelamentoItem then
       begin
         buscas.Next;
         Continue;
       end;
-      
+
       qrNFSE_CANCELADAS.Close;
       qrNFSE_CANCELADAS.SQL.Text :=
       'INSERT INTO NFSE_CANCELADAS (NUM_NFSE, COD_RPS, N_OS, COD_EMPRESA, NOME_CLIENTE, DATA_CANC, VALOR_NFSE, SERIE, SUB_SERIE, ATIVO, MOTIVO_CANCELAMENTO, EMISSAO_NFSE, CNAE, CTISS, NFS_SERVICO, ALIQ_ISS, COD_CLIENTE, ISS_RETIDO) '+
       'VALUES (:NUM_NFSE, :COD_RPS, :N_OS, :COD_EMPRESA, :NOME_CLIENTE, :DATA_CANC, :VALOR_NFSE, :SERIE, :SUB_SERIE, :ATIVO, :MOTIVO_CANCELAMENTO, :EMISSAO_NFSE, :CNAE, :CTISS, :NFS_SERVICO, :ALIQ_ISS, :COD_CLIENTE, :ISS_RETIDO)';
-      
+
     	qrNFSE_CANCELADAS.ParamByName('NUM_NFSE').AsString := buscas.FieldByName('NUM_NFSE').AsString;
     	qrNFSE_CANCELADAS.ParamByName('COD_RPS').AsInteger := 0;
     	qrNFSE_CANCELADAS.ParamByName('N_OS').AsInteger := buscas.FieldByName('N_OS').AsInteger;
@@ -13543,7 +13545,7 @@ begin
     	qrNFSE_CANCELADAS.ParamByName('SERIE').AsInteger := 1;
     	qrNFSE_CANCELADAS.ParamByName('SUB_SERIE').AsInteger := 0;
     	qrNFSE_CANCELADAS.ParamByName('ATIVO').AsInteger := 1;
-    	qrNFSE_CANCELADAS.ParamByName('MOTIVO_CANCELAMENTO').AsString := pMotivoCancelamento;      
+    	qrNFSE_CANCELADAS.ParamByName('MOTIVO_CANCELAMENTO').AsString := pMotivoCancelamento;
     	qrNFSE_CANCELADAS.ParamByName('EMISSAO_NFSE').AsDateTime := buscas.FieldByName('EMISSAO_NFSE').AsDateTime;
     	qrNFSE_CANCELADAS.ParamByName('CNAE').AsString := buscas.FieldByName('CNAE').AsString;
     	qrNFSE_CANCELADAS.ParamByName('CTISS').AsString := buscas.FieldByName('CTISS').AsString;
@@ -13744,7 +13746,7 @@ begin
           if trim(retornaValor(' select first 1 cond_pag.cod_cond_pag AS VALOR from cond_pag ' +
           	' inner join cond_pag_empresa on ' +
             ' 	cond_pag_empresa.cod_cond_pag = cond_pag.cod_cond_pag ' +
-            '   and cond_pag_empresa.cod_empresa = ' + vDadosIni.codEmpresa + 
+            '   and cond_pag_empresa.cod_empresa = ' + vDadosIni.codEmpresa +
             ' where cond_pag.cod_cond_pag = ' + vCondPagRequisicaoR +
             ' and cond_pag.ativo = 1 ')) = '' then
               vCondPagRequisicaoR := '';
@@ -13756,7 +13758,7 @@ begin
         except
           vCondPagOrdemServico := '';
         end;
-        
+
       	if trim(vCondPagOrdemServico) <> '' then
           if trim(retornaValor(' select first 1 cond_pag.cod_cond_pag AS VALOR from cond_pag ' +
           	' inner join cond_pag_empresa on ' +
@@ -13821,7 +13823,7 @@ begin
           	' where cond_pag.desc_cond_pag like ''%IST%'' ' +
             ' and cond_pag.ativo = 1 ' +
             ' order by cond_pag.seqpreco ');
-            
+
         if dataSet.FieldByName('COD_COND_PAG').AsString = '' then
           dataSet.FieldByName('COD_COND_PAG').AsString :=
             retornaValor('select first 1 cond_pag.cod_cond_pag AS VALOR from cond_pag ' +
@@ -14105,7 +14107,7 @@ begin
       buscas.Open;
 
       vCodMax := buscas.FieldByName('cod_max').AsInteger + 1;
-      
+
       buscas.Close;
       buscas.SQL.Text := ' select cod from incrementa_codigo(' + vDadosIni.codEmpresa + ', ''OCORRENCIAS_OS'') ';
       buscas.Open;
@@ -14433,7 +14435,7 @@ begin
         vItProd.dtSetIt.Filtered := false;
         vItProd.dtSetIt.open;
         vItProd.dtSetIt.IndexFieldNames := 'NITEM';
-        
+
         vItProd.dtSetIt.First;
         while not vItProd.dtSetIt.Eof do
         begin
@@ -14622,11 +14624,11 @@ begin
               	vItProd.dtSetIt.FieldByName('VL_DESP_NF').AsCurrency) /
                 	vItProd.dtSetIt.FieldByName('QUANT_PED_ITEM').AsFloat) *
                   	dtSetSincIt.FieldByName('QUANT_PED_ITEM').AsFloat); //vItProd.dtSetIt.FieldByName('QTDAMESCLAR').AsFloat);
-                    
+
             dtSetSincIt.FieldByName('VLTOT_PED_ITEM').AsCurrency :=
             	vDadosIni.StrToFloatFormat((dtSetSincIt.FieldByName('QUANT_PED_ITEM').AsFloat * //vItProd.dtSetIt.FieldByName('QTDAMESCLAR').AsFloat *
               vItProd.dtSetIt.FieldByName('VLUN_PED_ITEM').AsCurrency), 2);
-                
+
             // verificando se possui desconto no item
             if (pTipo = 'REQ') then
             begin
@@ -14729,7 +14731,7 @@ begin
           vItServ.dtSetIt.Filtered := false;
           vItServ.dtSetIt.open;
           vItServ.dtSetIt.IndexFieldNames := 'NITEM';
-          
+
           vItServ.dtSetIt.First;
           while not vItServ.dtSetIt.eof do
           begin
@@ -14745,7 +14747,7 @@ begin
                   and (vItServ.dtSetIt.Fields[I].FieldName <> 'RATEIO_DESC_TEMP')
                   and (vItServ.dtSetIt.Fields[I].FieldName <> 'RATEIO_ACRESC_TEMP') then
                   	dtSetSincIt.FieldByName(vItServ.dtSetIt.Fields[I].FieldName).Value := vItServ.dtSetIt.Fields[I].Value;
-                    
+
               dtSetSincIt.FieldByName('nped').AsInteger := nVenda;
               dtSetSincIt.FieldByName('tipo').AsString := trim(pTipo);
               vTotalRateioDesc := vTotalRateioDesc + dtSetSincIt.FieldByName('RATEIO_DESC').AsCurrency;
@@ -14822,7 +14824,7 @@ begin
           vItServTerc.dtSetIt.Filtered := false;
           vItServTerc.dtSetIt.open;
           vItServTerc.dtSetIt.IndexFieldNames := 'SEQID';
-          
+
           vItServTerc.dtSetIt.First;
           while not vItServTerc.dtSetIt.eof do
           begin
@@ -14903,7 +14905,7 @@ begin
           vItProdTerc.dtSetIt.Filtered := false;
           vItProdTerc.dtSetIt.open;
           vItProdTerc.dtSetIt.IndexFieldNames := 'SEQID';
-          
+
           vItProdTerc.dtSetIt.First;
           while not vItProdTerc.dtSetIt.eof do
           begin
@@ -15114,7 +15116,7 @@ begin
 
           dtSetSinc.FieldByName('DESCONTO').AsFloat := vTotalRateioDesc;
           dtSetSinc.FieldByName('ACRESCIMO').AsFloat := vTotalRateioAcresc;
-          
+
           try
             dtSetSinc.OnReconcileError := dataSetReconcileError;
             if dtSetSinc.ApplyUpdates(-1) > 0 then
@@ -15162,12 +15164,12 @@ begin
             dtSetOrcTemp.post;
             dtSetOrcTemp.Next;
           end;
-          
+
           vItProd.dtSetIt.Close;
           vItProd.dtSetIt.Filtered := false;
           vItProd.dtSetIt.open;
           vItProd.dtSetIt.IndexFieldNames := 'NITEM';
-          
+
           vItProd.dtSetIt.First;
           while not vItProd.dtSetIt.eof do
           begin
@@ -15179,12 +15181,12 @@ begin
             end;
             vItProd.dtSetIt.Next;
           end;
-          
+
           vItServ.dtSetIt.Close;
           vItServ.dtSetIt.Filtered := false;
           vItServ.dtSetIt.open;
           vItServ.dtSetIt.IndexFieldNames := 'NITEM';
-          
+
           vItServ.dtSetIt.First;
           while not vItServ.dtSetIt.eof do
           begin
@@ -15208,14 +15210,14 @@ begin
           vItProdTerc.dtSetIt.Filtered := false;
           vItProdTerc.dtSetIt.open;
           vItProdTerc.dtSetIt.IndexFieldNames := 'SEQID';
-          
+
           vItProdTerc.dtSetIt.First;
         end;
     except
       on e: Exception  do
         begin
           RollBackTransacao;
-          
+
           vItProd.dtSetIt.Close;
           vItProd.dtSetIt.Filtered := false;
           vItProd.dtSetIt.open;
@@ -15236,7 +15238,7 @@ begin
           vItServ.dtSetIt.Filtered := false;
           vItServ.dtSetIt.open;
           vItServ.dtSetIt.IndexFieldNames := 'NITEM';
-          
+
           vItServ.dtSetIt.first;
           while not vItServ.dtSetIt.Eof do
           begin
@@ -15252,14 +15254,14 @@ begin
           vItServTerc.dtSetIt.Filtered := false;
           vItServTerc.dtSetIt.open;
           vItServTerc.dtSetIt.IndexFieldNames := 'SEQID';
-          
+
           vItServTerc.dtSetIt.first;
 
           vItProdTerc.dtSetIt.Close;
           vItProdTerc.dtSetIt.Filtered := false;
           vItProdTerc.dtSetIt.open;
           vItProdTerc.dtSetIt.IndexFieldNames := 'SEQID';
-          
+
           vItProdTerc.dtSetIt.first;
 
           registraErro('TPedVenda.MesclarDAVsOSREQ. ' +
@@ -15473,7 +15475,7 @@ begin
 
     if ((pAcao = caRemoverEdicao) and (vCodigo > 0)) then  // caso o metodo seja chamado e o registro nao tenha iniciado a edicao pela instancia deste sistema ou o processo de remocao de status
       if not fEmEdicaoSaveAuto then             // a variavel fEmEdicaoSaveAuto terá o valor "true", caso a instancia nao seja deste sistema nem o processo de remocao de status
-        Exit;                                   // a variavel fEmEdicaoSaveAuto terá o valor "false", nao alterando o registro nesta ultima situacao 
+        Exit;                                   // a variavel fEmEdicaoSaveAuto terá o valor "false", nao alterando o registro nesta ultima situacao
 
     if ((pAcao = caRemoverEdicao) and (vCodigo > 0)) or ((pAcao = caAdicionarEdicao) and (vCodigo = 0)) then
     begin
@@ -15886,7 +15888,7 @@ begin
       begin
         Result := False;
         Exit;
-      end;   
+      end;
 //      if vDadosIni.vEmp.vUsarMarkUpMinimo then
       if not validarMarkUp_MargemMin then
       begin
@@ -16130,7 +16132,7 @@ begin
       if dataSet.State = dsInsert then
         if ((vSing.vTipoVenda = 'OS') and (vDadosIni.vEmp.vAgendaOficina = 'S') and (dataSet.FieldByName('COD_AGENDA').AsInteger > 0)) then
           agenda_oficina;
-   
+
       //Atualizar Lembrete Agenda Oficina
       atualizarLembreteAgenda(nPed, 'ABERTA');
       //Grava histórico do veículo
@@ -16198,7 +16200,7 @@ begin
               exit;
             end;
           end;
-          
+
           if vItProdTerc.dataSet.ChangeCount > 0 then
           begin
             if vItProdTerc.Apply then
@@ -16450,7 +16452,7 @@ begin
 
   	if Assigned(ConfigPoliticaPag) then
       FreeAndNil(ConfigPoliticaPag);
-       
+
     if Result then
     begin
       //      vItProd.QuestionarBaixaGrade := false;
@@ -16947,7 +16949,7 @@ begin
       exit;
     if not vItProdTerc.abreProdTerceiro(dataSet.FieldByName('NPED').AsInteger) then
       exit;
-       
+
     if (vItServTerc.dataSet.IsEmpty) and (vItProdTerc.dataSet.IsEmpty) then
     begin
       Application.MessageBox(Pchar('Ordem de Serviço não possui produtos e serviço de terceiro'), 'Atenção', MB_ICONINFORMATION + MB_OK);
@@ -17093,7 +17095,7 @@ var
   formulario: TfrmPadrao;
 begin
 //  if (not (dataSet.FieldByName('COD_CLIENTE').AsInteger = 0)) or
-  if (vItProd.dataSet.RecordCount <> 0) or  
+  if (vItProd.dataSet.RecordCount <> 0) or
     (not (dataSet.State in [dsinsert, dsEdit])) then
   begin
     Result := True;
@@ -17192,7 +17194,7 @@ var
 begin
   vSing.vOrcamentoSoPecas := pOrcamentoSoPecas;
   vSing.vCancelarVariosItens := pCancelarVariosItens;
-  
+
   result := vSing.vOrcamentoSoPecas;
   if (getTipoVenda <> 'ORC') or pOrcamentoSoPecas then
     exit;
@@ -17453,7 +17455,7 @@ begin
       frmComissaoPorVenda.Show
   	else
     	frmComissaoPorVenda.ShowModal;
-      
+
   finally
     vDadosIni.fechaStatusProcessamento;
 	end;
@@ -17621,7 +17623,7 @@ begin
             buscas.ParamByName('TIPO_NPED').AsString := dataSet.FieldByName('TIPO').AsString;
             buscas.ParamByName('CODIGO_EMP').AsString := vDadosIni.codEmpresa;
             buscas.ParamByName('NUM_NOTA_NFE').Value := Null;
-            buscas.ParamByName('SERIE').Value := Null;           
+            buscas.ParamByName('SERIE').Value := Null;
             buscas.ParamByName('COD_FORN_NFE').AsInteger := pCodFornecedor;
             buscas.ParamByName('NOME_FOR_CTP').AsString := copy(Trim(pFornecedor),1,35);
             buscas.ParamByName('N_CONTA_PLC').AsFloat := StrToFloat(vDadosIni.vPedVnd.gerarContasApagarNumConta);
@@ -17694,7 +17696,7 @@ begin
     end
     else
       exit;
-      
+
     vOcorr.abreOcorreciaPed(dataSet.FieldByName('NPED').AsInteger, dataSet.FieldByName('TIPO').AsString);
 
     try
@@ -17703,7 +17705,7 @@ begin
       vdtsourceTemp := TDataSource.Create(nil);
 
       vdtSetTemp := TClientDataSet.Create(nil);
-      
+
       buscas.close;
       buscas.sql.text := 'select DESCRICAO,TIPO_OS from tipo_vendas where tipo = ''TMO'' order by ordemexibicao';
       buscas.open;
@@ -17720,7 +17722,7 @@ begin
         vdtSetTemp.FieldByName('ST_TERM_SERV').AsString := buscas.FieldByName('TIPO_OS').AsString;
         vdtSetTemp.post;
         buscas.Next;
-      end;  
+      end;
 
     	vdtsourceTemp.DataSet := vdtSetTemp;
       vdtSetTemp.Open;
@@ -17732,7 +17734,7 @@ begin
       //    TFrmCadPedVenda(FrmCadPed).DBLookupComboBox24.KeyValue:='ST_TERM_SERV';
       //    TFrmCadPedVenda(FrmCadPed).DBComboBox10.DataSource:=DtmPedVenda.dsPedVenda;
       //    TFrmCadPedVenda(FrmCadPed).DBComboBox10.Enabled:=false;
-    
+
       formulario.Width := 620;
       formulario.Height := 500;
       formulario.Position := poScreenCenter;
@@ -17940,7 +17942,7 @@ var
 
     Result := buscas2.RecordCount > 0;
   end;
-  
+
 begin
   try
     Result := False;
@@ -18715,7 +18717,7 @@ var
       buscas.SQL.Text := buscas.SQL.Text + ',';
     if (vAlterarCliente) then
       buscas.SQL.Text := buscas.SQL.Text + 'COD_CLIENTE = :COD_CLIENTE, CLIENTE = :CLIENTE';
-    buscas.SQL.Text := buscas.SQL.Text +  
+    buscas.SQL.Text := buscas.SQL.Text +
       ' WHERE NREQUISICAO = :NREQUISICAO AND TPDOCS = :TPDOCS ' +
       ' AND ATIVO = 1 AND COD_EMPRESA = :COD_EMPRESA';
     if (vAlterarVendedor) then
@@ -18738,9 +18740,9 @@ var
       buscas.SQL.Text := buscas.SQL.Text + ',';
     if (vAlterarCliente) then
       buscas.SQL.Text := buscas.SQL.Text + 'COD_CLIENTE = :COD_CLIENTE, NOME_CH = :NOME_CH, RAZAO = :RAZAO, CPFCGC = :CPFCGC';
-    buscas.SQL.Text := buscas.SQL.Text +  
+    buscas.SQL.Text := buscas.SQL.Text +
       ' WHERE TP_DOC_V = :TP_DOC_V AND N_DOC_V = :N_DOC_V AND CODIGO_EMP = :CODIGO_EMP';
-    if (vAlterarVendedor) then    
+    if (vAlterarVendedor) then
       buscas.Params.ParamByName('CODIGO_VEND').AsInteger := dataSet.FieldByName('COD_VENDEDOR').AsInteger;
     if (vAlterarCliente) then
     begin
@@ -18766,7 +18768,7 @@ var
       begin
         buscas.Close;
         buscas.SQL.Text := 'UPDATE CONTROLE_CREDITOS SET ';
-        if (vAlterarVendedor) then        
+        if (vAlterarVendedor) then
           buscas.SQL.Text := buscas.SQL.Text + 'CODIGO_VEND = :CODIGO_VEND';
         if (vAlterarVendedor) and (vAlterarCliente) then
           buscas.SQL.Text := buscas.SQL.Text + ',';
@@ -18790,7 +18792,7 @@ var
 
         buscas.Close;
         buscas.SQL.Text := 'UPDATE CONTROLE_CHEQUE SET ';
-        if (vAlterarVendedor) then        
+        if (vAlterarVendedor) then
           buscas.SQL.Text := buscas.SQL.Text + 'CODIGO_VEND = :CODIGO_VEND';
         if (vAlterarVendedor) and (vAlterarCliente) then
           buscas.SQL.Text := buscas.SQL.Text + ',';
@@ -18798,7 +18800,7 @@ var
           buscas.SQL.Text := buscas.SQL.Text + 'COD_CLIENTE = :COD_CLIENTE, NOME_CH = :NOME_CH, RAZAO = :RAZAO, CPFCGC = :CPFCGC';
         buscas.SQL.Text := buscas.SQL.Text +
          ' WHERE TP_DOC_V = :TP_DOC_V AND N_DOC_V = :N_DOC_V AND CODIGO_EMP = :CODIGO_EMP';
-        if (vAlterarVendedor) then        
+        if (vAlterarVendedor) then
           buscas.Params.ParamByName('CODIGO_VEND').AsInteger := dataSet.FieldByName('COD_VENDEDOR').AsInteger;
         if (vAlterarVendedor) and (vAlterarCliente) then
         begin
@@ -18829,7 +18831,7 @@ var
           buscas.Params.ParamByName('COD_CLIENTE').AsInteger := dataSet.FieldByName('COD_CLIENTE').AsInteger;
           buscas.Params.ParamByName('NOME_C').AsString := Copy(vNomeCliente, 1, 35);
           buscas.Params.ParamByName('CPFCGC').AsString := vCNPJCPFCliente;
-        end;  
+        end;
         buscas.Params.ParamByName('N_DOC_V').AsInteger := vQuery.FieldByName('N_DOC_V').AsInteger;
         buscas.Params.ParamByName('TP_DOC_V').AsString := vQuery.FieldByName('TP_DOC_V').AsString;
         buscas.Params.ParamByName('CODIGO_EMP').AsInteger := StrToInt(vDadosIni.codEmpresa);
@@ -18843,7 +18845,7 @@ var
           buscas.SQL.Text := buscas.SQL.Text + ',';
         if (vAlterarCliente) then
           buscas.SQL.Text := buscas.SQL.Text + 'COD_CLIENTE = :COD_CLIENTE, CLIENTE = :CLIENTE';
-        buscas.SQL.Text := buscas.SQL.Text +   
+        buscas.SQL.Text := buscas.SQL.Text +
           ' WHERE NREQUISICAO = :NREQUISICAO AND TPDOCS = :TPDOCS ' +
           ' AND ATIVO = 1 AND COD_EMPRESA = :COD_EMPRESA';
         if (vAlterarVendedor) then
@@ -18852,7 +18854,7 @@ var
         begin
           buscas.Params.ParamByName('COD_CLIENTE').AsInteger := dataSet.FieldByName('COD_CLIENTE').AsInteger;
           buscas.Params.ParamByName('CLIENTE').AsString := Copy(vNomeCliente, 1, 60);
-        end;  
+        end;
         buscas.Params.ParamByName('NREQUISICAO').AsInteger := vQuery.FieldByName('N_DOC_V').AsInteger;
         buscas.Params.ParamByName('TPDOCS').AsString := vQuery.FieldByName('TP_DOC_V').AsString;
         buscas.Params.ParamByName('COD_EMPRESA').AsInteger := StrToInt(vDadosIni.codEmpresa);
@@ -19195,13 +19197,13 @@ begin
          vOK := false;
          Break;
        end;
-       buscas.Next;  
+       buscas.Next;
     end;
     buscas.First;
 
     if not vOK then
     begin
-      if pMensagem then      
+      if pMensagem then
         Application.MessageBox(Pchar('As contas a pagar referente aos serviços de terceiros desta Ordem de Serviço não serão apagadas,' +
         ' pois os mesmos se encontram quitados'), 'Atenção', MB_ICONINFORMATION + MB_OK);
     end
@@ -20577,7 +20579,7 @@ begin
         FvlDescPercServ := 0;
         FVndMinParaDesc := vValorTotalProd + vValorTotalServ;
 
-        if vSing.vValorDesconto > 0 then
+        if (vSing.vValorDesconto > 0) and ((vValorTotalProd + vValorTotalServ + vValorTotalProdTerc + vValorTotalServTerc) > 0) then
         	FvlDescPerc     := ((vSing.vValorDesconto) / (vValorTotalProd + vValorTotalServ + vValorTotalProdTerc + vValorTotalServTerc)) * 100
         else
         	FvlDescPerc     := 0;
@@ -20589,12 +20591,12 @@ begin
         end
         else
         begin
-          if vSing.vValorDescontoProd > 0 then
+          if (vSing.vValorDescontoProd > 0) and (vValorTotalProd > 0) then
             FvlDescPercProd := ((vSing.vValorDescontoProd) / (vValorTotalProd)) * 100
           else
             FvlDescPercProd := 0;
 
-          if vSing.vValorDescontoServ > 0 then
+          if (vSing.vValorDescontoServ > 0) and (vValorTotalServ > 0) then
             FvlDescPercServ := ((vSing.vValorDescontoServ) / (vValorTotalServ)) * 100
           else
             FvlDescPercServ := 0;
@@ -20738,7 +20740,7 @@ begin
 
     vIncComissaoVnd := 0;
     vIncComissaoPart := 0;
-    
+
     disableControlsDataSets;
     if not vItProd.dataSet.Active then
       vItProd.abrePedVendaProd(dataSet.FieldByName('nped').AsInteger);
@@ -20760,7 +20762,7 @@ begin
       dataSet.Edit;
     dataSet.FieldByName('vl_comissao_vend').AsFloat := vIncComissaoVnd;
     if (vDadosIni.vPedVnd.habPartipante) and (vIncComissaoPart > 0) and (dataSet.FieldByName('cod_vendedor1').AsInteger > 0) then
-    	dataSet.FieldByName('vl_comissao_vend1').AsFloat := vIncComissaoPart; 
+    	dataSet.FieldByName('vl_comissao_vend1').AsFloat := vIncComissaoPart;
   finally
      enableControlsDataSets;
   end;
@@ -20866,7 +20868,7 @@ begin
                                                         );
 		if Trim(vDadosIni.vPesquisa) <> '' then
     	Exit;
-      
+
     Result := insereNFSEXT(
     										   dataSet.FieldByName('NUM_NFEEXT').AsString,
                            YearOf(dataSet.FieldByName('DATA_NFEXT').AsDateTime),
@@ -20913,7 +20915,7 @@ begin
   vvaleregaste := IfThen(dataSet.FieldByName('VALOR_VALE_PRG').AsFloat > 0, 'S', 'N');
   vvaleregaste := retornaValeResgate(dataSet.FieldByName('NPED').AsInteger, dataSet.FieldByName('TIPO').AsString,
       vvaletroca, vvaleregaste);
-      
+
   if trim(dataSet.FieldByName('STATUS_PED').AsString) = 'CANCELADO' then
   begin
     Application.MessageBox('Venda já está Cancelada.', 'Informação', MB_ICONINFORMATION + MB_OK);
@@ -20961,7 +20963,7 @@ begin
       if not vDadosIni.PesqPros('VND250', 'CANCELAR', dataSet.FieldByName('TIPO').AsString,
         'PEDVENDA', dataSet.FieldByName('NPED').AsString, buscas, true) then
         exit;
-    end;  
+    end;
 
   if trim(dataSet.FieldByName('STATUS_PED').AsString) = 'FECHADA' then
   begin
@@ -21024,7 +21026,7 @@ begin
 
         if (Trim(vtpped) = 'OS') or (Trim(vtpped) = 'REQ') then
         begin
-          vDadosIni.informarSituacaoPedido( vnped, Trim(vtpped), 'PEDIDO', 'Nao Autorizado', '', buscas, False, False, False);            
+          vDadosIni.informarSituacaoPedido( vnped, Trim(vtpped), 'PEDIDO', 'Nao Autorizado', '', buscas, False, False, False);
           vDadosIni.informarSituacaoPedido( vnped, Trim(vtpped), 'SEPARACAO', 'Iniciado', '', buscas, False, False, True);
         end;
 
@@ -21348,7 +21350,7 @@ begin
           end;
         end;
       end;
-      
+
       if (vSing.vTipoVenda = 'REQ') or (vSing.vTipoVenda = 'ORC') or (vSing.vTipoVenda = 'OS') then
       begin
         if (dataSet.FieldByName('COD_COND_PAG').AsInteger > 0) then
@@ -21543,7 +21545,7 @@ begin
     result := true;
     if not vDadosIni.vPedVnd.habPartipante then
     	exit;
-      
+
     if not dataSet.FieldByName('COD_VENDEDOR1').IsNull then
     begin
       result := true;
@@ -22505,7 +22507,7 @@ begin
               ShowAtencao('Possível retenção na nota fiscal de Serviços. Emita as notas antes do recebimento')
             else
               iniciaFormaPagamento;
-            {            
+            {
             vExisteServicoOS           := False;
           	vRetencaoFedClienteNF      := False;
             vRetencaoFedClienteNFS     := False;
@@ -22657,7 +22659,7 @@ begin
     end;
   finally
   	vDadosIni.logsPedvenda(Self.ClassName + '.confirmarVenda - end', 'pedvenda');
-    
+
   	if Assigned(ConfigPoliticaPag) then
     	FreeAndNil(ConfigPoliticaPag);
   end;
@@ -22962,7 +22964,7 @@ begin
   end
   else
     joinSql := Fsql_inner;
-                                            
+
   if Trim(vCampoTemp) <> '' then
   begin
     vCondicaoTmp := condicao;
@@ -23264,7 +23266,7 @@ begin
         Result := False;
 				Application.MessageBox(PChar('O Pedido possui conferência cega.'+#13+'Favor exclui-la antes da reabertura!'), 'Atenção', MB_ICONINFORMATION + MB_OK);
         Exit;
-      end;  
+      end;
 
   //teste nao é mais necessário pois o estoque diario e historico de reaberturas e cancelamentos permite rastrear o movimento do estoque
   {buscas.close;
@@ -23755,7 +23757,7 @@ function TPedVenda.recalcularMesclagem(pNped: Integer; pTipo: string): Boolean;
 begin
 	try
   	Result := True;
-    
+
     montaSelect('select ' + Fsql_campos + ' from pedvenda ' + Fsql_inner +
       ' where pedvenda.COD_EMPRESA = ' + vDadosIni.codEmpresa +
       ' and pedvenda.nped = ' + IntToStr(pNped) +
@@ -23808,7 +23810,7 @@ begin
     																		and (vDadosIni.vLocacao.vHabilitarLoc)
                                         and (vDadosIni.vLocacao.TipoOrcCusto = f_str('tipo_orc'))
                                         and (vDadosIni.vLocacao.ClienteOrcCusto = f_str('cod_cliente'));
-                                        
+
     if vItProd.FUsarPrecoCustoTipoVND then
     begin
       vDadosIni.ShowAtencao('Não é possível recalcular preços pela condição de pagamento pois o tipo de venda %s está configurado para usar o preço de custo.',
@@ -23824,7 +23826,7 @@ begin
       if ShowCustomDlg
         .Question('Este pedido foi feito através de um dispositivo móvel. Deseja mesmo recalcular preços pela condição de pagamento?', brNo) <> IDYES then
         exit;
-      
+
       if not vDadosIni.PesqPros('VND265', 'VALIDAR', getTipoVenda + ' Nº ' + fstr('NPED') + ' TOTAL ' + fstr('valor_total'),
         'PEDVENDA', fstr('NPED')) then
           Exit;
@@ -24761,7 +24763,7 @@ end;
 
 function TPedVenda.retornaValeResgate(pnped: Integer; ptipo: string; pvaletroca, pvaleregaste: string): string;
 begin
- Result := pvaleregaste; 
+ Result := pvaleregaste;
  if ((vDadosIni.vProgFid.vHabilitarProgFid) and ((trim(ptipo) = 'REQ') or (trim(ptipo) = 'OS'))) then
     if ((pvaletroca = 'N') and (pvaleregaste = 'N')) then
     begin
@@ -24862,7 +24864,7 @@ begin
      	exit;
 
      vExisteVinculo := False;
-     
+
      buscas.Close;
      buscas.SQL.Text := ' SELECT COALESCE(COD_USUARIO, 0) COD_USUARIO FROM AGENDA ' +
         ' WHERE COD_AGENDA = :COD_AGENDA AND COD_EMPRESA = :COD_EMPRESA ';
@@ -25214,11 +25216,11 @@ begin
     Result := false;
 
     codigo := dataSet.FieldByName('NPED').AsString;
-    
+
     if not vDadosIni.PesqPros('VND249', 'SALVAR', 'REQ', 'PEDVENDA',
        codigo, buscas, true) then
       Exit;
-            
+
     if vFormasEnvio.idsitped_ec_old <> f_int('IDSITPED_EC')  then
     begin
       Amsg := SqlOpen('select '' - Status alterado de '' ||' +
@@ -25372,7 +25374,7 @@ begin
       ' and cod_empresa=' + vDadosIni.codEmpresa +
       ' and data_cad <= current_date - 1 ';
     buscas.ExecSQL;
-    
+
     buscas.Close;
     buscas.SQL.Text := 'delete from fotos ' +
       ' where codigo = ' + IntToStr(dataSet.FieldByName('NPED').AsInteger) +
@@ -25523,7 +25525,7 @@ begin
 
       if buscas.Transaction.InTransaction then
         buscas.Transaction.Commit;
-        
+
     finally
     	if ImageProd <> nil then
         ImageProd.Destroy;
@@ -25782,17 +25784,17 @@ begin
        Application.MessageBox(Pchar('O orçamento de número: '+inttostr(pNPED)+ ' que você está tentanto selecionar para mesclar está cancelado.'),'Atenção', +MB_ICONWARNING + MB_OK);
        if dtSetOrcTemp <> nil then
          if dtSetOrcTemp.Locate('NPED;TIPO;COD_EMPRESA', VarArrayOf([dataset.FieldByName('NPED').AsInteger, dataset.FieldByName('TIPO').AsString, dataset.FieldByName('COD_EMPRESA').AsInteger]), [loCaseInsensitive]) then
-           dtSetOrcTemp.delete;		 
+           dtSetOrcTemp.delete;
        Exit;
     end;
-    
+
     buscas.close;
     buscas.sql.text:= 'select first 1 pp.dav_origem,pp.tipo from pedvenda_prod pp where pp.dav_origem = ' + IntToStr(pDAV) +
       ' and pp.cod_empresa = ' + vDadosIni.codEmpresa + ' union '+
-      ' select first 1 ps.dav_origem,ps.tipo from pedvenda_serv ps where ps.dav_origem = ' + IntToStr(pDAV) + 
+      ' select first 1 ps.dav_origem,ps.tipo from pedvenda_serv ps where ps.dav_origem = ' + IntToStr(pDAV) +
       ' and ps.cod_empresa = ' + vDadosIni.codEmpresa + ' union '+
       ' select first 1 v.nped,v.tipo from pedvenda v where v.cod_orcamento = ' + inttostr(pNPED) + ' and v.cod_empresa = ' + vDadosIni.codEmpresa;
-    buscas.open; 
+    buscas.open;
     if not buscas.isempty then
     begin
       Application.MessageBox(Pchar('Já existe Ordem de Serviço ou Requisição para o orçamento ' + inttostr(pNPED)), 'Atenção', +MB_ICONWARNING + MB_OK);
@@ -25892,7 +25894,7 @@ begin
       vItProdTerc.dtSetIt.Edit;
       vItProdTerc.dtSetIt.FieldByName('SELEC').AsString := 'S';
       vItProdTerc.dtSetIt.Post;
-      
+
       vItProdTerc.dtSetIt.next;
     end;
   end;
@@ -26534,7 +26536,7 @@ begin
     buscas.Open;
 
     if buscas.FieldByName('cod_carga').AsInteger > 0 then
-    begin         
+    begin
       if vSing.vTipoVenda = 'REQ' then
         Application.MessageBox(Pchar('Requisição de Venda está vinculada em uma carga.' + chr(13) + 'Esta Requisição não pode ser mesclada.'), 'Atenção', +MB_ICONWARNING + MB_OK)
       else if vSing.vTipoVenda = 'OS' then
@@ -26598,7 +26600,7 @@ begin
     if not validaLimiteCredito then
     	Exit;
 
-    Result := True;    
+    Result := True;
   except on E: Exception do
     begin
       Result := False;
@@ -26906,7 +26908,7 @@ begin
 
     if not vCliente.limiteDeCreditoEstouradoFechamento(dataSet.FieldByName('VALOR_TOTAL').AsCurrency) then
     	Exit;
-      
+
     if not vDadosIni.PesqPros('VND048', 'PERMITIR',
     	dataSet.FieldByName('TIPO').AsString + ' - ' +
     	'CLIENTE:' + dataSet.FieldByName('COD_CLIENTE').AsString, 'PEDVENDA',
@@ -26914,7 +26916,7 @@ begin
       	Result := False
 		else if Application.MessageBox(pchar('Deseja continuar a venda?'), 'Confirmação', 0 + 4) = mrNo then
     		Result := False;
-      
+
   except on E: Exception do
     begin
       Result := False;
@@ -27383,7 +27385,7 @@ begin
       Result := '';
       Exit;
     end;
-    
+
     buscas.Close;
     buscas.SQL.Text := 'SELECT DISTINCT PS.COD_SERVICO, P.NUM_NFEEXT NUM_NFSE, P.NPED N_OS, P.COD_EMPRESA, C.NOME_CLIENTE, ' +
 		'P.VALOR_NFEXT VALOR_NFSE, P.DATA_NFEXT EMISSAO_NFSE, T.CNAE_SERV CNAE, T.CTISS, T.NFS_SERVICO, T.ALIQ_ISS, C.COD_CLIENTE, ' +
@@ -28381,7 +28383,7 @@ begin
     end;
   end;
 
-      
+
   if vTotProdTerc > 0 then
   begin
     if vDadosIni.vPedVnd.gerarContasApagarTotServ then
@@ -28413,7 +28415,7 @@ begin
       end;
     end;
   end;
-  
+
   Result := true;
 end;
 
@@ -28529,7 +28531,7 @@ begin
     begin
       result := false;
       exit;
-    end;               
+    end;
 
     //ADescSub  := RoundTo(vtot - dataSet.FieldByName('valor_total').AsFloat, -2);
     //caso o capo nf_ac_calctrib igual a S ou N entao os campos de frete, seguro, etc ficam ativados, sendo assim o acréscimo do total nao deve a ser considerado no calculo do desconto
@@ -28761,7 +28763,7 @@ begin
        FrmConfirmCancelamento.RadioGroup1.Items.Add('Deseja cancelar assim mesmo?');
        FrmConfirmCancelamento.RadioGroup1.Items.Add('Deseja cancelar somente os serviços?');
        FrmConfirmCancelamento.RadioGroup1.ItemIndex := 0;
-       FrmConfirmCancelamento.ShowHint := true;   
+       FrmConfirmCancelamento.ShowHint := true;
        if FrmConfirmCancelamento.ShowModal = mrOk then
        begin
          vCancelarDoc := FrmConfirmCancelamento.RadioGroup1.ItemIndex = 0;
@@ -28772,7 +28774,7 @@ begin
 	     begin
 	       Result := false;
          exit;
-	     end; 
+	     end;
      end;
 
      if (not vCancelarDoc) and (not vCancelarSomServ) then
@@ -28793,7 +28795,7 @@ begin
          if Application.MessageBox(Pchar('Ordem de Serviço ' + IntToStr(dataSet.FieldByName('NPED').AsInteger) +
            ' possui devolução(ões): ' + #13 + #13 + vMensagem + #13 + #13 + vtemp),
            'Confirmação', MB_ICONQUESTION + MB_YESNO + MB_DEFBUTTON2) = IDNO then
-		     begin 
+		     begin
 		       if (trim(pMensagem) <> 'CANCELAR') then
            begin
 		         result := false;
@@ -28814,7 +28816,7 @@ begin
          exit;
 	     end;
 
-     if vCancelarSomServ then 
+     if vCancelarSomServ then
      begin
         if not vDadosIni.PesqPros('VND246', 'PERMITIR', vSing.vTipoVenda + ' ' + IntToStr(vNumPedVenda),
          'PEDVENDA', '', buscas, True) then
@@ -29062,8 +29064,8 @@ end;
 procedure TPedVenda.verificarSalvamentoAutomatico(pTipV: boolean);
 begin
   if not (dataSet.State in [dsInsert, dsEdit]) then
-  	 exit; 
-      
+  	 exit;
+
   //Ativa o salvendo automatico do pedvenda ao salvar os itens (Pedido de Venda, Orçamento e Ordem de Servico)
   if (not vDadosIni.strEstaContidoEm(vDadosIni.vEmp.vAlmox, ['S2', 'S1'])) then
   begin
@@ -29347,7 +29349,7 @@ begin
       buscas.close;
       buscas.sql.text := 'select * from tipo_vendas  ' +
         ' where tipo = ' + QuotedStr(trim(vtipo)) +
-        ' and sigla = ' + QuotedStr(trim(vDadosIni.vProgFid.vTipoVendaReqTroca)) + 
+        ' and sigla = ' + QuotedStr(trim(vDadosIni.vProgFid.vTipoVendaReqTroca)) +
         ' order by ordemexibicao';
       buscas.open;
     end
@@ -29519,10 +29521,10 @@ begin
           if qrHelp.fint('result') <> 1 then
             raiseExceptionCreate(qrHelp.fstr('msg'))
           else
-          begin   
+          begin
             dataSet.Refresh;
             vItProd.dataSet.Refresh;
-            if vItServ.dataSet.Active then            
+            if vItServ.dataSet.Active then
               vItServ.dataSet.Refresh;
             dataSet.Edit;
           end;
@@ -29632,7 +29634,7 @@ begin
   end
   else
   	vTipo:= trim(pTipoMesclagem);
-    
+
   if vDadosIni.vusardtvervnd <> '' then
   begin
     buscas.close;
@@ -30435,7 +30437,7 @@ begin
       vRVnd.vCtrlSelTmp.Tag := 1;
     except
     end;
-    
+
     _SimularValoresComDesconto(TFrmCadPedVenda(FrmCadPed).label201);
     _validaDescontoRegraVND(TFrmCadPedVenda(FrmCadPed).ckListaTodasPoliticas.Checked);
 
@@ -30452,7 +30454,7 @@ begin
 //				dataSet.FieldByName('NPED').AsString, buscas, true) then
 //					result:=false;
 //    end;
-    
+
     if result then
       dataset.FieldByName('REGRAS_DESCONTOS').AsString := FRegrasDescontos;
 
@@ -30546,7 +30548,7 @@ begin
   try
   	ConfigPoliticaPag := TConfig_sistema_class.getConf('ped_vnd_definir_politica_pagamento', buscas, vDadosIni.cod_empresa);
   	vUsarControlesVenda := UpperCase(ConfigPoliticaPag.ReadString('CONTROLE', 'Usar'));
-    
+
     if vUsarControlesVenda <> 'S' then
       Exit;
 
@@ -31131,7 +31133,7 @@ begin
       vSing.vValorAcrescimoProd := 0;
       vSing.vValorDescontoProd := 0;
       vSing.vValorAcrescimoServ := 0;
-      vSing.vValorDescontoServ := 0; 
+      vSing.vValorDescontoServ := 0;
       vSing.vValorTotalBruto := 0;
       vSing.vValorRateioDesconto := 0;
       vSing.vValorRateioAcrescimo := 0;
@@ -31943,11 +31945,11 @@ begin
 
         vItProd.dataSet.Next;
       end;
-      
+
       vDadosIni.fechaStatusProcessamento;
       calculaDescontoAcrescimo;
       Result := true;
-      
+
     except
       on e: exception do
       begin
@@ -31983,7 +31985,7 @@ begin
   recalcularPrecoItensPelaCondicaoPagamento;
   dataSet.Post;
   dataSet.ApplyUpdates(-1);
-  if vItServ.dataSet.Active then  
+  if vItServ.dataSet.Active then
     vItServ.dataSet.ApplyUpdates(-1);
   if vItProd.dataSet.Active then
     vItProd.dataSet.ApplyUpdates(-1);
@@ -32048,7 +32050,7 @@ begin
     begin
       dtSetOrcTemp.Edit;
       dtSetOrcTemp.FieldByName('SEL').AsVariant := null;
-    end  
+    end
     else begin
       dtSetOrcTemp.first;
       while not dtSetOrcTemp.eof do
@@ -32069,8 +32071,8 @@ begin
           dtSetOrcTemp.Edit;
           dtSetOrcTemp.FieldByName('SEL').AsString := 'S';
         end;
-      end;	  
-    end;  
+      end;
+    end;
     if dtSetOrcTemp.state = dsEdit then
       dtSetOrcTemp.Post;
     result:=true;
@@ -32346,7 +32348,7 @@ begin
         pLabel.Caption := pLabel.Caption +
       						    'Desconto apurado de serv: ' + Format('%0.2f', [0.00]) + '%' + chr(13);
     end;
-    
+
     if vSing.vValorDesconto > 0 then
     	pLabel.Caption := pLabel.Caption +
                   	vDadosIni.IfThen(vSing.vTipoVenda = 'REQ',
@@ -33097,7 +33099,7 @@ procedure TPedVenda.FormShowCrpe(Sender: TObject);
 begin
 	try
     Screen.Cursor := crHourGlass;
-    
+
 		obCrystal.Execute;
   finally
     Screen.Cursor := crDefault;
@@ -33525,7 +33527,7 @@ begin
   if Assigned(dtSetTemp) then
   begin
   	vSeqId := 0;
-    
+
     dtSetTemp.Close;
     dtSetTemp.CommandText := ' SELECT * FROM PEDVENDA_SERV_TERC ' +
       ' WHERE NPED = ' + inttostr(nPed) +
@@ -33684,7 +33686,7 @@ begin
     end;
     vTemp := 'Deseja apagar o serviço de terceiro?';
     if FOwner.CancelarVariosItens then
-    	vTemp := 'Deseja apagar os serviços de terceiro selecionados?';    
+    	vTemp := 'Deseja apagar os serviços de terceiro selecionados?';
     if Application.MessageBox(pchar(vTemp), 'Confirmação',
       MB_ICONQUESTION + MB_YESNO) = IDYES then
     begin
@@ -33905,7 +33907,7 @@ begin
       dataSet.FieldByName('vlcusto').AsFloat := 0;
     if dataSet.FieldByName('cod_fornecedor').AsFloat < 0 then
       dataSet.FieldByName('cod_fornecedor').AsFloat := 0;
-      
+
     if dataSet.FieldByName('descr_servt').AsString = '' then
       raiseExceptioncreate('Descrição precisa ser preenchida', 'DBEdit66');
     if dataSet.FieldByName('vl_servt').AsString = '' then
@@ -33936,7 +33938,7 @@ begin
         dtSetTemp.Next;
       end;
     end;
-    
+
     Result := inherited post;
 
     atualizarDtSetTemp(acao);
@@ -34655,7 +34657,7 @@ begin
    else if FOwner.getTipoVenda = 'OS' then
       vProcesso := 'VND230'
    else
-   	vProcesso := 'VND231';   
+   	vProcesso := 'VND231';
 
    if not vDadosIni.PesqPros(vProcesso, 'ADICIONAR QTDE AO ITEM',
      dataSet.FieldByName('TIPO').AsString +
@@ -37142,7 +37144,7 @@ begin
 
   if dataSet.FieldByName('STATUS').AsString = 'CANCELADO' then
  	exit;
-   
+
   dataSet.Edit;
   dataSet.FieldByName('SEL').AsString := 'N';
   dataSet.Post;
@@ -37256,7 +37258,7 @@ var
 
   procedure InserirHistorico;
   var
-    devit: TPedvenda_prod_cond_dev_class;    
+    devit: TPedvenda_prod_cond_dev_class;
   begin
     devit := TPedvenda_prod_cond_dev_class.Create;
     devit.nped := fint('nped');
@@ -37277,7 +37279,7 @@ begin
     qtdItensDevTemp := 0;
     unidadeTemp := '';
     unidadeConvTemp := '';
-    
+
     TFrmCadPedVenda(FOwner.FrmCadPed).ComboBoxDevolucaoUn.Clear;
 
     dtSet.Filtered := false;
@@ -37292,7 +37294,7 @@ begin
     begin
     	if trim(unidadeTemp) = '' then
     		unidadeTemp := UpperCase(trim(dtSet.FieldByName('UNIDADE').AsString));
-        
+
     	if trim(dtSet.FieldByName('UNIDADE').AsString) <> '' then
       	if TFrmCadPedVenda(FOwner.FrmCadPed).ComboBoxDevolucaoUn.Items.IndexOf(UpperCase(trim(dtSet.FieldByName('UNIDADE').AsString))) = -1 then
       		TFrmCadPedVenda(FOwner.FrmCadPed).ComboBoxDevolucaoUn.Items.Add(UpperCase(trim(dtSet.FieldByName('UNIDADE').AsString)));
@@ -37386,7 +37388,7 @@ begin
     vcfop := -1;
     if not buscas.IsEmpty then
       vcfop := buscas.FieldByName('codigo_nop').AsFloat - 1;
-     
+
 
     dataSet.Filtered := false;
     dataSet.Filter := ' GRUPO_PROD = ' + inttostr(vCodGrupoDev) +
@@ -37566,7 +37568,7 @@ begin
           	dataSet.FieldByName('QUANT_ITEM_DEV_CONV').AsFloat := RoundTo(dataSet.FieldByName('QUANT_ITEM_DEV').AsFloat, - 4);
           end;
         end;
-        
+
         dataSet.FieldByName('VLTOT_PED_ITEM').AsCurrency := vDadosIni.StrToFloatFormat(
         	(dataSet.FieldByName('VLUN_PED_ITEM').AsCurrency *
           	dataSet.FieldByName('QUANT_PED_ITEM').AsFloat), 2);
@@ -37639,7 +37641,7 @@ begin
 
   if dataSet.FieldByName('STATUS').AsString = 'CANCELADO' then
  	exit;
-   
+
   dataSet.Edit;
   if dataSet.FieldByName('SEL').AsString = 'S' then
     dataSet.FieldByName('SEL').AsString := ''
@@ -37655,7 +37657,7 @@ begin
 
   if dataSet.FieldByName('STATUS').AsString = 'CANCELADO' then
  	exit;
-     
+
   dataSet.Edit;
   dataSet.FieldByName('SEL').AsString := 'S';
   dataSet.Post;
@@ -38355,7 +38357,7 @@ begin
   nCodVendedorKit := -1;
   vInsercaoKit := false;
   nCodTecnicoMecanico := -1;
-  
+
 //  dtSet.Free;
 //  dtSet := nil;
 //  dtSet := TClientDataSet(pDtm.cdsItemProdTemp);
@@ -39072,7 +39074,7 @@ begin
     dtSet.FieldByName('UNIDADE_CONV').AsString := UpperCase(trim(dataSet.FieldByName('UNIDADE_CONV').AsString));
     dtSet.FieldByName('OPERACAO_CONV').AsString := dataSet.FieldByName('OPERACAO_CONV').AsString;
     dtSet.FieldByName('FATOR_CONV').AsFloat := dataSet.FieldByName('FATOR_CONV').AsFloat;
-    
+
     dtSet.Post;
   end
   else
@@ -39408,7 +39410,7 @@ begin
       if dataSet.FieldByName('QUANT_PED_ITEM_CONV').AsFloat > 0 then
         dataSet.FieldByName('VLUN_PED_ITEM_CONV_LIQ').AsFloat := RoundTo(
           dataSet.FieldByName('VLTOT_PED_ITEM_LIQ').AsFloat / dataSet.FieldByName('QUANT_PED_ITEM_CONV').AsFloat, - StrToInt(vSing.vCasasDecimais));
- 
+
 
       Result := inherited post;
 
@@ -39610,7 +39612,7 @@ begin
     begin
       dataSet.FieldByName('vlun_ped_item_conv').AsCurrency := RoundTo(
       	valor, - StrToInt(vSing.vCasasDecimais));
-        
+
       if dataSet.FieldByName('operacao_conv').AsString = 'M' then
       begin
         dataSet.FieldByName('vlun_ped_item_conv').AsFloat := RoundTo(
@@ -40258,7 +40260,7 @@ begin
   //        vTemp := vTemp - buscas.FieldByName('soma1').AsFloat;
         end;
       end;
-    end;      
+    end;
     SqlOpen(' select sum(coalesce(pi.quantidade_utilizada,0) + coalesce(pi.quantidade_perda,0)) as pendecia from producao pd ' +
     				' inner join producao_item_indice pi on pd.cod_producao = pi.cod_producao and pd.cod_empresa = pi.cod_empresa ' +
             ' where pi.grupo_prod = %d ' +
@@ -42002,7 +42004,7 @@ begin
         begin
         	dataSet.FieldByName('VLUN_PED_ITEM').AsCurrency := vDadosIni.StrToFloatFormat(vValorUnOrig, 2);
           dataSet.FieldByName('TABPRATICADA').AsString := pTABPRATICADA;
-          
+
           if pTABPRATICADA = 'Q' then
           	dataSet.FieldByName('PRECOPORQTDE').AsString := 'S';
 
@@ -42962,7 +42964,7 @@ begin
         Result := false;
         exit;
       end;
-      
+
     if vSing.vTipoVenda = 'OS' then
     begin
       if FOwner.CancelarVariosItens then
@@ -43838,7 +43840,7 @@ begin
         ' where cod_servico = ' + IntToStr(dtSet.FieldByName('COD_SERVICO').AsInteger);
       buscas.Open;
       buscas.FetchAll;
-      
+
       vTmoServicos := vTmoServicos + buscas.FieldByName('TMO').AsFloat;
     end;
     dtSet.Next;
@@ -43927,8 +43929,8 @@ begin
         end;
         FOwner.vItProd.dataSet.post;
         FOwner.vItProd.dataSet.Next;
-      end;      
-    finally      
+      end;
+    finally
       FOwner.vItProd.dataSet.Filtered := false;
       FOwner.vItProd.IndexFieldNames := vIndex;
       FOwner.vItProd.dataSet.First;
@@ -43968,7 +43970,7 @@ begin
 
   if dataSet.FieldByName('STATUS').AsString = 'CANCELADO' then
  	exit;
-       
+
   dataSet.Edit;
   dataSet.FieldByName('SEL').AsString := 'N';
   dataSet.Post;
@@ -44023,7 +44025,7 @@ begin
 
   if dataSet.FieldByName('STATUS').AsString = 'CANCELADO' then
 	 	exit;
-   
+
   dataSet.Edit;
   dataSet.FieldByName('SEL').AsString := 'S';
   dataSet.Post;
@@ -44245,7 +44247,7 @@ begin
   if Assigned(dtSetTemp) then
   begin
   	vSeqId := 0;
-    
+
     dtSetTemp.Close;
     dtSetTemp.CommandText := ' SELECT * FROM PEDVENDA_PROD_TERC ' +
       ' WHERE NPED = ' + inttostr(nPed) +
@@ -44686,7 +44688,7 @@ begin
       dataSet.FieldByName('vlcusto_tot').AsFloat := 0;
     if dataSet.FieldByName('cod_fornecedor').AsFloat < 0 then
       dataSet.FieldByName('cod_fornecedor').AsFloat := 0;
-          
+
     if trim(dataSet.FieldByName('COD_VENDEDOR').AsString) = '' then
       raiseExceptioncreate('Vendedor não informado', 'DBEdit74');
     if trim(dataSet.FieldByName('DESCRICAO').AsString) = '' then
@@ -46833,7 +46835,7 @@ end;
 constructor TProdSimilarPed.create(AOwner: TPedVenda; pDtm: TDtmPedVenda);
 begin
 	FOwner := AOwner;
-  
+
   DataSet := TClientDataSet(pDtm.cdsProdSim);
   transacao := TIBTransaction(pDtm.IBTransPedVenda);
   Buscas := TIBQuery(pDtm.qrBuscas);
@@ -47362,7 +47364,7 @@ var
 begin
   try
   	Result := False;
-    
+
   	vExisteCtrlPadrao := _existeControlesPadrao;
 
     vSql2 :='';
@@ -47370,7 +47372,7 @@ begin
         ' WHERE CXENT = ''S'' ' +
         ' AND ATIVO = 1 ' +
         ' AND CODIGO_EMP = ' + vDadosIni.codEmpresa;
-        
+
     if Trim(pControlesCliente) <> '' then
       vSql2 := vSql2 + ' AND CODIGO_CTRL IN ' + pControlesCliente
     else if (vExisteCtrlPadrao) and (Trim(pControlesCliente) = '') then
@@ -47389,7 +47391,7 @@ begin
         ' AND CODIGO_EMP = ' + vDadosIni.codEmpresa;
 
       vSql4 := vSql4 + ' AND COALESCE(FP_PADRAO_CL, ''N'') = ''T'' ';
-      
+
       if vDadosIni.vEmp.vFinanceiroUnificado then
 		  	vSql4 := vSql4 + ' AND (COALESCE(CONTROLE_VISIVEL, ''S'') = ''S'') ';
     end;
@@ -47420,7 +47422,7 @@ begin
 
   if pControle <> 0 then
     buscas.SQL.Text := buscas.SQL.Text + ' AND CODIGO_CTRL = ' + IntToStr(pControle);
-    
+
   if Trim(pControlesCliente) <> '' then
     buscas.SQL.Text := buscas.SQL.Text + ' AND CODIGO_CTRL IN ' + pControlesCliente
   else if (vExisteCtrlPadrao) and (Trim(pControlesCliente) = '') then
@@ -47499,7 +47501,7 @@ var
 begin
   try
   	Result := False;
-    
+
     vSql2 := '';
     vSql3 := '';
     vSql4 := '';
@@ -47816,7 +47818,7 @@ begin
                 'CLIENTE: ' + vDadosIni.getCampoPipe(vListaNumPedLimite[I], 2), 'PEDVENDA',
                 vDadosIni.getCampoPipe(vListaNumPedLimite[I], 3), buscas);
             end;
-            
+
             vDadosIni.GravaAuditoria('VND048', 'PERMITIR', 'SUCESSO', 'PEDVENDA', '', buscas);
           end;
 
@@ -48134,7 +48136,7 @@ begin
     while not dataSet.Eof do
     begin
       dataSet.Edit;
-      if not pMarcar then      
+      if not pMarcar then
         dataSet.FieldByName('SEL').AsString := ''
       else
         dataSet.FieldByName('SEL').AsString := 'S';
@@ -48546,7 +48548,7 @@ begin
         Exit;
       end;
     end;
-    
+
     vPedVenda.abrePedVenda(vPedVenda.dataSet.FieldByName('NPED').AsInteger);
     vPedVenda.confirmarVenda(False, True);
 
@@ -48587,15 +48589,15 @@ function TConfirmaVenda.fechaConferenciaCega(pNPED, pCodConferencia: integer; pT
 begin
   try
   	Result := False;
-    
+
 		vDadosIni.informarSituacaoPedido(pNPED, pTipo, 'EXPEDICAO', 'Finalizado', '', buscas, False, False, False);
-    
+
     if not(vDadosIni.mudarStatusSeparacao(pNPED, pTipo, cConferido, buscas)) then
     	Exit;
 
     if not(updateConferencia(pCodConferencia)) then
     	Exit;
-    
+
   	Result := True;
   except on E: Exception do
   	Result := False;
@@ -49383,7 +49385,7 @@ begin
 end;
 
 function TClientesPed_dest.cliente_ped: TVw_clientes_dest_class;
-begin            
+begin
   Result := TVw_clientes_dest_class.Create;
   if (not dataSet.Active) or
     (f_int('cod_cliente') <> FOwner.f_int('cod_cliente')) or
@@ -49464,7 +49466,7 @@ begin
   begin
     FOwner.dataSet.FieldByName('dest_seqid').AsInteger := f_int('dest_seqid');
     if FOwner.f_int('dest_seqid') = FOwner.f_int('dest_seqid_entrg') then
-      FOwner.dataSet.FieldByName('dest_seqid_entrg').Value := Null;    
+      FOwner.dataSet.FieldByName('dest_seqid_entrg').Value := Null;
     Result := True;
   end;
 end;
@@ -49572,14 +49574,69 @@ end;
 
 { TFaturamento_Group }
 
+procedure TFaturamento_Group.limpar_tributos_calculados_sem_itens;
+var
+  ListaLimpa: THw_erro_classList;
+begin
+  if (FOwner.f_float('NF_AC_IPI') = 0) and
+    (FOwner.f_float('NF_AC_ICMSST') = 0) and
+    (FOwner.f_float('NF_AC_FCPST') = 0) and
+    (FOwner.f_float('NF_AC_IMPOSTO_II') = 0) and
+    (FOwner.f_float('NF_AC_VICMDESON') = 0) and
+    (FOwner.f_float('NF_AC_IBS') = 0) and
+    (FOwner.f_float('NF_AC_CBS') = 0) and
+    (FOwner.f_float('NF_AC_IS') = 0) and
+    (FOwner.f_float('NF_DC_VICMDESON') = 0) and
+    (not Assigned(Fped)) and
+    (not Assigned(Fnf)) then
+    Exit;
+
+  if Assigned(Ffat) then
+  begin
+    THw_faturamento(Ffat).pedidos.Clear;
+    THw_faturamento(Ffat).notas.Clear;
+    THw_faturamento(Ffat).erros.Clear;
+  end;
+  Fped := nil;
+  Fnf  := nil;
+
+  if FOwner.dataSet.State in [dsEdit, dsInsert] then
+  begin
+    with FOwner.dataSet do
+    begin
+      FieldByName('NF_AC_IPI').AsFloat        := 0;
+      FieldByName('NF_AC_ICMSST').AsFloat     := 0;
+      FieldByName('NF_AC_FCPST').AsFloat      := 0;
+      FieldByName('NF_AC_IMPOSTO_II').AsFloat := 0;
+      FieldByName('NF_AC_VICMDESON').AsFloat  := 0;
+      FieldByName('NF_AC_IBS').AsFloat        := 0;
+      FieldByName('NF_AC_CBS').AsFloat        := 0;
+      FieldByName('NF_AC_IS').AsFloat         := 0;
+      FieldByName('ACRESCIMO').AsFloat        := FOwner.f_float('NF_AC_SEGURO') +
+                                                FOwner.f_float('NF_AC_OUTRAS') +
+                                                FOwner.f_float('NF_AC_FRETE');
+      FieldByName('ACRESC_P_PROD').AsFloat    := 0;
+      FieldByName('NF_DC_VICMDESON').AsFloat  := 0;
+      FieldByName('DESCONTO').AsFloat         := FOwner.f_float('NF_DC_DESCONTO');
+    end;
+  end;
+
+  if Assigned(FOwner.onCalcValoresNF) then
+  begin
+    ListaLimpa := THw_erro_classList.Create;
+    try
+      FOwner.onCalcValoresNF(ListaLimpa);
+    finally
+      FreeAndNil(ListaLimpa);
+    end;
+  end;
+end;
+
 procedure TFaturamento_Group.calcular_valores_nf;
 var
   I: Integer;
   Alog: THw_faturamento;
 begin
-  if (FOwner.vItProd.dataSet.IsEmpty) then
-    Exit;
-
   if FOwner.f_str('nf_ac_calctrib') <> 'S' then
   begin
     zerar_valores_nf;
@@ -49592,6 +49649,13 @@ begin
   vDadosIni.abreStatusProcessamento('Calculando valores da NF', 'Aguarde enquanto o sistema está processando');
   try
     FOwner.vItProd.prepare_loop('status <> ''CANCELADO'' or status is null or status = ''''');
+
+    if FOwner.vItProd.dataSet.IsEmpty then
+    begin
+      limpar_tributos_calculados_sem_itens();
+      FOwner.calculaDescontoAcrescimo();
+      Exit;
+    end;
 
     if (not Assigned(Fped)) or (not Assigned(Fnf)) then
     begin
@@ -49660,10 +49724,13 @@ begin
       FieldByName('NF_AC_ICMSST').AsFloat     := THw_notafiscal_class(Fnf).valor_icmsub;
       FieldByName('NF_AC_FCPST').AsFloat      := THw_notafiscal_class(Fnf).fcp_vfcpst;
       FieldByName('NF_AC_IMPOSTO_II').AsFloat := THw_notafiscal_class(Fnf).valor_ii;
+      FieldByName('NF_AC_IBS').AsFloat        := THw_notafiscal_class(Fnf).valor_ibs_por_fora;
+      FieldByName('NF_AC_CBS').AsFloat        := THw_notafiscal_class(Fnf).valor_cbs_por_fora;
+      FieldByName('NF_AC_IS').AsFloat         := THw_notafiscal_class(Fnf).valor_is_por_fora;
       FieldByName('NF_DC_VICMDESON').AsFloat  := THw_notafiscal_class(Fnf).vicmdeson + THw_notafiscal_class(Fnf).vpisdeson + THw_notafiscal_class(Fnf).vcofinsdeson;
       FieldByName('NF_AC_VICMDESON').AsFloat  := 0;
       for I := 0 to Pred(THw_notafiscal_class(Fnf).itens.Count) do with THw_notafiscal_class(Fnf).itens.Items[I] do
-        FieldByName('NF_AC_VICMDESON').AsFloat  := FieldByName('NF_AC_VICMDESON').AsFloat  + dadosDeson.valor_adicional_custeio;
+        FieldByName('NF_AC_VICMDESON').AsFloat  := FieldByName('NF_AC_VICMDESON').AsFloat  + RoundTo(dadosDeson.valor_adicional_custeio, -2);
 
       FieldByName('ACRESCIMO').AsFloat := FOwner.f_float('NF_AC_SEGURO') +
                                           FOwner.f_float('NF_AC_OUTRAS') +
@@ -49672,7 +49739,10 @@ begin
                                           FOwner.f_float('NF_AC_ICMSST') +
                                           FOwner.f_float('NF_AC_FCPST') +
                                           FOwner.f_float('NF_AC_IMPOSTO_II') +
-                                          FOwner.f_float('NF_AC_VICMDESON');
+                                          FOwner.f_float('NF_AC_VICMDESON') +
+                                          FOwner.f_float('NF_AC_IBS') +
+                                          FOwner.f_float('NF_AC_CBS') +
+                                          FOwner.f_float('NF_AC_IS');
       FieldByName('ACRESC_P_PROD').AsFloat := 0;
 
       FieldByName('DESCONTO').AsFloat    := FOwner.f_float('NF_DC_DESCONTO') + FOwner.f_float('NF_DC_VICMDESON');
@@ -49684,7 +49754,7 @@ begin
           if FOwner.vItProd.dataSet.FieldByName('nitem').AsInteger = nitem_ped then
           begin
             FOwner.vItProd.dataSet.Edit;
-            FOwner.vItProd.dataSet.FieldByName('vl_desp_nf').AsFloat := valor_ipi + valor_icmsub + fcp_vfcpst + valor_ii + dadosDeson.valor_adicional_custeio;
+            FOwner.vItProd.dataSet.FieldByName('vl_desp_nf').AsFloat := valor_tributos_por_fora_pedido;
             FOwner.vItProd.dataSet.FieldByName('nf_dc_despnf').AsFloat := vicmdeson + vpisdeson + vcofinsdeson;
             FOwner.vItProd.dataSet.FieldByName('nf_ac_des_emb').AsFloat := dadosDeson.valor_adicional_custeio;
             FOwner.vItProd.dataSet.Post;
@@ -49696,7 +49766,7 @@ begin
       Alog.logs_elapsed_time('pedvendaacrescimo');
 
       FOwner.calculaDescontoAcrescimo;
-      
+
       Alog.logs_elapsed_time('pedvendacalculadescac');
     end;
 
@@ -49719,19 +49789,22 @@ var
   I: Integer;
   Alog: THw_faturamento;
 begin
-  if (FOwner.vItProd.dataSet.IsEmpty) then
-    Exit;
-
   if FOwner.f_str('nf_ac_calctrib') <> 'S' then
     Exit;
 
   Alog := THw_faturamento.Create;
   Alog.logs_sl('-- calcular_valores_nf_atualizar start', 'calcnf');
 
-
   vDadosIni.abreStatusProcessamento('Calculando valores da NF', 'Aguarde enquanto o sistema está processando');
   try
     FOwner.vItProd.prepare_loop('status <> ''CANCELADO'' or status is null or status = ''''');
+
+    if FOwner.vItProd.dataSet.IsEmpty then
+    begin
+      limpar_tributos_calculados_sem_itens();
+      FOwner.calculaDescontoAcrescimo();
+      Exit;
+    end;
 
     if (not Assigned(Fped)) or (not Assigned(Fnf)) then
     begin
@@ -49768,7 +49841,6 @@ begin
       totais_somar;
     end;
 
-
     if THw_faturamento(Ffat).erros.Count > 0 then
     begin
       FOwner.dataSet.FieldByName('nf_ac_calctrib').AsString := 'N';
@@ -49788,10 +49860,13 @@ begin
       FieldByName('NF_AC_ICMSST').AsFloat     := THw_notafiscal_class(Fnf).valor_icmsub;
       FieldByName('NF_AC_FCPST').AsFloat      := THw_notafiscal_class(Fnf).fcp_vfcpst;
       FieldByName('NF_AC_IMPOSTO_II').AsFloat := THw_notafiscal_class(Fnf).valor_ii;
+      FieldByName('NF_AC_IBS').AsFloat        := THw_notafiscal_class(Fnf).valor_ibs_por_fora;
+      FieldByName('NF_AC_CBS').AsFloat        := THw_notafiscal_class(Fnf).valor_cbs_por_fora;
+      FieldByName('NF_AC_IS').AsFloat         := THw_notafiscal_class(Fnf).valor_is_por_fora;
       FieldByName('NF_DC_VICMDESON').AsFloat  := THw_notafiscal_class(Fnf).vicmdeson + THw_notafiscal_class(Fnf).vpisdeson + THw_notafiscal_class(Fnf).vcofinsdeson;
       FieldByName('NF_AC_VICMDESON').AsFloat  := 0;
       for I := 0 to Pred(THw_notafiscal_class(Fnf).itens.Count) do with THw_notafiscal_class(Fnf).itens.Items[I] do
-        FieldByName('NF_AC_VICMDESON').AsFloat  := FieldByName('NF_AC_VICMDESON').AsFloat  + dadosDeson.valor_adicional_custeio;
+        FieldByName('NF_AC_VICMDESON').AsFloat  := FieldByName('NF_AC_VICMDESON').AsFloat  + RoundTo(dadosDeson.valor_adicional_custeio, -2);
 
       FieldByName('ACRESCIMO').AsFloat := FOwner.f_float('NF_AC_SEGURO') +
                                           FOwner.f_float('NF_AC_OUTRAS') +
@@ -49800,7 +49875,10 @@ begin
                                           FOwner.f_float('NF_AC_ICMSST') +
                                           FOwner.f_float('NF_AC_FCPST') +
                                           FOwner.f_float('NF_AC_IMPOSTO_II') +
-                                          FOwner.f_float('NF_AC_VICMDESON');
+                                          FOwner.f_float('NF_AC_VICMDESON') +
+                                          FOwner.f_float('NF_AC_IBS') +
+                                          FOwner.f_float('NF_AC_CBS') +
+                                          FOwner.f_float('NF_AC_IS');
       FieldByName('ACRESC_P_PROD').AsFloat := 0;
 
       FieldByName('DESCONTO').AsFloat    := FOwner.f_float('NF_DC_DESCONTO') + FOwner.f_float('NF_DC_VICMDESON');
@@ -49812,7 +49890,7 @@ begin
           if FOwner.vItProd.dataSet.FieldByName('nitem').AsInteger = nitem_ped then
           begin
             FOwner.vItProd.dataSet.Edit;
-            FOwner.vItProd.dataSet.FieldByName('vl_desp_nf').AsFloat   := valor_ipi + valor_icmsub + fcp_vfcpst + valor_ii + dadosDeson.valor_adicional_custeio;
+            FOwner.vItProd.dataSet.FieldByName('vl_desp_nf').AsFloat   := valor_tributos_por_fora_pedido;
             FOwner.vItProd.dataSet.FieldByName('nf_dc_despnf').AsFloat := vicmdeson + vpisdeson + vcofinsdeson;
             FOwner.vItProd.dataSet.FieldByName('nf_ac_des_emb').AsFloat := dadosDeson.valor_adicional_custeio;
             FOwner.vItProd.dataSet.Post;
@@ -49824,7 +49902,7 @@ begin
       Alog.logs_elapsed_time('pedvendaacrescimo');
 
       FOwner.calculaDescontoAcrescimo;
-      
+
       Alog.logs_elapsed_time('pedvendacalculadescac');
     end;
 
@@ -49837,7 +49915,7 @@ begin
   finally
     FOwner.vItProd.prepare_loop_done;
     if Assigned(Alog) then
-    	FreeAndNil(Alog);    
+    	FreeAndNil(Alog);
     vDadosIni.fechaStatusProcessamento;
   end;
 end;
@@ -49871,6 +49949,9 @@ begin
       FieldByName('NF_AC_FCPST').AsFloat      := 0;
       FieldByName('NF_AC_IMPOSTO_II').AsFloat := 0;
       FieldByName('NF_AC_VICMDESON').AsFloat  := 0;
+      FieldByName('NF_AC_IBS').AsFloat        := 0;
+      FieldByName('NF_AC_CBS').AsFloat        := 0;
+      FieldByName('NF_AC_IS').AsFloat         := 0;
       FieldByName('ACRESCIMO').AsFloat        := FOwner.f_float('NF_AC_SEGURO') +
                                                  FOwner.f_float('NF_AC_OUTRAS') +
                                                  FOwner.f_float('NF_AC_FRETE');
@@ -49935,7 +50016,7 @@ begin
     dataSet.Close;
 
   CreateDbComponents(dtmAtivo.bancoHw);
-  
+
   ConfigFields( FieldsConfigFactory
     .Create()
     .Add('data_fech'               , 'Data'                                    )
@@ -50160,7 +50241,7 @@ begin
     Get_confAtiva;
 
   if Assigned(Fconf) then
-    if Fconf.value1_f = 1 then    
+    if Fconf.value1_f = 1 then
       Result := vDadosIni.GetIni('Conf', 'VerPrecosNaInclusaoNormal', 'N', Fconf.value1_b) = 'S';
 end;
 
@@ -50275,7 +50356,7 @@ begin
       frmComissaoPorVenda.EditHwPercVend.AsValue := vComissaoVend.dataSet.FieldByName('perc_comissao_vend').AsFloat;
       frmComissaoPorVenda.EditHwVlVend.AsValue := vComissaoVend.dataSet.FieldByName('vl_comissao_vend').AsFloat;
       frmComissaoPorVenda.EditHwVlProdVend.AsValue := vComissaoVend.dataSet.FieldByName('valor_total').AsFloat;
-                       
+
       frmComissaoPorVenda.EditHwPercVend.Enabled := vComissaoVend.dataSet.FieldByName('vl_comissao_vend').AsFloat <= 0;
       frmComissaoPorVenda.EditHwVlVend.Enabled := vComissaoVend.dataSet.FieldByName('vl_comissao_vend').AsFloat <= 0;
       frmComissaoPorVenda.BitBtn1.Enabled := vComissaoVend.dataSet.FieldByName('vl_comissao_vend').AsFloat <= 0;
@@ -50311,7 +50392,7 @@ begin
 //    frmComissaoPorVenda.EditHwVlProdPart.TabOrder := 1;
 //    frmComissaoPorVenda.EditHwPercPart.TabOrder := 2;
 //    frmComissaoPorVenda.EditHwVlPart.TabOrder := 3;
-    
+
     if not (dataSet.State in [dsInsert, dsEdit]) then
       dataSet.Edit;
     if not vDadosIni.abreForm('Comissão', frmComissaoPorVenda.PanelComissaoPorVenda, [ofBISystemMenuOff, ofAutoSize, ofEscapeExit, ofAutoScroll, ofAlignAllClientWinCtrl]) then
@@ -50352,7 +50433,7 @@ begin
 //       if Assigned(vPedvendaItProd_comiss_class) then
 //         FreeAndNil(vPedvendaItProd_comiss_class);
 //       dataSet.Cancel;
-//       dataSet.RefreshRecord;  
+//       dataSet.RefreshRecord;
 //    end;
 
   except on E: Exception do
@@ -50599,7 +50680,7 @@ destructor TComissaoPorVenda.Destroy;
 begin
   vItensComissaoPorVenda.Free;
   vItensComissaoPorVenda := nil;
-  
+
   inherited;
 end;
 
@@ -50612,7 +50693,7 @@ var
 begin
   vIncVlVnd := 0;
   vIncVlPart := 0;
-  
+
   if not vDadosIni.vPedVnd.comissaoPorVenda then
     exit;
 
@@ -50730,7 +50811,7 @@ begin
 //  begin
 //    Fvl_comissao_vend := Fvl_comissao_vend +
 //    	ADataSetVend.ADataSet.FieldByName('VALOR_TOTAL').AsFloat);
-//      
+//
 //    ADataSetVend.Next;
 //  end;
 
@@ -50808,7 +50889,7 @@ begin
           Fperc_comissao_vend := 0;
           Fvl_comissao_vend := 0;
         end;
-        
+
         if (vDadosIni.vPedVnd.habPartipante) and (Fperc_prod_participante > 0) and (FatualizarPart) then
         begin
           Fperc_comissao_vend1 := Fperc_prod_participante;

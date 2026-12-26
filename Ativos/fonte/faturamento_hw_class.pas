@@ -316,6 +316,13 @@ type
     function frete_strto_operacao_frete: NF_operacaoFrete;
     function frete_usar_na_base_icms: Boolean;
     function operacao_interestadual_com_partilha_icms: Boolean;
+    function PodeComporTributosRtcPorFora: Boolean;
+  protected
+    function GetValorIbsPorFora: Double; virtual;
+    function GetValorCbsPorFora: Double; virtual;
+    function GetValorIsPorFora: Double; virtual;
+    function GetValorTributosRtcPorFora: Double; virtual;
+    function GetValorTributosPorForaPedido: Double; virtual;
   public
     constructor Create(AOwnerNF: THw_notafiscal_class);
     destructor Destroy; override;
@@ -374,6 +381,11 @@ type
     property calcRetTribActive   : Boolean                         read FcalcRetTribActive    write FcalcRetTribActive;
     property manterRateio        : Boolean                         read FmanterRateio         write FmanterRateio;
     property tributosRTC         : TributoDFeContextEtd            read FtributosRTC          write SetTributosRTC;
+    property valor_ibs_por_fora            : Double                read GetValorIbsPorFora;
+    property valor_cbs_por_fora            : Double                read GetValorCbsPorFora;
+    property valor_is_por_fora             : Double                read GetValorIsPorFora;
+    property valor_tributos_rtc_por_fora   : Double                read GetValorTributosRtcPorFora;
+    property valor_tributos_por_fora_pedido: Double                read GetValorTributosPorForaPedido;
   end;
 
   THw_notafiscal_itens_class = class(TObjectList)
@@ -428,6 +440,9 @@ type
     Fcad_opfiscal: TCadItensTributos;
     ConfTripPC   : TConfTributo;
     FTributos    : ITributosHandler;
+    Fvalor_ibs_por_fora: Double;
+    Fvalor_cbs_por_fora: Double;
+    Fvalor_is_por_fora : Double;
     function GetUf_Operacao: string;
     procedure validacoes_nfe;
 
@@ -510,7 +525,10 @@ type
     property dados_uf  : THw_dados_uf_class            read Fdados_uf   write Fdados_uf;
 
     //outros
-    property uf_operacao: string read GetUf_Operacao;
+    property uf_operacao       : string read GetUf_Operacao;
+    property valor_ibs_por_fora: Double read Fvalor_ibs_por_fora;
+    property valor_cbs_por_fora: Double read Fvalor_cbs_por_fora;
+    property valor_is_por_fora : Double read Fvalor_is_por_fora;
   end;
 
   THw_notasfiscais_class = class(TObjectList)
@@ -1260,6 +1278,9 @@ begin
       ApvUpdate.nf_ac_imposto_ii := Self.nf_ac_imposto_ii;
       ApvUpdate.nf_dc_vicmdeson  := Self.nf_dc_vicmdeson;
       ApvUpdate.nf_ac_vicmdeson  := Self.nf_ac_vicmdeson;
+      ApvUpdate.nf_ac_ibs        := Self.nf_ac_ibs;
+      ApvUpdate.nf_ac_cbs        := Self.nf_ac_cbs;
+      ApvUpdate.nf_ac_is         := Self.nf_ac_is;
       ApvUpdate.desconto         := Self.desconto;
       ApvUpdate.acrescimo        := Self.acrescimo;
       ApvUpdate.acresc_p_prod    := Self.acresc_p_prod;
@@ -1532,7 +1553,10 @@ begin
                            nf_ac_icmsst +
                            nf_ac_fcpst +
                            nf_ac_imposto_ii +
-                           nf_ac_vicmdeson);
+                           nf_ac_vicmdeson +
+                           nf_ac_ibs +
+                           nf_ac_cbs +
+                           nf_ac_is);
     Arat_prod_acres := RoundTo( Asum_prod / (Asum_prod + Asum_serv) * Avalor, -2);
     Arat_serv_acres := RoundTo( Avalor - Arat_prod_acres, -2);
   end;
@@ -2108,6 +2132,9 @@ begin
     Self.nf_ac_icmsst     := Anota.valor_icmsub;
     Self.nf_ac_fcpst      := Anota.fcp_vfcpst;
     Self.nf_ac_imposto_ii := Anota.valor_ii;
+    Self.nf_ac_ibs        := Anota.valor_ibs_por_fora;
+    Self.nf_ac_cbs        := Anota.valor_cbs_por_fora;
+    Self.nf_ac_is         := Anota.valor_is_por_fora;
     Self.nf_dc_vicmdeson  := Anota.vicmdeson + Anota.vpisdeson + Anota.vcofinsdeson;
     Self.nf_ac_vicmdeson  := 0;
 
@@ -2124,7 +2151,7 @@ begin
         if (Aitnf.nped = Aitped.nped) and (Aitnf.nitem_ped = Aitped.nitem) then
         begin
           Self.nf_ac_vicmdeson := Self.nf_ac_vicmdeson + RoundTo(Aitnf.dadosDeson.valor_adicional_custeio, -2);
-          Aitped.vl_desp_nf    := Aitnf.valor_ipi + Aitnf.valor_icmsub + Aitnf.fcp_vfcpst + Aitnf.valor_ii + RoundTo(Aitnf.dadosDeson.valor_adicional_custeio , -2);
+          Aitped.vl_desp_nf    := Aitnf.valor_tributos_por_fora_pedido;
           Aitped.nf_dc_despnf  := Aitnf.vicmdeson + Aitnf.vpisdeson + Aitnf.vcofinsdeson;
           Aitped.nf_ac_des_emb := Aitnf.dadosDeson.valor_adicional_custeio;
         end;
@@ -2138,7 +2165,10 @@ begin
                       Self.nf_ac_icmsst +
                       Self.nf_ac_fcpst +
                       Self.nf_ac_imposto_ii +
-                      Self.nf_ac_vicmdeson;
+                      Self.nf_ac_vicmdeson +
+                      Self.nf_ac_ibs +
+                      Self.nf_ac_cbs +
+                      Self.nf_ac_is;
 
     Self.acresc_p_prod := 0;
     Self.desconto      := Self.nf_dc_desconto + Self.nf_dc_vicmdeson;
@@ -5210,6 +5240,9 @@ begin
   {$REGION 'Novos Campos RTC'}
 
   vnftot := 0.00;
+  Fvalor_ibs_por_fora := 0.00;
+  Fvalor_cbs_por_fora := 0.00;
+  Fvalor_is_por_fora  := 0.00;
   vbcibscbs := 0.00;
   ibsuf_vdif := 0.00;
   ibsuf_vdevtrib := 0.00;
@@ -5359,7 +5392,12 @@ begin
     end;
 
     if Ait.indtot = 1 then
-      vnftot := vnftot + Ait.vitem;
+    begin
+      vnftot              := vnftot + Ait.vitem;
+      Fvalor_ibs_por_fora := RoundTo(Fvalor_ibs_por_fora + Ait.valor_ibs_por_fora, -2);
+      Fvalor_cbs_por_fora := RoundTo(Fvalor_cbs_por_fora + Ait.valor_cbs_por_fora, -2);
+      Fvalor_is_por_fora  := RoundTo(Fvalor_is_por_fora + Ait.valor_is_por_fora, -2);
+    end;
 
     {$ENDREGION}
   end;
@@ -8411,6 +8449,72 @@ begin
   FtributosRTC := Value;
 end;
 
+function THw_notafiscal_item_class.PodeComporTributosRtcPorFora: Boolean;
+begin
+  Result := (indtot = 1)
+    and Assigned(FOwnerNF)
+    and Assigned(tributosRTC)
+    and Assigned(tributosRTC.IbsCbs)
+    and (not InicioVigenciaRtc.AntesDoInicioIbsCbs(FOwnerNF.data_contabil));
+end;
+
+function THw_notafiscal_item_class.GetValorIbsPorFora: Double;
+begin
+  Result := 0.00;
+  if not PodeComporTributosRtcPorFora then
+    Exit;
+
+  if Assigned(tributosRTC.IbsCbs.GIbsCbs) then
+    Result := Result + tributosRTC.IbsCbs.GIbsCbs.VIbs;
+
+  if Assigned(tributosRTC.IbsCbs.Monofasia) then
+    Result := Result + tributosRTC.IbsCbs.Monofasia.Vtotibsmonoitem;
+
+  Result := RoundTo(Result, -2);
+end;
+
+function THw_notafiscal_item_class.GetValorCbsPorFora: Double;
+begin
+  Result := 0.00;
+  if not PodeComporTributosRtcPorFora then
+    Exit;
+
+  if Assigned(tributosRTC.IbsCbs.GIbsCbs) then
+    Result := Result + tributosRTC.IbsCbs.GIbsCbs.VCbs;
+
+  if Assigned(tributosRTC.IbsCbs.Monofasia) then
+    Result := Result + tributosRTC.IbsCbs.Monofasia.Vtotcbsmonoitem;
+
+  Result := RoundTo(Result, -2);
+end;
+
+function THw_notafiscal_item_class.GetValorIsPorFora: Double;
+begin
+  Result := 0.00;
+  if not PodeComporTributosRtcPorFora then
+    Exit;
+
+  if Assigned(tributosRTC.ImpostoSeletivo) and (not tributosRTC.ImpostoSeletivo.Vis.IsNull) then
+    Result := RoundTo(tributosRTC.ImpostoSeletivo.Vis.Value, -2);
+end;
+
+function THw_notafiscal_item_class.GetValorTributosRtcPorFora: Double;
+begin
+  Result := RoundTo(valor_ibs_por_fora + valor_cbs_por_fora + valor_is_por_fora, -2);
+end;
+
+function THw_notafiscal_item_class.GetValorTributosPorForaPedido: Double;
+begin
+  Result := RoundTo(
+    valor_ipi
+    + valor_icmsub
+    + fcp_vfcpst
+    + valor_ii
+    + RoundTo(dadosDeson.valor_adicional_custeio, -2)
+    + valor_tributos_rtc_por_fora,
+    -2);
+end;
+
 procedure THw_notafiscal_item_class.Totalizar;
 begin
   if (indtot <> 1)
@@ -8434,28 +8538,7 @@ begin
         + nfe_vipidevol
         + IfThen(indsomapisst = 1, valor_pis_st)
         + IfThen(indsomacofinsst = 1, valor_cofins_st)
-        ;
-
-    if not InicioVigenciaRtc.AntesDoInicioIbsCbs(FOwnerNF.data_contabil) then
-      //if Assigned(tributosRTC) then
-      begin
-        if Assigned(tributosRTC.IbsCbs) then
-        begin
-          if Assigned(tributosRTC.IbsCbs.GIbsCbs) then
-            vitem := vitem
-              + tributosRTC.IbsCbs.GIbsCbs.VIbs
-              + tributosRTC.IbsCbs.GIbsCbs.VCbs;
-
-          if Assigned(tributosRTC.IbsCbs.Monofasia) then
-            vitem  := vitem
-              + tributosRTC.IbsCbs.Monofasia.Vtotibsmonoitem
-              + tributosRTC.IbsCbs.Monofasia.Vtotcbsmonoitem;
-        end;
-
-        if Assigned(tributosRTC.ImpostoSeletivo) then
-            vitem := vitem
-              + tributosRTC.ImpostoSeletivo.Vis.Value;
-      end;
+        + valor_tributos_rtc_por_fora;
 
     vitem := RoundTo(vitem, -2);
   end;

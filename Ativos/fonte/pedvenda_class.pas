@@ -221,6 +221,9 @@ type
     Fnf_dc_desconto         : Double;
     Fnf_dc_vicmdeson        : Double;
     Fnf_ac_vicmdeson        : Double;
+    Fnf_ac_ibs              : Double;
+    Fnf_ac_cbs              : Double;
+    Fnf_ac_is               : Double;
     Ffinalidadeid           : Integer;
     procedure Setnped(const Value: Integer);
     procedure Settipo(const Value: string);
@@ -425,6 +428,9 @@ type
     procedure Setnf_dc_desconto(const Value: Double);
     procedure Setnf_dc_vicmdeson(const Value: Double);
     procedure Setnf_ac_vicmdeson(const Value: Double);
+    procedure Setnf_ac_ibs(const Value: Double);
+    procedure Setnf_ac_cbs(const Value: Double);
+    procedure Setnf_ac_is(const Value: Double);
     procedure Setfinalidadeid(const Value: Integer);
   public
     constructor Create;
@@ -639,6 +645,9 @@ type
     property nf_dc_desconto         : Double    read Fnf_dc_desconto          write Setnf_dc_desconto;
     property nf_dc_vicmdeson        : Double    read Fnf_dc_vicmdeson         write Setnf_dc_vicmdeson;
     property nf_ac_vicmdeson        : Double    read Fnf_ac_vicmdeson         write Setnf_ac_vicmdeson;
+    property nf_ac_ibs              : Double    read Fnf_ac_ibs               write Setnf_ac_ibs;
+    property nf_ac_cbs              : Double    read Fnf_ac_cbs               write Setnf_ac_cbs;
+    property nf_ac_is               : Double    read Fnf_ac_is                write Setnf_ac_is;
     property finalidadeid           : Integer   read Ffinalidadeid            write Setfinalidadeid;
   end;
 
@@ -736,7 +745,8 @@ begin
             ' @perc_comissao_vend1, @cont_alt, @local_incidencia, @nf_ac_calctrib, @nf_ac_seguro, @nf_ac_outras,' +
             ' @nf_ac_frete, @nf_ac_ipi, @nf_ac_icmsst, @nf_ac_fcpst, @nf_ac_imposto_ii, @nf_freteconta, @id_commerce,' +
             ' @cod_forma_rast, @data_envio_rast, @cod_rastreamento, @idsitped_ec, @status_ec, @nf_cf_deson_emb,' +
-            ' @nf_dc_desconto, @nf_dc_vicmdeson, @nf_ac_vicmdeson, @finalidadeid, @cod_cli_fat';
+            ' @nf_dc_desconto, @nf_dc_vicmdeson, @nf_ac_vicmdeson, @nf_ac_ibs, @nf_ac_cbs, @nf_ac_is,' +
+            ' @finalidadeid, @cod_cli_fat';
   if (Trim(Aalias) <> '') and (Trim(Aalias) <> ':') then
     Aalias := Trim(Aalias) + '.';
   Result := StringReplace(Result, '@', Aalias, [rfReplaceAll]);
@@ -958,6 +968,9 @@ begin
     nf_dc_desconto          := ADataSet.FieldByName('NF_DC_DESCONTO').AsFloat;
     nf_dc_vicmdeson         := ADataSet.FieldByName('NF_DC_VICMDESON').AsFloat;
     nf_ac_vicmdeson         := ADataSet.FieldByName('NF_AC_VICMDESON').AsFloat;
+    nf_ac_ibs               := ADataSet.FieldByName('NF_AC_IBS').AsFloat;
+    nf_ac_cbs               := ADataSet.FieldByName('NF_AC_CBS').AsFloat;
+    nf_ac_is                := ADataSet.FieldByName('NF_AC_IS').AsFloat;
     finalidadeid            := ADataSet.FieldByName('FINALIDADEID').AsInteger;
   end
   else
@@ -1174,6 +1187,9 @@ begin
     if Assigned(ADataSet.FindField('NF_DC_DESCONTO'         )) then nf_dc_desconto          := ADataSet.FieldByName('NF_DC_DESCONTO').AsFloat;
     if Assigned(ADataSet.FindField('NF_DC_VICMDESON'        )) then nf_dc_vicmdeson         := ADataSet.FieldByName('NF_DC_VICMDESON').AsFloat;
     if Assigned(ADataSet.FindField('NF_AC_VICMDESON'        )) then nf_ac_vicmdeson         := ADataSet.FieldByName('NF_AC_VICMDESON').AsFloat;
+    if Assigned(ADataSet.FindField('NF_AC_IBS'              )) then nf_ac_ibs               := ADataSet.FieldByName('NF_AC_IBS').AsFloat;
+    if Assigned(ADataSet.FindField('NF_AC_CBS'              )) then nf_ac_cbs               := ADataSet.FieldByName('NF_AC_CBS').AsFloat;
+    if Assigned(ADataSet.FindField('NF_AC_IS'               )) then nf_ac_is                := ADataSet.FieldByName('NF_AC_IS').AsFloat;
     if Assigned(ADataSet.FindField('FINALIDADEID'           )) then finalidadeid            := ADataSet.FieldByName('FINALIDADEID').AsInteger;
   end;
 end;
@@ -2402,6 +2418,24 @@ procedure TPedvenda_class.Setnf_ac_vicmdeson(const Value: Double);
 begin
   Fnf_ac_vicmdeson := Value;
   ChangeField_f('NF_AC_VICMDESON', Fnf_ac_vicmdeson);
+end;
+
+procedure TPedvenda_class.Setnf_ac_ibs(const Value: Double);
+begin
+  Fnf_ac_ibs := Value;
+  ChangeField_f('NF_AC_IBS', Fnf_ac_ibs);
+end;
+
+procedure TPedvenda_class.Setnf_ac_cbs(const Value: Double);
+begin
+  Fnf_ac_cbs := Value;
+  ChangeField_f('NF_AC_CBS', Fnf_ac_cbs);
+end;
+
+procedure TPedvenda_class.Setnf_ac_is(const Value: Double);
+begin
+  Fnf_ac_is := Value;
+  ChangeField_f('NF_AC_IS', Fnf_ac_is);
 end;
 
 procedure TPedvenda_class.Setfinalidadeid(const Value: Integer);

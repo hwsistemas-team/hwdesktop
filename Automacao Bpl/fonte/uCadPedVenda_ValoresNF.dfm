@@ -1,18 +1,18 @@
 inherited frmCadPedVenda_ValoresNF: TfrmCadPedVenda_ValoresNF
   Caption = 'Valores de Nota Fiscal'
-  ClientHeight = 550
+  ClientHeight = 577
   ClientWidth = 833
   Position = poScreenCenter
   OnClose = FormClose
   ExplicitWidth = 841
-  ExplicitHeight = 584
+  ExplicitHeight = 611
   PixelsPerInch = 96
   TextHeight = 13
   object pn_valores_nf: TPanel
     Left = 0
     Top = 0
     Width = 833
-    Height = 550
+    Height = 577
     Align = alClient
     BorderWidth = 6
     TabOrder = 0
@@ -20,7 +20,7 @@ inherited frmCadPedVenda_ValoresNF: TfrmCadPedVenda_ValoresNF
       Left = 7
       Top = 7
       Width = 819
-      Height = 495
+      Height = 522
       Margins.Bottom = 0
       Align = alClient
       BevelKind = bkTile
@@ -31,7 +31,7 @@ inherited frmCadPedVenda_ValoresNF: TfrmCadPedVenda_ValoresNF
         Left = 6
         Top = 6
         Width = 803
-        Height = 155
+        Height = 182
         Align = alTop
         BevelKind = bkTile
         BevelOuter = bvNone
@@ -240,6 +240,53 @@ inherited frmCadPedVenda_ValoresNF: TfrmCadPedVenda_ValoresNF
           Font.Style = []
           ParentFont = False
         end
+        object lb_nf_ac_ibs: TLabel
+          Left = 89
+          Top = 124
+          Width = 42
+          Height = 13
+          Alignment = taRightJustify
+          Caption = '*IBS(NF)'
+          FocusControl = ed_nf_ac_ibs
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clMaroon
+          Font.Height = -11
+          Font.Name = 'Tahoma'
+          Font.Style = []
+          ParentFont = False
+        end
+        object lb_nf_ac_cbs: TLabel
+          Left = 270
+          Top = 124
+          Width = 45
+          Height = 13
+          Alignment = taRightJustify
+          Caption = '*CBS(NF)'
+          FocusControl = ed_nf_ac_cbs
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clMaroon
+          Font.Height = -11
+          Font.Name = 'Tahoma'
+          Font.Style = []
+          ParentFont = False
+        end
+        object lb_nf_ac_is: TLabel
+          Left = 455
+          Top = 124
+          Width = 36
+          Height = 13
+          Hint = 'Imposto Seletivo(NF)'
+          Alignment = taRightJustify
+          Caption = '*IS(NF)'
+          FocusControl = ed_nf_ac_is
+          Font.Charset = DEFAULT_CHARSET
+          Font.Color = clMaroon
+          Font.Height = -11
+          Font.Name = 'Tahoma'
+          Font.Style = []
+          ParentFont = False
+          ShowHint = True
+        end
         object ed_nf_ac_outras: TDBEdit
           Left = 136
           Top = 40
@@ -310,7 +357,7 @@ inherited frmCadPedVenda_ValoresNF: TfrmCadPedVenda_ValoresNF
         end
         object bt_obter_valores_nf: TBitBtn
           Left = 7
-          Top = 116
+          Top = 143
           Width = 45
           Height = 25
           Hint = 'Calcular valores da nota fiscal'
@@ -362,7 +409,7 @@ inherited frmCadPedVenda_ValoresNF: TfrmCadPedVenda_ValoresNF
         end
         object pn_valores_nf_tot_e_acres: TPanel
           Left = 58
-          Top = 116
+          Top = 143
           Width = 548
           Height = 37
           BevelOuter = bvNone
@@ -542,10 +589,43 @@ inherited frmCadPedVenda_ValoresNF: TfrmCadPedVenda_ValoresNF
           DataSource = DtmPedVenda.dsPedVenda
           TabOrder = 0
         end
+        object ed_nf_ac_ibs: TDBEdit
+          Left = 136
+          Top = 121
+          Width = 100
+          Height = 21
+          DataField = 'NF_AC_IBS'
+          DataSource = DtmPedVenda.dsPedVenda
+          Enabled = False
+          TabOrder = 17
+        end
+        object ed_nf_ac_cbs: TDBEdit
+          Left = 321
+          Top = 121
+          Width = 100
+          Height = 21
+          DataField = 'NF_AC_CBS'
+          DataSource = DtmPedVenda.dsPedVenda
+          Enabled = False
+          TabOrder = 18
+        end
+        object ed_nf_ac_is: TDBEdit
+          Left = 497
+          Top = 121
+          Width = 100
+          Height = 21
+          Hint = 'Imposto Seletivo(NF)'
+          DataField = 'NF_AC_IS'
+          DataSource = DtmPedVenda.dsPedVenda
+          Enabled = False
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 19
+        end
       end
       object pn_valores_nf_tv: TPanel
         Left = 6
-        Top = 161
+        Top = 188
         Width = 803
         Height = 324
         Align = alClient
@@ -574,7 +654,7 @@ inherited frmCadPedVenda_ValoresNF: TfrmCadPedVenda_ValoresNF
     end
     object pn_valores_nf_bottom: TPanel
       Left = 7
-      Top = 502
+      Top = 529
       Width = 819
       Height = 41
       Align = alBottom
