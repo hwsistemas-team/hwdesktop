@@ -61,9 +61,9 @@ begin
     ChaveMarcoFiscal.Create(CHAVE_NFE_NT2026005_SN), Padrao));
 
   Assert.AreEqual(CHAVE_NFE_NT2026005_SN, Padrao.Chave);
-  Assert.AreEqual(EncodeDate(2027, 3, 1), Padrao.VigenciaProducao);
+  Assert.AreEqual(EncodeDate(2027, 1, 1), Padrao.VigenciaProducao);
   Assert.AreEqual(EncodeDate(2026, 12, 1), Padrao.VigenciaHomologacao);
-  Assert.AreEqual('2027-03-01', FormatDateTime('yyyy-mm-dd', Padrao.VigenciaProducao));
+  Assert.AreEqual('2027-01-01', FormatDateTime('yyyy-mm-dd', Padrao.VigenciaProducao));
   Assert.AreEqual('2026-12-01', FormatDateTime('yyyy-mm-dd', Padrao.VigenciaHomologacao));
 end;
 

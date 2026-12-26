@@ -61,6 +61,7 @@ implementation
 uses
   DateTimeServiceUnit,
   MarcoFiscalConstantsUnit,
+  RegimeSimplesValidacaoFactoryUnit,
   SituacaoSimplesDocumentoServiceUnit;
 
 function DescricaoCurtaTipoRegime(ATipo: TipoRegimeIbsCbsSimples): string;
@@ -153,12 +154,11 @@ var
   Situacao: ResultadoSituacaoSimplesDocumento;
   Validacoes: ValidacaoOutput;
   ExisteRegistro, MarcoAtivo: Boolean;
-  Apuracao: RegimeApuracaoSimples;
   TpRegimeVigente: TipoRegimeIbsCbsSimples;
+  Incoerencia: string;
 begin
   Validacoes := ValidacaoOutput.Create;
   ExisteRegistro := False;
-  Apuracao := rasNaoDefinido;
   TpRegimeVigente := trisNaoInformado;
 
   if ARegimeSimplesAplicavel then
@@ -174,8 +174,22 @@ begin
     end;
 
     ExisteRegistro := Regime.Situacao = srsHabilitado;
-    Apuracao := Regime.Regime;
     TpRegimeVigente := Regime.TpRegimeIbsCbs;
+
+    if ExisteRegistro then
+    begin
+      Incoerencia := RegimeSimplesValidacaoFactory.IncoerenciaTpComCrt(ACrt, TpRegimeVigente);
+
+      if Incoerencia <> '' then
+      begin
+        Validacoes.Add('O regime do Simples Nacional vigente em ' + DateService.ParseLocal(ADataDocumento) +
+          ' é incoerente com o CRT da nota. ' + Incoerencia +
+          ' Corrija o cadastro de regimes ou o CRT da nota.');
+        Result := ResultadoRegimeDocumento.Create(ssdSemRtc, trisNaoInformado,
+          Validacoes);
+        Exit;
+      end;
+    end;
   end
   else
     TpRegimeVigente := ATpRegimeDocumento;
@@ -184,8 +198,8 @@ begin
     ChaveMarcoFiscal.Create(CHAVE_NFE_NT2026005_SN), AAmbiente, ADataDocumento);
 
   Situacao := SituacaoSimplesDocumentoService.Determinar(ACrt, ExisteRegistro,
-    Apuracao, TpRegimeVigente, ADataDocumento, MarcoAtivo,
-    AAmbiente.Tipo = aeHomologacao, ARegimeSimplesAplicavel, Validacoes);
+    TpRegimeVigente, ADataDocumento, MarcoAtivo, ARegimeSimplesAplicavel,
+    Validacoes);
 
   if AValidarTpGravado and ARegimeSimplesAplicavel and Situacao.LevaRtc and
     (ATpRegimeDocumento <> Situacao.TpRegimeIbsCbsEsperado) then

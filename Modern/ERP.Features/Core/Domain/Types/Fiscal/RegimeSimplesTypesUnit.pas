@@ -66,8 +66,13 @@ function RegimeApuracaoSimplesDescricao(ARegime: RegimeApuracaoSimples): string;
 function TipoRegimeIbsCbsSimplesDeCodigo(ACodigo: Integer): TipoRegimeIbsCbsSimples;
 function TipoRegimeIbsCbsSimplesCodigo(ATipo: TipoRegimeIbsCbsSimples): Integer;
 function TipoRegimeIbsCbsSimplesDescricao(ATipo: TipoRegimeIbsCbsSimples): string;
+// Converte o campo REGIME do cadastro da empresa, que não tem valor para o CRT 4 (MEI).
+function CrtDoRegimeDaEmpresa(const ARegimeEmpresa: string): Integer;
 
 implementation
+
+uses
+  SysUtils;
 
 function RegimeApuracaoSimplesDeCodigo(ACodigo: Integer): RegimeApuracaoSimples;
 begin
@@ -127,6 +132,20 @@ begin
   else
     Result := '';
   end;
+end;
+
+function CrtDoRegimeDaEmpresa(const ARegimeEmpresa: string): Integer;
+var
+  regimeEmpresa: string;
+begin
+  regimeEmpresa := UpperCase(Trim(ARegimeEmpresa));
+
+  if regimeEmpresa = 'SIMPLES' then
+    Result := 1
+  else if Pos('SIMPLES / EXCESSO', regimeEmpresa) > 0 then
+    Result := 2
+  else
+    Result := 3;
 end;
 
 { ResultadoRegimeSimples }

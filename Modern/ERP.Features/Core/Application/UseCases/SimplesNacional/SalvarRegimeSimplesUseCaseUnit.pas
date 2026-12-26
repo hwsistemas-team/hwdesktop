@@ -6,6 +6,7 @@ uses
   IDataBaseConnectionUnit,
   ISessionContextUnit,
   IDataAtualProviderUnit,
+  IConfiguracoesRepositoryUnit,
   IRegimesSimplesRepositoryUnit,
   RegimeSimplesEtdUnit,
   RegimeSimplesTypesUnit,
@@ -24,9 +25,11 @@ type
     FSession: ISessionContext;
     FRegimesRepo: IRegimesSimplesRepository;
     FDataAtual: IDataAtualProvider;
+    FConfigsRepo: IConfiguracoesRepository;
   public
     constructor Create(AConnection: IDataBaseConnection; ASession: ISessionContext;
-      ARegimesRepo: IRegimesSimplesRepository; ADataAtual: IDataAtualProvider);
+      ARegimesRepo: IRegimesSimplesRepository; ADataAtual: IDataAtualProvider;
+      AConfigsRepo: IConfiguracoesRepository);
 
     function Executar(ARascunho: RegimeSimplesEtd;
       AImpactoAutorizado: ImpactoSalvarRegime): CreateEntityUseCaseOutPut;
@@ -40,18 +43,21 @@ uses
   ITransactionUnit,
   IEntityValidatorUnit,
   EValidacaoNegocioUnit,
+  ConfigLegacyTypes,
   RegimeSimplesServiceUnit,
   RegimeSimplesValidacaoFactoryUnit;
 
 { SalvarRegimeSimplesUseCase }
 
 constructor SalvarRegimeSimplesUseCase.Create(AConnection: IDataBaseConnection;
-  ASession: ISessionContext; ARegimesRepo: IRegimesSimplesRepository; ADataAtual: IDataAtualProvider);
+  ASession: ISessionContext; ARegimesRepo: IRegimesSimplesRepository; ADataAtual: IDataAtualProvider;
+  AConfigsRepo: IConfiguracoesRepository);
 begin
   FConnection := AConnection;
   FSession := ASession;
   FRegimesRepo := ARegimesRepo;
   FDataAtual := ADataAtual;
+  FConfigsRepo := AConfigsRepo;
 end;
 
 function SalvarRegimeSimplesUseCase.Executar(ARascunho: RegimeSimplesEtd;
@@ -60,6 +66,8 @@ var
   empresaId: Integer;
   hoje: TDate;
   empresaTexto: string;
+  configs: ConfigLegacyData;
+  crt: Integer;
   validator: IEntityValidator;
   existentes: RegimeSimplesEtdList;
   plano: PlanoGravacaoRegime;
@@ -70,7 +78,9 @@ begin
   empresaTexto := RegimeSimplesService.TextoEmpresa(empresaId, FSession.EmpresaNome);
   ARascunho.CodEmpresa := empresaId;
 
-  validator := RegimeSimplesValidacaoFactory.Build(ARascunho);
+  configs := FConfigsRepo.GetLegacy([ceRegimeFederal]);
+  crt := CrtDoRegimeDaEmpresa(configs.GetString(ceRegimeFederal));
+  validator := RegimeSimplesValidacaoFactory.Build(ARascunho, crt);
 
   if not validator.IsValid() then
   begin
@@ -87,7 +97,7 @@ begin
       existentes := FRegimesRepo.ListarPorEmpresaParaGravacao(empresaId);
       // A data é lida após o bloqueio e dentro da transação: todas as decisões usam o mesmo dia.
       hoje := FDataAtual.Hoje();
-      plano := RegimeSimplesService.Planejar(ARascunho, existentes, hoje, empresaTexto);
+      plano := RegimeSimplesService.Planejar(ARascunho, existentes, hoje, empresaTexto, crt);
 
       if not plano.Validation.IsValid() then
       begin

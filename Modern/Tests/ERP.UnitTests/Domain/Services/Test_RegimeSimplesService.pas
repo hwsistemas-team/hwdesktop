@@ -23,8 +23,6 @@ type
       ARegime: RegimeApuracaoSimples = rasIbsCbsNoDAS);
     function Rascunho(const AId: string; AInicio: TDate; AFim: TDateTime;
       ARegime: RegimeApuracaoSimples = rasIbsCbsNoDAS): RegimeSimplesEtd;
-    function RascunhoComTipo(const AId: string; AInicio: TDate; AFim: TDateTime;
-      ARegime: RegimeApuracaoSimples; ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples): RegimeSimplesEtd;
     function Planejar(const ARascunho: RegimeSimplesEtd): PlanoGravacaoRegime;
 
     property Existentes: RegimeSimplesEtdList read FExistentes;
@@ -188,6 +186,8 @@ type
   private
     FLista: RegimeSimplesEtdList;
     procedure Existe(const AId: string; AInicio: TDate; AFim: TDateTime; ARegime: RegimeApuracaoSimples);
+    procedure VerificarHabilitadoEmQualquerData(ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
+      ARegime: RegimeApuracaoSimples);
     function Resolver(ADataFiscal: TDate): ResultadoRegimeSimples;
   public
     [Setup]
@@ -221,6 +221,12 @@ type
     procedure DeveInformarErroQuandoFimEAnteriorAoInicio;
 
     [Test]
+    procedure DeveHabilitarEmQualquerDataQuandoRegimeETipoSaoIncoerentes;
+
+    [Test]
+    procedure DeveHabilitarCadaParDeRegimeETipoGravado;
+
+    [Test]
     procedure DeveHabilitarComCadaUmDosRegimes;
 
     [Test]
@@ -239,6 +245,7 @@ uses
 const
   EMPRESA_ID = 1;
   EMPRESA_TEXTO = 'Alfa';
+  CRT_SIMPLES = 1;
 
 function Hoje: TDate;
 begin
@@ -296,16 +303,9 @@ begin
   FRascunhos.Add(Result);
 end;
 
-function TCenarioRegimes.RascunhoComTipo(const AId: string; AInicio: TDate; AFim: TDateTime;
-  ARegime: RegimeApuracaoSimples; ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples): RegimeSimplesEtd;
-begin
-  Result := NovaVigenciaDeTeste(AId, EMPRESA_ID, AInicio, AFim, ARegime, ATpRegimeIbsCbs);
-  FRascunhos.Add(Result);
-end;
-
 function TCenarioRegimes.Planejar(const ARascunho: RegimeSimplesEtd): PlanoGravacaoRegime;
 begin
-  Result := RegimeSimplesService.Planejar(ARascunho, FExistentes, Hoje, EMPRESA_TEXTO);
+  Result := RegimeSimplesService.Planejar(ARascunho, FExistentes, Hoje, EMPRESA_TEXTO, CRT_SIMPLES);
 end;
 
 { TTestRegimeSimplesSobreposicao }
@@ -383,8 +383,7 @@ var
 begin
   FCenario.Existe('A1', DataDeTeste(2027, 1, 1), SEM_FIM);
 
-  plano := FCenario.Planejar(FCenario.RascunhoComTipo('', DataDeTeste(2027, 7, 1), SEM_FIM,
-    rasCbsNoDASIbsRegular, trisSnRegimeRegular));
+  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 7, 1), SEM_FIM, rasAmbosRegulares));
 
   Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
   Assert.AreEqual('A1', plano.EncerrarVigenciaId);
@@ -773,8 +772,7 @@ var
 begin
   FCenario.Existe('A1', DataDeTeste(2027, 1, 1), SEM_FIM, rasIbsCbsNoDAS);
 
-  plano := FCenario.Planejar(FCenario.RascunhoComTipo('', DataDeTeste(2027, 7, 1), SEM_FIM,
-    rasCbsNoDASIbsRegular, trisSnRegimeRegular));
+  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 7, 1), SEM_FIM, rasAmbosRegulares));
 
   Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
   Assert.AreEqual('A1', plano.EncerrarVigenciaId);
@@ -938,6 +936,60 @@ begin
 
   Assert.IsTrue(resultado.Situacao = srsErro);
   ContemTexto(resultado.Mensagem, '01/06/2027');
+end;
+
+procedure TTestRegimeSimplesResolucao.VerificarHabilitadoEmQualquerData(
+  ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; ARegime: RegimeApuracaoSimples);
+var
+  ano: Integer;
+  resultado: ResultadoRegimeSimples;
+begin
+  FLista.Clear;
+  FLista.Add(NovaVigenciaDeTeste('V1', EMPRESA_ID, DataDeTeste(2025, 1, 1), SEM_FIM, ARegime, ATpRegimeIbsCbs));
+
+  for ano := 2025 to 2028 do
+  begin
+    resultado := Resolver(DataDeTeste(ano, 6, 1));
+
+    Assert.IsTrue(resultado.Situacao = srsHabilitado, resultado.Mensagem);
+    Assert.IsTrue(resultado.Regime = ARegime);
+    Assert.IsTrue(resultado.TpRegimeIbsCbs = ATpRegimeIbsCbs);
+    Assert.AreEqual('', resultado.Mensagem);
+  end;
+end;
+
+procedure TTestRegimeSimplesResolucao.DeveHabilitarEmQualquerDataQuandoRegimeETipoSaoIncoerentes;
+begin
+  VerificarHabilitadoEmQualquerData(trisNaoInformado, rasAmbosRegulares);
+  VerificarHabilitadoEmQualquerData(trisSnRegimeRegular, rasIbsCbsNoDAS);
+  VerificarHabilitadoEmQualquerData(trisPendenteCrt1, rasCbsNoDASIbsRegular);
+  VerificarHabilitadoEmQualquerData(trisPendenteCrt2, rasCbsNoDASIbsRegular);
+  VerificarHabilitadoEmQualquerData(trisPendenteRegimeRegular, rasIbsCbsNoDAS);
+end;
+
+procedure TTestRegimeSimplesResolucao.DeveHabilitarCadaParDeRegimeETipoGravado;
+
+  procedure Verificar(ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples; ARegime: RegimeApuracaoSimples);
+  var
+    resultado: ResultadoRegimeSimples;
+  begin
+    FLista.Clear;
+    FLista.Add(NovaVigenciaDeTeste('V1', EMPRESA_ID, DataDeTeste(2027, 1, 1), SEM_FIM, ARegime, ATpRegimeIbsCbs));
+
+    resultado := Resolver(DataDeTeste(2027, 6, 1));
+
+    Assert.IsTrue(resultado.Habilitado, resultado.Mensagem);
+    Assert.IsTrue(resultado.Regime = ARegime);
+    Assert.IsTrue(resultado.TpRegimeIbsCbs = ATpRegimeIbsCbs);
+  end;
+
+begin
+  Verificar(trisNaoInformado, rasIbsCbsNoDAS);
+  Verificar(trisNaoInformado, rasCbsNoDASIbsRegular);
+  Verificar(trisSnRegimeRegular, rasAmbosRegulares);
+  Verificar(trisPendenteCrt1, rasIbsCbsNoDAS);
+  Verificar(trisPendenteCrt2, rasCbsNoDASIbsRegular);
+  Verificar(trisPendenteRegimeRegular, rasAmbosRegulares);
 end;
 
 procedure TTestRegimeSimplesResolucao.DeveHabilitarComCadaUmDosRegimes;
