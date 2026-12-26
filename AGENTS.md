@@ -108,14 +108,16 @@ Apply repository-safety.md's run isolation and search boundaries.
 
 ## Context updates and handoffs
 
-When handing off an ERP demand, save a short summary in
+When closing an ERP demand, save a short handoff in
 `.ai-runs/handoffs/<yyyy-mm-dd>_<demand-id>.md` in the working checkout. Record
-the branch and commit when available, delivery and validation status, remaining
-delivery steps, and relevant findings with their consequences and where to
-verify them.
+the branch and commit when available, delivery status, and what was validated.
+Distinguish steps required before delivery from deferred work. For each finding
+worth keeping, state its consequence and how to resume the work even after
+temporary files are cleaned up.
 
-When work confirms or changes reusable ERP behavior, propose the Context update
-in the handoff or final report. Identify the page, the fact, and where it was
-verified. Prefer the existing page for the same subject. Apply the update on the
-demand branch after the developer approves it. Write ERP product context pages
-and their index entries in Brazilian Portuguese, preserving technical identifiers.
+When work confirms or changes reusable ERP behavior or a lasting decision,
+propose a Context update in the handoff or final report. Identify the page, the
+fact, and where it was verified. Prefer an existing page on the subject. Keep
+test history and pending validation in the handoff. Apply the Context update on
+the demand branch after the developer approves it. Write ERP product context
+pages and index entries in Brazilian Portuguese, preserving technical identifiers.
