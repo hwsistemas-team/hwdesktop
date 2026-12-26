@@ -80,15 +80,35 @@ begin
         Exit;
       end;
 
-      if Avaliacao.Impacto = isrEncerraVigenciaIniciada then
-      begin
-        if not FView.ShowDangerQuestion(Avaliacao.Aviso + sLineBreak + sLineBreak + 'Deseja continuar?') then
-          Exit;
+      case Avaliacao.Impacto of
+        isrEncerraVigenciaIniciada:
+          begin
+            if not FView.ShowDangerQuestion(Avaliacao.Aviso + sLineBreak + sLineBreak + 'Deseja continuar?') then
+              Exit;
 
-        // A negativa do gerente não desfaz a autorização anterior: a aba e o rascunho permanecem sem persistir.
-        if not Autorizar(ProcessoEncerrarVigenciaRegime, aaSalvar, TabelaRegimesSimples,
-          Chave + ' / encerra vigência em curso') then
-          Exit;
+            // A negativa do gerente não desfaz a autorização anterior: a aba e o rascunho permanecem sem persistir.
+            if not Autorizar(ProcessoEncerrarVigenciaRegime, aaSalvar, TabelaRegimesSimples,
+              Chave + ' / encerra vigência em curso') then
+              Exit;
+          end;
+        isrEncerraVigenciaManual:
+          begin
+            if not FView.ShowDangerQuestion(Avaliacao.Aviso + sLineBreak + sLineBreak + 'Deseja continuar?') then
+              Exit;
+
+            if not Autorizar(ProcessoEncerrarVigenciaRegime, aaSalvar, TabelaRegimesSimples,
+              Chave + ' / encerra vigência') then
+              Exit;
+          end;
+        isrRemoveFimVigencia:
+          begin
+            if not FView.ShowDangerQuestion(Avaliacao.Aviso + sLineBreak + sLineBreak + 'Deseja continuar?') then
+              Exit;
+
+            if not Autorizar(ProcessoRemoverFimVigenciaRegime, aaSalvar, TabelaRegimesSimples,
+              Chave + ' / remove fim da vigência') then
+              Exit;
+          end;
       end;
 
       Resultado := FSalvar.Executar(ARascunho, Avaliacao.Impacto);

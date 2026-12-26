@@ -21,7 +21,7 @@ type
     function Atualizar(const AVigencia: RegimeSimplesEtd): RegimeSimplesEtd; override;
     function DefinirFim(const AId: string; AEmpresaId: Integer; AFim: TDate): Boolean; override;
     function LimparFim(const AId: string; AEmpresaId: Integer): Boolean; override;
-    function Excluir(const AId: string; AEmpresaId: Integer; AHoje, AInicioVigencia: TDate;
+    function Excluir(const AId: string; AEmpresaId: Integer; AInicioVigencia: TDate;
       const AFimVigencia: DateNullable; ARegime: RegimeApuracaoSimples): Boolean; override;
   end;
 
@@ -227,7 +227,7 @@ begin
 end;
 
 function RegimesSimplesRepository.Excluir(const AId: string; AEmpresaId: Integer;
-  AHoje, AInicioVigencia: TDate; const AFimVigencia: DateNullable;
+  AInicioVigencia: TDate; const AFimVigencia: DateNullable;
   ARegime: RegimeApuracaoSimples): Boolean;
 var
   LScalar: ScalarResult;
@@ -239,7 +239,6 @@ begin
     fim := DateNullable.NullInstance();
 
   // O predicado confere a versão autorizada; são dois parâmetros de fim porque o IBX associa por nome.
-  // O dublê dos testes espelha o predicado, exceto CURRENT_DATE.
   LScalar := FConnection.ExecuteScalar(
     'DELETE FROM REGIME_IBS_CBS_SIMPLES ' +
     ' WHERE ID = :ID ' +
@@ -248,17 +247,14 @@ begin
     '   AND ((DATA_FIM_VIGENCIA IS NULL AND CAST(:FIM_NULO AS DATE) IS NULL) ' +
     '        OR DATA_FIM_VIGENCIA = :FIM) ' +
     '   AND REGIME = :REGIME ' +
-    '   AND DATA_INI_VIGENCIA > :HOJE ' +
-    '   AND DATA_INI_VIGENCIA > CURRENT_DATE ' +
     ' RETURNING ID',
-    ParametersBuilder.Create(7)
+    ParametersBuilder.Create(6)
       .ByName('ID', AId)
       .ByName('COD_EMPRESA', AEmpresaId)
       .ByName('DATA_INI_VIGENCIA', DateNullable.Create(Trunc(AInicioVigencia)))
       .ByName('FIM_NULO', fim)
       .ByName('FIM', fim)
       .ByName('REGIME', RegimeApuracaoSimplesCodigo(ARegime))
-      .ByName('HOJE', DateNullable.Create(Trunc(AHoje)))
       .Build()
   );
   Result := LScalar.AsString <> '';

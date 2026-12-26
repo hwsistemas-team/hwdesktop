@@ -179,6 +179,11 @@ begin
       Add('CFSN010', 'SALVAR ALIQUOTAS SIMPLES NACIONAL', 10),
       Add('CFSN011', 'EXCLUIR ALIQUOTAS SIMPLES NACIONAL', 10, True)
     ]);
+
+  if VersaoAtualMenor(10) then
+    AdicionarLote([
+      Add('CFSN012', 'REMOVER FIM VIGENCIA REGIME SIMPLES', 10, True)
+    ]);
 end;
 
 end.

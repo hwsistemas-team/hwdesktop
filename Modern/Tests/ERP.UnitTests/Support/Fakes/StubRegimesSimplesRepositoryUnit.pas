@@ -24,12 +24,12 @@ type
     FDefinirFimChamadas: Integer;
     FLimparFimChamadas: Integer;
     FExcluirChamadas: Integer;
+    FListarParaGravacaoAntesDeExcluir: Boolean;
     FUltimoIdFimDefinido: string;
     FUltimoFimDefinido: TDate;
     FUltimoIdFimLimpado: string;
     FUltimaEmpresaListada: Integer;
     FUltimaEmpresaExcluida: Integer;
-    FUltimaDataExclusao: TDate;
     FFalharNaListagem: Boolean;
     FFalharNoInserir: Boolean;
     FFalharNoAtualizar: Boolean;
@@ -50,7 +50,7 @@ type
     function Atualizar(const AVigencia: RegimeSimplesEtd): RegimeSimplesEtd; override;
     function DefinirFim(const AId: string; AEmpresaId: Integer; AFim: TDate): Boolean; override;
     function LimparFim(const AId: string; AEmpresaId: Integer): Boolean; override;
-    function Excluir(const AId: string; AEmpresaId: Integer; AHoje, AInicioVigencia: TDate;
+    function Excluir(const AId: string; AEmpresaId: Integer; AInicioVigencia: TDate;
       const AFimVigencia: DateNullable; ARegime: RegimeApuracaoSimples): Boolean; override;
 
     procedure Semear(const AVigencia: RegimeSimplesEtd);
@@ -66,12 +66,12 @@ type
     property DefinirFimChamadas: Integer read FDefinirFimChamadas;
     property LimparFimChamadas: Integer read FLimparFimChamadas;
     property ExcluirChamadas: Integer read FExcluirChamadas;
+    property ListarParaGravacaoAntesDeExcluir: Boolean read FListarParaGravacaoAntesDeExcluir;
     property UltimoIdFimDefinido: string read FUltimoIdFimDefinido;
     property UltimoFimDefinido: TDate read FUltimoFimDefinido;
     property UltimoIdFimLimpado: string read FUltimoIdFimLimpado;
     property UltimaEmpresaListada: Integer read FUltimaEmpresaListada;
     property UltimaEmpresaExcluida: Integer read FUltimaEmpresaExcluida;
-    property UltimaDataExclusao: TDate read FUltimaDataExclusao;
     property FalharNaListagem: Boolean read FFalharNaListagem write FFalharNaListagem;
     property FalharNoInserir: Boolean read FFalharNoInserir write FFalharNoInserir;
     property FalharNoAtualizar: Boolean read FFalharNoAtualizar write FFalharNoAtualizar;
@@ -316,16 +316,16 @@ begin
 end;
 
 function TRegimesSimplesRepositoryStub.Excluir(const AId: string; AEmpresaId: Integer;
-  AHoje, AInicioVigencia: TDate; const AFimVigencia: DateNullable;
+  AInicioVigencia: TDate; const AFimVigencia: DateNullable;
   ARegime: RegimeApuracaoSimples): Boolean;
 var
   indice: Integer;
   vigencia: RegimeSimplesEtd;
 begin
-  // O stub espelha o predicado do repositorio, exceto CURRENT_DATE.
+  if FExcluirChamadas = 0 then
+    FListarParaGravacaoAntesDeExcluir := FListarParaGravacaoChamadas > 0;
   Inc(FExcluirChamadas);
   FUltimaEmpresaExcluida := AEmpresaId;
-  FUltimaDataExclusao := AHoje;
 
   if FFalharNaExclusao then
     raise Exception.Create('Falha simulada na exclusao');
@@ -341,8 +341,7 @@ begin
       (vigencia.CodEmpresa = AEmpresaId) and
       (Trunc(vigencia.InicioVigencia) = Trunc(AInicioVigencia)) and
       MesmoFim(vigencia.FimVigencia, AFimVigencia) and
-      (vigencia.Regime = ARegime) and
-      (Trunc(vigencia.InicioVigencia) > Trunc(AHoje));
+      (vigencia.Regime = ARegime);
 
     if Result then
       FVigencias.Delete(indice);

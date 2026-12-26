@@ -338,21 +338,21 @@ end;
 procedure TTestResolverRegimeDocumentoUseCase.DeveRecusarRegimeIncoerenteComOCrtDaNotaAntesDosMarcos;
 begin
   VerificarErroAntesDosMarcos(1, trisPendenteCrt1, rasIbsCbsNoDAS,
-    'Para o CRT 1, o tpRegimeIBSCBS deve ser não informado ou 1.');
+    'Para o CRT 1, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser não informado ou 1.');
   VerificarErroAntesDosMarcos(2, trisPendenteCrt2, rasCbsNoDASIbsRegular,
-    'Para o CRT 2, o tpRegimeIBSCBS deve ser não informado ou 1.');
+    'Para o CRT 2, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser não informado ou 1.');
   VerificarErroAntesDosMarcos(2, trisPendenteRegimeRegular, rasAmbosRegulares,
-    'Para o CRT 2, o tpRegimeIBSCBS deve ser não informado ou 1.');
+    'Para o CRT 2, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser não informado ou 1.');
 end;
 
 procedure TTestResolverRegimeDocumentoUseCase.DeveRecusarRegimeIncoerenteParaCrt3AntesDosMarcos;
 begin
   VerificarErroAntesDosMarcos(3, trisNaoInformado, rasIbsCbsNoDAS,
-    'Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.');
+    'Para o CRT 3, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser 2, 3 ou 4.');
   VerificarErroAntesDosMarcos(3, trisNaoInformado, rasCbsNoDASIbsRegular,
-    'Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.');
+    'Para o CRT 3, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser 2, 3 ou 4.');
   VerificarErroAntesDosMarcos(3, trisSnRegimeRegular, rasAmbosRegulares,
-    'Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.');
+    'Para o CRT 3, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser 2, 3 ou 4.');
 end;
 
 procedure TTestResolverRegimeDocumentoUseCase.VerificarSituacaoAntesDosMarcos(ACrt: Integer;
@@ -409,7 +409,7 @@ end;
 procedure TTestResolverRegimeDocumentoUseCase.DeveRecusarTipoRegimeForaDoDominioAntesDosMarcos;
 begin
   VerificarErroAntesDosMarcos(1, TipoRegimeIbsCbsSimples(5), rasIbsCbsNoDAS,
-    'Informe um tipo de regime do IBS/CBS válido (não informado ou de 1 a 4).');
+    'Informe um tipo de regime IBS/CBS (NF-e / NFC-e) válido (não informado ou de 1 a 4).');
 end;
 
 procedure TTestResolverRegimeDocumentoUseCase.DeveRecusarRegimeNaoDefinidoAntesDosMarcos;

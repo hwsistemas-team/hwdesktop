@@ -28,9 +28,7 @@ uses
   RegimeSimplesMetadataUnit;
 
 const
-  // O regimeRegularOuSN é da NFS-e e não está na NT 2026.005: a linha só precisa ser coerente consigo mesma
-  // (o 2 e o 3 alcançam o regime regular; o 1, não). Não consulta o CRT: a vigência iniciada não pode ser
-  // corrigida, e a linha não pode depender do estado atual da empresa.
+  // O campo REGIME é da NFS-e e não está na NT 2026.005: valida apenas coerência interna da linha sem depender do CRT.
   REGIMES_ACEITOS_POR_TP: array[TipoRegimeIbsCbsSimples] of set of RegimeApuracaoSimples = (
     [rasIbsCbsNoDAS],
     [rasCbsNoDASIbsRegular, rasAmbosRegulares],
@@ -46,7 +44,7 @@ const
     [trisPendenteCrt1, trisPendenteCrt2, trisPendenteRegimeRegular]
   );
 
-  MSG_TIPO_REGIME_FORA_DO_DOMINIO = 'Informe um tipo de regime do IBS/CBS válido (não informado ou de 1 a 4).';
+  MSG_TIPO_REGIME_FORA_DO_DOMINIO = 'Informe um tipo de regime IBS/CBS (NF-e / NFC-e) válido (não informado ou de 1 a 4).';
 
 function TextoTpRegimeIbsCbs(ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples): string;
 begin
@@ -59,6 +57,22 @@ end;
 function TipoRegimeNoDominio(ATpRegimeIbsCbs: TipoRegimeIbsCbsSimples): Boolean;
 begin
   Result := ATpRegimeIbsCbs in [trisNaoInformado..trisPendenteRegimeRegular];
+end;
+
+function EhInicioSemestre(AData: TDateTime): Boolean;
+var
+  ano, mes, dia: Word;
+begin
+  DecodeDate(AData, ano, mes, dia);
+  Result := (dia = 1) and ((mes = 1) or (mes = 7));
+end;
+
+function EhFimSemestre(AData: TDateTime): Boolean;
+var
+  ano, mes, dia: Word;
+begin
+  DecodeDate(AData, ano, mes, dia);
+  Result := ((dia = 30) and (mes = 6)) or ((dia = 31) and (mes = 12));
 end;
 
 { RegimeSimplesValidacaoFactory }
@@ -91,8 +105,8 @@ begin
       aceitos := aceitos + '"' + RegimeApuracaoSimplesDescricao(regime) + '"';
     end;
 
-  Result := 'Com tpRegimeIBSCBS ' + TextoTpRegimeIbsCbs(ATpRegimeIbsCbs) +
-    ', o regimeRegularOuSN deve ser ' + aceitos + '.';
+  Result := 'Com o tipo de regime IBS/CBS (NF-e / NFC-e) ' + TextoTpRegimeIbsCbs(ATpRegimeIbsCbs) +
+    ', o regime IBS/CBS (NFS-e) deve ser ' + aceitos + '.';
 end;
 
 class function RegimeSimplesValidacaoFactory.IncoerenciaTpComCrt(ACrt: Integer;
@@ -116,9 +130,9 @@ begin
     Exit;
 
   if ACrt = 3 then
-    Result := 'Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.'
+    Result := 'Para o CRT 3, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser 2, 3 ou 4.'
   else
-    Result := 'Para o CRT ' + IntToStr(ACrt) + ', o tpRegimeIBSCBS deve ser não informado ou 1.';
+    Result := 'Para o CRT ' + IntToStr(ACrt) + ', o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser não informado ou 1.';
 end;
 
 class function RegimeSimplesValidacaoFactory.Build(const AVigencia: RegimeSimplesEtd;
@@ -130,8 +144,11 @@ begin
 
   Result.FieldD('InicioVigencia', AVigencia.InicioVigencia).IsRequired();
 
+  if (AVigencia.InicioVigencia > 0) and not EhInicioSemestre(AVigencia.InicioVigencia) then
+    Result.Add('InicioVigencia', 'O início da vigência deve ser 01/01 ou 01/07.');
+
   if AVigencia.Regime = rasNaoDefinido then
-    Result.Add('Regime', 'Informe o regime de apuração do IBS/CBS no Simples Nacional.');
+    Result.Add('Regime', 'Informe o regime IBS/CBS (NFS-e) no Simples Nacional.');
 
   if not TipoRegimeNoDominio(AVigencia.TpRegimeIbsCbs) then
     Result.Add('TpRegimeIbsCbs', MSG_TIPO_REGIME_FORA_DO_DOMINIO)
@@ -151,9 +168,13 @@ begin
     if AVigencia.FimVigencia.HasValue then
       Result.Add('FimVigencia', 'Não informe o fim da vigência: ele é definido quando uma nova vigência é registrada.');
   end
-  else if (AVigencia.InicioVigencia > 0) and AVigencia.FimVigencia.HasValue then
+  else if AVigencia.FimVigencia.HasValue then
   begin
-    if Trunc(AVigencia.FimVigencia.Value) < Trunc(AVigencia.InicioVigencia) then
+    if not EhFimSemestre(AVigencia.FimVigencia.Value) then
+      Result.Add('FimVigencia', 'O fim da vigência deve ser 30/06 ou 31/12.');
+
+    if (AVigencia.InicioVigencia > 0) and
+       (Trunc(AVigencia.FimVigencia.Value) < Trunc(AVigencia.InicioVigencia)) then
       Result.Add('FimVigencia', 'O fim da vigência (' + DateService.ParseLocal(AVigencia.FimVigencia.Value) +
         ') não pode ser anterior ao início (' + DateService.ParseLocal(AVigencia.InicioVigencia) + ').');
   end;

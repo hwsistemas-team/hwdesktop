@@ -24,7 +24,7 @@ type
 
   EstadoVigenciaSimples = (evsFutura, evsIniciadaAberta, evsIniciadaComFim);
 
-  ImpactoSalvarRegime = (isrNenhum, isrEncerraVigenciaIniciada);
+  ImpactoSalvarRegime = (isrNenhum, isrEncerraVigenciaIniciada, isrEncerraVigenciaManual, isrRemoveFimVigencia);
 
   SituacaoRegimeSimples = (srsDesligado, srsHabilitado, srsErro);
 

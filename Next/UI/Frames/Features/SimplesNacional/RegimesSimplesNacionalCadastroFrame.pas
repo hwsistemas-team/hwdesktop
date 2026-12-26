@@ -5,7 +5,8 @@ interface
 uses
   System.SysUtils, System.Classes, Vcl.StdCtrls, Vcl.Mask, CadastroEditorFrame, EditorCadastro,
   RegimesSimplesNacionalCadastroView, RegimesSimplesNacionalCadastroPresenter, RegimeSimplesEtdUnit,
-  RegimeSimplesTypesUnit, ValidationPanelFrame, Vcl.Controls, System.ImageList, Vcl.ImgList, Vcl.Forms, Vcl.ExtCtrls;
+  RegimeSimplesTypesUnit, DateAndTimeNullableUnit, ValidationPanelFrame, Vcl.Controls,
+  System.ImageList, Vcl.ImgList, Vcl.Forms, Vcl.ExtCtrls;
 
 type
   TfrmRegimesSimplesNacionalCadastroFrame = class(TfrmCadastroEditor, IRegimesSimplesNacionalCadastroView)
@@ -17,14 +18,22 @@ type
     cbRegime: TComboBox;
     lblTpRegimeIBSCBS: TLabel;
     cbTpRegimeIBSCBS: TComboBox;
+    btnEncerrarVigencia: TButton;
+    btnRemoverFimVigencia: TButton;
+    procedure btnEncerrarVigenciaClick(Sender: TObject);
+    procedure btnRemoverFimVigenciaClick(Sender: TObject);
   private
     // A alteração recebe uma cópia independente do registro carregado; o frame libera o rascunho ao ser destruído,
     // junto com a aba.
     FRascunho: RegimeSimplesEtd;
+    FFimVigenciaOriginal: DateNullable;
+    FEditandoFimVigencia: Boolean;
+    FRemoverFimVigencia: Boolean;
     procedure CarregarOpcoesRegime;
     procedure CarregarOpcoesTpRegimeIbsCbs;
+    procedure AtualizarControlesFimVigencia;
     function GetPresenter: TRegimesSimplesNacionalCadastroPresenter;
-    // Não valida nem grava: validação pertence ao domínio, a gravação ao apresentador.
+    // Não grava: validação de regra pertence ao domínio; aqui apenas confere formato de data quando o fim foi habilitado.
     function AplicarCamposAoRascunho: Boolean;
     procedure PreencherCampos(const AVigencia: RegimeSimplesEtd);
     // Não libera o rascunho, que pertence ao ciclo da aba.
@@ -49,7 +58,27 @@ implementation
 {$R *.dfm}
 
 uses
-  DateAndTimeNullableUnit, DateTimeServiceUnit;
+  DateTimeServiceUnit, ValidationEntityOutputUnit, RegimeSimplesMetadataUnit;
+
+function TryLerDataEstrita(const ATexto: string; out AData: TDate): Boolean;
+var
+  Texto: string;
+  Indice: Integer;
+begin
+  AData := 0;
+  Result := False;
+  Texto := Trim(ATexto);
+
+  if (Length(Texto) <> 10) or (Texto[3] <> '/') or (Texto[6] <> '/') then
+    Exit;
+
+  for Indice := 1 to 10 do
+    if (Indice <> 3) and (Indice <> 6) and not CharInSet(Texto[Indice], ['0'..'9']) then
+      Exit;
+
+  AData := DateService.FromLocalToDateDef(Texto, 0);
+  Result := AData > 0;
+end;
 
 constructor TfrmRegimesSimplesNacionalCadastroFrame.Create(AOwner: TComponent; const AHost: IEditorCadastroHost);
 begin
@@ -60,6 +89,7 @@ begin
   CarregarOpcoesTpRegimeIbsCbs;
 
   fraValidacao.Bind('InicioVigencia', edInicioVigencia, '');
+  fraValidacao.Bind('FimVigencia', edFimVigencia, '');
   fraValidacao.Bind('Regime', cbRegime, '');
   fraValidacao.Bind('TpRegimeIbsCbs', cbTpRegimeIBSCBS, '');
 end;
@@ -107,6 +137,48 @@ begin
   cbTpRegimeIBSCBS.ItemIndex := Ord(trisNaoInformado);
 end;
 
+procedure TfrmRegimesSimplesNacionalCadastroFrame.AtualizarControlesFimVigencia;
+var
+  EmAlteracao: Boolean;
+begin
+  EmAlteracao := (FRascunho <> nil) and (FRascunho.Id <> '');
+
+  edFimVigencia.Enabled := EmAlteracao and FEditandoFimVigencia;
+  edFimVigencia.ReadOnly := not edFimVigencia.Enabled;
+  edFimVigencia.TabStop := edFimVigencia.Enabled;
+
+  btnEncerrarVigencia.Visible := EmAlteracao;
+  btnEncerrarVigencia.Enabled := EmAlteracao and (not FEditandoFimVigencia);
+
+  btnRemoverFimVigencia.Visible := EmAlteracao;
+  btnRemoverFimVigencia.Enabled := EmAlteracao and (not FRemoverFimVigencia) and
+    (FFimVigenciaOriginal.HasValue or FEditandoFimVigencia);
+end;
+
+procedure TfrmRegimesSimplesNacionalCadastroFrame.btnEncerrarVigenciaClick(Sender: TObject);
+begin
+  if (FRascunho = nil) or (FRascunho.Id = '') then
+    Exit;
+
+  FEditandoFimVigencia := True;
+  FRemoverFimVigencia := False;
+  AtualizarControlesFimVigencia;
+
+  if edFimVigencia.CanFocus then
+    edFimVigencia.SetFocus;
+end;
+
+procedure TfrmRegimesSimplesNacionalCadastroFrame.btnRemoverFimVigenciaClick(Sender: TObject);
+begin
+  if (FRascunho = nil) or (FRascunho.Id = '') then
+    Exit;
+
+  FEditandoFimVigencia := False;
+  FRemoverFimVigencia := FFimVigenciaOriginal.HasValue;
+  edFimVigencia.Clear;
+  AtualizarControlesFimVigencia;
+end;
+
 procedure TfrmRegimesSimplesNacionalCadastroFrame.LimparCampos;
 begin
   edInicioVigencia.Enabled := True;
@@ -129,7 +201,6 @@ begin
   if AVigencia.InicioVigencia > 0 then
     edInicioVigencia.Text := DateService.ParseLocal(AVigencia.InicioVigencia);
 
-  // O fim é apenas informativo: o sistema o define ao registrar uma nova vigência.
   if AVigencia.FimVigencia.HasValue then
     edFimVigencia.Text := DateService.ParseLocal(AVigencia.FimVigencia.Value)
   else
@@ -142,30 +213,33 @@ end;
 function TfrmRegimesSimplesNacionalCadastroFrame.PrepararInclusao: Boolean;
 begin
   FreeAndNil(FRascunho);
+  FFimVigenciaOriginal := DateNullable.NullInstance();
+  FEditandoFimVigencia := False;
+  FRemoverFimVigencia := False;
   LimparCampos;
 
   FRascunho := RegimeSimplesEtd.Create;
+  AtualizarControlesFimVigencia;
   Result := True;
 end;
 
 function TfrmRegimesSimplesNacionalCadastroFrame.PrepararAlteracao(const AVigencia: RegimeSimplesEtd;
   AEstado: EstadoVigenciaSimples): Boolean;
 begin
-  Result := False;
   if AVigencia = nil then
     raise Exception.Create('A vigência da alteração não foi informada.');
-
-  // Somente vigência futura é editável; a iniciada não pode mais ser alterada.
-  if AEstado <> evsFutura then
-    Exit;
 
   FreeAndNil(FRascunho);
   FRascunho := RegimeSimplesEtd.Create(AVigencia.Id, AVigencia.CodEmpresa, AVigencia.InicioVigencia,
     AVigencia.FimVigencia, AVigencia.Regime, AVigencia.DataCadastro, AVigencia.DataAlteracao);
   FRascunho.TpRegimeIbsCbs := AVigencia.TpRegimeIbsCbs;
+  FFimVigenciaOriginal := AVigencia.FimVigencia;
+  FEditandoFimVigencia := False;
+  FRemoverFimVigencia := False;
 
   LimparCampos;
   PreencherCampos(FRascunho);
+  AtualizarControlesFimVigencia;
   Result := True;
 end;
 
@@ -183,20 +257,43 @@ end;
 function TfrmRegimesSimplesNacionalCadastroFrame.AplicarCamposAoRascunho: Boolean;
 var
   Inicio: TDate;
+  Fim: TDate;
+  FimVigencia: DateNullable;
   Regime: RegimeApuracaoSimples;
   TpRegimeIbsCbs: TipoRegimeIbsCbsSimples;
+  Validacao: ValidationEntityOutput;
 begin
   Result := False;
   if FRascunho = nil then
     Exit;
 
-  // Data incompleta vira zero e o domínio reporta o campo; a tela não corrige o que foi digitado.
-  Inicio := DateService.FromLocalToDateDef(edInicioVigencia.Text, 0);
+  // Data incompleta ou fora do formato dd/mm/aaaa vira zero e o domínio reporta o campo.
+  if not TryLerDataEstrita(edInicioVigencia.Text, Inicio) then
+    Inicio := 0;
+
+  if FEditandoFimVigencia then
+  begin
+    if not TryLerDataEstrita(edFimVigencia.Text, Fim) then
+    begin
+      Validacao := ValidationEntityOutput.Create(TRegimeSimplesMetadata.GetMetadata);
+      Validacao.Add('FimVigencia', 'Informe uma data válida para o fim da vigência.');
+      ShowValidation(Validacao);
+      TryFocus;
+      Exit;
+    end;
+    FimVigencia := DateNullable.Create(Fim);
+  end
+  else if FRemoverFimVigencia then
+    FimVigencia := DateNullable.NullInstance()
+  else
+    FimVigencia := FFimVigenciaOriginal;
+
   Regime := RegimeApuracaoSimplesDeCodigo(cbRegime.ItemIndex);
   TpRegimeIbsCbs := TipoRegimeIbsCbsSimplesDeCodigo(cbTpRegimeIBSCBS.ItemIndex);
 
   // O rascunho só é alterado depois que todos os campos foram lidos: uma leitura recusada não pode ser gravada.
   FRascunho.InicioVigencia := Inicio;
+  FRascunho.FimVigencia := FimVigencia;
   FRascunho.Regime := Regime;
   FRascunho.TpRegimeIbsCbs := TpRegimeIbsCbs;
   Result := True;
@@ -216,6 +313,8 @@ begin
   // Sem erro vinculado, o primeiro campo editável recebe o foco.
   if edInicioVigencia.CanFocus then
     edInicioVigencia.SetFocus
+  else if edFimVigencia.CanFocus then
+    edFimVigencia.SetFocus
   else if cbRegime.CanFocus then
     cbRegime.SetFocus
   else if cbTpRegimeIBSCBS.CanFocus then

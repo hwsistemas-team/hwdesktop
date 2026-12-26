@@ -19,7 +19,7 @@ type
     function Atualizar(const AVigencia: RegimeSimplesEtd): RegimeSimplesEtd; virtual; abstract;
     function DefinirFim(const AId: string; AEmpresaId: Integer; AFim: TDate): Boolean; virtual; abstract;
     function LimparFim(const AId: string; AEmpresaId: Integer): Boolean; virtual; abstract;
-    function Excluir(const AId: string; AEmpresaId: Integer; AHoje, AInicioVigencia: TDate;
+    function Excluir(const AId: string; AEmpresaId: Integer; AInicioVigencia: TDate;
       const AFimVigencia: DateNullable; ARegime: RegimeApuracaoSimples): Boolean; virtual; abstract;
   end;
 
