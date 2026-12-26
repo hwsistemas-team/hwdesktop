@@ -39,6 +39,9 @@ type
 
     [Test]
     procedure DeveRecusarTipoRegimeForaDoDominioNasFuncoesDeCoerencia;
+
+    [Test]
+    procedure DeveExigirInicioEmJaneiroOuJulhoEFimEmJunhoOuDezembro;
   end;
 
 implementation
@@ -54,25 +57,25 @@ const
   // Cada par é tpRegimeIBSCBS e regimeRegularOuSN; zero é "não informado".
   PARES_DA_MATRIZ = '|0-1|1-2|1-3|2-1|3-1|4-2|4-3|';
   MENSAGENS_DA_MATRIZ: array[TipoRegimeIbsCbsSimples] of string = (
-    'Com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".',
-    'Com tpRegimeIBSCBS 1, o regimeRegularOuSN deve ser "2 - IBS regular e CBS no DAS" ou ' +
+    'Com o tipo de regime IBS/CBS (NF-e / NFC-e) não informado, o regime IBS/CBS (NFS-e) deve ser "1 - IBS/CBS no DAS".',
+    'Com o tipo de regime IBS/CBS (NF-e / NFC-e) 1, o regime IBS/CBS (NFS-e) deve ser "2 - IBS regular e CBS no DAS" ou ' +
       '"3 - IBS/CBS no regime regular".',
-    'Com tpRegimeIBSCBS 2, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".',
-    'Com tpRegimeIBSCBS 3, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".',
-    'Com tpRegimeIBSCBS 4, o regimeRegularOuSN deve ser "2 - IBS regular e CBS no DAS" ou ' +
+    'Com o tipo de regime IBS/CBS (NF-e / NFC-e) 2, o regime IBS/CBS (NFS-e) deve ser "1 - IBS/CBS no DAS".',
+    'Com o tipo de regime IBS/CBS (NF-e / NFC-e) 3, o regime IBS/CBS (NFS-e) deve ser "1 - IBS/CBS no DAS".',
+    'Com o tipo de regime IBS/CBS (NF-e / NFC-e) 4, o regime IBS/CBS (NFS-e) deve ser "2 - IBS regular e CBS no DAS" ou ' +
       '"3 - IBS/CBS no regime regular".'
   );
   // Cada par é CRT e tpRegimeIBSCBS.
   TIPOS_DA_NT = '|1-0|1-1|2-0|2-1|3-2|3-3|3-4|';
   MENSAGENS_DA_NT: array[0..5] of string = (
     'O CRT 0 não admite regime IBS/CBS do Simples Nacional cadastrado.',
-    'Para o CRT 1, o tpRegimeIBSCBS deve ser não informado ou 1.',
-    'Para o CRT 2, o tpRegimeIBSCBS deve ser não informado ou 1.',
-    'Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.',
+    'Para o CRT 1, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser não informado ou 1.',
+    'Para o CRT 2, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser não informado ou 1.',
+    'Para o CRT 3, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser 2, 3 ou 4.',
     'O CRT 4 não admite regime IBS/CBS do Simples Nacional cadastrado.',
     'O CRT 5 não admite regime IBS/CBS do Simples Nacional cadastrado.'
   );
-  MENSAGEM = 'Informe um tipo de regime do IBS/CBS válido (não informado ou de 1 a 4).';
+  MENSAGEM = 'Informe um tipo de regime IBS/CBS (NF-e / NFC-e) válido (não informado ou de 1 a 4).';
 
 function MensagemDaMatriz(ATp: TipoRegimeIbsCbsSimples; ARegime: RegimeApuracaoSimples): string;
 begin
@@ -168,18 +171,18 @@ end;
 procedure TTestRegimeSimplesValidacaoFactory.DeveRecusarNoCadastroPelaRegraDaNtAntesDaMatrizInterna;
 begin
   // O par 1-2 é coerente na matriz: só a regra da NT o recusa para o CRT 3.
-  Assert.AreEqual('Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.',
+  Assert.AreEqual('Para o CRT 3, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser 2, 3 ou 4.',
     MensagemDoCadastro(3, trisSnRegimeRegular, rasCbsNoDASIbsRegular));
   // Os pares 0-2 e 2-2 violam as duas regras.
-  Assert.AreEqual('Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.',
+  Assert.AreEqual('Para o CRT 3, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser 2, 3 ou 4.',
     MensagemDoCadastro(3, trisNaoInformado, rasCbsNoDASIbsRegular));
-  Assert.AreEqual('Para o CRT 1, o tpRegimeIBSCBS deve ser não informado ou 1.',
+  Assert.AreEqual('Para o CRT 1, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser não informado ou 1.',
     MensagemDoCadastro(1, trisPendenteCrt1, rasCbsNoDASIbsRegular));
 end;
 
 procedure TTestRegimeSimplesValidacaoFactory.DeveRecusarNoCadastroRegimeRegularOuSn2SemTipoInformado;
 const
-  RECUSA = 'Com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".';
+  RECUSA = 'Com o tipo de regime IBS/CBS (NF-e / NFC-e) não informado, o regime IBS/CBS (NFS-e) deve ser "1 - IBS/CBS no DAS".';
 begin
   Assert.AreEqual(RECUSA, MensagemDoCadastro(1, trisNaoInformado, rasCbsNoDASIbsRegular));
   Assert.AreEqual(RECUSA, MensagemDoCadastro(2, trisNaoInformado, rasCbsNoDASIbsRegular));
@@ -187,7 +190,7 @@ end;
 
 procedure TTestRegimeSimplesValidacaoFactory.DeveExigirRegimeRegularOuSnNoCadastro;
 begin
-  Assert.AreEqual('Informe o regime de apuração do IBS/CBS no Simples Nacional.',
+  Assert.AreEqual('Informe o regime IBS/CBS (NFS-e) no Simples Nacional.',
     MensagemDoCadastro(1, trisNaoInformado, rasNaoDefinido));
 end;
 
@@ -209,6 +212,42 @@ procedure TTestRegimeSimplesValidacaoFactory.DeveRecusarTipoRegimeForaDoDominioN
 begin
   Verificar(TipoRegimeIbsCbsSimples(5));
   Verificar(TipoRegimeIbsCbsSimples(-1));
+end;
+
+procedure TTestRegimeSimplesValidacaoFactory.DeveExigirInicioEmJaneiroOuJulhoEFimEmJunhoOuDezembro;
+var
+  vigencia: RegimeSimplesEtd;
+  resultado: ValidationEntityOutput;
+begin
+  vigencia := NovaVigenciaDeTeste('', 1, DataDeTeste(2027, 2, 1), SEM_FIM, rasIbsCbsNoDAS, trisNaoInformado);
+  try
+    resultado := RegimeSimplesValidacaoFactory.Build(vigencia, 1).Result();
+    Assert.IsFalse(resultado.IsValid());
+    Assert.AreEqual('InicioVigencia', resultado.Validations[0].FieldName);
+    Assert.AreEqual('O início da vigência deve ser 01/01 ou 01/07.', resultado.Validations[0].Detail);
+  finally
+    vigencia.Free;
+  end;
+
+  vigencia := NovaVigenciaDeTeste('V1', 1, DataDeTeste(2027, 1, 1), DataDeTeste(2027, 3, 31),
+    rasIbsCbsNoDAS, trisNaoInformado);
+  try
+    resultado := RegimeSimplesValidacaoFactory.Build(vigencia, 1).Result();
+    Assert.IsFalse(resultado.IsValid());
+    Assert.AreEqual('FimVigencia', resultado.Validations[0].FieldName);
+    Assert.AreEqual('O fim da vigência deve ser 30/06 ou 31/12.', resultado.Validations[0].Detail);
+  finally
+    vigencia.Free;
+  end;
+
+  vigencia := NovaVigenciaDeTeste('V1', 1, DataDeTeste(2027, 7, 1), DataDeTeste(2027, 12, 31),
+    rasIbsCbsNoDAS, trisNaoInformado);
+  try
+    resultado := RegimeSimplesValidacaoFactory.Build(vigencia, 1).Result();
+    Assert.IsTrue(resultado.IsValid());
+  finally
+    vigencia.Free;
+  end;
 end;
 
 initialization

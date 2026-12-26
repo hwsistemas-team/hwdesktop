@@ -63,16 +63,24 @@ O teste de conformidade com a tabela é `Test_ResolverTributosRtcItemTabelaNt.pa
 
 ## Cadastro do regime (`REGIME_IBS_CBS_SIMPLES`)
 
-- Uma vigência aberta por empresa. Vigência iniciada não pode ser alterada nem excluída. Mudar o
-  `RegimeIbsCbsNFSe` em relação à vigência anterior só vale a partir de 1º de janeiro ou 1º de julho.
+- Uma vigência aberta por empresa. Vigências já iniciadas (ativas ou encerradas) podem ser
+  editadas e excluídas mesmo quando já existam documentos fiscais emitidos no período.
+- A exclusão é estritamente sequencial: só é permitido excluir a vigência com maior
+  `DATA_INI_VIGENCIA` da empresa. Ao excluir a vigência mais recente que estava aberta, o
+  predecessor adjacente (`DATA_FIM_VIGENCIA = DATA_INI_VIGENCIA - 1`) é reaberto automaticamente;
+  quando a vigência excluída já estava encerrada, o predecessor não é reaberto.
+- O editor permite encerrar manualmente uma vigência (informando `DATA_FIM_VIGENCIA` válida e
+  sem sobreposição, auditado via `CFSN005`) e remover a data final de uma vigência encerrada
+  (permitido apenas quando não houver vigência posterior nem outra aberta, auditado via `CFSN012`).
+- O início da vigência é sempre 1º de janeiro (`01/01`) ou 1º de julho (`01/07`), e o fim da
+  vigência é sempre a véspera (`31/12` ou `30/06`).
 - `RegimeSimplesValidacaoFactory` aplica duas regras separadas:
   1. **Regra da NT**, CRT × `RegimeIbsCbsNFeNFCe`: CRT 1 e 2 aceitam não informado ou 1; CRT 3
      aceita 2, 3 ou 4; CRT fora de 1 a 3 é recusado.
   2. **Coerência interna**, sem CRT, entre `RegimeIbsCbsNFSe` e `RegimeIbsCbsNFeNFCe`: não informado
      aceita 1; valor 1 aceita 2 ou 3; valor 2 aceita 1; valor 3 aceita 1; valor 4 aceita 2 ou 3.
 - A regra 2 não consulta o CRT porque o `RegimeIbsCbsNFSe` é da NFS-e, que não tem o
-  `RegimeIbsCbsNFeNFCe`, e porque uma vigência iniciada não pode ser corrigida: validar contra o CRT
-  atual prenderia o usuário. A NF-e e a NFC-e não leem, não validam e não bloqueiam por
+  `RegimeIbsCbsNFeNFCe`. A NF-e e a NFC-e não leem, não validam e não bloqueiam por
   `RegimeIbsCbsNFSe`; a NFS-e continua desacoplada (nenhum código dela consome o Resolver do regime).
 - Consequência: empresa CRT 2 sem `RegimeIbsCbsNFeNFCe` só cadastra `RegimeIbsCbsNFSe` 1.
 

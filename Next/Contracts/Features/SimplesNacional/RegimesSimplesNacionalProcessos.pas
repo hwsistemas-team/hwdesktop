@@ -12,6 +12,7 @@ const
   ProcessoSalvarRegime = 'CFSN004';
   ProcessoEncerrarVigenciaRegime = 'CFSN005';
   ProcessoExcluirRegime = 'CFSN006';
+  ProcessoRemoverFimVigenciaRegime = 'CFSN012';
   TabelaRegimesSimples = 'REGIME_IBS_CBS_SIMPLES';
 
 function EmpresaTextoRegime(const ASession: ISessionContext): string;

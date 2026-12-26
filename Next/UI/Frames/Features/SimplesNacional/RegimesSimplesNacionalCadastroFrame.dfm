@@ -20,16 +20,16 @@ inherited frmRegimesSimplesNacionalCadastroFrame: TfrmRegimesSimplesNacionalCada
       object lblRegime: TLabel
         Left = 240
         Top = 12
-        Width = 35
+        Width = 136
         Height = 13
-        Caption = 'Regime do IBS/CBS'
+        Caption = 'Regime do IBS/CBS (NFS-e)'
       end
       object edInicioVigencia: TMaskEdit
         Left = 16
         Top = 28
         Width = 80
         Height = 21
-        EditMask = '!99/99/0000;1;_'
+        EditMask = '!99/99/9999;1;_'
         MaxLength = 10
         TabOrder = 0
         Text = '  /  /    '
@@ -41,7 +41,7 @@ inherited frmRegimesSimplesNacionalCadastroFrame: TfrmRegimesSimplesNacionalCada
         Height = 21
         TabStop = False
         Enabled = False
-        EditMask = '!99/99/0000;1;_'
+        EditMask = '!99/99/9999;1;_'
         MaxLength = 10
         ReadOnly = True
         TabOrder = 1
@@ -58,9 +58,9 @@ inherited frmRegimesSimplesNacionalCadastroFrame: TfrmRegimesSimplesNacionalCada
       object lblTpRegimeIBSCBS: TLabel
         Left = 16
         Top = 56
-        Width = 129
+        Width = 210
         Height = 13
-        Caption = 'Regime Federal, Regime IBS CBS, Pendencia Simples (NFe/NFCe apenas)'
+        Caption = 'Tipo de regime do IBS/CBS (NF-e / NFC-e)'
       end
       object cbTpRegimeIBSCBS: TComboBox
         Left = 16
@@ -69,6 +69,26 @@ inherited frmRegimesSimplesNacionalCadastroFrame: TfrmRegimesSimplesNacionalCada
         Height = 21
         Style = csDropDownList
         TabOrder = 3
+      end
+      object btnEncerrarVigencia: TButton
+        Left = 16
+        Top = 104
+        Width = 140
+        Height = 25
+        Caption = 'Encerrar vig'#234'ncia'
+        TabOrder = 4
+        Visible = False
+        OnClick = btnEncerrarVigenciaClick
+      end
+      object btnRemoverFimVigencia: TButton
+        Left = 164
+        Top = 104
+        Width = 165
+        Height = 25
+        Caption = 'Remover fim da vig'#234'ncia'
+        TabOrder = 5
+        Visible = False
+        OnClick = btnRemoverFimVigenciaClick
       end
     end
     inherited fraValidacao: TfrmValidationPanelFrame

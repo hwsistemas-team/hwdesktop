@@ -5,14 +5,12 @@ interface
 uses
   DUnitX.TestFramework,
   ISessionContextUnit,
-  IDataAtualProviderUnit,
   DateAndTimeNullableUnit,
   RegimeSimplesTypesUnit,
   RegimeSimplesEtdUnit,
   ExcluirRegimeSimplesUseCaseUnit,
   FakeTransactionUnit,
   FakeDatabaseConnectionUnit,
-  FakeDataAtualProviderUnit,
   StubSessionContextUnit,
   StubRegimesSimplesRepositoryUnit;
 
@@ -24,12 +22,9 @@ type
     FConnection: TFakeDatabaseConnection;
     FSession: ISessionContext;
     FRegimesRepo: TRegimesSimplesRepositoryStub;
-    FDataAtualIntf: IDataAtualProvider;
     FUseCase: IExcluirRegimeSimplesUseCase;
     procedure Semear(const AId: string; AEmpresaId: Integer; AInicio: TDate; AFim: TDateTime);
     procedure Executar(const AId: string);
-    procedure VerificarDivergenciaAposAConferencia(AAutorizada: RegimeSimplesEtd;
-      ANovoInicio: TDate; const ANovoFim: DateNullable; ANovoRegime: RegimeApuracaoSimples);
   public
     [Setup]
     procedure Setup;
@@ -38,13 +33,19 @@ type
     procedure TearDown;
 
     [Test]
-    procedure DeveExcluirVigenciaFutura;
+    procedure DeveExcluirVigenciaFuturaMaisRecente;
 
     [Test]
-    procedure DeveRejeitarExclusaoDeVigenciaIniciadaAberta;
+    procedure DeveExcluirVigenciaIniciadaAbertaMaisRecente;
 
     [Test]
-    procedure DeveRejeitarExclusaoDeVigenciaIniciadaComFim;
+    procedure DeveExcluirVigenciaIniciadaComFimMaisRecente;
+
+    [Test]
+    procedure DeveRejeitarExclusaoQuandoExisteVigenciaPosterior;
+
+    [Test]
+    procedure DeveRejeitarExclusaoDeVigenciaFuturaQuandoHaOutraMaisRecente;
 
     [Test]
     procedure DeveRejeitarVigenciaInexistente;
@@ -62,55 +63,22 @@ type
     procedure DeveConfirmarELiberarTransacao;
 
     [Test]
-    procedure DeveRejeitarQuandoDiaViraEntreAvaliacaoEExclusao;
-
-    [Test]
     procedure DeveRejeitarQuandoVigenciaMudouDesdeAConferencia;
 
     [Test]
-    procedure DeveRecusarExclusaoQuandoInicioMudaAposAConferencia;
+    procedure DeveReabrirVigenciaAnteriorAoExcluirUltimaAberta;
 
     [Test]
-    procedure DeveRecusarExclusaoQuandoFimMudaAposAConferencia;
-
-    [Test]
-    procedure DeveRecusarExclusaoQuandoRegimeMudaAposAConferencia;
-
-    [Test]
-    procedure DeveReabrirVigenciaAnteriorAoExcluirUltimaFutura;
+    procedure NaoDeveLimparFimQuandoVigenciaExcluidaJaEstavaEncerrada;
 
     [Test]
     procedure NaoDeveLimparFimQuandoNaoHaPredecessorAdjacente;
-
-    [Test]
-    procedure NaoDeveLimparFimQuandoHaVigenciaPosterior;
 
     [Test]
     procedure DeveDesfazerQuandoLimparFimNaoAtualizaNenhumaLinha;
 
     [Test]
     procedure DevePropagarFalhaDoCommitELiberarTransacao;
-  end;
-
-  TDataAtualQueViraNaTransacao = class(TInterfacedObject, IDataAtualProvider)
-  private
-    FConnection: TFakeDatabaseConnection;
-  public
-    constructor Create(AConnection: TFakeDatabaseConnection);
-    function Hoje: TDate;
-  end;
-
-  TDataAtualQueAlteraVigencia = class(TInterfacedObject, IDataAtualProvider)
-  private
-    FRepositorio: TRegimesSimplesRepositoryStub;
-    FId: string;
-    FInicioVigencia: TDate;
-    FFimVigencia: DateNullable;
-    FRegime: RegimeApuracaoSimples;
-  public
-    constructor Create(ARepositorio: TRegimesSimplesRepositoryStub; const AId: string;
-      AInicioVigencia: TDate; const AFimVigencia: DateNullable; ARegime: RegimeApuracaoSimples);
-    function Hoje: TDate;
   end;
 
 implementation
@@ -132,14 +100,12 @@ begin
   FSession := TSessionContextStub.Create(EMPRESA_ID);
   FSession.SetEmpresa(EMPRESA_ID, 'Alfa', '');
   FRegimesRepo := TRegimesSimplesRepositoryStub.Create;
-  FDataAtualIntf := TFakeDataAtualProvider.Create(DataDeTeste(2026, 12, 2));
-  FUseCase := ExcluirRegimeSimplesUseCase.Create(FConnection, FSession, FRegimesRepo, FDataAtualIntf);
+  FUseCase := ExcluirRegimeSimplesUseCase.Create(FConnection, FSession, FRegimesRepo);
 end;
 
 procedure TTestExcluirRegimeSimplesUseCase.TearDown;
 begin
   FUseCase := nil;
-  FDataAtualIntf := nil;
   FRegimesRepo.Free;
   FSession := nil;
   FConnection.Free;
@@ -159,24 +125,50 @@ begin
   end;
 end;
 
-procedure TTestExcluirRegimeSimplesUseCase.DeveExcluirVigenciaFutura;
+procedure TTestExcluirRegimeSimplesUseCase.DeveExcluirVigenciaFuturaMaisRecente;
 begin
   Semear('F1', EMPRESA_ID, DataDeTeste(2026, 12, 3), SEM_FIM);
 
   Executar('F1');
 
+  Assert.AreEqual(1, FRegimesRepo.ListarParaGravacaoChamadas);
   Assert.AreEqual(1, FRegimesRepo.ExcluirChamadas);
+  Assert.IsTrue(FRegimesRepo.ListarParaGravacaoAntesDeExcluir,
+    'o lock de listagem deve ocorrer antes do DELETE');
   Assert.AreEqual(EMPRESA_ID, FRegimesRepo.UltimaEmpresaExcluida);
-  Assert.IsTrue(Trunc(FRegimesRepo.UltimaDataExclusao) = Trunc(DataDeTeste(2026, 12, 2)),
-    'o DELETE recebe a data lida dentro da transacao');
   Assert.AreEqual(0, FRegimesRepo.Quantidade);
   Assert.IsTrue(FTransactionState.CommitCalled);
   Assert.IsFalse(FTransactionState.RollbackCalled);
 end;
 
-procedure TTestExcluirRegimeSimplesUseCase.DeveRejeitarExclusaoDeVigenciaIniciadaAberta;
+procedure TTestExcluirRegimeSimplesUseCase.DeveExcluirVigenciaIniciadaAbertaMaisRecente;
 begin
-  Semear('A1', EMPRESA_ID, DataDeTeste(2026, 12, 2), SEM_FIM);
+  Semear('A1', EMPRESA_ID, DataDeTeste(2026, 1, 1), SEM_FIM);
+
+  Executar('A1');
+
+  Assert.AreEqual(1, FRegimesRepo.ExcluirChamadas);
+  Assert.AreEqual(0, FRegimesRepo.Quantidade);
+  Assert.IsTrue(FTransactionState.CommitCalled);
+  Assert.IsFalse(FTransactionState.RollbackCalled);
+end;
+
+procedure TTestExcluirRegimeSimplesUseCase.DeveExcluirVigenciaIniciadaComFimMaisRecente;
+begin
+  Semear('C1', EMPRESA_ID, DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31));
+
+  Executar('C1');
+
+  Assert.AreEqual(1, FRegimesRepo.ExcluirChamadas);
+  Assert.AreEqual(0, FRegimesRepo.Quantidade);
+  Assert.IsTrue(FTransactionState.CommitCalled);
+  Assert.IsFalse(FTransactionState.RollbackCalled);
+end;
+
+procedure TTestExcluirRegimeSimplesUseCase.DeveRejeitarExclusaoQuandoExisteVigenciaPosterior;
+begin
+  Semear('A1', EMPRESA_ID, DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31));
+  Semear('A2', EMPRESA_ID, DataDeTeste(2027, 1, 1), SEM_FIM);
 
   Assert.WillRaise(
     procedure
@@ -187,26 +179,28 @@ begin
   );
 
   Assert.AreEqual(0, FRegimesRepo.ExcluirChamadas);
-  Assert.AreEqual(1, FRegimesRepo.Quantidade);
-  Assert.IsTrue(FConnection.BeginTransactionCalled);
+  Assert.AreEqual(2, FRegimesRepo.Quantidade);
   Assert.IsTrue(FTransactionState.RollbackCalled);
   Assert.IsFalse(FTransactionState.CommitCalled);
 end;
 
-procedure TTestExcluirRegimeSimplesUseCase.DeveRejeitarExclusaoDeVigenciaIniciadaComFim;
+procedure TTestExcluirRegimeSimplesUseCase.DeveRejeitarExclusaoDeVigenciaFuturaQuandoHaOutraMaisRecente;
 begin
-  Semear('C1', EMPRESA_ID, DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31));
+  Semear('F1', EMPRESA_ID, DataDeTeste(2027, 1, 1), DataDeTeste(2027, 6, 30));
+  Semear('F2', EMPRESA_ID, DataDeTeste(2027, 7, 1), SEM_FIM);
 
   Assert.WillRaise(
     procedure
     begin
-      Executar('C1');
+      Executar('F1');
     end,
     EValidacaoNegocio
   );
 
   Assert.AreEqual(0, FRegimesRepo.ExcluirChamadas);
-  Assert.AreEqual(1, FRegimesRepo.Quantidade);
+  Assert.AreEqual(2, FRegimesRepo.Quantidade);
+  Assert.IsTrue(FTransactionState.RollbackCalled);
+  Assert.IsFalse(FTransactionState.CommitCalled);
 end;
 
 procedure TTestExcluirRegimeSimplesUseCase.DeveRejeitarVigenciaInexistente;
@@ -290,37 +284,6 @@ begin
   Assert.AreEqual(0, FTransactionState.TransacoesAbertas);
 end;
 
-procedure TTestExcluirRegimeSimplesUseCase.DeveRejeitarQuandoDiaViraEntreAvaliacaoEExclusao;
-var
-  dataAtual: IDataAtualProvider;
-  useCase: IExcluirRegimeSimplesUseCase;
-  vigencia: RegimeSimplesEtd;
-begin
-  Semear('V1', EMPRESA_ID, DataDeTeste(2026, 12, 3), SEM_FIM);
-  vigencia := FRegimesRepo.Armazenada('V1');
-
-  dataAtual := TDataAtualQueViraNaTransacao.Create(FConnection);
-  useCase := ExcluirRegimeSimplesUseCase.Create(FConnection, FSession, FRegimesRepo, dataAtual);
-  try
-    Assert.WillRaise(
-      procedure
-      begin
-        useCase.Executar('V1', vigencia.InicioVigencia, vigencia.FimVigencia, vigencia.Regime);
-      end,
-      EValidacaoNegocio
-    );
-
-    Assert.AreEqual(0, FRegimesRepo.ExcluirChamadas);
-    Assert.AreEqual(1, FRegimesRepo.Quantidade);
-    Assert.IsTrue(FConnection.BeginTransactionCalled);
-    Assert.IsTrue(FTransactionState.RollbackCalled);
-    Assert.IsFalse(FTransactionState.CommitCalled);
-  finally
-    useCase := nil;
-    dataAtual := nil;
-  end;
-end;
-
 procedure TTestExcluirRegimeSimplesUseCase.DeveRejeitarQuandoVigenciaMudouDesdeAConferencia;
 var
   vigencia: RegimeSimplesEtd;
@@ -342,85 +305,7 @@ begin
   Assert.IsFalse(FTransactionState.CommitCalled);
 end;
 
-procedure TTestExcluirRegimeSimplesUseCase.VerificarDivergenciaAposAConferencia(
-  AAutorizada: RegimeSimplesEtd; ANovoInicio: TDate; const ANovoFim: DateNullable;
-  ANovoRegime: RegimeApuracaoSimples);
-var
-  dataAtual: IDataAtualProvider;
-  useCase: IExcluirRegimeSimplesUseCase;
-  mensagem: string;
-begin
-  dataAtual := TDataAtualQueAlteraVigencia.Create(FRegimesRepo, AAutorizada.Id,
-    ANovoInicio, ANovoFim, ANovoRegime);
-  useCase := ExcluirRegimeSimplesUseCase.Create(FConnection, FSession, FRegimesRepo, dataAtual);
-  try
-    mensagem := '';
-    try
-      useCase.Executar(AAutorizada.Id, AAutorizada.InicioVigencia, AAutorizada.FimVigencia,
-        AAutorizada.Regime);
-    except
-      on E: EValidacaoNegocio do
-        mensagem := E.Message;
-    end;
-
-    Assert.IsTrue(mensagem <> '', 'a divergencia deve impedir a exclusao');
-    Assert.IsTrue(Pos('Consulte o cadastro novamente', mensagem) > 0, mensagem);
-    Assert.AreEqual(1, FRegimesRepo.ExcluirChamadas);
-    Assert.AreEqual(1, FRegimesRepo.Quantidade);
-    Assert.IsTrue(FTransactionState.RollbackCalled);
-    Assert.IsFalse(FTransactionState.CommitCalled);
-  finally
-    useCase := nil;
-    dataAtual := nil;
-  end;
-end;
-
-procedure TTestExcluirRegimeSimplesUseCase.DeveRecusarExclusaoQuandoInicioMudaAposAConferencia;
-var
-  autorizada: RegimeSimplesEtd;
-begin
-  Semear('F1', EMPRESA_ID, DataDeTeste(2027, 1, 1), SEM_FIM);
-  autorizada := FRegimesRepo.ObterPorId('F1', EMPRESA_ID);
-  try
-    VerificarDivergenciaAposAConferencia(autorizada, DataDeTeste(2027, 2, 1),
-      DateNullable.NullInstance(), rasIbsCbsNoDAS);
-    Assert.IsTrue(Trunc(FRegimesRepo.Armazenada('F1').InicioVigencia) = Trunc(DataDeTeste(2027, 2, 1)));
-  finally
-    autorizada.Free;
-  end;
-end;
-
-procedure TTestExcluirRegimeSimplesUseCase.DeveRecusarExclusaoQuandoFimMudaAposAConferencia;
-var
-  autorizada: RegimeSimplesEtd;
-begin
-  Semear('F1', EMPRESA_ID, DataDeTeste(2027, 1, 1), DataDeTeste(2027, 6, 30));
-  autorizada := FRegimesRepo.ObterPorId('F1', EMPRESA_ID);
-  try
-    VerificarDivergenciaAposAConferencia(autorizada, DataDeTeste(2027, 1, 1),
-      DateNullable.Create(DataDeTeste(2027, 7, 31)), rasIbsCbsNoDAS);
-    Assert.IsTrue(Trunc(FRegimesRepo.Armazenada('F1').FimVigencia.Value) = Trunc(DataDeTeste(2027, 7, 31)));
-  finally
-    autorizada.Free;
-  end;
-end;
-
-procedure TTestExcluirRegimeSimplesUseCase.DeveRecusarExclusaoQuandoRegimeMudaAposAConferencia;
-var
-  autorizada: RegimeSimplesEtd;
-begin
-  Semear('F1', EMPRESA_ID, DataDeTeste(2027, 1, 1), SEM_FIM);
-  autorizada := FRegimesRepo.ObterPorId('F1', EMPRESA_ID);
-  try
-    VerificarDivergenciaAposAConferencia(autorizada, DataDeTeste(2027, 1, 1),
-      DateNullable.NullInstance(), rasAmbosRegulares);
-    Assert.IsTrue(FRegimesRepo.Armazenada('F1').Regime = rasAmbosRegulares);
-  finally
-    autorizada.Free;
-  end;
-end;
-
-procedure TTestExcluirRegimeSimplesUseCase.DeveReabrirVigenciaAnteriorAoExcluirUltimaFutura;
+procedure TTestExcluirRegimeSimplesUseCase.DeveReabrirVigenciaAnteriorAoExcluirUltimaAberta;
 begin
   Semear('P1', EMPRESA_ID, DataDeTeste(2027, 1, 1), DataDeTeste(2027, 3, 31));
   Semear('F1', EMPRESA_ID, DataDeTeste(2027, 4, 1), SEM_FIM);
@@ -434,10 +319,10 @@ begin
   Assert.IsFalse(FTransactionState.RollbackCalled);
 end;
 
-procedure TTestExcluirRegimeSimplesUseCase.NaoDeveLimparFimQuandoNaoHaPredecessorAdjacente;
+procedure TTestExcluirRegimeSimplesUseCase.NaoDeveLimparFimQuandoVigenciaExcluidaJaEstavaEncerrada;
 begin
-  Semear('P1', EMPRESA_ID, DataDeTeste(2027, 1, 1), DataDeTeste(2027, 3, 30));
-  Semear('F1', EMPRESA_ID, DataDeTeste(2027, 4, 1), SEM_FIM);
+  Semear('P1', EMPRESA_ID, DataDeTeste(2027, 1, 1), DataDeTeste(2027, 3, 31));
+  Semear('F1', EMPRESA_ID, DataDeTeste(2027, 4, 1), DataDeTeste(2027, 6, 30));
 
   Executar('F1');
 
@@ -446,11 +331,10 @@ begin
   Assert.IsTrue(FTransactionState.CommitCalled);
 end;
 
-procedure TTestExcluirRegimeSimplesUseCase.NaoDeveLimparFimQuandoHaVigenciaPosterior;
+procedure TTestExcluirRegimeSimplesUseCase.NaoDeveLimparFimQuandoNaoHaPredecessorAdjacente;
 begin
-  Semear('P1', EMPRESA_ID, DataDeTeste(2027, 1, 1), DataDeTeste(2027, 3, 31));
-  Semear('F1', EMPRESA_ID, DataDeTeste(2027, 4, 1), DataDeTeste(2027, 6, 30));
-  Semear('F2', EMPRESA_ID, DataDeTeste(2027, 7, 1), DataDeTeste(2027, 12, 31));
+  Semear('P1', EMPRESA_ID, DataDeTeste(2027, 1, 1), DataDeTeste(2027, 3, 30));
+  Semear('F1', EMPRESA_ID, DataDeTeste(2027, 4, 1), SEM_FIM);
 
   Executar('F1');
 
@@ -512,38 +396,6 @@ begin
     FUseCase.Executar(AId, 0, DateNullable.NullInstance(), rasNaoDefinido)
   else
     FUseCase.Executar(AId, vigencia.InicioVigencia, vigencia.FimVigencia, vigencia.Regime);
-end;
-
-constructor TDataAtualQueViraNaTransacao.Create(AConnection: TFakeDatabaseConnection);
-begin
-  inherited Create;
-  FConnection := AConnection;
-end;
-
-function TDataAtualQueViraNaTransacao.Hoje: TDate;
-begin
-  if FConnection.BeginTransactionCalled then
-    Result := DataDeTeste(2026, 12, 3)
-  else
-    Result := DataDeTeste(2026, 12, 2);
-end;
-
-constructor TDataAtualQueAlteraVigencia.Create(ARepositorio: TRegimesSimplesRepositoryStub;
-  const AId: string; AInicioVigencia: TDate; const AFimVigencia: DateNullable;
-  ARegime: RegimeApuracaoSimples);
-begin
-  inherited Create;
-  FRepositorio := ARepositorio;
-  FId := AId;
-  FInicioVigencia := AInicioVigencia;
-  FFimVigencia := AFimVigencia;
-  FRegime := ARegime;
-end;
-
-function TDataAtualQueAlteraVigencia.Hoje: TDate;
-begin
-  FRepositorio.Alterar(FId, FInicioVigencia, FFimVigencia, FRegime);
-  Result := DataDeTeste(2026, 12, 2);
 end;
 
 initialization

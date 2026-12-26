@@ -42,7 +42,13 @@ type
     procedure DeveInformarImpactoEAvisoAoRegistrarSobreVigenciaIniciada;
 
     [Test]
-    procedure DeveRejeitarAlteracaoDeVigenciaIniciadaAberta;
+    procedure DevePermitirAlteracaoDeVigenciaIniciadaAberta;
+
+    [Test]
+    procedure DeveInformarImpactoAoEncerrarVigenciaManualmente;
+
+    [Test]
+    procedure DeveInformarImpactoAoRemoverFimDaVigenciaMaisRecente;
 
     [Test]
     procedure DeveInformarNenhumImpactoParaVigenciaFutura;
@@ -133,7 +139,7 @@ begin
   Assert.IsTrue(Pos('Alfa', avaliacao.Aviso) > 0);
 end;
 
-procedure TTestAvaliarSalvarRegimeSimplesUseCase.DeveRejeitarAlteracaoDeVigenciaIniciadaAberta;
+procedure TTestAvaliarSalvarRegimeSimplesUseCase.DevePermitirAlteracaoDeVigenciaIniciadaAberta;
 var
   avaliacao: AvaliacaoSalvarRegimeModel;
 begin
@@ -141,9 +147,35 @@ begin
 
   avaliacao := FUseCase.Executar(Rascunho('A1', DataDeTeste(2026, 1, 1), SEM_FIM));
 
-  Assert.IsFalse(avaliacao.Validation.IsValid());
+  Assert.IsTrue(avaliacao.Validation.IsValid());
   Assert.IsTrue(avaliacao.Impacto = isrNenhum);
   Assert.AreEqual('', avaliacao.Aviso);
+end;
+
+procedure TTestAvaliarSalvarRegimeSimplesUseCase.DeveInformarImpactoAoEncerrarVigenciaManualmente;
+var
+  avaliacao: AvaliacaoSalvarRegimeModel;
+begin
+  Semear('A1', EMPRESA_ID, DataDeTeste(2026, 1, 1), SEM_FIM);
+
+  avaliacao := FUseCase.Executar(Rascunho('A1', DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31)));
+
+  Assert.IsTrue(avaliacao.Validation.IsValid());
+  Assert.IsTrue(avaliacao.Impacto = isrEncerraVigenciaManual);
+  Assert.IsTrue(Pos('31/12/2026', avaliacao.Aviso) > 0);
+end;
+
+procedure TTestAvaliarSalvarRegimeSimplesUseCase.DeveInformarImpactoAoRemoverFimDaVigenciaMaisRecente;
+var
+  avaliacao: AvaliacaoSalvarRegimeModel;
+begin
+  Semear('C1', EMPRESA_ID, DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31));
+
+  avaliacao := FUseCase.Executar(Rascunho('C1', DataDeTeste(2026, 1, 1), SEM_FIM));
+
+  Assert.IsTrue(avaliacao.Validation.IsValid());
+  Assert.IsTrue(avaliacao.Impacto = isrRemoveFimVigencia);
+  Assert.IsTrue(Pos('removido', avaliacao.Aviso) > 0);
 end;
 
 procedure TTestAvaliarSalvarRegimeSimplesUseCase.DeveInformarNenhumImpactoParaVigenciaFutura;
@@ -152,7 +184,7 @@ var
 begin
   Semear('F1', EMPRESA_ID, DataDeTeste(2027, 1, 1), SEM_FIM);
 
-  avaliacao := FUseCase.Executar(Rascunho('F1', DataDeTeste(2027, 3, 1), SEM_FIM));
+  avaliacao := FUseCase.Executar(Rascunho('F1', DataDeTeste(2027, 7, 1), SEM_FIM));
 
   Assert.IsTrue(avaliacao.Validation.IsValid());
   Assert.IsTrue(avaliacao.Impacto = isrNenhum);
@@ -244,13 +276,13 @@ end;
 procedure TTestAvaliarSalvarRegimeSimplesUseCase.DeveRejeitarCombinacoesIncoerentesConformeORegimeDaEmpresa;
 begin
   Assert.AreEqual(
-    'Com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".',
+    'Com o tipo de regime IBS/CBS (NF-e / NFC-e) não informado, o regime IBS/CBS (NFS-e) deve ser "1 - IBS/CBS no DAS".',
     MensagemDe('SIMPLES', trisNaoInformado, rasCbsNoDASIbsRegular));
-  Assert.AreEqual('Para o CRT 2, o tpRegimeIBSCBS deve ser não informado ou 1.',
+  Assert.AreEqual('Para o CRT 2, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser não informado ou 1.',
     MensagemDe('SIMPLES / EXCESSO', trisPendenteCrt2, rasCbsNoDASIbsRegular));
-  Assert.AreEqual('Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.',
+  Assert.AreEqual('Para o CRT 3, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser 2, 3 ou 4.',
     MensagemDe('LUCRO REAL', trisNaoInformado, rasIbsCbsNoDAS));
-  Assert.AreEqual('Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.',
+  Assert.AreEqual('Para o CRT 3, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser 2, 3 ou 4.',
     MensagemDe('LUCRO PRESUMIDO', trisSnRegimeRegular, rasAmbosRegulares));
 end;
 

@@ -21,7 +21,10 @@ type
   RegimeSimplesService = class
   public
     class function ClassificarEstado(const AVigencia: RegimeSimplesEtd; AHoje: TDate): EstadoVigenciaSimples; static;
-    class function PodeExcluir(const AVigencia: RegimeSimplesEtd; AHoje: TDate): Boolean; static;
+    class function EncontrarVigenciaPosterior(const AVigencia: RegimeSimplesEtd;
+      AExistentes: RegimeSimplesEtdList): RegimeSimplesEtd; static;
+    class function PodeExcluir(const AVigencia: RegimeSimplesEtd;
+      AExistentes: RegimeSimplesEtdList): Boolean; static;
     class function DescreverPeriodo(AInicio: TDate; const AFim: DateNullable): string; static;
     class function TextoEmpresa(AEmpresaId: Integer; const ANome: string): string; static;
     class function Planejar(const ARascunho: RegimeSimplesEtd; AExistentes: RegimeSimplesEtdList;
@@ -120,40 +123,6 @@ begin
   Result := nil;
 end;
 
-function MudancaDeRegimeForaDeJaneiroOuJulho(const ARascunho: RegimeSimplesEtd;
-  AExistentes: RegimeSimplesEtdList; const AIgnorarId: string): Boolean;
-var
-  indice: Integer;
-  existente: RegimeSimplesEtd;
-  predecessor: RegimeSimplesEtd;
-  ano, mes, dia: Word;
-begin
-  predecessor := nil;
-
-  for indice := 0 to AExistentes.Count - 1 do
-  begin
-    existente := RegimeSimplesEtd(AExistentes[indice]);
-
-    if (AIgnorarId <> '') and (existente.Id = AIgnorarId) then
-      Continue;
-
-    if Trunc(existente.InicioVigencia) >= Trunc(ARascunho.InicioVigencia) then
-      Continue;
-
-    if (predecessor = nil) or
-       (Trunc(existente.InicioVigencia) > Trunc(predecessor.InicioVigencia)) then
-      predecessor := existente;
-  end;
-
-  Result := False;
-
-  if (predecessor = nil) or (predecessor.Regime = ARascunho.Regime) then
-    Exit;
-
-  DecodeDate(ARascunho.InicioVigencia, ano, mes, dia);
-  Result := (dia <> 1) or ((mes <> 1) and (mes <> 7));
-end;
-
 procedure PlanejarRegistro(const AValidator: IEntityValidator; const ARascunho: RegimeSimplesEtd;
   AExistentes: RegimeSimplesEtdList; AHoje: TDate; const AEmpresaTexto: string;
   var APlano: PlanoGravacaoRegime);
@@ -224,19 +193,39 @@ begin
       '. Ajuste as datas para que as vigências não se sobreponham.');
     Exit;
   end;
+end;
 
-  if MudancaDeRegimeForaDeJaneiroOuJulho(ARascunho, AExistentes, '') then
-    AValidator.Add('InicioVigencia', PrefixoEmpresa(AEmpresaTexto) +
-      'a mudança de regime (opção ou renúncia) só tem efeito em 01/01 ou 01/07. Informe uma dessas datas.');
+function EncontrarOutraAberta(AExistentes: RegimeSimplesEtdList;
+  const AIgnorarId: string): RegimeSimplesEtd;
+var
+  indice: Integer;
+  existente: RegimeSimplesEtd;
+begin
+  Result := nil;
+
+  for indice := 0 to AExistentes.Count - 1 do
+  begin
+    existente := RegimeSimplesEtd(AExistentes[indice]);
+
+    if (existente.Id <> AIgnorarId) and not existente.FimVigencia.HasValue then
+    begin
+      Result := existente;
+      Exit;
+    end;
+  end;
 end;
 
 procedure PlanejarAlteracao(const AValidator: IEntityValidator; const ARascunho: RegimeSimplesEtd;
-  AExistentes: RegimeSimplesEtdList; AHoje: TDate; const AEmpresaTexto: string;
+  AExistentes: RegimeSimplesEtdList; const AEmpresaTexto: string;
   var APlano: PlanoGravacaoRegime);
 var
   atual: RegimeSimplesEtd;
+  posterior: RegimeSimplesEtd;
+  outraAberta: RegimeSimplesEtd;
   conflito: RegimeSimplesEtd;
-  estado: EstadoVigenciaSimples;
+  campoConflito: string;
+  removeuFim: Boolean;
+  definiuOuAlterouFim: Boolean;
 begin
   atual := LocalizarPorId(AExistentes, ARascunho.Id);
 
@@ -247,28 +236,64 @@ begin
     Exit;
   end;
 
-  estado := RegimeSimplesService.ClassificarEstado(atual, AHoje);
+  removeuFim := atual.FimVigencia.HasValue and not ARascunho.FimVigencia.HasValue;
+  definiuOuAlterouFim := ARascunho.FimVigencia.HasValue and
+    ((not atual.FimVigencia.HasValue) or
+     (Trunc(ARascunho.FimVigencia.Value) <> Trunc(atual.FimVigencia.Value)));
 
-  if estado <> evsFutura then
+  if removeuFim then
   begin
-    AValidator.Add('InicioVigencia', PrefixoEmpresa(AEmpresaTexto) + 'a vigência ' + DescreverVigencia(atual) +
-      ' já foi iniciada e não pode mais ser alterada. Registre uma nova vigência.');
-    Exit;
+    posterior := RegimeSimplesService.EncontrarVigenciaPosterior(atual, AExistentes);
+
+    if posterior = nil then
+      posterior := RegimeSimplesService.EncontrarVigenciaPosterior(ARascunho, AExistentes);
+
+    if posterior <> nil then
+    begin
+      AValidator.Add('FimVigencia', PrefixoEmpresa(AEmpresaTexto) +
+        'não é possível remover o fim da vigência porque existe uma vigência posterior cadastrada ' +
+        DescreverVigencia(posterior) + '.');
+      Exit;
+    end;
+
+    outraAberta := EncontrarOutraAberta(AExistentes, atual.Id);
+
+    if outraAberta <> nil then
+    begin
+      AValidator.Add('FimVigencia', PrefixoEmpresa(AEmpresaTexto) +
+        'não é possível remover o fim da vigência porque já existe outra vigência aberta ' +
+        DescreverVigencia(outraAberta) + '.');
+      Exit;
+    end;
   end;
 
   conflito := EncontrarConflito(IntervaloDe(ARascunho), AExistentes, atual.Id, '', 0);
 
   if conflito <> nil then
   begin
-    AValidator.Add('InicioVigencia', PrefixoEmpresa(AEmpresaTexto) + 'a vigência informada ' +
+    if definiuOuAlterouFim and (Trunc(ARascunho.InicioVigencia) < Trunc(conflito.InicioVigencia)) then
+      campoConflito := 'FimVigencia'
+    else
+      campoConflito := 'InicioVigencia';
+
+    AValidator.Add(campoConflito, PrefixoEmpresa(AEmpresaTexto) + 'a vigência informada ' +
       DescreverVigencia(ARascunho) + ' se sobrepõe a outra já cadastrada ' + DescreverVigencia(conflito) +
       '. Ajuste as datas para que as vigências não se sobreponham.');
     Exit;
   end;
 
-  if MudancaDeRegimeForaDeJaneiroOuJulho(ARascunho, AExistentes, atual.Id) then
-    AValidator.Add('InicioVigencia', PrefixoEmpresa(AEmpresaTexto) +
-      'a mudança de regime (opção ou renúncia) só tem efeito em 01/01 ou 01/07. Informe uma dessas datas.');
+  if removeuFim then
+  begin
+    APlano.Impacto := isrRemoveFimVigencia;
+    APlano.Aviso := PrefixoEmpresa(AEmpresaTexto) + 'o fim da vigência ' + DescreverVigencia(atual) +
+      ' será removido e a vigência voltará a ficar em aberto.';
+  end
+  else if definiuOuAlterouFim then
+  begin
+    APlano.Impacto := isrEncerraVigenciaManual;
+    APlano.Aviso := PrefixoEmpresa(AEmpresaTexto) + 'a vigência ' + DescreverVigencia(atual) +
+      ' terá o fim definido para ' + DataTexto(ARascunho.FimVigencia.Value) + '.';
+  end;
 end;
 
 { RegimeSimplesService }
@@ -284,9 +309,31 @@ begin
     Result := evsIniciadaAberta;
 end;
 
-class function RegimeSimplesService.PodeExcluir(const AVigencia: RegimeSimplesEtd; AHoje: TDate): Boolean;
+class function RegimeSimplesService.EncontrarVigenciaPosterior(const AVigencia: RegimeSimplesEtd;
+  AExistentes: RegimeSimplesEtdList): RegimeSimplesEtd;
+var
+  indice: Integer;
+  existente: RegimeSimplesEtd;
 begin
-  Result := ClassificarEstado(AVigencia, AHoje) = evsFutura;
+  Result := nil;
+
+  for indice := 0 to AExistentes.Count - 1 do
+  begin
+    existente := RegimeSimplesEtd(AExistentes[indice]);
+
+    if (AVigencia.Id <> '') and (existente.Id = AVigencia.Id) then
+      Continue;
+
+    if Trunc(existente.InicioVigencia) > Trunc(AVigencia.InicioVigencia) then
+      if (Result = nil) or (Trunc(existente.InicioVigencia) > Trunc(Result.InicioVigencia)) then
+        Result := existente;
+  end;
+end;
+
+class function RegimeSimplesService.PodeExcluir(const AVigencia: RegimeSimplesEtd;
+  AExistentes: RegimeSimplesEtdList): Boolean;
+begin
+  Result := EncontrarVigenciaPosterior(AVigencia, AExistentes) = nil;
 end;
 
 class function RegimeSimplesService.DescreverPeriodo(AInicio: TDate; const AFim: DateNullable): string;
@@ -310,20 +357,11 @@ class function RegimeSimplesService.Planejar(const ARascunho: RegimeSimplesEtd;
   ACrt: Integer): PlanoGravacaoRegime;
 var
   validator: IEntityValidator;
-  atual: RegimeSimplesEtd;
 begin
   Result.Impacto := isrNenhum;
   Result.Aviso := '';
   Result.EncerrarVigenciaId := '';
   Result.NovoFim := 0;
-
-  if ARascunho.Id <> '' then
-  begin
-    atual := LocalizarPorId(AExistentes, ARascunho.Id);
-
-    if atual <> nil then
-      ARascunho.FimVigencia := atual.FimVigencia;
-  end;
 
   validator := RegimeSimplesValidacaoFactory.Build(ARascunho, ACrt);
 
@@ -332,7 +370,7 @@ begin
     if ARascunho.Id = '' then
       PlanejarRegistro(validator, ARascunho, AExistentes, AHoje, AEmpresaTexto, Result)
     else
-      PlanejarAlteracao(validator, ARascunho, AExistentes, AHoje, AEmpresaTexto, Result);
+      PlanejarAlteracao(validator, ARascunho, AExistentes, AEmpresaTexto, Result);
   end;
 
   Result.Validation := validator.Result();

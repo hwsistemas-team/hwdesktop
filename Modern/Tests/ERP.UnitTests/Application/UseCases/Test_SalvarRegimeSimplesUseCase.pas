@@ -67,13 +67,19 @@ type
     procedure DeveAlterarVigenciaFutura;
 
     [Test]
-    procedure DeveRejeitarAlteracaoDeVigenciaIniciadaAberta;
+    procedure DeveAlterarVigenciaIniciadaAberta;
+
+    [Test]
+    procedure DeveEncerrarVigenciaManualmenteQuandoImpactoAutorizado;
+
+    [Test]
+    procedure DeveRemoverFimDaVigenciaQuandoImpactoAutorizado;
+
+    [Test]
+    procedure DeveRejeitarRemoverFimQuandoExisteVigenciaPosterior;
 
     [Test]
     procedure DeveRejeitarFimInformadoNaInclusao;
-
-    [Test]
-    procedure DevePreservarFimArmazenadoAoAlterarVigenciaFutura;
 
     [Test]
     procedure DeveDevolverValidacaoSemAbrirTransacaoQuandoCamposInvalidos;
@@ -161,11 +167,11 @@ uses
 const
   EMPRESA_ID = 3;
   OUTRA_EMPRESA_ID = 4;
-  MSG_TIPO_FORA_DOMINIO = 'Informe um tipo de regime do IBS/CBS válido (não informado ou de 1 a 4).';
-  MSG_REGIME_SEM_TIPO = 'Com tpRegimeIBSCBS não informado, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".';
-  MSG_TIPO_DO_CRT_1 = 'Para o CRT 1, o tpRegimeIBSCBS deve ser não informado ou 1.';
-  MSG_TIPO_DO_CRT_2 = 'Para o CRT 2, o tpRegimeIBSCBS deve ser não informado ou 1.';
-  MSG_TIPO_DO_CRT_3 = 'Para o CRT 3, o tpRegimeIBSCBS deve ser 2, 3 ou 4.';
+  MSG_TIPO_FORA_DOMINIO = 'Informe um tipo de regime IBS/CBS (NF-e / NFC-e) válido (não informado ou de 1 a 4).';
+  MSG_REGIME_SEM_TIPO = 'Com o tipo de regime IBS/CBS (NF-e / NFC-e) não informado, o regime IBS/CBS (NFS-e) deve ser "1 - IBS/CBS no DAS".';
+  MSG_TIPO_DO_CRT_1 = 'Para o CRT 1, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser não informado ou 1.';
+  MSG_TIPO_DO_CRT_2 = 'Para o CRT 2, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser não informado ou 1.';
+  MSG_TIPO_DO_CRT_3 = 'Para o CRT 3, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser 2, 3 ou 4.';
 
 { TTestSalvarRegimeSimplesUseCase }
 
@@ -360,31 +366,88 @@ var
 begin
   Semear('F1', EMPRESA_ID, DataDeTeste(2027, 1, 1), SEM_FIM, rasIbsCbsNoDAS);
 
-  saida := Salvar(Rascunho('F1', DataDeTeste(2027, 2, 1), SEM_FIM, rasAmbosRegulares, 0,
+  saida := Salvar(Rascunho('F1', DataDeTeste(2027, 7, 1), SEM_FIM, rasAmbosRegulares, 0,
     trisSnRegimeRegular), isrNenhum);
   try
     Assert.IsTrue(saida.Validation.IsValid());
     Assert.AreEqual(1, FRegimesRepo.AtualizarChamadas);
     Assert.AreEqual(0, FRegimesRepo.InserirChamadas);
     Assert.IsTrue(FRegimesRepo.Armazenada('F1').Regime = rasAmbosRegulares);
-    Assert.IsTrue(Trunc(FRegimesRepo.Armazenada('F1').InicioVigencia) = Trunc(DataDeTeste(2027, 2, 1)));
+    Assert.IsTrue(Trunc(FRegimesRepo.Armazenada('F1').InicioVigencia) = Trunc(DataDeTeste(2027, 7, 1)));
     Assert.IsTrue(FTransactionState.CommitCalled);
   finally
     saida.Free;
   end;
 end;
 
-procedure TTestSalvarRegimeSimplesUseCase.DeveRejeitarAlteracaoDeVigenciaIniciadaAberta;
+procedure TTestSalvarRegimeSimplesUseCase.DeveAlterarVigenciaIniciadaAberta;
 var
   saida: CreateEntityUseCaseOutPut;
 begin
-  Semear('A1', EMPRESA_ID, DataDeTeste(2026, 1, 1), SEM_FIM);
+  Semear('A1', EMPRESA_ID, DataDeTeste(2026, 1, 1), SEM_FIM, rasIbsCbsNoDAS);
 
-  saida := Salvar(Rascunho('A1', DataDeTeste(2026, 1, 1), SEM_FIM), isrNenhum);
+  saida := Salvar(Rascunho('A1', DataDeTeste(2026, 1, 1), SEM_FIM, rasAmbosRegulares, 0,
+    trisSnRegimeRegular), isrNenhum);
+  try
+    Assert.IsTrue(saida.Validation.IsValid());
+    Assert.AreEqual(1, FRegimesRepo.AtualizarChamadas);
+    Assert.AreEqual(0, FRegimesRepo.DefinirFimChamadas);
+    Assert.IsTrue(FRegimesRepo.Armazenada('A1').Regime = rasAmbosRegulares);
+    Assert.IsTrue(FTransactionState.CommitCalled);
+    Assert.IsFalse(FTransactionState.RollbackCalled);
+  finally
+    saida.Free;
+  end;
+end;
+
+procedure TTestSalvarRegimeSimplesUseCase.DeveEncerrarVigenciaManualmenteQuandoImpactoAutorizado;
+var
+  saida: CreateEntityUseCaseOutPut;
+begin
+  Semear('A1', EMPRESA_ID, DataDeTeste(2026, 1, 1), SEM_FIM, rasIbsCbsNoDAS);
+
+  saida := Salvar(Rascunho('A1', DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31), rasIbsCbsNoDAS),
+    isrEncerraVigenciaManual);
+  try
+    Assert.IsTrue(saida.Validation.IsValid());
+    Assert.AreEqual(1, FRegimesRepo.AtualizarChamadas);
+    Assert.IsTrue(FRegimesRepo.Armazenada('A1').FimVigencia.HasValue);
+    Assert.IsTrue(Trunc(FRegimesRepo.Armazenada('A1').FimVigencia.Value) = Trunc(DataDeTeste(2026, 12, 31)));
+    Assert.IsTrue(FTransactionState.CommitCalled);
+  finally
+    saida.Free;
+  end;
+end;
+
+procedure TTestSalvarRegimeSimplesUseCase.DeveRemoverFimDaVigenciaQuandoImpactoAutorizado;
+var
+  saida: CreateEntityUseCaseOutPut;
+begin
+  Semear('C1', EMPRESA_ID, DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31), rasIbsCbsNoDAS);
+
+  saida := Salvar(Rascunho('C1', DataDeTeste(2026, 1, 1), SEM_FIM, rasIbsCbsNoDAS), isrRemoveFimVigencia);
+  try
+    Assert.IsTrue(saida.Validation.IsValid());
+    Assert.AreEqual(1, FRegimesRepo.AtualizarChamadas);
+    Assert.IsTrue(FRegimesRepo.Armazenada('C1').FimVigencia.IsNull);
+    Assert.IsTrue(FTransactionState.CommitCalled);
+  finally
+    saida.Free;
+  end;
+end;
+
+procedure TTestSalvarRegimeSimplesUseCase.DeveRejeitarRemoverFimQuandoExisteVigenciaPosterior;
+var
+  saida: CreateEntityUseCaseOutPut;
+begin
+  Semear('C1', EMPRESA_ID, DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31), rasIbsCbsNoDAS);
+  Semear('C2', EMPRESA_ID, DataDeTeste(2027, 1, 1), DataDeTeste(2027, 6, 30), rasIbsCbsNoDAS);
+
+  saida := Salvar(Rascunho('C1', DataDeTeste(2026, 1, 1), SEM_FIM, rasIbsCbsNoDAS), isrRemoveFimVigencia);
   try
     Assert.IsFalse(saida.Validation.IsValid());
     Assert.AreEqual(0, FRegimesRepo.AtualizarChamadas);
-    Assert.AreEqual(0, FRegimesRepo.DefinirFimChamadas);
+    Assert.IsTrue(FRegimesRepo.Armazenada('C1').FimVigencia.HasValue);
     Assert.IsTrue(FTransactionState.RollbackCalled);
     Assert.IsFalse(FTransactionState.CommitCalled);
   finally
@@ -402,25 +465,6 @@ begin
     Assert.IsTrue(saida.OutputObj = nil);
     Assert.IsFalse(FConnection.BeginTransactionCalled);
     Assert.AreEqual(0, FRegimesRepo.InserirChamadas);
-  finally
-    saida.Free;
-  end;
-end;
-
-procedure TTestSalvarRegimeSimplesUseCase.DevePreservarFimArmazenadoAoAlterarVigenciaFutura;
-var
-  saida: CreateEntityUseCaseOutPut;
-begin
-  Semear('F1', EMPRESA_ID, DataDeTeste(2027, 1, 1), DataDeTeste(2027, 3, 31), rasIbsCbsNoDAS);
-
-  saida := Salvar(Rascunho('F1', DataDeTeste(2027, 2, 1), DataDeTeste(2027, 12, 31), rasIbsCbsNoDAS), isrNenhum);
-  try
-    Assert.IsTrue(saida.Validation.IsValid());
-    Assert.AreEqual(1, FRegimesRepo.AtualizarChamadas);
-    Assert.IsTrue(Trunc(FRegimesRepo.Armazenada('F1').InicioVigencia) = Trunc(DataDeTeste(2027, 2, 1)));
-    Assert.IsTrue(FRegimesRepo.Armazenada('F1').FimVigencia.HasValue);
-    Assert.IsTrue(Trunc(FRegimesRepo.Armazenada('F1').FimVigencia.Value) = Trunc(DataDeTeste(2027, 3, 31)));
-    Assert.IsTrue(FTransactionState.CommitCalled);
   finally
     saida.Free;
   end;
@@ -447,7 +491,7 @@ var
 begin
   Semear('E1', EMPRESA_ID, DataDeTeste(2027, 1, 1), DataDeTeste(2027, 12, 31));
 
-  saida := Salvar(Rascunho('', DataDeTeste(2027, 6, 1), SEM_FIM), isrNenhum);
+  saida := Salvar(Rascunho('', DataDeTeste(2027, 7, 1), SEM_FIM), isrNenhum);
   try
     Assert.IsFalse(saida.Validation.IsValid());
     Assert.IsTrue(saida.OutputObj = nil);
@@ -464,10 +508,10 @@ procedure TTestSalvarRegimeSimplesUseCase.DeveDesfazerQuandoAlterarFuturaSobrepo
 var
   saida: CreateEntityUseCaseOutPut;
 begin
-  Semear('E1', EMPRESA_ID, DataDeTeste(2027, 1, 1), DataDeTeste(2027, 3, 31));
-  Semear('E2', EMPRESA_ID, DataDeTeste(2027, 4, 1), DataDeTeste(2027, 6, 30));
+  Semear('E1', EMPRESA_ID, DataDeTeste(2027, 1, 1), DataDeTeste(2027, 6, 30));
+  Semear('E2', EMPRESA_ID, DataDeTeste(2027, 7, 1), DataDeTeste(2027, 12, 31));
 
-  saida := Salvar(Rascunho('E2', DataDeTeste(2027, 3, 1), DataDeTeste(2027, 6, 30)), isrNenhum);
+  saida := Salvar(Rascunho('E2', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 12, 31)), isrNenhum);
   try
     Assert.IsFalse(saida.Validation.IsValid());
     Assert.AreEqual(0, FRegimesRepo.AtualizarChamadas);
@@ -636,14 +680,14 @@ begin
   VerificarRecusa('SIMPLES', trisNaoInformado, rasCbsNoDASIbsRegular, MSG_REGIME_SEM_TIPO);
   VerificarRecusa('SIMPLES / EXCESSO', trisNaoInformado, rasCbsNoDASIbsRegular, MSG_REGIME_SEM_TIPO);
   VerificarRecusa('SIMPLES', trisSnRegimeRegular, rasIbsCbsNoDAS,
-    'Com tpRegimeIBSCBS 1, o regimeRegularOuSN deve ser "2 - IBS regular e CBS no DAS" ou ' +
+    'Com o tipo de regime IBS/CBS (NF-e / NFC-e) 1, o regime IBS/CBS (NFS-e) deve ser "2 - IBS regular e CBS no DAS" ou ' +
     '"3 - IBS/CBS no regime regular".');
   VerificarRecusa('SIMPLES', trisPendenteCrt1, rasIbsCbsNoDAS, MSG_TIPO_DO_CRT_1);
   VerificarRecusa('SIMPLES / EXCESSO', trisPendenteCrt2, rasCbsNoDASIbsRegular, MSG_TIPO_DO_CRT_2);
   VerificarRecusa('LUCRO REAL', trisNaoInformado, rasIbsCbsNoDAS, MSG_TIPO_DO_CRT_3);
   VerificarRecusa('LUCRO PRESUMIDO', trisSnRegimeRegular, rasAmbosRegulares, MSG_TIPO_DO_CRT_3);
   VerificarRecusa('LUCRO REAL', trisPendenteCrt2, rasCbsNoDASIbsRegular,
-    'Com tpRegimeIBSCBS 3, o regimeRegularOuSN deve ser "1 - IBS/CBS no DAS".');
+    'Com o tipo de regime IBS/CBS (NF-e / NFC-e) 3, o regime IBS/CBS (NFS-e) deve ser "1 - IBS/CBS no DAS".');
 end;
 
 procedure TTestSalvarRegimeSimplesUseCase.DeveRejeitarTipoRegimeIbsCbsForaDoDominio;

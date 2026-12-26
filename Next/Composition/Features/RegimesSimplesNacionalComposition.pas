@@ -19,8 +19,9 @@ uses
   RegimesSimplesNacionalForm, LocalPreferences, RegimesSimplesNacionalQueryDefinition,
   NextDatasetDefinition, RegimesSimplesNacionalPresenter, RegimesSimplesNacionalCadastroPresenter,
   RegimesSimplesNacionalCadastroFrame, AuthorizationService, NextSetup,
-  ObterRegimeSimplesPorIdUseCaseUnit, ExcluirRegimeSimplesUseCaseUnit,
-  AvaliarSalvarRegimeSimplesUseCaseUnit, SalvarRegimeSimplesUseCaseUnit;
+  ObterRegimeSimplesPorIdUseCaseUnit, ListarRegimesSimplesUseCaseUnit,
+  ExcluirRegimeSimplesUseCaseUnit, AvaliarSalvarRegimeSimplesUseCaseUnit,
+  SalvarRegimeSimplesUseCaseUnit;
 
 class function TRegimesSimplesNacionalComposition.CriarConsulta(AParent: HWND): TfrmNextBase;
 var
@@ -39,6 +40,7 @@ begin
     Presenter := TRegimesSimplesNacionalPresenter.Create(View, Definition,
       NextSetupInstance.Resolve<IAuthorizationService>, NextSetupInstance.SessionContext,
       NextSetupInstance.Resolve<IObterRegimeSimplesPorIdUseCase>,
+      NextSetupInstance.Resolve<IListarRegimesSimplesUseCase>,
       NextSetupInstance.Resolve<IExcluirRegimeSimplesUseCase>);
     try
       // A tela só assume a posse do apresentador no fim de ConfigurarTela; uma falha anterior mantém a posse aqui.

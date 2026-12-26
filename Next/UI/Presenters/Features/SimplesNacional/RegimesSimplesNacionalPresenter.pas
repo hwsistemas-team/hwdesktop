@@ -4,7 +4,8 @@ interface
 
 uses
   AuthorizationService, ISessionContextUnit, NextDatasetDefinition, PresenterConsultaBase,
-  ObterRegimeSimplesPorIdUseCaseUnit, ExcluirRegimeSimplesUseCaseUnit, RegimeSimplesModelUnit,
+  ObterRegimeSimplesPorIdUseCaseUnit, ListarRegimesSimplesUseCaseUnit,
+  ExcluirRegimeSimplesUseCaseUnit, RegimeSimplesModelUnit,
   RegimesSimplesNacionalView, RegimesSimplesNacionalQueryDefinition;
 
 type
@@ -17,6 +18,7 @@ type
     FQueryDefinition: INextDatasetDefinition<TRegimeSimplesSelecionado>;
     FSession: ISessionContext;
     FObterRegime: IObterRegimeSimplesPorIdUseCase;
+    FListarRegimes: IListarRegimesSimplesUseCase;
     FExcluirRegime: IExcluirRegimeSimplesUseCase;
     function ChaveNegocio(const ASelecao: TRegimeSimplesSelecionado): string;
     // Devolve nil depois de apresentar o motivo; o chamador libera o modelo recebido.
@@ -25,7 +27,7 @@ type
     constructor Create(AView: IRegimesSimplesNacionalView;
       AQueryDefinition: INextDatasetDefinition<TRegimeSimplesSelecionado>; AAuthorization: IAuthorizationService;
       ASession: ISessionContext; AObterRegime: IObterRegimeSimplesPorIdUseCase;
-      AExcluirRegime: IExcluirRegimeSimplesUseCase);
+      AListarRegimes: IListarRegimesSimplesUseCase; AExcluirRegime: IExcluirRegimeSimplesUseCase);
     function SolicitarInclusao: Boolean;
     function SolicitarEdicao: Boolean;
     function SolicitarExclusao: Boolean;
@@ -34,8 +36,8 @@ type
 implementation
 
 uses
-  System.SysUtils, DateAndTimeNullableUnit, EValidacaoNegocioUnit, RegimeSimplesTypesUnit, RegimeSimplesServiceUnit,
-  RegimesSimplesNacionalProcessos;
+  System.SysUtils, DateAndTimeNullableUnit, EValidacaoNegocioUnit, RegimeSimplesEtdUnit,
+  RegimeSimplesTypesUnit, RegimeSimplesServiceUnit, RegimesSimplesNacionalProcessos;
 
 const
   SelecaoObrigatoriaMessage = 'Selecione uma vigência de regime na grade.';
@@ -43,7 +45,7 @@ const
 constructor TRegimesSimplesNacionalPresenter.Create(AView: IRegimesSimplesNacionalView;
   AQueryDefinition: INextDatasetDefinition<TRegimeSimplesSelecionado>; AAuthorization: IAuthorizationService;
   ASession: ISessionContext; AObterRegime: IObterRegimeSimplesPorIdUseCase;
-  AExcluirRegime: IExcluirRegimeSimplesUseCase);
+  AListarRegimes: IListarRegimesSimplesUseCase; AExcluirRegime: IExcluirRegimeSimplesUseCase);
 begin
   inherited Create(AAuthorization, ProcessoPesquisarRegime, TabelaRegimesSimples);
   if AView = nil then
@@ -54,6 +56,8 @@ begin
     raise Exception.Create('A sessão de Regimes do Simples Nacional não foi informada.');
   if AObterRegime = nil then
     raise Exception.Create('O caso de uso de carregamento de Regimes do Simples Nacional não foi informado.');
+  if AListarRegimes = nil then
+    raise Exception.Create('O caso de uso de listagem de Regimes do Simples Nacional não foi informado.');
   if AExcluirRegime = nil then
     raise Exception.Create('O caso de uso de exclusão de Regimes do Simples Nacional não foi informado.');
 
@@ -61,6 +65,7 @@ begin
   FQueryDefinition := AQueryDefinition;
   FSession := ASession;
   FObterRegime := AObterRegime;
+  FListarRegimes := AListarRegimes;
   FExcluirRegime := AExcluirRegime;
 end;
 
@@ -136,13 +141,6 @@ begin
     if Carregado = nil then
       Exit;
 
-    if Carregado.Estado <> evsFutura then
-    begin
-      FView.ShowWarning(Format('A vigência %s já foi iniciada; ela não pode mais ser alterada. ' +
-        'Registre uma nova vigência.', [RegimeSimplesService.DescreverPeriodo(Selecao.InicioVigencia, Selecao.FimVigencia)]));
-      Exit;
-    end;
-
     Result := FView.AbrirEdicao(Carregado.Vigencia, Carregado.Estado);
   finally
     Carregado.Free;
@@ -153,8 +151,11 @@ function TRegimesSimplesNacionalPresenter.SolicitarExclusao: Boolean;
 var
   Selecao: TRegimeSimplesSelecionado;
   Carregado: RegimeSimplesModel;
+  Existentes: RegimeSimplesEtdList;
+  Posterior: RegimeSimplesEtd;
   Id: string;
   Periodo: string;
+  Pergunta: string;
   InicioVigencia: TDate;
   FimVigencia: DateNullable;
   Regime: RegimeApuracaoSimples;
@@ -180,15 +181,42 @@ begin
     Regime := Carregado.Vigencia.Regime;
     Periodo := RegimeSimplesService.DescreverPeriodo(InicioVigencia, FimVigencia);
 
-    // O estado é conferido antes da confirmação e da autorização de gerente: vigência iniciada nunca é excluída.
-    if Carregado.Estado <> evsFutura then
-    begin
-      FView.ShowWarning(Format('A vigência %s já foi iniciada e não pode ser excluída.', [Periodo]));
-      Exit;
+    try
+      Existentes := FListarRegimes.Executar(FSession.EmpresaId);
+    except
+      on E: EValidacaoNegocio do
+      begin
+        FView.ShowError(E.Message);
+        Exit;
+      end;
+      on E: Exception do
+      begin
+        FView.ShowError('Não foi possível conferir as vigências cadastradas.');
+        Exit;
+      end;
     end;
 
-    if not FView.ShowDangerQuestion(Format('Deseja excluir a vigência %s (%s)? A exclusão é definitiva e não ' +
-      'pode ser desfeita.', [Periodo, RegimeApuracaoSimplesDescricao(Regime)])) then
+    try
+      Posterior := RegimeSimplesService.EncontrarVigenciaPosterior(Carregado.Vigencia, Existentes);
+      if Posterior <> nil then
+      begin
+        FView.ShowWarning(Format('A vigência %s não pode ser excluída porque existe uma vigência posterior (%s). ' +
+          'Exclua primeiro a vigência mais recente.',
+          [Periodo, RegimeSimplesService.DescreverPeriodo(Posterior.InicioVigencia, Posterior.FimVigencia)]));
+        Exit;
+      end;
+    finally
+      Existentes.Free;
+    end;
+
+    if Carregado.Estado <> evsFutura then
+      Pergunta := Format('Deseja excluir a vigência %s (%s)? Ela já foi iniciada e a exclusão é definitiva, ' +
+        'não podendo ser desfeita.', [Periodo, RegimeApuracaoSimplesDescricao(Regime)])
+    else
+      Pergunta := Format('Deseja excluir a vigência %s (%s)? A exclusão é definitiva e não pode ser desfeita.',
+        [Periodo, RegimeApuracaoSimplesDescricao(Regime)]);
+
+    if not FView.ShowDangerQuestion(Pergunta) then
       Exit;
 
     if not Autorizar(ProcessoExcluirRegime, aaExcluir, TabelaRegimesSimples,

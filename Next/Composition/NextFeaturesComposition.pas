@@ -79,9 +79,10 @@ uses
   AtividadeSimplesServiceUnit, IAtividadeSimplesRepositoryUnit,
   AtividadeSimplesRepositoryUnit, IClassificacaoTributariaSimplesRepositoryUnit,
   ClassificacaoTributariaSimplesRepositoryUnit,
-  ObterRegimeSimplesPorIdUseCaseUnit, AvaliarSalvarRegimeSimplesUseCaseUnit,
-  SalvarRegimeSimplesUseCaseUnit, ExcluirRegimeSimplesUseCaseUnit,
-  ResolverRegimeSimplesUseCaseUnit, RegimesSimplesNacionalQueryDefinition,
+  ObterRegimeSimplesPorIdUseCaseUnit, ListarRegimesSimplesUseCaseUnit,
+  AvaliarSalvarRegimeSimplesUseCaseUnit, SalvarRegimeSimplesUseCaseUnit,
+  ExcluirRegimeSimplesUseCaseUnit, ResolverRegimeSimplesUseCaseUnit,
+  RegimesSimplesNacionalQueryDefinition,
   IAliquotasEfetivasSimplesRepositoryUnit, AliquotasEfetivasSimplesRepositoryUnit,
   ObterAliquotasEfetivasSimplesPorIdUseCaseUnit, SalvarAliquotasEfetivasSimplesUseCaseUnit,
   ExcluirAliquotasEfetivasSimplesUseCaseUnit, AliquotasSimplesNacionalQueryDefinition;
@@ -217,6 +218,7 @@ begin
   AContainer.RegisterType<IRegimesSimplesRepository, RegimesSimplesRepository>.AsSingleton;
   AContainer.RegisterType<IDataAtualProvider, DataAtualProvider>.AsSingleton;
   AContainer.RegisterType<IObterRegimeSimplesPorIdUseCase, ObterRegimeSimplesPorIdUseCase>.AsTransient;
+  AContainer.RegisterType<IListarRegimesSimplesUseCase, ListarRegimesSimplesUseCase>.AsTransient;
   AContainer.RegisterType<IAvaliarSalvarRegimeSimplesUseCase, AvaliarSalvarRegimeSimplesUseCase>.AsTransient;
   AContainer.RegisterType<ISalvarRegimeSimplesUseCase, SalvarRegimeSimplesUseCase>.AsTransient;
   AContainer.RegisterType<IExcluirRegimeSimplesUseCase, ExcluirRegimeSimplesUseCase>.AsTransient;
