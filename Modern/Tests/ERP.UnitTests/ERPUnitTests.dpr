@@ -202,6 +202,7 @@ uses
   Test_MarcoFiscalRepositoryUnit in 'Adapters\Test_MarcoFiscalRepositoryUnit.pas',
   Test_MarcoFiscalSincronizacaoConfiguracao in 'Adapters\Test_MarcoFiscalSincronizacaoConfiguracao.pas',
   Test_NextCallMarcoFiscal in 'Contracts\Test_NextCallMarcoFiscal.pas',
+  Test_NextAuthorizationAdapter in 'Contracts\Test_NextAuthorizationAdapter.pas',
   InsumoSimplesFixturesUnit in 'Support\Fakes\InsumoSimplesFixturesUnit.pas',
   Test_DecimalCalculoNullable in 'Domain\Services\SimplesNacional\Test_DecimalCalculoNullable.pas',
   Test_SimplesNacionalCalculoService in 'Domain\Services\SimplesNacional\Test_SimplesNacionalCalculoService.pas',

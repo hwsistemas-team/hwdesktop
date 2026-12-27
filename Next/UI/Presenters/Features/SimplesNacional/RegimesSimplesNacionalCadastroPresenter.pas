@@ -114,9 +114,11 @@ begin
       Resultado := FSalvar.Executar(ARascunho, Avaliacao.Impacto);
 
       if Resultado.Validation.IsValid then
-        Result := True
+      begin
+        Result := True;
+        AuditarSucesso(ProcessoSalvarRegime, aaSalvar, TabelaRegimesSimples, Chave);
+      end
       else
-        // A validação volta para o editor que iniciou a gravação.
         FView.ShowValidation(Resultado.Validation);
     except
       on E: EValidacaoNegocio do
