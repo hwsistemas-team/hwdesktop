@@ -59,6 +59,21 @@ The application Use Case coordinates download, temporary-file cleanup, manifest
 hashes, and the operational Firebird transaction. Concrete Readers and Writers are
 composed at the infrastructure boundary.
 
+## Limite entre DLLs e Ponto de Entrada do Host
+
+A atualização de dados fiscais (arquivos fiscais e base da calculadora RTC) é
+executada em `hw.next.dll` por meio da ABI de Calls do Next (`HwNextExecuteCall`),
+nas operações v1 `fiscal.dados.comandar_atualizacao` (acionamento manual) e
+`fiscal.dados.resolver_atualizacao` (verificação silenciosa). No host Delphi 2006,
+a entrada comum `THwNextFiscalSincDados` (`Next/Interop/Host/HwNextFiscalSincDadosUnit.pas`,
+pacote `pkAtivos`) centraliza as chamadas manuais e a verificação diária via
+`RegistroWin` (`AtualizacaoDadosFiscais` / `Data`) para NF-e, NFC-e, NFS-e e
+demais consumidores.
+
+A sincronização de Consultas SQL (`ErpSincConsultasSQL` e
+`ErpSincConsultasExisteAtualizacao` em `HWNFeDX/Modern/Exports/SincNuvemHwExport.pas`)
+permanece em `hw.nfe.dx.dll`.
+
 ## External Identifier Ownership
 
 SERPRO, SICOMEX, IBPT, GovNFSe, and similar providers own the meaning and lifecycle

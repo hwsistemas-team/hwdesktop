@@ -83,7 +83,7 @@ uses
   EValidacaoNegocioUnit, StatusRegistroEnumUnit, ErpFeaturesFactoryUnit,
   TipoTributoFiscalEnumUnit, StringNullableUnit, DateTimeServiceUnit,
   CurrencyNullableUnit,
-  TratamentoClassificacaoEtdUnit, TratamentoTributarioEtdUnit, MasksConstsUnit, DFeDLLAdapterUnit;
+  TratamentoClassificacaoEtdUnit, TratamentoTributarioEtdUnit, MasksConstsUnit, HwNextFiscalSincDadosUnit;
 
 const
   CAPTION_TRIBREG_NAOINF = 'Classificação Exige Tributação Regular e Regra Fiscal não informada. Clique aqu para liberar o cadastro';
@@ -564,7 +564,7 @@ end;
 
 procedure TfrmCadRegrasFiscaisIbsCbs.SpeedButton9Click(Sender: TObject);
 begin
-  DFeDLLAdapter.ComandarAtualizacaoDadosFiscais();
+  THwNextFiscalSincDados.ComandarAtualizacaoDadosFiscais;
 end;
 
 end.

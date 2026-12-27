@@ -254,8 +254,6 @@ uses
   ObterAtualizacaoCalculadoraUseCaseUnit in '..\Modern\Fiscal.Sinc.SERPRO\Core\Application\UseCases\ObterAtualizacaoCalculadora\ObterAtualizacaoCalculadoraUseCaseUnit.pas',
   SincronizarCalculadoraUseCaseUnit in '..\Modern\Fiscal.Sinc.SERPRO\Core\Application\UseCases\SincronizarCalculadora\SincronizarCalculadoraUseCaseUnit.pas',
   ERPWriterUnit in '..\Modern\Fiscal.Sinc.SICOMEX\Adapters\Secondary\ERPWriter\ERPWriterUnit.pas',
-  ProgressWithLogFrameUnit in '..\Modern\UI\Frames\Componentes\Progress\ProgressWithLogFrameUnit.pas' {ProgressWithLogFrame: TFrame},
-  UDownloadArquivosFiscaisForm in '..\Modern\UI\Forms\DownloadArquivosFiscais\UDownloadArquivosFiscaisForm.pas' {DownloadArquivosFiscaisForm},
   UIUtilsUnit in '..\Modern\UI\Utils\UIUtilsUnit.pas',
   IUIFormValidatorUnit in '..\Modern\UI\Infrastructure\Interfaces\IUIFormValidatorUnit.pas',
   MessageTransferType in '..\Modern\UI\Infrastructure\Types\MessageTransferType.pas',

@@ -61,6 +61,9 @@ uses
   SincronizarMarcosFiscaisUseCaseUnit, SincronizacaoRotinaRepositoryUnit,
   MarcoFiscalSincronizacaoConfiguracaoUnit,
   NextCallContract, NextCallMarcoFiscal,
+  SincronizacaoDadosFiscaisContracts, SincronizacaoDadosFiscaisUiAdapter,
+  SincronizacaoDadosFiscaisRunner, SincronizacaoDadosFiscaisComposition,
+  NextCallFiscalSincDados,
   IDataBaseConnectionUnit, IClassificacaoTributariaRepositoryUnit,
   ClassificacaoTributariaRepositoryUnit, ITratamentoClassificacaoRepositoryUnit,
   TratamentoClassificacaoRepositoryUnit, IPercentualReducaoRepositoryUnit,
@@ -280,6 +283,18 @@ begin
 
   AContainer.RegisterType<INextCall, TNextCallMarcoFiscal>(
     'marco.fiscal.sincronizar').AsTransient;
+
+  // Sincronizacao de arquivos fiscais e base da calculadora RTC via ABI Next Call.
+  AContainer.RegisterType<ISincronizacaoDadosFiscaisFactory,
+    TSincronizacaoDadosFiscaisComposition>.AsSingleton;
+  AContainer.RegisterType<ISincronizacaoDadosFiscaisUi,
+    TNextSincronizacaoDadosFiscaisUi>.AsSingleton;
+  AContainer.RegisterType<ISincronizacaoDadosFiscaisRunner,
+    TSincronizacaoDadosFiscaisRunner>.AsTransient;
+  AContainer.RegisterType<INextCall, TNextCallFiscalSincDadosComandarAtualizacao>(
+    NEXT_CALL_FISCAL_SINC_COMANDAR).AsTransient;
+  AContainer.RegisterType<INextCall, TNextCallFiscalSincDadosResolverAtualizacao>(
+    NEXT_CALL_FISCAL_SINC_RESOLVER).AsTransient;
 end;
 
 end.

@@ -24,6 +24,7 @@ uses
   DUnitX.TestFramework,
   Test_HwNextCallFormat in 'Contracts\Test_HwNextCallFormat.pas',
   Test_NextCallMarcoFiscal in 'Contracts\Test_NextCallMarcoFiscal.pas',
+  Test_NextCallFiscalSincDados in 'Contracts\Test_NextCallFiscalSincDados.pas',
   Test_NextAuthorizationAdapter in 'Contracts\Test_NextAuthorizationAdapter.pas';
 
 { Keep this comment to prevent the IDE from removing the conditional below when adding a unit. }

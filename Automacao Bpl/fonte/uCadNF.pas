@@ -4550,6 +4550,7 @@ type
     procedure nf_outras_options_notas_pend_canc(Sender: TObject);
     procedure nf_outras_options_dados_certificado(Sender: TObject);
     procedure nf_outras_options_notas_pend_sefaz(Sender: TObject);
+    procedure nf_outras_options_atualizar_dados_fiscais(Sender: TObject);
 
     procedure uvnd_fill_select(uvndIdx: string = '');
     procedure uvnd_criar_conversao_do_xml(Sender: TObject);
@@ -4647,7 +4648,7 @@ uses
   hw_pedido_cliente, TributoDFeContextEtdUnit, TributoDFeIbsCbsEtdUnit, UNotasFiscaisPendentesSEFAZ,
   TributoDFeImpostoSeletivoEtdUnit, TipoComunsUnit, TributoDFeOrigemEnumUnit, LegacyDFeDLLAdapterUnit,
   hw_audit_utils, opfiscal_confs, DFeEnums, FormatoImpressaoDANFeEnumUnit, AlertasDFeUtils, UIUtilsUnit,
-  uEnviarMensagem, StringServiceUnit, hw_icopia_nf;
+  uEnviarMensagem, StringServiceUnit, hw_icopia_nf, HwNextFiscalSincDadosUnit;
 
 {$R *.dfm}
 
@@ -8702,6 +8703,7 @@ begin
 	btNF_P_Prod.Tag := 0;
   if not vDadosIni.validarAcessoCadastrosEmpresas('NOTAFISCAL', 'I', CadNf.buscas) then
     Exit;
+  THwNextFiscalSincDados.ChecarAtualizacaoDadosFiscaisDiaria;
   try
     Screen.Cursor := crHourGlass;
     try ARecNo := CadNf.dataSet.RecNo; except end;
@@ -16556,6 +16558,11 @@ begin
   end;
 end;
 
+procedure TfrmCadNF.nf_outras_options_atualizar_dados_fiscais(Sender: TObject);
+begin
+  THwNextFiscalSincDados.ComandarAtualizacaoDadosFiscais;
+end;
+
 procedure TfrmCadNF.nf_outras_options_rest_compl_icmsst(Sender: TObject);
 var
   Aicmsst_complemento_restituicao: TShowForm;
@@ -18880,6 +18887,8 @@ begin
       Exit;
     end;
 
+    THwNextFiscalSincDados.ChecarAtualizacaoDadosFiscaisDiaria;
+
     Screen.Cursor := crHourGlass;
     try ARecNo := CadNf.dataSet.RecNo; except end;
     if CadNf.dataSet.FieldByName('ATIVO').AsInteger <> 1 then
@@ -20611,6 +20620,15 @@ begin
     AmenuItem.Caption := 'Área de transferência - Consulta por empresa';
     AmenuItem.Name    := 'AreadetransferenciaMultiempresa1';
     AmenuItem.OnClick := NfAreaDeTransferenciaMenuVisualizar1Click;
+    FpopMenuOut.Items.Add(AmenuItem);
+
+    AmenuItem := TMenuItem.Create(FpopMenuOut);
+    AmenuItem.Caption := '-';
+    FpopMenuOut.Items.Add(AmenuItem);
+
+    AmenuItem := TMenuItem.Create(FpopMenuOut);
+    AmenuItem.Caption := 'Atualizar dados fiscais';
+    AmenuItem.OnClick := nf_outras_options_atualizar_dados_fiscais;
     FpopMenuOut.Items.Add(AmenuItem);
   end;
 

@@ -59,9 +59,6 @@ type
       UsuarioId: Integer; const UsuarioLogin, UsuarioEmail: WideString;
       CaixaUnificado: Boolean; UnificadoraId: Integer
     );
-    class procedure ResolverAtualizacaoDadosFiscais();
-    class procedure ComandarAtualizacaoDadosFiscais();
-
     class procedure SincronizarConsultasSQL(Silent: Boolean = False);
     class function ExisteAtualizacaoConsultasSQL(Silent: Boolean = False): Boolean;
   end;
@@ -95,9 +92,6 @@ const
   function NFSeCallEmitirLote( const Input: NFSeCallEmitirLoteInput ): WideString; stdcall; external DLL_NAME;
   function NFSeCallEnviarEmail( const Input: NFSeCallEnviarEmailInput ): Integer; stdcall; external DLL_NAME;
   function NFSeCallCriarAnexos( const Input: NFSeCallCriarAnexoslInput ): WideString; stdcall; external DLL_NAME;
-  // Dados Fiscais
-  procedure FiscalSincDadosResolverAtualizacao(); stdcall; external DLL_NAME;
-  procedure FiscalSincDadosComandarAtualizacao(); stdcall; external DLL_NAME;
   // Consultas SQL
   procedure ErpSincConsultasSQL(Silent: Boolean); stdcall; external DLL_NAME;
   function ErpSincConsultasExisteAtualizacao(Silent: Boolean): Boolean; stdcall; external DLL_NAME;
@@ -115,16 +109,6 @@ begin
   S := NFSeListaRegimesEspeciaisTributacao( EmpresaId );
   Result := S;
 end;   
-
-class procedure DFeDLLAdapter.ResolverAtualizacaoDadosFiscais;
-begin
-  FiscalSincDadosResolverAtualizacao();
-end;
-
-class procedure DFeDLLAdapter.ComandarAtualizacaoDadosFiscais;
-begin
-  FiscalSincDadosComandarAtualizacao();
-end;
 
 class procedure DFeDLLAdapter.SetupSession(
   EmpresaId: Integer; const EmpresaNome, EmpresaCNPJ: WideString;
