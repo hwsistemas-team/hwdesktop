@@ -814,6 +814,8 @@ type
     Dadoscertificado1: TMenuItem;
     N4: TMenuItem;
     CriarNFCecomplementar1: TMenuItem;
+    sepAtualizarDadosFiscais: TMenuItem;
+    AtualizarDadosFiscais1: TMenuItem;
     popItensNFCe: TPopupMenu;
     Copiar1: TMenuItem;
     Label7: TLabel;
@@ -879,6 +881,7 @@ type
     procedure gr_adicionalExit(Sender: TObject);
     procedure Copiar1Click(Sender: TObject);
     procedure CriarNFCecomplementar1Click(Sender: TObject);
+    procedure AtualizarDadosFiscais1Click(Sender: TObject);
     procedure Dadoscertificado1Click(Sender: TObject);
     procedure ed_v2_alt_item_undEnter(Sender: TObject);
     procedure ed_v2_alt_item_undChange(Sender: TObject);
@@ -1141,6 +1144,7 @@ type
     FTimerMaximize: TTimer;
     FTimerStatusBar: TTimer;
     FTimeServiceLessModNFCe: TTimer;
+    FEmFormShow: Boolean;
     procedure montarComponentes;
     procedure EventoAfterScrollProdutos;
     procedure EventoChangeStatusNFC;
@@ -1279,7 +1283,7 @@ uses uDtmAtivo, {uClassesNFConsumidor, }uDtmNFConsumidor, DateUtils, uDadosIni,
   uCadNFCe_MovOperador, uCadNFCe_ConfService, hw_win_utils,
   uCadNFCe_VendasSelect, UnidadeVenda_Model, uClassesNFConsumidor_ProdutoInput,
   TipoComunsUnit,
-  hw_undconv_utils, Clipbrd, config_sistema_class, AlertasDFeUtils;
+  hw_undconv_utils, Clipbrd, config_sistema_class, AlertasDFeUtils, HwNextFiscalSincDadosUnit;
 
 function cloud_agente_last_error: WideString; stdcall; external 'hw.utils.dx.dll';
 function cloud_agente_open_drawer(params: WideString): Boolean; stdcall; external 'hw.utils.dx.dll';
@@ -1566,6 +1570,8 @@ end;
 
 procedure TfrmCadNFCe.BitBtn3Click(Sender: TObject);
 begin
+  THwNextFiscalSincDados.ChecarAtualizacaoDadosFiscaisDiaria;
+
   if TelaEmissaoRapidaAtivada then
   begin
     nfce_v2_novo(NFCe);
@@ -2635,6 +2641,11 @@ begin
   finally
     Screen.Cursor := crDefault;
   end;
+end;
+
+procedure TfrmCadNFCe.AtualizarDadosFiscais1Click(Sender: TObject);
+begin
+  THwNextFiscalSincDados.ComandarAtualizacaoDadosFiscais;
 end;
 
 procedure TfrmCadNFCe.btAlterarPagamentoClick(Sender: TObject);
@@ -5036,7 +5047,12 @@ begin
       Self.fechar := True;
       PostMessage(Self.Handle, WM_CLOSE, 0, 0);
     end;
-    SpeedButton1Click(Sender);
+    FEmFormShow := True;
+    try
+      SpeedButton1Click(Sender);
+    finally
+      FEmFormShow := False;
+    end;
   end;
 
   bt_tef.Visible := vDadosIni.GetIni('TEF', 'POSVirtual', 'N') = 'S';
@@ -5121,6 +5137,9 @@ begin
     vCriou := 1;
 
   vDadosIni.fechaStatusProcessamento;
+
+  if not Self.fechar then
+    THwNextFiscalSincDados.ChecarAtualizacaoDadosFiscaisDiaria;
 //SHOW
 end;
 
@@ -7793,6 +7812,9 @@ procedure TfrmCadNFCe.SpeedButton1Click(Sender: TObject);
 var
   Continuar: Boolean;
 begin
+  if (not Self.fechar) and (not FEmFormShow) then
+    THwNextFiscalSincDados.ChecarAtualizacaoDadosFiscaisDiaria;
+
   try
     Screen.Cursor := crHourGlass;
 

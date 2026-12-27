@@ -40,8 +40,11 @@ type
     N3: TMenuItem;
     ConfiguracoesNFSe1: TMenuItem;
     ModuloNFSeAntigo1: TMenuItem;
+    sepAtualizarDadosFiscais: TMenuItem;
+    AtualizarDadosFiscais1: TMenuItem;
     procedure btMaisOpcoesConsultaClick(Sender: TObject);
     procedure ModuloNFSeAntigo1Click(Sender: TObject);
+    procedure AtualizarDadosFiscais1Click(Sender: TObject);
     procedure ConfiguracoesNFSe1Click(Sender: TObject);
     procedure AlterarNaturezaEmissaoPortal1Click(Sender: TObject);
     procedure DBGrid1DrawColumnCell(Sender: TObject; const Rect: TRect; DataCol: Integer; Column: TColumn;
@@ -116,7 +119,7 @@ uses
   UCadNFSeCriarAPartirDeOS, CriarNFSeAgrupadasInputUnit, UCadNFSeVinculosOS, DataMatrixUnit, EmitirLoteNFSeCommandUnit,
   NFSeMetadataUnit, EmitirNFSeInputUnit, ICriarEmitirNFSeAgrupadasUseCaseUnit, EmitirNFSeUseCaseUnit, StringServiceUnit,
   ArrayServiceUnit, LegacyDFeDLLAdapterUnit, UCadNFSeEnviarEmail, uDadosIni,
-  uEnviarMensagem;
+  uEnviarMensagem, HwNextFiscalSincDadosUnit;
 
 {$R *.dfm}
 
@@ -957,23 +960,8 @@ begin
 end;
 
 procedure TFrmCadNFSe.ChecarAtualizacaoDadosFiscais;
-var
-  data: TDate;
 begin
-  data := StrToDateTimeDef(RegistroWin.Read('AtualizacaoDadosFiscais', 'Data', ''), Date() - 1);
-  if data < Date() then
-  begin
-    try try
-      DFeDLLAdapter.ResolverAtualizacaoDadosFiscais();
-    except on E: Exception do
-      begin
-        UIUtils.ShowError( 'Erro na verificação da atualização daos dados fiscais: ' + E.Message );
-      end;
-    end;
-    finally
-      RegistroWin.Write('AtualizacaoDadosFiscais', 'Data', DateToStr(Date()));
-    end;
-  end;
+  THwNextFiscalSincDados.ChecarAtualizacaoDadosFiscaisDiaria;
 end;
 
 procedure TFrmCadNFSe.CriarNFSeDasOrdensDeServico(
@@ -1354,6 +1342,11 @@ begin
   LegacyDFeDLLAdapter.ShowModuloNFSe(vDadosIni.vBancoHW, vDadosIni.cod_empresa, vDadosIni.vNomeUsuario);
 end;
 
+procedure TFrmCadNFSe.AtualizarDadosFiscais1Click(Sender: TObject);
+begin
+  THwNextFiscalSincDados.ComandarAtualizacaoDadosFiscais;
+end;
+
 procedure TFrmCadNFSe.popMenuNovaPopup(Sender: TObject);
 var
   DPS: NFSeModel;
@@ -1368,8 +1361,10 @@ begin
   AlterarNaturezaEmissaoPortal1.Visible := popMenuNova.Tag = 2;
   AlterarNaturezaEmissaoWS1.Visible     := popMenuNova.Tag = 2;
 
-  ConfiguracoesNFSe1.Visible := popMenuNova.Tag = 3;
-  ModuloNFSeAntigo1.Visible  := popMenuNova.Tag = 3;
+  ConfiguracoesNFSe1.Visible       := popMenuNova.Tag = 3;
+  ModuloNFSeAntigo1.Visible        := popMenuNova.Tag = 3;
+  sepAtualizarDadosFiscais.Visible := popMenuNova.Tag = 3;
+  AtualizarDadosFiscais1.Visible   := popMenuNova.Tag = 3;
 end;
 
 function TFrmCadNFSe.SalvarNFSe(): Boolean;

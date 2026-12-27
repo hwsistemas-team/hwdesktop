@@ -264,10 +264,6 @@ type
 //  function PrintDanfe(xml, pathPDF, paramValues: PWideChar): Integer; stdcall; external 'faznfe.print.dll';
 //  function GetLastError(var resp: PWideChar; var BufferSize: Integer ): Boolean; stdcall; external 'faznfe.print.dll';
 
-  // Sinc Dados Fiscais
-  procedure FiscalSincDadosComandarAtualizacao(); stdcall; external 'hw.nfe.dx.dll';
-  procedure FiscalSincDadosResolverAtualizacao(); stdcall; external 'hw.nfe.dx.dll';
-
   //DPS/NFSe
   function NFSeListaRegimesEspeciaisTributacao(const EmpresaId: Integer): WideString; stdcall; external 'hw.nfe.dx.dll';
   function NFSeCallFeatures( const Input: DFeDLLCallFeatureInput ): Integer; stdcall; external 'hw.nfe.dx.dll';
@@ -908,8 +904,7 @@ end;
 
 procedure TfrmTestes_DFe.BitBtn43Click(Sender: TObject);
 begin
-  SetupSessionDLL();
-  FiscalSincDadosComandarAtualizacao();
+  Application.MessageBox('Operação migrada para hw.next.dll.', 'Atenção', MB_OK);
 end;
 
 procedure TfrmTestes_DFe.BitBtn44Click(Sender: TObject);
@@ -968,8 +963,7 @@ end;
 
 procedure TfrmTestes_DFe.BitBtn47Click(Sender: TObject);
 begin
-  SetupSessionDLL();
-  FiscalSincDadosResolverAtualizacao();
+  Application.MessageBox('Operação migrada para hw.next.dll.', 'Atenção', MB_OK);
 end;
 
 procedure TfrmTestes_DFe.BitBtn48Click(Sender: TObject);

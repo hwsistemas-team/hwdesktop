@@ -372,13 +372,6 @@
         <DCCReference Include="..\Modern\Fiscal.Sinc.SERPRO\Core\Application\UseCases\ObterAtualizacaoCalculadora\ObterAtualizacaoCalculadoraUseCaseUnit.pas"/>
         <DCCReference Include="..\Modern\Fiscal.Sinc.SERPRO\Core\Application\UseCases\SincronizarCalculadora\SincronizarCalculadoraUseCaseUnit.pas"/>
         <DCCReference Include="..\Modern\Fiscal.Sinc.SICOMEX\Adapters\Secondary\ERPWriter\ERPWriterUnit.pas"/>
-        <DCCReference Include="..\Modern\UI\Frames\Componentes\Progress\ProgressWithLogFrameUnit.pas">
-            <Form>ProgressWithLogFrame</Form>
-            <DesignClass>TFrame</DesignClass>
-        </DCCReference>
-        <DCCReference Include="..\Modern\UI\Forms\DownloadArquivosFiscais\UDownloadArquivosFiscaisForm.pas">
-            <Form>DownloadArquivosFiscaisForm</Form>
-        </DCCReference>
         <DCCReference Include="..\Modern\UI\Utils\UIUtilsUnit.pas"/>
         <DCCReference Include="..\Modern\UI\Infrastructure\Interfaces\IUIFormValidatorUnit.pas"/>
         <DCCReference Include="..\Modern\UI\Infrastructure\Types\MessageTransferType.pas"/>

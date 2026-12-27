@@ -14717,6 +14717,13 @@ inherited frmCadNFCe: TfrmCadNFCe
       Caption = 'Criar NFC-e complementar'
       OnClick = CriarNFCecomplementar1Click
     end
+    object sepAtualizarDadosFiscais: TMenuItem
+      Caption = '-'
+    end
+    object AtualizarDadosFiscais1: TMenuItem
+      Caption = 'Atualizar dados fiscais'
+      OnClick = AtualizarDadosFiscais1Click
+    end
   end
   object timerAutorizarAuto: TTimer
     Enabled = False
