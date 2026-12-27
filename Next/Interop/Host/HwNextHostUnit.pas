@@ -64,6 +64,7 @@ const
   EXPORT_SHUTDOWN: AnsiString = 'HwNextShutdown';
   EXPORT_LAST_ERROR: AnsiString = 'HwNextLastError';
   EXPORT_SET_AUTHORIZATION_CALLBACK_V2: AnsiString = 'HwNextSetAuthorizationCallbackV2';
+  EXPORT_SET_AUDIT_CALLBACK: AnsiString = 'HwNextSetAuditCallback';
   EXPORT_EXECUTE_CALL: AnsiString = 'HwNextExecuteCall';
 
 type
@@ -85,6 +86,7 @@ type
     Initialize: THwNextInitialize;
     IsAvailable: THwNextIsAvailable;
     SetAuthorizationCallbackV2: THwNextSetAuthorizationCallbackV2;
+    SetAuditCallback: THwNextSetAuditCallback;
     ExecuteCall: THwNextExecuteCall;
   end;
 
@@ -334,6 +336,11 @@ begin
         'A interface de hw.next.dll não expôe o registro do callback ' + 'de autorização.');
     if FApi.SetAuthorizationCallbackV2(@HwNextAuthorizeV2) = False then
       raise Exception.Create('A DLL hw.next.dll não aceitou o callback de autorização.');
+    if not Assigned(FApi.SetAuditCallback) then
+      raise Exception.Create(
+        'A interface de hw.next.dll não expõe o registro do callback de auditoria.');
+    if FApi.SetAuditCallback(@HwNextRecordAudit) = False then
+      raise Exception.Create('A DLL hw.next.dll não aceitou o callback de auditoria.');
     Exit;
   end;
 
@@ -371,14 +378,23 @@ begin
     FApi.SetSession := THwNextSetSession(ResolveExport(EXPORT_SET_SESSION));
     FApi.Initialize := THwNextInitialize(ResolveExport(EXPORT_INITIALIZE));
     FApi.IsAvailable := THwNextIsAvailable(ResolveExport(EXPORT_IS_AVAILABLE));
-    // A consulta de autorizacao pertence ao host; falha no registro desfaz a carga da biblioteca.
+    // A consulta de autorizacao e o registro de auditoria pertencem ao host; falha no registro desfaz a carga da
+    // biblioteca.
     FApi.SetAuthorizationCallbackV2 :=
       THwNextSetAuthorizationCallbackV2(ResolveExport(EXPORT_SET_AUTHORIZATION_CALLBACK_V2));
     if FApi.SetAuthorizationCallbackV2(@HwNextAuthorizeV2) = False then
       raise Exception.Create('A DLL hw.next.dll não aceitou o callback de autorização.');
+    FApi.SetAuditCallback :=
+      THwNextSetAuditCallback(ResolveExport(EXPORT_SET_AUDIT_CALLBACK));
+    if FApi.SetAuditCallback(@HwNextRecordAudit) = False then
+      raise Exception.Create('A DLL hw.next.dll não aceitou o callback de auditoria.');
     FApi.ExecuteCall := THwNextExecuteCall(
       GetProcAddress(FLibraryHandle, PAnsiChar(EXPORT_EXECUTE_CALL)));
   except
+    if Assigned(FApi.SetAuditCallback) then
+      FApi.SetAuditCallback(nil);
+    if Assigned(FApi.SetAuthorizationCallbackV2) then
+      FApi.SetAuthorizationCallbackV2(nil);
     FreeLibrary(FLibraryHandle);
     FLibraryHandle := 0;
     FillChar(FApi, SizeOf(FApi), 0);
@@ -1064,7 +1080,10 @@ begin
   if ViewCount <> 0 then
     Exit;
 
-  // O callback pertence ao host e nao sobrevive a descarga da biblioteca; a proxima abertura o registra novamente.
+  // Os callbacks pertencem ao host e nao sobrevivem a descarga da biblioteca; a proxima abertura os registra
+  // novamente.
+  if Assigned(FApi.SetAuditCallback) then
+    FApi.SetAuditCallback(nil);
   if Assigned(FApi.SetAuthorizationCallbackV2) then
     FApi.SetAuthorizationCallbackV2(nil);
 

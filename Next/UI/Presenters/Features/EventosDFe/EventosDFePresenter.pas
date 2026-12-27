@@ -49,7 +49,7 @@ type
 implementation
 
 uses
-  System.SysUtils, EValidacaoNegocioUnit, StatusRegistroEnumUnit, TipoEventoDFeUnit,
+  System.SysUtils, StatusRegistroEnumUnit, TipoEventoDFeUnit,
   EventoDFeStatusUnit, EventoDFeConsultaDecisaoUnit, EventoDFe112150EtdUnit,
   EventoDFe211130EtdUnit;
 
@@ -171,10 +171,8 @@ begin
       Resultado := FTransmitirEvento.Executar(Selecao.Id);
       ApresentarResultadoTransmissao(Resultado);
     except
-      on E: EValidacaoNegocio do
-        FView.ShowWarning(E.Message);
       on E: Exception do
-        FView.ShowError('Não foi possível transmitir o evento DF-e.');
+        ResolverErro(E, FView, 'Não foi possível transmitir o evento DF-e.');
     end;
   finally
     FView.EndWaiting();
@@ -263,11 +261,8 @@ begin
       Resultado := FConsultarSituacaoEvento.Executar(Selecao.Id);
       ApresentarResultadoConsultaSituacao(Resultado);
     except
-      on E: EValidacaoNegocio do
-        FView.ShowWarning(E.Message);
       on E: Exception do
-        // O texto técnico da consulta não deve chegar à interface.
-        FView.ShowError('Não foi possível consultar a situação do evento DF-e.');
+        ResolverErro(E, FView, 'Não foi possível consultar a situação do evento DF-e.');
     end;
   finally
     FView.EndWaiting();
@@ -370,11 +365,8 @@ begin
     FRemoverEvento.Executar(Selecao.Id);
     Result := True;
   except
-    on E: EValidacaoNegocio do
-      FView.ShowError(E.Message);
     on E: Exception do
-      // O texto técnico do banco não deve chegar à interface.
-      FView.ShowError('Não foi possível enviar o evento para a lixeira.');
+      ResolverErro(E, FView, 'Não foi possível enviar o evento para a lixeira.');
   end;
 end;
 
@@ -467,14 +459,9 @@ begin
         Evento.Ativo := saAtivo;
       end;
     except
-      on E: EValidacaoNegocio do
-      begin
-        FView.ShowError(E.Message);
-        Exit;
-      end;
       on E: Exception do
       begin
-        FView.ShowError('Não foi possível carregar o evento para edição.');
+        ResolverErro(E, FView, 'Não foi possível carregar o evento para edição.');
         Exit;
       end;
     end;
@@ -516,14 +503,9 @@ begin
         Evento.Ativo := saAtivo;
       end;
     except
-      on E: EValidacaoNegocio do
-      begin
-        FView.ShowError(E.Message);
-        Exit;
-      end;
       on E: Exception do
       begin
-        FView.ShowError('Não foi possível carregar o evento para edição.');
+        ResolverErro(E, FView, 'Não foi possível carregar o evento para edição.');
         Exit;
       end;
     end;

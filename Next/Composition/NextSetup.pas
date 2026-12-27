@@ -52,7 +52,8 @@ uses
   // System.Hash identifica o banco sem reter usuario ou senha.
   System.Hash, NextFeaturesComposition, Winapi.Windows, Winapi.SHFolder, Winapi.ShlObj, System.Classes,
   RegistrarProcessosUseCaseUnit, FireDACDataSetSorterUnit, DatasetResultOperations, SqlFileLoggerUnit,
-  IConfigReaderAndWriterUnit, IniConfigReaderAndWriterUnit, FileConfigUnit, FileErrorLoggerUnit, InicioVigenciaRtcUnit;
+  IConfigReaderAndWriterUnit, IniConfigReaderAndWriterUnit, FileConfigUnit, FileErrorLoggerUnit, InicioVigenciaRtcUnit,
+  PresenterAutorizacao;
 
 const
   InvalidSessionMessage = 'O contexto da empresa nao foi aceito.';
@@ -193,6 +194,7 @@ begin
     ClearInfrastructure;
     try
       FErrorLogger := FileErrorLogger.Create(FileConfig.Create(ExtractFilePath(ParamStr(0)), 'erros.log'));
+      TPresenterAutorizacao.ConfigurarLogger(FErrorLogger);
       FSqlLogger := SqlFileLogger.Create(FileConfig.Create(ExtractFilePath(ParamStr(0)) + 'log\',  ''));
       FSqlLogger.SetOptions([loQuery, loParam]);
 
@@ -208,6 +210,8 @@ begin
       FContainer.RegisterInstance<ISessionContext>(FSessionContext);
       FContainer.RegisterInstance<IDataBaseConnection>(FAdapter);
       FContainer.RegisterInstance<ISqlDataSetReaderFactory>(FReaderFactory);
+      FContainer.RegisterInstance<IErrorLogger>(FErrorLogger);
+      FContainer.RegisterInstance<ISqlLogger>(FSqlLogger);
 
       // Sem Config.ini ao lado do executavel, o leitor entrega os valores padrao.
       ConfigFile := FileConfig.Create(ExtractFilePath(ParamStr(0)), 'Config.ini');
@@ -260,9 +264,9 @@ begin
 end;
 
 procedure EnsureFbClientAvailable;
-const 
+const
   FBC_NAME = 'fbclient.dll';
-var  
+var
   DllSysWow, DllAppPath: string;
   Res: TResourceStream;
 begin
@@ -273,14 +277,14 @@ begin
   DllSysWow := GetSysWow64Dir + FBC_NAME;
   if FileExists(DllSysWow) then
     Exit;
-      
+
   Res := TResourceStream.Create(HInstance, 'fbclient', 'DLLFILE');
   try try
     try
-      Res.SaveToFile(DllAppPath); 
+      Res.SaveToFile(DllAppPath);
       if FileExists(DllAppPath) then
-        Exit;        
-    except      
+        Exit;
+    except
     end;
 
     Res.SaveToFile(DllSysWow);

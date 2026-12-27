@@ -26,7 +26,7 @@ type
 implementation
 
 uses
-  System.SysUtils, EValidacaoNegocioUnit, AliquotasEfetivasSimplesSalvarOutputUnit,
+  System.SysUtils, AliquotasEfetivasSimplesSalvarOutputUnit,
   AliquotasSimplesNacionalProcessos;
 
 constructor TAliquotasSimplesNacionalCadastroPresenter.Create(
@@ -82,11 +82,8 @@ begin
 
       Result := True;
     except
-      on E: EValidacaoNegocio do
-        FView.ShowError(E.Message);
       on E: Exception do
-        // O texto técnico do banco não deve chegar à interface.
-        FView.ShowError('Não foi possível salvar a linha de alíquotas.');
+        ResolverErro(E, FView, 'Não foi possível salvar o registro de alíquotas.')
     end;
   finally
     // A saída libera a entidade persistida; o apresentador nunca a devolve nem a retém.

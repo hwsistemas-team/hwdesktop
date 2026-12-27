@@ -177,6 +177,36 @@
       },
       "group": "build",
       "problemMatcher": []
+    },
+    {
+      "label": "Testes - ERP.UnitTests",
+      "type": "process",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/Modern/Tests/Automation/Invoke-ERPUnitTests.ps1"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Testes - Next.UnitTests",
+      "type": "process",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/Next/Tests/Automation/Invoke-NextUnitTests.ps1"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "test",
+      "problemMatcher": []
     }
   ]
 }

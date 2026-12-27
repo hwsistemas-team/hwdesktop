@@ -45,6 +45,18 @@ concrete blocker. See ../.ai/rules/repository-safety.md for the standing build
 grant and ../_automation/build/README.md#compilar-e-publicar-next for output paths.
 The DLL goes to bpl/hw.next.dll; DCUs go to Next/Projects/output/dcu-rio/.
 
+## Test validation
+
+Isolated Next unit tests live in `Next/Tests/Next.UnitTests/NextUnitTests.dproj`
+and run in CI/Win32 through:
+
+    pwsh -NoProfile -File ./Next/Tests/Automation/Invoke-NextUnitTests.ps1
+
+Results are written to `Next/Tests/TestResults/`. See
+`../.ai/rules/repository-safety.md` for the standing validation grant and
+isolation requirements (no real databases, application initialization, credentials,
+uncontrolled external services, or ACBr dependencies).
+
 ## References
 
 README.md describes the host API and screen registration. Use the approved plan

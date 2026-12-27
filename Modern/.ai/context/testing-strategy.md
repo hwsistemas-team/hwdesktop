@@ -28,13 +28,14 @@ Production units consumed by test projects retain their own compatibility target
 A Delphi 2006-compatible production unit does not become Delphi Rio-only because
 it is referenced by a Delphi Rio test project.
 
-The test architecture is divided into three projects with different responsibilities:
+The test architecture is divided into four projects with different responsibilities:
 
 ```text
 Tests/
 ├── TestsModernGroup.groupproj
 ├── Common/
 ├── ERP.UnitTests/
+├── DFe.ACBr.Tests/
 ├── ERP.IntegrationTests/
 └── Fiscal.Calculos.Tests/
 ```
@@ -59,6 +60,24 @@ This project SHOULD remain independent from:
 - the application Container;
 - VCL forms;
 - uncontrolled external services.
+
+It must remain free of ACBr dependencies and `Next/` tests: tests that depend
+on ACBr belong to `DFe.ACBr.Tests`, and tests for `Next/` units belong to
+`Next/Tests/Next.UnitTests/`.
+
+### `DFe.ACBr.Tests`
+
+Contains isolated DFe/ACBr tests separated from `ERP.UnitTests` so that the
+main unit-test project does not require ACBr DCUs, packages, or resources.
+
+Current test units:
+
+- `Domain\Services\TributosDFe\Test_ConversaoXmlNFeComPresenca.pas`;
+- `Domain\Services\Test_NFSeConverterIbsCbs.pas`;
+- `Domain\Services\Test_NFSeConverterPisCofinsXml.pas`.
+
+Direct production unit references: `PresencaGruposXmlNFeServiceUnit` and
+`TributosDFeFactoryUnit`.
 
 ### `ERP.IntegrationTests`
 
@@ -179,16 +198,18 @@ Bytes observed in the full-suite baseline run of 2026-12-04:
 | `Test_MarcoFiscalApiReader.TTestMarcoFiscalApiReader.DeveLerLinhasDoEnvelope` | 150 | Cached RTTI of `TMarcoFiscalApiRow` in REST.Json |
 | `Test_MarcoFiscalHttpJsonClient.TTestMarcoFiscalHttpJsonClient.DeveUsarTimeoutsCurtosNoClienteDeMarcoFiscal` | 78 | One-time WinHTTP/`TNetHTTPClient` initialization |
 | `Test_MarcoFiscalRepositoryUnit.TTestMarcoFiscalRepositoryUnit.DeveInserirMarcoInexistente` | 814 | One-time FireDAC `TFDManager` singleton created by the first `TFDMemTable` |
-| `Test_NFSeConverterIbsCbs.TTestNFSeConverterIbsCbs.DeveGravarXInfCompQuandoPreenchido` | 214 | One-time ACBr/DFe initialization |
+| `Test_NFSeConverterIbsCbs.TTestNFSeConverterIbsCbs.DeveGravarXInfCompQuandoPreenchido` | 214 | One-time ACBr/DFe initialization (now executed in `DFe.ACBr.Tests`) |
 
 These seven test methods are marked with `[IgnoreMemoryLeaks]` and a comment with
-the reason. Because the cost lands on whichever test first triggers the
-initialization, the leak migrates when execution order or filtering changes (for
-example, running a fixture alone or adding a fixture that uses
+the reason (`Test_NFSeConverterPisCofinsXml.TTestNFSeConverterPisCofinsXml.DeveSepararEfeitosEmDezembro2026`,
+also in `DFe.ACBr.Tests`, carries `[IgnoreMemoryLeaks]` for the same one-time
+ACBr/DFe initialization cost). Because the cost lands on whichever test first
+triggers the initialization, the leak migrates when execution order or filtering
+changes (for example, running a fixture alone or adding a fixture that uses
 `TJson.JsonToObject` earlier in the registration order). The attribute is
 therefore tied to the current registration order and must move with the cost.
 
-Reviewers and implementers must not report these seven tests as defects, and must
+Reviewers and implementers must not report these tests as defects, and must
 not extend `[IgnoreMemoryLeaks]` to other tests without evidence. Investigate any
 other leaking test normally: the typical cause is fixture fields, strings or
 interfaces not released in `TearDown`, as fixed on 2026-12-04 in
@@ -294,6 +315,13 @@ Tests/
 │   │   └── Validation/
 │   └── Support/
 │       └── Fakes/
+│
+├── DFe.ACBr.Tests/
+│   ├── DFeACBrTests.dpr
+│   ├── DFeACBrTests.dproj
+│   └── Domain/
+│       └── Services/
+│           └── TributosDFe/
 │
 ├── ERP.IntegrationTests/
 │   ├── ERPIntegrationTests.dpr
@@ -405,6 +433,26 @@ Each test project SHOULD be independently buildable and executable.
 Command-line build and execution are available for `ERP.UnitTests` through:
 
 `Tests/Automation/Invoke-ERPUnitTests.ps1`
+
+`ERP.UnitTests` does not require ACBr configuration. Command-line build and
+execution for `DFe.ACBr.Tests` are available through:
+
+`Tests/Automation/Invoke-DFeACBrTests.ps1`
+
+It uses the `CI` configuration, resolves ACBr DCUs through `-AcbrPath`,
+`DFEACBRTESTS_ACBR`, or `DefaultProfile` (`ACBrRoot`/`ACBrDcuPath`) in
+`_automation\config\build.local.psd1`, locates `Fontes\ACBrDFe\ACBrNFSeX` for
+resources, preserves the exit code, and writes NUnit XML results under
+`Tests/TestResults/`. `DFe.ACBr.Tests` is covered by the standing validation
+grant in `../.ai/rules/repository-safety.md`; `.ai/skills/delphi-test-runner/SKILL.md`
+currently targets `ERP.UnitTests` only.
+
+Isolated tests for `Next/` units (`Test_HwNextCallFormat`,
+`Test_NextAuthorizationAdapter`, `Test_NextCallMarcoFiscal`) live outside
+`Modern/` in `Next/Tests/Next.UnitTests/NextUnitTests.dproj` and run through
+`Next/Tests/Automation/Invoke-NextUnitTests.ps1`, writing NUnit XML results
+under `Next/Tests/TestResults/`. They are also covered by the standing
+validation grant in `../.ai/rules/repository-safety.md`.
 
 During authorized implementation, agents use the standing isolated ERP.UnitTests
 grant from ../.ai/rules/repository-safety.md and follow

@@ -36,7 +36,7 @@ type
 implementation
 
 uses
-  System.SysUtils, DateAndTimeNullableUnit, EValidacaoNegocioUnit, RegimeSimplesEtdUnit,
+  System.SysUtils, DateAndTimeNullableUnit, RegimeSimplesEtdUnit,
   RegimeSimplesTypesUnit, RegimeSimplesServiceUnit, RegimesSimplesNacionalProcessos;
 
 const
@@ -82,11 +82,8 @@ begin
     if Result = nil then
       FView.ShowError('A vigência selecionada não foi encontrada.');
   except
-    on E: EValidacaoNegocio do
-      FView.ShowError(E.Message);
     on E: Exception do
-      // O texto técnico do banco não deve chegar à interface.
-      FView.ShowError('Não foi possível carregar a vigência selecionada.');
+      ResolverErro(E, FView, 'Não foi possível carregar a vigência selecionada.');
   end;
 end;
 
@@ -184,14 +181,9 @@ begin
     try
       Existentes := FListarRegimes.Executar(FSession.EmpresaId);
     except
-      on E: EValidacaoNegocio do
-      begin
-        FView.ShowError(E.Message);
-        Exit;
-      end;
       on E: Exception do
       begin
-        FView.ShowError('Não foi possível conferir as vigências cadastradas.');
+        ResolverErro(E, FView, 'Não foi possível conferir as vigências cadastradas.');
         Exit;
       end;
     end;
@@ -230,11 +222,8 @@ begin
     FExcluirRegime.Executar(Id, InicioVigencia, FimVigencia, Regime);
     Result := True;
   except
-    on E: EValidacaoNegocio do
-      FView.ShowError(E.Message);
     on E: Exception do
-      // O texto técnico do banco não deve chegar à interface.
-      FView.ShowError('Não foi possível excluir a vigência de regime.');
+      ResolverErro(E, FView, 'Não foi possível excluir a vigência de regime.');
   end;
 end;
 

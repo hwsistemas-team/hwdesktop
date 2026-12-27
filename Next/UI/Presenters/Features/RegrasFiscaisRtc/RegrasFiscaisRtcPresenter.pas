@@ -37,7 +37,7 @@ type
 implementation
 
 uses
-  System.SysUtils, EValidacaoNegocioUnit, RegraFiscalIbsCbsEtdUnit, RegraFiscalIsEtdUnit,
+  System.SysUtils, RegraFiscalIbsCbsEtdUnit, RegraFiscalIsEtdUnit,
   StatusRegistroEnumUnit, ChaveEditorTributo, TipoTributoFiscalEnumUnit;
 
 const
@@ -154,11 +154,8 @@ begin
 
     Result := True;
   except
-    on E: EValidacaoNegocio do
-      FView.ShowError(E.Message);
     on E: Exception do
-      // O texto tecnico do banco nao deve chegar a interface.
-      FView.ShowError('Não foi possível enviar a regra fiscal para a lixeira.');
+      ResolverErro(E, FView, 'Não foi possível enviar a regra fiscal para a lixeira.');
   end;
 end;
 
@@ -271,14 +268,9 @@ begin
       if not Autorizar(ProcessoAlteracao, aaAlterar, TabelaRegrasFiscais, Descricao) then
         Exit;
     except
-      on E: EValidacaoNegocio do
-      begin
-        FView.ShowError(E.Message);
-        Exit;
-      end;
       on E: Exception do
       begin
-        FView.ShowError('Não foi possível carregar a regra fiscal para alteração.');
+        ResolverErro(E, FView, 'Não foi possível carregar a regra fiscal para alteração.');
         Exit;
       end;
     end;
@@ -326,14 +318,9 @@ begin
       if not Autorizar(ProcessoAlteracaoIs, aaAlterar, TabelaRegrasFiscaisIs, Descricao) then
         Exit;
     except
-      on E: EValidacaoNegocio do
-      begin
-        FView.ShowError(E.Message);
-        Exit;
-      end;
       on E: Exception do
       begin
-        FView.ShowError('Não foi possível carregar a regra fiscal para alteração.');
+        ResolverErro(E, FView, 'Não foi possível carregar a regra fiscal para alteração.');
         Exit;
       end;
     end;
