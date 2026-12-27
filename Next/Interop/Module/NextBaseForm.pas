@@ -3,7 +3,7 @@ unit NextBaseForm;
 interface
 
 uses
-  Winapi.Windows, Winapi.Messages, System.Classes, Vcl.Forms, Vcl.Controls,
+  Winapi.Windows, Winapi.Messages, System.Classes, System.SysUtils, Vcl.Forms, Vcl.Controls,
   ViewFeedback;
 
 type
@@ -29,7 +29,8 @@ type
     procedure FocusView; virtual;
     procedure ShowInformation(const AMessage: string);
     procedure ShowWarning(const AMessage: string);
-    procedure ShowError(const AMessage: string);
+    procedure ShowError(const AMessage: string); overload;
+    procedure ShowError(E: Exception); overload;
     function ShowDangerQuestion(const AMessage: string): Boolean;
     function ShowQuestion(const AMessage: string): Boolean;
     property ViewIdentifier: string read FViewIdentifier;
@@ -39,7 +40,7 @@ type
 implementation
 
 uses
-  NextDialogs;
+  NextDialogs, EValidacaoNegocioUnit;
 
 procedure TfrmNextBase.DoInitializeView;
 begin
@@ -58,6 +59,18 @@ end;
 procedure TfrmNextBase.ShowError(const AMessage: string);
 begin
   TNextDialogs.ShowError(AMessage);
+end;
+
+procedure TfrmNextBase.ShowError(E: Exception);
+begin
+  // if E is EValidacaoNegocio then
+  //   TNextDialogs.ShowError(E.Message)
+
+  // else
+  // begin
+  //   AppSetup.ErrorLogger.LogError(E.Message);
+  //   Application.MessageBox('Erro inesperado registrado no log. Contacte o suporte técnico para mais detalhes', 'Atenção', 16);
+  // end;
 end;
 
 function TfrmNextBase.ShowDangerQuestion(const AMessage: string): boolean;

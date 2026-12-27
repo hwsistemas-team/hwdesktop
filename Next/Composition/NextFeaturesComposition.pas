@@ -272,11 +272,6 @@ begin
   AContainer.RegisterType<ISincronizacaoLockService,
     SincronizacaoRotinaRepository>.AsSingleton;
 
-  // O container possui a unica instancia do logger; o executor e o caso de uso apenas a recebem.
-  AContainer.RegisterInstance<IErrorLogger>(
-    FileErrorLogger.Create(FileConfig.Create(ExtractFilePath(ParamStr(0)),
-      'erros.log')));
-
   AContainer.RegisterType<ISincronizacao, SincronizarMarcosFiscaisUseCase>.AsTransient;
   AContainer.RegisterType<IExecutorSincronizacao, TExecutorSincronizacao>.AsTransient;
 

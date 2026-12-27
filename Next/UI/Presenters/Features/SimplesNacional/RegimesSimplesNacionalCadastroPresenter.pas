@@ -27,7 +27,7 @@ type
 implementation
 
 uses
-  System.SysUtils, EValidacaoNegocioUnit, CreateEntityUseCaseOutputUnit, AvaliacaoSalvarRegimeModelUnit,
+  System.SysUtils, CreateEntityUseCaseOutputUnit, AvaliacaoSalvarRegimeModelUnit,
   RegimeSimplesTypesUnit, RegimesSimplesNacionalProcessos;
 
 constructor TRegimesSimplesNacionalCadastroPresenter.Create(const AView: IRegimesSimplesNacionalCadastroView;
@@ -121,11 +121,8 @@ begin
       else
         FView.ShowValidation(Resultado.Validation);
     except
-      on E: EValidacaoNegocio do
-        FView.ShowError(E.Message);
       on E: Exception do
-        // O texto técnico do banco não deve chegar à interface.
-        FView.ShowError('Não foi possível salvar a vigência de regime.');
+        ResolverErro(E, FView, 'Não foi possível salvar a vigência de regime.')
     end;
   finally
     // O resultado do caso de uso libera a entidade persistida; o apresentador nunca a devolve nem a retém.

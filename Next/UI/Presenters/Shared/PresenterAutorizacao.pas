@@ -3,11 +3,13 @@ unit PresenterAutorizacao;
 interface
 
 uses
-  AuthorizationService;
+  System.SysUtils, AuthorizationService, ViewFeedback, IErrorLoggerUnit;
 
 type
   // Cada funcionalidade informa a tabela padrao usada nas verificacoes.
   TPresenterAutorizacao = class
+  private
+    class var FLogger: IErrorLogger;
   private
     FAuthorization: IAuthorizationService;
     FTabelaPadrao: string;
@@ -23,14 +25,17 @@ type
       const ATabela, AChaveNegocio: string; const AMessage: string = '');
     procedure AuditarMensagem(const AProcessCode: string; AAction: TAuthorizationAction;
       const ATabela, AChaveNegocio, AMessage: string);
+    procedure ResolverErro(E: Exception; AViewFeedback: IViewFeedback;
+      AMensagem: string = '');
   public
     constructor Create(AAuthorization: IAuthorizationService; const ATabelaPadrao: string);
+    class procedure ConfigurarLogger(ALogger: IErrorLogger); static;
   end;
 
 implementation
 
 uses
-  System.SysUtils;
+  EValidacaoNegocioUnit, System.StrUtils;
 
 constructor TPresenterAutorizacao.Create(AAuthorization: IAuthorizationService;
   const ATabelaPadrao: string);
@@ -43,6 +48,11 @@ begin
 
   FAuthorization := AAuthorization;
   FTabelaPadrao := ATabelaPadrao;
+end;
+
+class procedure TPresenterAutorizacao.ConfigurarLogger(ALogger: IErrorLogger);
+begin
+  FLogger := ALogger;
 end;
 
 function TPresenterAutorizacao.Autorizar(const AProcessCode: string; AAction: TAuthorizationAction): Boolean;
@@ -78,6 +88,23 @@ procedure TPresenterAutorizacao.AuditarMensagem(const AProcessCode: string; AAct
   const ATabela, AChaveNegocio, AMessage: string);
 begin
   FAuthorization.RecordMessage(AProcessCode, AAction, ATabela, AChaveNegocio, AMessage);
+end;
+
+procedure TPresenterAutorizacao.ResolverErro(E: Exception; AViewFeedback: IViewFeedback; AMensagem: string);
+begin
+  if E is EValidacaoNegocio then
+    AMensagem := E.Message
+  else if Assigned(FLogger) then
+  begin
+    AMensagem := IfThen(Trim(AMensagem) <> '',  AMensagem + sLineBreak) +
+      'Erro inesperado registrado no log. Contacte o suporte técnico para mais detalhes';
+    FLogger.LogError('%s/%s - %s', [Self.ClassName, E.ClassName, E.Message]);
+  end;
+
+  if Trim(AMensagem) = '' then
+    AMensagem := 'A mensagem de erro capturada está vazia';
+
+  AViewFeedback.ShowError(AMensagem);
 end;
 
 end.

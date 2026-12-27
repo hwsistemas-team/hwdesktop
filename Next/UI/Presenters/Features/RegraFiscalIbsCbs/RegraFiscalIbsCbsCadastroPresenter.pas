@@ -39,7 +39,7 @@ type
 implementation
 
 uses
-  System.SysUtils, EValidacaoNegocioUnit, SalvarRegraFiscalIbsCbsTypesUnit, CreateEntityUseCaseOutputUnit,
+  System.SysUtils, SalvarRegraFiscalIbsCbsTypesUnit, CreateEntityUseCaseOutputUnit,
   TratamentoClassificacaoEtdUnit, TipoTributoEnumUnit;
 
 const
@@ -101,11 +101,8 @@ begin
         // A validacao volta para o editor que iniciou a gravacao.
         FView.ShowValidation(Resultado.Validation);
     except
-      on E: EValidacaoNegocio do
-        FView.ShowError(E.Message);
       on E: Exception do
-        // O texto tecnico do banco nao deve chegar a interface.
-        FView.ShowError('Não foi possível salvar a regra fiscal.');
+        ResolverErro(E, FView, 'Não foi possível salvar a regra fiscal.')
     end;
   finally
     // O resultado do caso de uso libera a entidade persistida; o apresentador nunca a devolve nem a retem.
