@@ -17,8 +17,8 @@ always_apply: true
 - Planning, implementation, test creation, build/test execution, SQL execution,
   setup changes and publication have distinct authorization boundaries. The
   standing validation grants below cover isolated ERP.UnitTests, isolated
-  DFe.ACBr.Tests, the local Next DLL build, and development migration validation
-  on a disposable database.
+  DFe.ACBr.Tests, isolated Next.UnitTests, the local Next DLL build, and
+  development migration validation on a disposable database.
 - Preserve existing authentication, authorization, company isolation and audit.
   Never weaken a control to simplify a task or bypass an error.
 - Do not infer a uniform architecture or stack from this checkout's directory tree.
@@ -96,17 +96,19 @@ always_apply: true
 
 - During an authorized implementation, building and running the isolated project
   Modern/Tests/ERP.UnitTests/ERPUnitTests.dproj through
-  Modern/Tests/Automation/Invoke-ERPUnitTests.ps1, and the isolated project
+  Modern/Tests/Automation/Invoke-ERPUnitTests.ps1, the isolated project
   Modern/Tests/DFe.ACBr.Tests/DFeACBrTests.dproj through
-  Modern/Tests/Automation/Invoke-DFeACBrTests.ps1, is already authorized.
+  Modern/Tests/Automation/Invoke-DFeACBrTests.ps1, and the isolated project
+  Next/Tests/Next.UnitTests/NextUnitTests.dproj through
+  Next/Tests/Automation/Invoke-NextUnitTests.ps1 is already authorized.
   Use Modern/.ai/skills/delphi-test-runner/SKILL.md for ERP.UnitTests and run
   when relevant changes need validation, including correction reruns. A narrower
   developer instruction takes precedence.
 - This grant covers the existing local Delphi environment, configured local ACBr
-  DCUs/resources for DFe.ACBr.Tests, and compiler/test outputs. Both
-  ERP.UnitTests and DFe.ACBr.Tests must remain isolated from real databases,
+  DCUs/resources for DFe.ACBr.Tests, and compiler/test outputs. ERP.UnitTests,
+  DFe.ACBr.Tests and Next.UnitTests must remain isolated from real databases,
   application initialization, credentials and uncontrolled external services.
-  ERP.UnitTests must also remain free of ACBr dependencies.
+  ERP.UnitTests and Next.UnitTests must also remain free of ACBr dependencies.
 - Record this standing authority and its scope in implementation assignments.
   The Orchestrator may execute the canonical runner directly. Serialize runs and
   writes that share the test sources or output locations, and reuse valid results

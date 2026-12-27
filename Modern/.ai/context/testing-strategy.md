@@ -61,8 +61,9 @@ This project SHOULD remain independent from:
 - VCL forms;
 - uncontrolled external services.
 
-It must remain free of ACBr dependencies; tests that depend on ACBr belong to
-`DFe.ACBr.Tests`.
+It must remain free of ACBr dependencies and `Next/` tests: tests that depend
+on ACBr belong to `DFe.ACBr.Tests`, and tests for `Next/` units belong to
+`Next/Tests/Next.UnitTests/`.
 
 ### `DFe.ACBr.Tests`
 
@@ -445,6 +446,13 @@ resources, preserves the exit code, and writes NUnit XML results under
 `Tests/TestResults/`. `DFe.ACBr.Tests` is covered by the standing validation
 grant in `../.ai/rules/repository-safety.md`; `.ai/skills/delphi-test-runner/SKILL.md`
 currently targets `ERP.UnitTests` only.
+
+Isolated tests for `Next/` units (`Test_HwNextCallFormat`,
+`Test_NextAuthorizationAdapter`, `Test_NextCallMarcoFiscal`) live outside
+`Modern/` in `Next/Tests/Next.UnitTests/NextUnitTests.dproj` and run through
+`Next/Tests/Automation/Invoke-NextUnitTests.ps1`, writing NUnit XML results
+under `Next/Tests/TestResults/`. They are also covered by the standing
+validation grant in `../.ai/rules/repository-safety.md`.
 
 During authorized implementation, agents use the standing isolated ERP.UnitTests
 grant from ../.ai/rules/repository-safety.md and follow
