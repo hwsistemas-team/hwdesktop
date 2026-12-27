@@ -1,4 +1,4 @@
-﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <PropertyGroup>
         <ProjectGuid>{C6C6EE56-88E7-4330-9E05-86DF339D84C3}</ProjectGuid>
     </PropertyGroup>
@@ -16,6 +16,9 @@
             <Dependencies/>
         </Projects>
         <Projects Include="ERP.UnitTests\ERPUnitTests.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="DFe.ACBr.Tests\DFeACBrTests.dproj">
             <Dependencies/>
         </Projects>
         <Projects Include="ERP.IntegrationTests\ERPIntegrationTests.dproj">
@@ -77,6 +80,15 @@
     <Target Name="ERPUnitTests:Make">
         <MSBuild Projects="ERP.UnitTests\ERPUnitTests.dproj" Targets="Make"/>
     </Target>
+    <Target Name="DFeACBrTests">
+        <MSBuild Projects="DFe.ACBr.Tests\DFeACBrTests.dproj"/>
+    </Target>
+    <Target Name="DFeACBrTests:Clean">
+        <MSBuild Projects="DFe.ACBr.Tests\DFeACBrTests.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="DFeACBrTests:Make">
+        <MSBuild Projects="DFe.ACBr.Tests\DFeACBrTests.dproj" Targets="Make"/>
+    </Target>
     <Target Name="ERPIntegrationTests">
         <MSBuild Projects="ERP.IntegrationTests\ERPIntegrationTests.dproj"/>
     </Target>
@@ -96,13 +108,13 @@
         <MSBuild Projects="Fiscal.Calculos.Tests\FiscalCalculosTests.dproj" Targets="Make"/>
     </Target>
     <Target Name="Build">
-        <CallTarget Targets="CriptografiaUtils;MirrorPacote;hw_efd_dx;hw_nfe_dx;ERPUnitTests;ERPIntegrationTests;FiscalCalculosTests"/>
+        <CallTarget Targets="CriptografiaUtils;MirrorPacote;hw_efd_dx;hw_nfe_dx;ERPUnitTests;DFeACBrTests;ERPIntegrationTests;FiscalCalculosTests"/>
     </Target>
     <Target Name="Clean">
-        <CallTarget Targets="CriptografiaUtils:Clean;MirrorPacote:Clean;hw_efd_dx:Clean;hw_nfe_dx:Clean;ERPUnitTests:Clean;ERPIntegrationTests:Clean;FiscalCalculosTests:Clean"/>
+        <CallTarget Targets="CriptografiaUtils:Clean;MirrorPacote:Clean;hw_efd_dx:Clean;hw_nfe_dx:Clean;ERPUnitTests:Clean;DFeACBrTests:Clean;ERPIntegrationTests:Clean;FiscalCalculosTests:Clean"/>
     </Target>
     <Target Name="Make">
-        <CallTarget Targets="CriptografiaUtils:Make;MirrorPacote:Make;hw_efd_dx:Make;hw_nfe_dx:Make;ERPUnitTests:Make;ERPIntegrationTests:Make;FiscalCalculosTests:Make"/>
+        <CallTarget Targets="CriptografiaUtils:Make;MirrorPacote:Make;hw_efd_dx:Make;hw_nfe_dx:Make;ERPUnitTests:Make;DFeACBrTests:Make;ERPIntegrationTests:Make;FiscalCalculosTests:Make"/>
     </Target>
     <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
 </Project>
