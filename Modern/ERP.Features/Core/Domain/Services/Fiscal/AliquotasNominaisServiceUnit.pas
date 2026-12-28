@@ -18,7 +18,7 @@ uses
   DateUtils, CurrencyNullableUnit, AliquotasNominaisImpostoSeletivoUnit, InicioVigenciaRtcUnit;
 
 const
-  ALIQUOTA_CBS_TESTE = 0.90;
+  ALIQUOTA_CBS_TESTE = 10.40;
   ALIQUOTA_CBS_2027 = 10.40;
   ALIQUOTA_IBS_2027 = 0.05;
 

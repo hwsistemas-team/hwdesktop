@@ -26,7 +26,8 @@ begin
     Automatica := (not ADevolucao) or AEmInclusao
   else
     // Veiculo e despesa de terceiro dependem do recalculo em Automatica para gravar o IBS/CBS.
-    Automatica := AVeiculo or ADespesa or (AEmInclusao and ATemOperacaoInterna);
+    // Eu comentei Veiculos e Despesa, parece haver uma confusao do uso desse Tipo
+    Automatica := {AVeiculo or ADespesa or} (AEmInclusao and ATemOperacaoInterna);
 
   if Automatica then
     Result := tctAutomatica
