@@ -53,6 +53,8 @@ begin
       Result := 'SALVAR';
     aaAlterar:
       Result := 'ALTERAR';
+    aaValidar:
+      Result := 'VALIDAR';
   else
     Result := '';
   end;

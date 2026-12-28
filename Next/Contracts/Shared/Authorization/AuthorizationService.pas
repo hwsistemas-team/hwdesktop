@@ -3,7 +3,7 @@ unit AuthorizationService;
 interface
 
 type
-  TAuthorizationAction = (aaVisualizar, aaExcluir, aaInserir, aaSalvar, aaAlterar);
+  TAuthorizationAction = (aaVisualizar, aaExcluir, aaInserir, aaSalvar, aaAlterar, aaValidar);
 
   // aoUnavailable cobre callback ausente, acao desconhecida e falha na chamada.
   TAuthorizationOutcome = (aoAllowed, aoDenied, aoUnavailable);

@@ -67,6 +67,9 @@ type
     procedure DeveMapearTodasAsAcoesDeAutorizacao;
 
     [Test]
+    procedure DeveAutorizarComAcaoValidar;
+
+    [Test]
     procedure DeveIgnorarAcaoDeAutorizacaoInvalida;
 
     [Test]
@@ -97,6 +100,16 @@ begin
   GLastMessage := '';
   GCallbackResult := True;
   GCallbackShouldRaise := False;
+end;
+
+function FakeAuthorizationCallbackV2(AProcessCode, AAction, ATable, ABusinessKey: PWideChar): Integer; stdcall;
+begin
+  Inc(GCallCount);
+  GLastProcessCode := string(AProcessCode);
+  GLastAction := string(AAction);
+  GLastTable := string(ATable);
+  GLastBusinessKey := string(ABusinessKey);
+  Result := HW_NEXT_AUTH_ALLOWED;
 end;
 
 function FakeAuditCallback(AProcessCode, AAction, ATable, ABusinessKey: PWideChar;
@@ -253,11 +266,11 @@ end;
 
 procedure TTestNextAuthorizationAdapter.DeveMapearTodasAsAcoesDeAutorizacao;
 const
-  Actions: array[0..4] of TAuthorizationAction = (
-    aaVisualizar, aaExcluir, aaInserir, aaSalvar, aaAlterar
+  Actions: array[0..5] of TAuthorizationAction = (
+    aaVisualizar, aaExcluir, aaInserir, aaSalvar, aaAlterar, aaValidar
   );
-  ExpectedTexts: array[0..4] of string = (
-    'VISUALIZAR', 'EXCLUIR', 'INSERIR', 'SALVAR', 'ALTERAR'
+  ExpectedTexts: array[0..5] of string = (
+    'VISUALIZAR', 'EXCLUIR', 'INSERIR', 'SALVAR', 'ALTERAR', 'VALIDAR'
   );
 var
   Index: Integer;
@@ -269,6 +282,21 @@ begin
     Assert.AreEqual(1, GCallCount);
     Assert.AreEqual(ExpectedTexts[Index], GLastAction);
   end;
+end;
+
+procedure TTestNextAuthorizationAdapter.DeveAutorizarComAcaoValidar;
+var
+  AuthResult: TAuthorizationResult;
+begin
+  SetAuthorizationCallbackV2(@FakeAuthorizationCallbackV2);
+  AuthResult := FService.Authorize('MOD031', aaValidar, 'OP_INTERNAS', '7');
+
+  Assert.AreEqual(Ord(aoAllowed), Ord(AuthResult.Outcome));
+  Assert.AreEqual(1, GCallCount);
+  Assert.AreEqual('MOD031', GLastProcessCode);
+  Assert.AreEqual('VALIDAR', GLastAction);
+  Assert.AreEqual('OP_INTERNAS', GLastTable);
+  Assert.AreEqual('7', GLastBusinessKey);
 end;
 
 procedure TTestNextAuthorizationAdapter.DeveIgnorarAcaoDeAutorizacaoInvalida;

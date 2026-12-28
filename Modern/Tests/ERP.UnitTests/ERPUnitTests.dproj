@@ -280,6 +280,10 @@
         <DCCReference Include="Core\Infrastructure\Data\Test_QueryResultBcd.pas"/>
         <DCCReference Include="Core\Infrastructure\Logging\Test_BaseSqlLoggerBcd.pas"/>
         <DCCReference Include="Core\Infrastructure\Services\Test_EntityValidatorBcd.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Domain\Types\TipoOperacaoInternaPadraoEnumUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\DefinirOperacaoInternaPadraoUseCaseUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\ObterUsosOperacaoInternaPadraoUseCaseUnit.pas"/>
+        <DCCReference Include="Application\UseCases\Test_OperacaoInternaPadraoUseCases.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

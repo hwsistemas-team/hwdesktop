@@ -25,7 +25,10 @@ uses
   Test_HwNextCallFormat in 'Contracts\Test_HwNextCallFormat.pas',
   Test_NextCallMarcoFiscal in 'Contracts\Test_NextCallMarcoFiscal.pas',
   Test_NextCallFiscalSincDados in 'Contracts\Test_NextCallFiscalSincDados.pas',
-  Test_NextAuthorizationAdapter in 'Contracts\Test_NextAuthorizationAdapter.pas';
+  Test_NextAuthorizationAdapter in 'Contracts\Test_NextAuthorizationAdapter.pas',
+  Test_OperacoesInternasPresenters in 'Features\Test_OperacoesInternasPresenters.pas',
+  Test_OpInternasTiposVendasPresenter in 'Features\Test_OpInternasTiposVendasPresenter.pas',
+  Test_NextCallOpInternasTiposVendas in 'Contracts\Test_NextCallOpInternasTiposVendas.pas';
 
 { Keep this comment to prevent the IDE from removing the conditional below when adding a unit. }
 {$IFNDEF USE_TESTINSIGHT}
