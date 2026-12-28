@@ -3,11 +3,12 @@ unit OperacoesInternasComposition;
 interface
 
 uses
-  Winapi.Windows, Vcl.Controls, NextBaseForm, EditorCadastro;
+  Winapi.Windows, Vcl.Controls, NextBaseForm, EditorCadastro, Spring.Container;
 
 type
   TOperacoesInternasComposition = class
   public
+    class procedure Registrar(const AContainer: TContainer); static;
     class function CriarConsulta(AParent: HWND): TfrmNextBase; static;
     class function CriarEditor(const AChave: string; AParent: TWinControl;
       const AHost: IEditorCadastroHost): TWinControl; static;
@@ -16,13 +17,29 @@ type
 implementation
 
 uses
-  OperacoesInternasForm, LocalPreferences, OperacoesInternasQueryDefinition,
-  NextDatasetDefinition, OperacoesInternasPresenter, OperacoesInternasCadastroPresenter,
-  OperacaoInternaCadastroFrame, EmpresaOption, NextSetup, EmpresaOptionsBuilder,
-  AuthorizationService, ObterOperacaoInternaPorIdUseCaseUnit,
-  SalvarOperacaoInternaUseCaseUnit, RemoverOperacaoInternaUseCaseUnit,
-  DefinirOperacaoInternaPadraoUseCaseUnit, ObterUsosOperacaoInternaPadraoUseCaseUnit,
-  ListarEmpresasUseCaseUnit, OpInternasTiposVendasView;
+  OperacoesInternasForm, LocalPreferences, OperacoesInternasQueryDefinition, NextDatasetDefinition,
+  OperacoesInternasPresenter, OperacoesInternasCadastroPresenter, OperacaoInternaCadastroFrame,
+  EmpresaOption, NextSetup, EmpresaOptionsBuilder, AuthorizationService,
+  ObterOperacaoInternaPorIdUseCaseUnit, SalvarOperacaoInternaUseCaseUnit,
+  RemoverOperacaoInternaUseCaseUnit, DefinirOperacaoInternaPadraoUseCaseUnit,
+  ObterUsosOperacaoInternaPadraoUseCaseUnit, ListarEmpresasUseCaseUnit, OpInternasTiposVendasView,
+  IOperacoesInternasRepositoryUnit, OperacoesInternasRepositoryUnit,
+  ListarOperacoesInternasUseCaseUnit;
+
+class procedure TOperacoesInternasComposition.Registrar(const AContainer: TContainer);
+begin
+  AContainer.RegisterType<IOperacoesInternasRepository, OperacoesInternasRepository>.AsSingleton;
+  AContainer.RegisterType<ListarOperacoesInternasUseCase>.AsSingleton;
+  AContainer.RegisterType<ObterOperacaoInternaPorIdUseCase>.AsSingleton;
+  AContainer.RegisterType<SalvarOperacaoInternaUseCase>.AsSingleton;
+  AContainer.RegisterType<RemoverOperacaoInternaUseCase>.AsSingleton;
+  AContainer.RegisterType<IDefinirOperacaoInternaPadraoUseCase,
+    DefinirOperacaoInternaPadraoUseCase>.AsTransient;
+  AContainer.RegisterType<IObterUsosOperacaoInternaPadraoUseCase,
+    ObterUsosOperacaoInternaPadraoUseCase>.AsTransient;
+  AContainer.RegisterType<INextDatasetDefinition<TOperacaoInternaSelecionada>,
+    TOperacoesInternasQueryDefinition>.AsTransient;
+end;
 
 class function TOperacoesInternasComposition.CriarConsulta(AParent: HWND): TfrmNextBase;
 var

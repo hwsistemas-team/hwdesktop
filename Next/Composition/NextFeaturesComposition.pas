@@ -16,7 +16,6 @@ uses
   ObterGruposFiscaisUseCaseUnit, ListarGruposFiscaisUseCaseUnit,
   ListarEmpresasUseCaseUnit, IEmpresasRepositoryUnit, EmpresasRepositoryUnit,
   IOperacoesFiscaisIbsCbsRepositoryUnit, OperacoesFiscaisIbsCbsRepositoryUnit,
-  IOperacoesInternasRepositoryUnit, OperacoesInternasRepositoryUnit,
   IRegrasFiscaisIbsCbsRepositoryUnit, RegrasFiscaisIbsCbsRepositoryUnit,
   ObterOperacaoFiscalIbsCbsPorIdUseCaseUnit,
   SalvarOperacaoFiscalIbsCbsUseCaseUnit,
@@ -26,12 +25,9 @@ uses
   ResolverRegraFiscalIbsCbsServiceUnit,
   ResolverRegraFiscalIsUseCaseUnit, IResolverRegraFiscalIsServiceUnit,
   ResolverRegraFiscalIsServiceUnit,
-  ListarOperacoesInternasUseCaseUnit, ListarRegrasFiscaisUseCaseUnit,
+  ListarRegrasFiscaisUseCaseUnit,
   GruposFiscaisQueryDefinition, OperacoesFiscaisRtcQueryDefinition, RegrasFiscaisRtcQueryDefinition,
-  OperacoesInternasQueryDefinition,
-  ObterOperacaoInternaPorIdUseCaseUnit, SalvarOperacaoInternaUseCaseUnit,
-  RemoverOperacaoInternaUseCaseUnit, DefinirOperacaoInternaPadraoUseCaseUnit,
-  ObterUsosOperacaoInternaPadraoUseCaseUnit,
+  OperacoesInternasComposition,
   IOpInternasComTpVendasRepositoryUnit, OpInternasComTpVendasRepositoryUnit,
   ITiposVendasRepositoryUnit, TiposVendasRepositoryUnit,
   ListarOpIntComTpVendasUseCaseUnit, VincularTiposVendasAOpInternaUseCaseUnit,
@@ -131,17 +127,11 @@ begin
 
   // Repositorios e casos de uso de leitura nao guardam estado e leem a conexao do Setup.
   AContainer.RegisterType<IOperacoesFiscaisIbsCbsRepository, OperacoesFiscaisIbsCbsRepository>.AsSingleton;
-  AContainer.RegisterType<IOperacoesInternasRepository, OperacoesInternasRepository>.AsSingleton;
   AContainer.RegisterType<IRegrasFiscaisIbsCbsRepository, RegrasFiscaisIbsCbsRepository>.AsSingleton;
   AContainer.RegisterType<ObterOperacaoFiscalIbsCbsPorIdUseCase>.AsSingleton;
-  AContainer.RegisterType<ListarOperacoesInternasUseCase>.AsSingleton;
-  AContainer.RegisterType<ObterOperacaoInternaPorIdUseCase>.AsSingleton;
-  AContainer.RegisterType<SalvarOperacaoInternaUseCase>.AsSingleton;
-  AContainer.RegisterType<RemoverOperacaoInternaUseCase>.AsSingleton;
-  AContainer.RegisterType<IDefinirOperacaoInternaPadraoUseCase, DefinirOperacaoInternaPadraoUseCase>.AsTransient;
-  AContainer.RegisterType<IObterUsosOperacaoInternaPadraoUseCase, ObterUsosOperacaoInternaPadraoUseCase>.AsTransient;
-  AContainer.RegisterType<INextDatasetDefinition<TOperacaoInternaSelecionada>,
-    TOperacoesInternasQueryDefinition>.AsTransient;
+
+  // Operacoes Internas: repositorio, casos de uso e definicao da consulta.
+  TOperacoesInternasComposition.Registrar(AContainer);
   AContainer.RegisterType<IOpInternasComTpVendasRepository, OpInternasComTpVendasRepository>
     .InjectConstructor([TypeInfo(IDataBaseConnection)]).AsSingleton;
   AContainer.RegisterType<ITiposVendasRepository, TiposVendasRepository>
