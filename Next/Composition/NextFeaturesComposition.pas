@@ -94,9 +94,7 @@ uses
   AvaliarSalvarRegimeSimplesUseCaseUnit, SalvarRegimeSimplesUseCaseUnit,
   ExcluirRegimeSimplesUseCaseUnit, ResolverRegimeSimplesUseCaseUnit,
   RegimesSimplesNacionalQueryDefinition,
-  IAliquotasEfetivasSimplesRepositoryUnit, AliquotasEfetivasSimplesRepositoryUnit,
-  ObterAliquotasEfetivasSimplesPorIdUseCaseUnit, SalvarAliquotasEfetivasSimplesUseCaseUnit,
-  ExcluirAliquotasEfetivasSimplesUseCaseUnit, AliquotasSimplesNacionalQueryDefinition;
+  AliquotasSimplesNacionalComposition;
 
 procedure RegisterNextFeatures(const AContainer: TContainer);
 begin
@@ -268,20 +266,8 @@ begin
   AContainer.RegisterType<INextDatasetDefinition<TRegimeSimplesSelecionado>,
     TRegimesSimplesNacionalQueryDefinition>.AsTransient;
 
-  // Aliquotas efetivas do Simples Nacional: o repositorio nao guarda estado entre chamadas; os casos de uso sao
-  // transientes e recebem a conexao e a sessao do Setup.
-  AContainer.RegisterType<IAliquotasEfetivasSimplesRepository,
-    AliquotasEfetivasSimplesRepository>.AsSingleton;
-  AContainer.RegisterType<IObterAliquotasEfetivasSimplesPorIdUseCase,
-    ObterAliquotasEfetivasSimplesPorIdUseCase>.AsTransient;
-  AContainer.RegisterType<ISalvarAliquotasEfetivasSimplesUseCase,
-    SalvarAliquotasEfetivasSimplesUseCase>.AsTransient;
-  AContainer.RegisterType<IExcluirAliquotasEfetivasSimplesUseCase,
-    ExcluirAliquotasEfetivasSimplesUseCase>.AsTransient;
-
-  // A definicao e transiente: cada tela recebe a propria instancia com o leitor da consulta; o container nao a compartilha.
-  AContainer.RegisterType<INextDatasetDefinition<TAliquotasSimplesNacionalSelecionado>,
-    TAliquotasSimplesNacionalQueryDefinition>.AsTransient;
+  // Aliquotas efetivas do Simples Nacional: repositorio, casos de uso e definicao da consulta.
+  TAliquotasSimplesNacionalComposition.Registrar(AContainer);
 
   // A validacao do item nao guarda estado; a instancia transiente e entregue a fabrica do editor.
   AContainer.RegisterType<IValidadorItemEventoDFe211130, ValidadorItemEventoDFe211130>.AsTransient;
