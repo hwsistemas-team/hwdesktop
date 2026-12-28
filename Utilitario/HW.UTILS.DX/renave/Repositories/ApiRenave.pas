@@ -9,12 +9,21 @@ uses
   ClienteAutenticadoModel,
   VeiculoZeroKmPendenteEntradaEstoqueModel,
   VeiculoEstoqueModel,
+  VeiculoEstoqueEmplModel,
+  VeiculoModel,
   SolicitacaoEntradaEstoqueZeroModel,
   SolicitacaoCancelamentoEntradaZeroKmModel,
   SolicitacaoSaidaEstoqueZeroModel,
   SolicitacaoCancelamentoSaidaZeroKmModel,
   SolicitacaoDevolucaoMontadoraZeroKmModel,
   SolicitacaoRejeicaoZeroKmModel,
+  SolicitacaoEntradaConsignadoModel,
+  SolicitacaoCancelamentoConsignadoModel,
+  SolicitacaoEntradaEstoqueTerceiroEmplacadoModel,
+  SolicitacaoSaidaEstoqueEmplacadoModel,
+  SolicitacaoEntradaEstoqueProprioEmplacadoModel,
+  SolicitacaoCancelamentoEntradaEmplacadoModel,
+  SolicitacaoCancelamentoSaidaEmplacadoModel,
   MunicipioRenaveModel,
   PdfAtpvModel;
 
@@ -27,16 +36,33 @@ type
     //Veiculos
     function GetVeiculoZeroKmPendenteEntradaEstoque(chassi: string = ''): TArray<TVeiculoZeroKmPendenteEntradaEstoqueModel>;
     function GetVeiculoEstoque(chassi: string = ''; estadoEstoque: string = ''; placa: string = ''): TArray<TVeiculoEstoqueModel>;
+    function GetVeiculo(chassi: string = ''; placa: string = ''; renavam: string = ''): TArray<TVeiculoModel>;
     function GetMunicipiosRenave(nome: string = ''; uf: string = ''): TArray<TMunicipioRenaveModel>;
     function GetPdfAtpv(chassi: string): TPdfAtpvModel;
 
     function PostEntradaEstoqueZeroKm(payload: TSolicitacaoEntradaEstoqueZeroModel): TVeiculoEstoqueModel;
     function PostCancelamentoEntradaEstoqueZeroKm(payload: TSolicitacaoCancelamentoEntradaZeroKmModel): TVeiculoEstoqueModel;
+
     function PostSaidaEstoqueZeroKm(payload: TSolicitacaoSaidaEstoqueZeroModel): TVeiculoEstoqueModel;
     function PostCancelamentoSaidaEstoqueZeroKm(payload: TSolicitacaoCancelamentoSaidaZeroKmModel): TVeiculoEstoqueModel;
+
     function PostDevolucaoMontadoraVeiculoZeroKm(payload: TSolicitacaoDevolucaoMontadoraZeroKmModel): TVeiculoEstoqueModel;
+
     function PostRejeicaoZeroKm(payload: TSolicitacaoRejeicaoZeroKmModel): Boolean;
     function PostCancelamentoRejeicaoZeroKm(payload: TSolicitacaoCancelamentoRejeicaoZeroKmModel): Boolean;
+
+    function PostConsignadoSolicitarEntrada(payload: TSolicitacaoEntradaConsignadoModel): TVeiculoEstoqueEmplModel;
+    function PostConsignadoSolicitarCancelamento(payload: TSolicitacaoCancelamentoConsignadoModel): Boolean;
+
+    function PostEntradaEstoqueEmplacadoTerc(payload: TSolicitacaoEntradaEstoqueTerceiroEmplacadoModel): TVeiculoEstoqueModel;
+    function PostSaidaEstoqueEmplacadoTerc(payload: TSolicitacaoSaidaEstoqueEmplacadoModel): TVeiculoEstoqueModel;
+
+    function PostCancelamentoEntradaEstoqueEmplacado(payload: TSolicitacaoCancelamentoEntradaEstoqueEmplacadoModel): TVeiculoEstoqueModel;
+    function PostCancelamentoSaidaEstoqueEmplacado(payload: TSolicitacaoCancelamentoSaidaEstoqueEmplacadoModel): TVeiculoEstoqueModel;
+
+    function PostEntradaEstoqueEmplacadoProp(payload: TSolicitacaoEntradaEstoqueProprioEmplacadoModel): TVeiculoEstoqueModel;
+//    function PostSaidaEstoqueEmplacadoProp(payload: TSolicitacaoSaidaEstoqueProprioEmplacadoModel): TVeiculoEstoqueModel;
+
 
     // account, auth
 //    function GetLoginToken(): TLoginByToken;
@@ -101,6 +127,20 @@ begin
       Result := TJsonHw.ToObject<TPdfAtpvModel>(data);
 end;
 
+function TApiRenave.GetVeiculo(chassi, placa,
+  renavam: string): TArray<TVeiculoModel>;
+begin
+  Result := [];
+
+  chassi := IfThen(not chassi.IsEmpty, 'chassi=' + chassi);
+  placa  := IfThen(not placa.IsEmpty, 'placa=' + placa);
+  renavam := IfThen(not renavam.IsEmpty, 'renava=' + renavam);
+
+  with Get(TReq.New('veiculos', chassi + '?' + placa + '?' + renavam)) do
+    if isSuccess then
+      Result := TJsonHw.ToArrayObject< TVeiculoModel >(data);
+end;
+
 function TApiRenave.GetVeiculoEstoque(chassi, estadoEstoque,
   placa: string): TArray<TVeiculoEstoqueModel>;
 begin
@@ -153,6 +193,23 @@ begin
       Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
 end;
 
+function TApiRenave.PostConsignadoSolicitarCancelamento(
+  payload: TSolicitacaoCancelamentoConsignadoModel): Boolean;
+begin
+  Result := False;
+  with Call(TReq.New('consignados/cancelamento', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    Result := isSuccess;
+end;
+
+function TApiRenave.PostConsignadoSolicitarEntrada(
+  payload: TSolicitacaoEntradaConsignadoModel): TVeiculoEstoqueEmplModel;
+begin
+  Result := nil;
+  with Call(TReq.New('consignados/solicitacao-entrada', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    if isSuccess then
+      Result := TJsonHw.ToObject<TVeiculoEstoqueEmplModel>(data);
+end;
+
 function TApiRenave.PostDevolucaoMontadoraVeiculoZeroKm(
   payload: TSolicitacaoDevolucaoMontadoraZeroKmModel): TVeiculoEstoqueModel;
 begin
@@ -187,5 +244,51 @@ begin
     if isSuccess then
       Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
 end;
+
+function TApiRenave.PostEntradaEstoqueEmplacadoTerc(
+  payload: TSolicitacaoEntradaEstoqueTerceiroEmplacadoModel): TVeiculoEstoqueModel;
+begin
+  Result := nil;
+  with Call(TReq.New('solicitacoes-entrada-estoque', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    if isSuccess then
+      Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
+end;
+
+function TApiRenave.PostSaidaEstoqueEmplacadoTerc(
+  payload: TSolicitacaoSaidaEstoqueEmplacadoModel): TVeiculoEstoqueModel;
+begin
+  Result := nil;
+  with Call(TReq.New('solicitacoes-saida-estoque', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    if isSuccess then
+      Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
+end;
+
+function TApiRenave.PostEntradaEstoqueEmplacadoProp(
+  payload: TSolicitacaoEntradaEstoqueProprioEmplacadoModel): TVeiculoEstoqueModel;
+begin
+  Result := nil;
+  with Call(TReq.New('solicitacoes-entrada-estoque-veiculo-proprio', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    if isSuccess then
+      Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
+end;
+
+function TApiRenave.PostCancelamentoEntradaEstoqueEmplacado(
+  payload: TSolicitacaoCancelamentoEntradaEstoqueEmplacadoModel): TVeiculoEstoqueModel;
+begin
+  Result := nil;
+  with Call(TReq.New('solicitacoes-cancelamento-estoque', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    if isSuccess then
+      Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
+end;
+
+function TApiRenave.PostCancelamentoSaidaEstoqueEmplacado(
+  payload: TSolicitacaoCancelamentoSaidaEstoqueEmplacadoModel): TVeiculoEstoqueModel;
+begin
+  Result := nil;
+  with Call(TReq.New('solicitacoes-cancelamento-saida-estoque', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    if isSuccess then
+      Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
+end;
+
 
 end.

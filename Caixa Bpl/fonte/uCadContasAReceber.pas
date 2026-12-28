@@ -6,7 +6,7 @@ uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, uCadPadraoModal, AppEvnts, ExtCtrls, Menus, ComCtrls, StdCtrls,
   Buttons, Grids, DBGrids, Mask, DBCtrls, QRCtrls, QuickRpt, uEditHw, ImgList,
-  uEditMoeda, DB, Spin, DBClient;
+  uEditMoeda, DB, Spin, DBClient, IBDatabase;
 
 type
   TfrmCadContasAReceber = class(TfrmCadPadraoM)
@@ -868,8 +868,25 @@ type
     pnDocumentosOrigem: TPanel;
     pnDocumentosOrigemBottom: TPanel;
     btDocumentosOrigemVoltar: TBitBtn;
-    DBGridDocumentosOrigem: TDBGrid;
+    DBGridDocOrig: TDBGrid;
     btDocumentosOrigemDoc: TSpeedButton;
+    GroupBoxDocumentosOrigem: TGroupBox;
+    ScrollBoxDocumentosOrigem: TScrollBox;
+    PopupMenuDocumentosOrigem: TPopupMenu;
+    ConfigurarcolunasDocOrig: TMenuItem;
+    ResetarConfiguraesdecolunasDocOrig: TMenuItem;
+    MenuItem3: TMenuItem;
+    ReajustarLarguradascolunasDocOrig: TMenuItem;
+    MenuItem5: TMenuItem;
+    procedure DBGridDocOrigTitleClick(Column: TColumn);
+    procedure DBGridDocOrigColumnMoved(Sender: TObject; FromIndex,
+      ToIndex: Integer);
+    procedure ScrollBox2Enter(Sender: TObject);
+    procedure Copiarparareadetransferncia1Click(Sender: TObject);
+    procedure ReajustarLarguradascolunas1Click(Sender: TObject);
+    procedure SalvardadosnoExcel1Click(Sender: TObject);
+    procedure ResetarConfiguraesdecolunasDocOrigClick(Sender: TObject);
+    procedure ConfigurarcolunasDocOrigClick(Sender: TObject);
     procedure btDocumentosOrigemDocClick(Sender: TObject);
     procedure SpeedButton55Click(Sender: TObject);
     procedure btDocumentosOrigemVoltarClick(Sender: TObject);
@@ -1204,6 +1221,25 @@ type
     vNumDoc: string;
     vValorRec: Double;
     vDataVenc: TDateTime;
+    cdsGridDocOrig: TClientDataSet;
+
+    PrimeiraPesquisaDocOrig: Boolean;
+    TemColunasComPosicaoAlteradasDocOrig: Boolean;
+    vConfigColunaDocOrig: boolean;
+    campoPesquisaDocOrig: string;
+    cdsColunasDocOrig: TClientDataSet;
+
+    GridCfgDocOrig: TDBGrid;
+    ListGridsAndDataSetsDocOrig: TStrings;
+    ListPositionsDocOrig: TStrings;
+
+    trans: TIBTransaction;
+    vTabela, vCampoPadrao: string;
+    vCtrlClick, vShiftClick: Boolean;
+    // Variavel usada na criacao dos checks para mostrar as configuracoes das colunas
+    fResetDocOrig: Boolean;
+    nomeDTSEtDocOrig,vAlterarNomeDtSetDocOrig, usuario: string;
+    vCamposPadraoRegistroDocOrig: Boolean;
   end;
 
 var
@@ -2855,12 +2891,12 @@ end;
 procedure TfrmCadContasAReceber.btDocumentosOrigemDocClick(Sender: TObject);
 begin
   inherited;
-  if DBGridDocumentosOrigem.DataSource.DataSet.IsEmpty then
+  if DBGridDocOrig.DataSource.DataSet.IsEmpty then
     Exit;
 
   try
     Screen.Cursor := crHourGlass;
-    vDadosIni.vPesquisa := 'PEDVENDA_FICHAPRODUTO|' + Trim(DBGridDocumentosOrigem.DataSource.DataSet.FieldByName('TIPO').AsString) + '|' + IntToStr(DBGridDocumentosOrigem.DataSource.DataSet.FieldByName('NPED').AsInteger) + '|';
+    vDadosIni.vPesquisa := 'PEDVENDA_FICHAPRODUTO|' + Trim(DBGridDocOrig.DataSource.DataSet.FieldByName('TIPO').AsString) + '|' + IntToStr(DBGridDocOrig.DataSource.DataSet.FieldByName('NPED').AsInteger) + '|';
     vDadosIni.vNomeForm := 'FrmCadPedVenda';
     vDadosIni.abreFormCadastro('pkPedidoVenda', 'TFrmCadPedVenda', True, 'Formulário de Pedido de Venda ou Ordem de Serviço já aberto. Feche que tente novamente', 'NAME');
   finally
@@ -3181,6 +3217,18 @@ begin
 
   if (Self.Enabled) and (Self.Visible) and (BitBtn1.CanFocus) then
     BitBtn1.SetFocus;
+end;
+
+procedure TfrmCadContasAReceber.ConfigurarcolunasDocOrigClick(Sender: TObject);
+begin
+  vDadosIni.ConfigurarcolunasCadPadraoClick(Sender, cdsColunasDocOrig, DBGridDocOrig, GridCfgDocOrig,
+  	cdsGridDocOrig, usuario, ListGridsAndDataSetsDocOrig, vDadosIni.transacaoCol);
+end;
+
+procedure TfrmCadContasAReceber.Copiarparareadetransferncia1Click(
+  Sender: TObject);
+begin
+  vDadosIni.Copiarparareadetransferncia(DBGridDocOrig);
 end;
 
 procedure TfrmCadContasAReceber.dbCheckClick(Sender: TObject);
@@ -4214,6 +4262,19 @@ begin
   conta.vReceb.vRecibo.IndexFieldNames := Column.FieldName;
 end;
 
+procedure TfrmCadContasAReceber.DBGridDocOrigColumnMoved(Sender: TObject;
+  FromIndex, ToIndex: Integer);
+begin
+  vDadosIni.salvarGridNoConfigColunasCadPadrao(DBGridDocOrig, GridCfgDocOrig, cdsGridDocOrig,
+    cdsColunasDocOrig, usuario, ListGridsAndDataSetsDocOrig, vDadosIni.transacaoCol);
+  TemColunasComPosicaoAlteradasDocOrig := True;
+end;
+
+procedure TfrmCadContasAReceber.DBGridDocOrigTitleClick(Column: TColumn);
+begin
+  vDadosIni.DBGridOnTitleClick(DBGridDocOrig,Column);
+end;
+
 procedure TfrmCadContasAReceber.DBLookupComboBox10Exit(Sender: TObject);
 var
  vMensagem: string;
@@ -4605,7 +4666,19 @@ procedure TfrmCadContasAReceber.FormClose(Sender: TObject;
 begin
   inherited;
 
-	gravaConfiguracoesFormRegistro;
+  if not Assigned(DBGridDocOrig.DataSource) then
+    Exit;
+  if not Assigned(DBGridDocOrig.DataSource.DataSet) then
+    Exit;
+
+  if not PrimeiraPesquisa then
+    vDadosIni.salvarGridNoConfigColunasCadPadrao(DBGridDocOrig, GridCfgDocOrig, cdsGridDocOrig,
+      cdsColunasDocOrig, usuario, ListGridsAndDataSetsDocOrig, vDadosIni.transacaoCol);
+
+  if TemColunasComPosicaoAlteradasDocOrig then
+  	vDadosIni.restoreDataSetDefaultCadPadrao(DBGridDocOrig, GridCfgDocOrig, true, ListPositionsDocOrig, cdsGridDocOrig);
+
+  gravaConfiguracoesFormRegistro;
 
   conta.free;
   conta := nil;
@@ -4630,7 +4703,6 @@ begin
   if vDadosIni.vModalOuChild <> 'M' then
     FormStyle := fsMDIChild;
   vDadosIni.vModalOuChild := 'C';
-
 end;
 
 procedure TfrmCadContasAReceber.FormKeyDown(Sender: TObject; var Key: Word;
@@ -4679,17 +4751,19 @@ var
   I: Integer;
   vCredCheqVenc: Boolean;
 begin
-	if not Self.Enabled then
+  if not Self.Enabled then
     Exit;
+
+   vDadosIni.setTClientDataSetCadPadrao(vDadosIni.dataSetCol, vDadosIni.vNomeUsuario, vDadosIni.transacaoCol,
+     vAlterarNomeDtSetDocOrig, GridCfgDocOrig, DBGridDocOrig, cdsGridDocOrig, cdsColunasDocOrig, trans, ListGridsAndDataSetsDocOrig,
+     ListPositionsDocOrig, nomeDTSEtDocOrig, PrimeiraPesquisaDocOrig, vCamposPadraoRegistroDocOrig, usuario);
 
 	vCredCheqVenc := False;
 
 	SpeedButton48.Visible := vDadosIni.vConcCartao.vHabilitarConcCartaoAPI;
 
-	conta.dataSet.FieldByName('COD_EMP_MULT').Tag :=
-  	vDadosIni.IfThen(vDadosIni.vEmp.vFinanceiroUnificado, 0, 1);
-  conta.dataSet.FieldByName('IDENTIFICACAO_EMP').Tag :=
-  	vDadosIni.IfThen(vDadosIni.vEmp.vFinanceiroUnificado, 0, 1);
+	conta.dataSet.FieldByName('COD_EMP_MULT').Tag := vDadosIni.IfThen(vDadosIni.vEmp.vFinanceiroUnificado, 0, 1);
+  	conta.dataSet.FieldByName('IDENTIFICACAO_EMP').Tag := vDadosIni.IfThen(vDadosIni.vEmp.vFinanceiroUnificado, 0, 1);
 
   for I := 0 to DBGrid7.FieldCount - 1 do
     if not vDadosIni.vEmp.vFinanceiroUnificado then
@@ -4827,6 +4901,7 @@ begin
     'Processo "CXG139" HABILITAR CONSULTAR FINANCEIRO PLANO CONTA (ENTRADA) - OUTRAS RECEITAS' + #13 +
     'Processo "CXG140" HABILITAR CONSULTAR FINANCEIRO PLANO CONTA (ENTRADA) - CORRECAO DE SALDO' + #13 +
     'Processo "LANC046" PERMITIR REALIZAR LANCAMENTOS DE CONTAS DIFERENTE INFORMADA NAS CONTAS DE LIGAÇÃO';
+
   if (vCriou = 0) and (not vDadosIni.vContrapartida) then
   	if (not vCredCheqVenc) then
     begin
@@ -5921,6 +5996,12 @@ begin
   end;
 end;
 
+procedure TfrmCadContasAReceber.ReajustarLarguradascolunas1Click(
+  Sender: TObject);
+begin
+  vDadosIni.AjustaLaguraColunasCadPadrao(DBGridDocOrig);
+end;
+
 procedure TfrmCadContasAReceber.relCHBeforePrint(Sender: TCustomQuickRep;
   var PrintReport: Boolean);
 begin
@@ -5951,6 +6032,25 @@ procedure TfrmCadContasAReceber.relCRPreview(Sender: TObject);
 begin
   inherited;
   vDadosIni.VisualizaRelQrp(Sender, 'Relatório de Créditos');
+end;
+
+procedure TfrmCadContasAReceber.ResetarConfiguraesdecolunasDocOrigClick(
+  Sender: TObject);
+begin
+  vDadosIni.ResetarConfiguraesdecolunasCadPadraoClick(DBGridDocOrig, GridCfgDocOrig, cdsColunasDocOrig,
+  	cdsGridDocOrig, usuario, vDadosIni.transacaoCol, fResetDocOrig, ListGridsAndDataSetsDocOrig, false, ListPositionsDocOrig);
+end;
+
+procedure TfrmCadContasAReceber.SalvardadosnoExcel1Click(Sender: TObject);
+begin
+  vDadosIni.SalvardadosnoExcelCadPadraoClick(Sender, DBGridDocOrig, usuario,
+  	 vDadosIni.transacaoCol, lbStatusProcessamento,
+    lbTextoProcessamento, pnStatusProcessamento, Self.Caption);
+end;
+
+procedure TfrmCadContasAReceber.ScrollBox2Enter(Sender: TObject);
+begin
+  vConfigColunaDocOrig := true;
 end;
 
 procedure TfrmCadContasAReceber.setarFiltro(pRecebendo: boolean);
@@ -7202,6 +7302,17 @@ begin
   inherited;
   try
     Screen.Cursor := crHourGlass;
+    conta.vDocumentosOrigem.abreDocumentosOrigem(
+  	 	conta.dataSet.FieldByName('N_DOC_V').AsInteger,
+    	conta.dataSet.FieldByName('TP_DOC_V').AsString,
+    	conta.dataSet.FieldByName('COD_EMP_MULT').AsInteger);
+
+    if PrimeiraPesquisaDocOrig then
+    begin
+      PrimeiraPesquisaDocOrig := False;
+      vDadosIni.configurarGridPeloConfigColunas(DBGridDocOrig, GridCfgDocOrig, cdsGridDocOrig, cdsColunasDocOrig, usuario, ListGridsAndDataSetsDocOrig, vDadosIni.transacaoCol);
+    end;
+
     conta.abreFormDocumentosOrigem(0);
   finally
     Screen.Cursor := crDefault;

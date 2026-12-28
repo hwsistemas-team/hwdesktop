@@ -2005,6 +2005,9 @@ type
     cdsCtrlChSETOR: TStringField;
     cdsCtrlChCOD_SETOR: TIntegerField;
     cdsCtrlCrCOD_SETOR: TIntegerField;
+    cdsDocumentosOrigemNUM_NF: TIntegerField;
+    cdsDocumentosOrigemNUM_NFCE: TIntegerField;
+    cdsDocumentosOrigemNUM_NFEEXT: TLargeintField;
     procedure cdsEnvNotFinancOBS_ENVGetText(Sender: TField; var Text: string;
       DisplayText: Boolean);
     procedure cdsEnvNotFinancEMAILGetText(Sender: TField; var Text: string;

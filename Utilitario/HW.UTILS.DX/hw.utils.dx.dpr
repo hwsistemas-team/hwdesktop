@@ -235,20 +235,16 @@ uses
   frmTermosPessoa in 'assineon\Views\frmTermosPessoa.pas' {formTermosPessoa},
   ShowDocumentsPessoaUseCase in 'assineon\UseCases\ShowDocumentsPessoaUseCase.pas',
   BaseApiRenave in 'renave\Base\BaseApiRenave.pas',
-  SolicitacaoEntradaEstoqueZeroModel in 'renave\Models\SolicitacaoEntradaEstoqueZeroModel.pas',
   renave.export in 'renave\renave.export.pas',
   UseCaseSelectCertificate in 'renave\UseCases\UseCaseSelectCertificate.pas',
   BaseUseCaseRenave in 'renave\Base\BaseUseCaseRenave.pas',
   ApiRenave in 'renave\Repositories\ApiRenave.pas',
   RenaveRepo in 'renave\Repositories\RenaveRepo.pas',
-  frmSelectCertificate in 'renave\Views\frmSelectCertificate.pas' {formSelectCertificate},
   ClienteAutenticadoModel in 'renave\Models\ClienteAutenticadoModel.pas',
   CertificadoModel in 'renave\Models\CertificadoModel.pas',
-  frmVeiculosZeroPendentes in 'renave\Views\frmVeiculosZeroPendentes.pas' {formVeiculosZeroPendentes},
   VeiculoZeroKmPendenteEntradaEstoqueModel in 'renave\Models\VeiculoZeroKmPendenteEntradaEstoqueModel.pas',
   UseCaseVeiculosZeroPendentes in 'renave\UseCases\UseCaseVeiculosZeroPendentes.pas',
   VeiculoEstoqueModel in 'renave\Models\VeiculoEstoqueModel.pas',
-  frmVeiculosZeroEntradaEstoque in 'renave\Views\frmVeiculosZeroEntradaEstoque.pas' {formVeiculosZeroEntradaEstoque},
   rnv_estoque_canc_class in '..\..\Ativos\fonte\rnv_estoque_canc_class.pas',
   rnv_estoque_class in '..\..\Ativos\fonte\rnv_estoque_class.pas',
   rnv_estoque_entrada_class in '..\..\Ativos\fonte\rnv_estoque_entrada_class.pas',
@@ -257,17 +253,10 @@ uses
   rnv_estoque_saida_class in '..\..\Ativos\fonte\rnv_estoque_saida_class.pas',
   rnv_estoque_saida_cmp_class in '..\..\Ativos\fonte\rnv_estoque_saida_cmp_class.pas',
   UseCaseEntrarComEstoqueZero in 'renave\UseCases\UseCaseEntrarComEstoqueZero.pas',
-  frmInformarDadosHodometro in 'renave\Views\frmInformarDadosHodometro.pas' {formInformarDadosHodometro},
   VeiculoDadosHodometroModel in 'renave\Models\hw\VeiculoDadosHodometroModel.pas',
-  SolicitacaoSaidaEstoqueZeroModel in 'renave\Models\SolicitacaoSaidaEstoqueZeroModel.pas',
   MunicipioRenaveModel in 'renave\Models\MunicipioRenaveModel.pas',
   rnv_municipio_class in '..\..\Ativos\fonte\rnv_municipio_class.pas',
   PdfAtpvModel in 'renave\Models\PdfAtpvModel.pas',
-  SolicitacaoCancelamentoEntradaZeroKmModel in 'renave\Models\SolicitacaoCancelamentoEntradaZeroKmModel.pas',
-  SolicitacaoCancelamentoSaidaZeroKmModel in 'renave\Models\SolicitacaoCancelamentoSaidaZeroKmModel.pas',
-  SolicitacaoDevolucaoMontadoraZeroKmModel in 'renave\Models\SolicitacaoDevolucaoMontadoraZeroKmModel.pas',
-  frmSolicitacaoDevolucaoMontadoraVeiculoZero in 'renave\Views\frmSolicitacaoDevolucaoMontadoraVeiculoZero.pas' {formSolicitacaoDevolucaoMontadoraVeiculoZero},
-  SolicitacaoRejeicaoZeroKmModel in 'renave\Models\SolicitacaoRejeicaoZeroKmModel.pas',
   BaseApiPlugBoleto in 'plugboleto\Base\BaseApiPlugBoleto.pas',
   BaseUseCasePlugBoleto in 'plugboleto\Base\BaseUseCasePlugBoleto.pas',
   PlugBoletoRepo in 'plugboleto\Repositories\PlugBoletoRepo.pas',
@@ -376,7 +365,31 @@ uses
   UseCaseGerarRemessaAlteracao in 'plugboleto\UseCase\UseCaseGerarRemessaAlteracao.pas',
   UseCaseGerarRemessaBaixa in 'plugboleto\UseCase\UseCaseGerarRemessaBaixa.pas',
   UseCaseCancelarBoleto in 'plugboleto\UseCase\UseCaseCancelarBoleto.pas',
-  UseCaseAlteracaoBoleto in 'plugboleto\UseCase\UseCaseAlteracaoBoleto.pas';
+  UseCaseAlteracaoBoleto in 'plugboleto\UseCase\UseCaseAlteracaoBoleto.pas',
+  VeiculoModel in 'renave\Models\VeiculoModel.pas',
+  AuxiliarCidadeModel in 'renave\Models\AuxiliarCidadeModel.pas',
+  CompradorSaidaEstoqueModel in 'renave\Models\CompradorSaidaEstoqueModel.pas',
+  EnderecoCompradorSaidaEstoqueModel in 'renave\Models\EnderecoCompradorSaidaEstoqueModel.pas',
+  SolicitacaoEntradaEstoqueZeroModel in 'renave\Models\SolicitacaoEntradaEstoqueZeroModel.pas',
+  SolicitacaoCancelamentoEntradaZeroKmModel in 'renave\Models\SolicitacaoCancelamentoEntradaZeroKmModel.pas',
+  SolicitacaoSaidaEstoqueZeroModel in 'renave\Models\SolicitacaoSaidaEstoqueZeroModel.pas',
+  SolicitacaoCancelamentoSaidaZeroKmModel in 'renave\Models\SolicitacaoCancelamentoSaidaZeroKmModel.pas',
+  SolicitacaoDevolucaoMontadoraZeroKmModel in 'renave\Models\SolicitacaoDevolucaoMontadoraZeroKmModel.pas',
+  SolicitacaoEntradaConsignadoModel in 'renave\Models\SolicitacaoEntradaConsignadoModel.pas',
+  SolicitacaoCancelamentoConsignadoModel in 'renave\Models\SolicitacaoCancelamentoConsignadoModel.pas',
+  SolicitacaoEntradaEstoqueProprioEmplacadoModel in 'renave\Models\SolicitacaoEntradaEstoqueProprioEmplacadoModel.pas',
+  SolicitacaoEntradaEstoqueTerceiroEmplacadoModel in 'renave\Models\SolicitacaoEntradaEstoqueTerceiroEmplacadoModel.pas',
+  SolicitacaoSaidaEstoqueEmplacadoModel in 'renave\Models\SolicitacaoSaidaEstoqueEmplacadoModel.pas',
+  SolicitacaoRejeicaoZeroKmModel in 'renave\Models\SolicitacaoRejeicaoZeroKmModel.pas',
+  frmInformarDadosHodometro in 'renave\Views\frmInformarDadosHodometro.pas' {formInformarDadosHodometro},
+  frmSelectCertificate in 'renave\Views\frmSelectCertificate.pas' {formSelectCertificate},
+  frmSolicitacaoDevolucaoMontadoraVeiculoZero in 'renave\Views\frmSolicitacaoDevolucaoMontadoraVeiculoZero.pas' {formSolicitacaoDevolucaoMontadoraVeiculoZero},
+  frmVeiculosZeroEntradaEstoque in 'renave\Views\frmVeiculosZeroEntradaEstoque.pas' {formVeiculosZeroEntradaEstoque},
+  frmVeiculosZeroPendentes in 'renave\Views\frmVeiculosZeroPendentes.pas' {formVeiculosZeroPendentes},
+  frmInformarDadosCrv in 'renave\Views\frmInformarDadosCrv.pas' {formInformarDadosCrv},
+  SolicitacaoCancelamentoEntradaEmplacadoModel in 'renave\Models\SolicitacaoCancelamentoEntradaEmplacadoModel.pas',
+  SolicitacaoCancelamentoSaidaEmplacadoModel in 'renave\Models\SolicitacaoCancelamentoSaidaEmplacadoModel.pas',
+  VeiculoEstoqueEmplModel in 'renave\Models\VeiculoEstoqueEmplModel.pas';
 
 {$R *.res}
 
@@ -486,6 +499,8 @@ begin
   Application.CreateForm(TformSolicitacaoDevolucaoMontadoraVeiculoZero, formSolicitacaoDevolucaoMontadoraVeiculoZero);
   Application.CreateForm(TformPreviewBoleto, formPreviewBoleto);
   Application.CreateForm(TfrmAtribuirProf, frmAtribuirProf);
+  Application.CreateForm(TformInformarDadosCrv, formInformarDadosCrv);
+  Application.CreateForm(TformInformarDadosCrv, formInformarDadosCrv);
   try
       frmUtilsCentralAcoes.centralSuporte := THW_CentralSuporte(ACentralSuporte);
       frmUtilsCentralAcoes.ShowModal;

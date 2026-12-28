@@ -10901,6 +10901,9 @@ CREATE TABLE PEDVENDA (NPED INTEGER NOT NULL,
         GERAR_REC_LOC CHAR(1) DEFAULT 'S',
         GERAR_BOLETO CHAR(1) DEFAULT 'S',
         FATURA_VINDI_ID BIGINT,
+        NF_AC_IBS T_N_GERAL,
+        NF_AC_CBS T_N_GERAL,
+        NF_AC_IS T_N_GERAL,
 CONSTRAINT PK_PEDVENDA PRIMARY KEY (NPED, TIPO, COD_EMPRESA));
 
 /* Table: PEDVENDA_D, Owner: SYSDBA */
@@ -35707,7 +35710,7 @@ begin
   /* Procedure Text */
   select 'DEV' as tipo,
   coalesce(dev.cod_venda, 0) nped, coalesce(dev.tipo_venda, '') tipo_venda, dev.cod_empresa, dev.data,
-  dev.grupo_prod,
+  pr.cod_marca,
   sum(case when(coalesce(dev.valor_tot, 0) > 0) then coalesce(dev.valor_tot, 0) else coalesce((dev.valor * dev.quant), 0) end) valor_dev,
   count(distinct(dev.sequencia)) quant_dev  from devolucao dev
   inner join produtos pr on pr.grupo_prod = dev.grupo_prod and pr.cod_prod = dev.cod_prod and pr.cod_empresa = dev.cod_empresa
@@ -35791,7 +35794,7 @@ begin
   /* Procedure Text */
   select 'DEV' as tipo,
   coalesce(dev.cod_venda, 0) nped, coalesce(dev.tipo_venda, '') tipo_venda, dev.cod_empresa, dev.data,
-  dev.grupo_prod,
+  pr.sub_g_prod,
   sum(case when(coalesce(dev.valor_tot, 0) > 0) then coalesce(dev.valor_tot, 0) else coalesce((dev.valor * dev.quant), 0) end) valor_dev,
   count(distinct(dev.sequencia)) quant_dev
   from devolucao dev

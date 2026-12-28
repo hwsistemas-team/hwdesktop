@@ -18136,18 +18136,19 @@ inherited frmCadContasAReceber: TfrmCadContasAReceber
           object pnDocumentosOrigem: TPanel
             Left = 16
             Top = 16
-            Width = 777
+            Width = 857
             Height = 361
             TabOrder = 0
             object pnDocumentosOrigemBottom: TPanel
               Left = 1
               Top = 328
-              Width = 775
+              Width = 855
               Height = 32
               Align = alBottom
               BevelKind = bkTile
               BevelOuter = bvNone
               TabOrder = 0
+              ExplicitWidth = 775
               object btDocumentosOrigemDoc: TSpeedButton
                 Left = 329
                 Top = 0
@@ -18200,7 +18201,7 @@ inherited frmCadContasAReceber: TfrmCadContasAReceber
                 OnClick = btDocumentosOrigemDocClick
               end
               object btDocumentosOrigemVoltar: TBitBtn
-                Left = 658
+                Left = 730
                 Top = 0
                 Width = 113
                 Height = 28
@@ -18252,91 +18253,45 @@ inherited frmCadContasAReceber: TfrmCadContasAReceber
                   2828282828282828282828282828282828282828282828282828}
               end
             end
-            object DBGridDocumentosOrigem: TDBGrid
-              Left = 1
+            object DBGridDocOrig: TDBGrid
+              Left = 287
               Top = 1
-              Width = 775
+              Width = 569
               Height = 327
               Align = alClient
               DataSource = dtmContasAReceber.dsDocumentosOrigem
               Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgConfirmDelete, dgCancelOnExit]
+              PopupMenu = PopupMenuDocumentosOrigem
               TabOrder = 1
               TitleFont.Charset = DEFAULT_CHARSET
               TitleFont.Color = clWindowText
               TitleFont.Height = -11
               TitleFont.Name = 'Tahoma'
               TitleFont.Style = []
-              Columns = <
-                item
-                  Expanded = False
-                  FieldName = 'NPED'
-                  Visible = True
-                end
-                item
-                  Expanded = False
-                  FieldName = 'TIPO'
-                  Visible = True
-                end
-                item
-                  Expanded = False
-                  FieldName = 'DATA_PED'
-                  Width = 64
-                  Visible = True
-                end
-                item
-                  Expanded = False
-                  FieldName = 'DATA_FECH'
-                  Width = 64
-                  Visible = True
-                end
-                item
-                  Expanded = False
-                  FieldName = 'VALOR_TOTAL'
-                  Width = 100
-                  Visible = True
-                end
-                item
-                  Expanded = False
-                  FieldName = 'TOT_PROD'
-                  Width = 100
-                  Visible = True
-                end
-                item
-                  Expanded = False
-                  FieldName = 'TOT_SERV'
-                  Width = 100
-                  Visible = True
-                end
-                item
-                  Expanded = False
-                  FieldName = 'TOT_PROD_TERC'
-                  Width = 100
-                  Visible = True
-                end
-                item
-                  Expanded = False
-                  FieldName = 'TOT_SERV_TERC'
-                  Width = 100
-                  Visible = True
-                end
-                item
-                  Expanded = False
-                  FieldName = 'NOME_CLIENTE'
-                  Width = 64
-                  Visible = True
-                end
-                item
-                  Expanded = False
-                  FieldName = 'RAZAO'
-                  Width = 64
-                  Visible = True
-                end
-                item
-                  Expanded = False
-                  FieldName = 'CPFCGC'
-                  Width = 64
-                  Visible = True
-                end>
+              OnColumnMoved = DBGridDocOrigColumnMoved
+              OnTitleClick = DBGridDocOrigTitleClick
+            end
+            object GroupBoxDocumentosOrigem: TGroupBox
+              Left = 1
+              Top = 1
+              Width = 286
+              Height = 327
+              Align = alLeft
+              Caption = 'Configura'#231#227'o das Colunas'
+              TabOrder = 2
+              Visible = False
+              ExplicitLeft = -5
+              ExplicitTop = -5
+              object ScrollBoxDocumentosOrigem: TScrollBox
+                Left = 2
+                Top = 15
+                Width = 282
+                Height = 310
+                Align = alClient
+                BevelInner = bvNone
+                BevelOuter = bvNone
+                TabOrder = 0
+              end
             end
           end
         end
@@ -18473,6 +18428,30 @@ inherited frmCadContasAReceber: TfrmCadContasAReceber
     end
     object cdsDespParcela: TIntegerField
       FieldName = 'Parcela'
+    end
+  end
+  object PopupMenuDocumentosOrigem: TPopupMenu
+    Left = 556
+    Top = 441
+    object ConfigurarcolunasDocOrig: TMenuItem
+      Caption = ' Configurar colunas'
+      OnClick = ConfigurarcolunasDocOrigClick
+    end
+    object ResetarConfiguraesdecolunasDocOrig: TMenuItem
+      Caption = 'Resetar Configura'#231#245'es de colunas'
+      OnClick = ResetarConfiguraesdecolunasDocOrigClick
+    end
+    object MenuItem3: TMenuItem
+      Caption = 'Salvar dados no Excel'
+      OnClick = SalvardadosnoExcel1Click
+    end
+    object ReajustarLarguradascolunasDocOrig: TMenuItem
+      Caption = 'Reajustar Largura das colunas'
+      OnClick = ReajustarLarguradascolunas1Click
+    end
+    object MenuItem5: TMenuItem
+      Caption = 'Copiar para '#225'rea de transfer'#234'ncia'
+      OnClick = Copiarparareadetransferncia1Click
     end
   end
 end

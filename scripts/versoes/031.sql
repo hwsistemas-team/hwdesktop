@@ -2106,3 +2106,81 @@ end;
 INSERT INTO TABELA_PROCESSOS (COD_PROCESSO, COD_EMPRESA, NOME_PROCESSO, NIVEL_PROCESSO, FORM, ATIVO, SENHA_GERENTE, GRAVAR_AUDITORIA, DATA_MOD_CAD) VALUES ('BOL043', :COD_EMPRESA, 'BT ALTERAR BOLETO', 5, 'FRMCADBOLETOS', 1, 'N', 'S', CURRENT_DATE);
 
 update RDB$FIELDS set RDB$FIELD_TYPE = 16, RDB$FIELD_LENGTH = 8, RDB$CHARACTER_LENGTH = NULL where RDB$FIELD_NAME = (select rdb$field_source from rdb$relation_fields where rdb$relation_name = 'FORMPAGAMENTO' and rdb$field_name = 'INTERM_NUMVEND');
+
+INSERT INTO TABELA_PROCESSOS (COD_PROCESSO, COD_EMPRESA, NOME_PROCESSO, NIVEL_PROCESSO, SENHA_GERENTE, FORM, ATIVO, GRAVAR_AUDITORIA, DATA_MOD_CAD) VALUES ('RNV012', :COD_EMPRESA, 'RENAVE ENTRADA CONSIGNADO VEICULO EMPLACADO', 6, 'N', '.', 1, 'S', CURRENT_DATE);
+INSERT INTO TABELA_PROCESSOS (COD_PROCESSO, COD_EMPRESA, NOME_PROCESSO, NIVEL_PROCESSO, SENHA_GERENTE, FORM, ATIVO, GRAVAR_AUDITORIA, DATA_MOD_CAD) VALUES ('RNV013', :COD_EMPRESA, 'RENAVE CANCELAMENTO CONSIGNADO VEICULO EMPLACADO', 6, 'S', '.', 1, 'S', CURRENT_DATE);
+
+INSERT INTO TABELA_PROCESSOS (COD_PROCESSO, COD_EMPRESA, NOME_PROCESSO, NIVEL_PROCESSO, SENHA_GERENTE, FORM, ATIVO, GRAVAR_AUDITORIA, DATA_MOD_CAD) VALUES ('RNV014', :COD_EMPRESA, 'RENAVE ENTRADA VEICULO EMPLACADO', 6, 'N', '.', 1, 'S', CURRENT_DATE);
+INSERT INTO TABELA_PROCESSOS (COD_PROCESSO, COD_EMPRESA, NOME_PROCESSO, NIVEL_PROCESSO, SENHA_GERENTE, FORM, ATIVO, GRAVAR_AUDITORIA, DATA_MOD_CAD) VALUES ('RNV015', :COD_EMPRESA, 'RENAVE CANCELAR ENTRADA VEICULO EMPLACADO', 6, 'S', '.', 1, 'S', CURRENT_DATE);
+
+INSERT INTO TABELA_PROCESSOS (COD_PROCESSO, COD_EMPRESA, NOME_PROCESSO, NIVEL_PROCESSO, SENHA_GERENTE, FORM, ATIVO, GRAVAR_AUDITORIA, DATA_MOD_CAD) VALUES ('RNV016', :COD_EMPRESA, 'RENAVE SAIDA VEICULO EMPLACADO', 6, 'N', '.', 1, 'S', CURRENT_DATE);
+INSERT INTO TABELA_PROCESSOS (COD_PROCESSO, COD_EMPRESA, NOME_PROCESSO, NIVEL_PROCESSO, SENHA_GERENTE, FORM, ATIVO, GRAVAR_AUDITORIA, DATA_MOD_CAD) VALUES ('RNV017', :COD_EMPRESA, 'RENAVE CANCELAR SAIDA VEICULO EMPLACADO', 6, 'N', '.', 1, 'S', CURRENT_DATE);
+
+|BLOCO|
+create or alter procedure DEVOLUCAO_SUBGRUPO (
+    PNPED integer,
+    PTIPO_VENDA char(3),
+    PCOD_EMPRESA integer,
+    PSUB_G_PROD integer)
+returns (
+    TIPO char(3),
+    NPED integer,
+    TIPO_VENDA char(3),
+    COD_EMPRESA integer,
+    DATA timestamp,
+    VALOR_DEV double precision,
+    QUANT_DEV double precision,
+    SUB_GRUPO_PROD integer)
+as
+begin
+  /* Procedure Text */
+  select 'DEV' as tipo,
+  coalesce(dev.cod_venda, 0) nped, coalesce(dev.tipo_venda, '') tipo_venda, dev.cod_empresa, dev.data,
+  pr.sub_g_prod,
+  sum(case when(coalesce(dev.valor_tot, 0) > 0) then coalesce(dev.valor_tot, 0) else coalesce((dev.valor * dev.quant), 0) end) valor_dev,
+  count(distinct(dev.sequencia)) quant_dev
+  from devolucao dev
+  inner join produtos pr on pr.grupo_prod = dev.grupo_prod and pr.cod_prod = dev.cod_prod and pr.cod_empresa = dev.cod_empresa
+  where coalesce(dev.cod_venda, 0) = :pnped
+  and dev.tipo_venda = :ptipo_venda
+  and dev.cod_empresa = :pcod_empresa
+  and pr.sub_g_prod = :psub_g_prod
+  group by 1, 2, 3, 4, 5, 6
+  into :tipo, :nped, :tipo_venda, :cod_empresa, :data, :sub_grupo_prod, :valor_dev, :quant_dev;
+  suspend;
+end;
+|/BLOCO|
+
+|BLOCO|
+create or alter procedure DEVOLUCAO_MARCA (
+    PNPED integer,
+    PTIPO_VENDA char(3),
+    PCOD_EMPRESA integer,
+    PCOD_MARCA integer)
+returns (
+    TIPO char(3),
+    NPED integer,
+    TIPO_VENDA char(3),
+    COD_EMPRESA integer,
+    DATA timestamp,
+    VALOR_DEV double precision,
+    QUANT_DEV double precision,
+    COD_MARCA integer)
+as
+begin
+  /* Procedure Text */
+  select 'DEV' as tipo,
+  coalesce(dev.cod_venda, 0) nped, coalesce(dev.tipo_venda, '') tipo_venda, dev.cod_empresa, dev.data,
+  pr.cod_marca,
+  sum(case when(coalesce(dev.valor_tot, 0) > 0) then coalesce(dev.valor_tot, 0) else coalesce((dev.valor * dev.quant), 0) end) valor_dev,
+  count(distinct(dev.sequencia)) quant_dev  from devolucao dev
+  inner join produtos pr on pr.grupo_prod = dev.grupo_prod and pr.cod_prod = dev.cod_prod and pr.cod_empresa = dev.cod_empresa
+  where coalesce(dev.cod_venda, 0) = :pnped
+  and dev.tipo_venda = :ptipo_venda
+  and dev.cod_empresa = :pcod_empresa
+  and pr.cod_marca = :pcod_marca
+  group by 1, 2, 3, 4, 5, 6
+  into :tipo, :nped, :tipo_venda, :cod_empresa, :data, :cod_marca, :valor_dev, :quant_dev;
+  suspend;
+end;
+|/BLOCO|

@@ -2903,6 +2903,9 @@ begin
     '   coalesce(pedvenda.tot_serv, 0) tot_serv, ' +
     '   coalesce(pedvenda.tot_prod_terc, 0) tot_prod_terc, ' +
     '   coalesce(pedvenda.tot_serv_terc, 0) tot_serv_terc, ' +
+    '   pedvenda.num_nf, ' +
+    '   pedvenda.num_nfce, ' +
+    '   pedvenda.num_nfeext, ' +
     '   clientes.nome_cliente, ' +
     '   clientes.razao, ' +
     '	  clientes.cpfcgc from pedvenda ' +
@@ -2924,6 +2927,9 @@ begin
       '   coalesce(pedvenda.tot_serv, 0) tot_serv, ' +
       '   coalesce(pedvenda.tot_prod_terc, 0) tot_prod_terc, ' +
       '   coalesce(pedvenda.tot_serv_terc, 0) tot_serv_terc, ' +
+      '   pedvenda.num_nf, ' +
+   	'   pedvenda.num_nfce, ' +
+    	'   pedvenda.num_nfeext, ' +
       '   clientes.nome_cliente, ' +
       '   clientes.razao, ' +
       '   clientes.cpfcgc from hist_rec ' +
@@ -6154,11 +6160,6 @@ end;
 
 procedure TControleCheque.abreFormDocumentosOrigem(pTipoForm: Integer);
 begin
-  vDocumentosOrigem.abreDocumentosOrigem(
-  	 dataSet.FieldByName('N_DOC_V').AsInteger,
-    dataSet.FieldByName('TP_DOC_V').AsString,
-    dataSet.FieldByName('COD_EMP_MULT').AsInteger);
-
   if not vDadosIni.abreForm('Documentos de Origem',
     frmCadContasAReceber.pnDocumentosOrigem, [ofEscapeExit, ofAlignAllClientWinCtrl]) then
       Exit;
@@ -19270,11 +19271,6 @@ end;
 
 procedure TControleCredito.abreFormDocumentosOrigem(pTipoForm: Integer);
 begin
-  vDocumentosOrigem.abreDocumentosOrigem(
-  	 dataSet.FieldByName('N_DOC_V').AsInteger,
-    dataSet.FieldByName('TP_DOC_V').AsString,
-    dataSet.FieldByName('COD_EMP_MULT').AsInteger);
-    
   if not vDadosIni.abreForm('Documentos de Origem',
     frmCadContasAReceber.pnDocumentosOrigem, [ofEscapeExit, ofAlignAllClientWinCtrl]) then
       Exit;

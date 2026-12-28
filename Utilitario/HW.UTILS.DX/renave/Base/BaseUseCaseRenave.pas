@@ -98,6 +98,9 @@ begin
 
   repo.InitRepo;
   repo.UrlApi := conf.value1_vc;
+
+//  repo.DevelopmentMode := True; // Testar homologacao
+
   repo.cpfResponsavel := conf.ReadString('Responsavel', 'CPF').Trim;
   repo.emailEstabelecimento := conf.ReadString('Responsavel', 'EmailEstabelecimento').Trim;
 

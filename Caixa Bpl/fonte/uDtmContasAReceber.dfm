@@ -27,7 +27,6 @@ object dtmContasAReceber: TdtmContasAReceber
       end>
   end
   object transacao: TIBTransaction
-    Active = True
     DefaultDatabase = dtmAtivo.bancoHw
     Params.Strings = (
       'read_committed'
@@ -11213,11 +11212,13 @@ object dtmContasAReceber: TdtmContasAReceber
     Left = 2133
     Top = 176
     object cdsDocumentosOrigemNPED: TIntegerField
+      Tag = 2
       DisplayLabel = 'Num Pedido'
       FieldName = 'NPED'
       Required = True
     end
     object cdsDocumentosOrigemTIPO: TStringField
+      Tag = 2
       DisplayLabel = 'Tipo Pedido'
       FieldName = 'TIPO'
       Required = True
@@ -11262,6 +11263,18 @@ object dtmContasAReceber: TdtmContasAReceber
       DisplayLabel = 'Total Servi'#231'os Terc'
       FieldName = 'TOT_SERV_TERC'
       currency = True
+    end
+    object cdsDocumentosOrigemNUM_NF: TIntegerField
+      DisplayLabel = 'Num NFe'
+      FieldName = 'NUM_NF'
+    end
+    object cdsDocumentosOrigemNUM_NFCE: TIntegerField
+      DisplayLabel = 'Num NFCe'
+      FieldName = 'NUM_NFCE'
+    end
+    object cdsDocumentosOrigemNUM_NFEEXT: TLargeintField
+      DisplayLabel = 'Num NF Externa'
+      FieldName = 'NUM_NFEEXT'
     end
     object cdsDocumentosOrigemNOME_CLIENTE: TStringField
       DisplayLabel = 'Nome Fantasia'

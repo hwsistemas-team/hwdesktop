@@ -5,7 +5,7 @@
         <FrameworkType>VCL</FrameworkType>
         <MainSource>hw.utils.dx.dpr</MainSource>
         <Base>True</Base>
-        <Config Condition="'$(Config)'==''">Release</Config>
+        <Config Condition="'$(Config)'==''">Debug</Config>
         <Platform Condition="'$(Platform)'==''">Win32</Platform>
         <TargetedPlatforms>1</TargetedPlatforms>
         <AppType>Library</AppType>
@@ -365,29 +365,16 @@
         </DCCReference>
         <DCCReference Include="assineon\UseCases\ShowDocumentsPessoaUseCase.pas"/>
         <DCCReference Include="renave\Base\BaseApiRenave.pas"/>
-        <DCCReference Include="renave\Models\SolicitacaoEntradaEstoqueZeroModel.pas"/>
         <DCCReference Include="renave\renave.export.pas"/>
         <DCCReference Include="renave\UseCases\UseCaseSelectCertificate.pas"/>
         <DCCReference Include="renave\Base\BaseUseCaseRenave.pas"/>
         <DCCReference Include="renave\Repositories\ApiRenave.pas"/>
         <DCCReference Include="renave\Repositories\RenaveRepo.pas"/>
-        <DCCReference Include="renave\Views\frmSelectCertificate.pas">
-            <Form>formSelectCertificate</Form>
-            <FormType>dfm</FormType>
-        </DCCReference>
         <DCCReference Include="renave\Models\ClienteAutenticadoModel.pas"/>
         <DCCReference Include="renave\Models\CertificadoModel.pas"/>
-        <DCCReference Include="renave\Views\frmVeiculosZeroPendentes.pas">
-            <Form>formVeiculosZeroPendentes</Form>
-            <FormType>dfm</FormType>
-        </DCCReference>
         <DCCReference Include="renave\Models\VeiculoZeroKmPendenteEntradaEstoqueModel.pas"/>
         <DCCReference Include="renave\UseCases\UseCaseVeiculosZeroPendentes.pas"/>
         <DCCReference Include="renave\Models\VeiculoEstoqueModel.pas"/>
-        <DCCReference Include="renave\Views\frmVeiculosZeroEntradaEstoque.pas">
-            <Form>formVeiculosZeroEntradaEstoque</Form>
-            <FormType>dfm</FormType>
-        </DCCReference>
         <DCCReference Include="..\..\Ativos\fonte\rnv_estoque_canc_class.pas"/>
         <DCCReference Include="..\..\Ativos\fonte\rnv_estoque_class.pas"/>
         <DCCReference Include="..\..\Ativos\fonte\rnv_estoque_entrada_class.pas"/>
@@ -396,23 +383,10 @@
         <DCCReference Include="..\..\Ativos\fonte\rnv_estoque_saida_class.pas"/>
         <DCCReference Include="..\..\Ativos\fonte\rnv_estoque_saida_cmp_class.pas"/>
         <DCCReference Include="renave\UseCases\UseCaseEntrarComEstoqueZero.pas"/>
-        <DCCReference Include="renave\Views\frmInformarDadosHodometro.pas">
-            <Form>formInformarDadosHodometro</Form>
-            <FormType>dfm</FormType>
-        </DCCReference>
         <DCCReference Include="renave\Models\hw\VeiculoDadosHodometroModel.pas"/>
-        <DCCReference Include="renave\Models\SolicitacaoSaidaEstoqueZeroModel.pas"/>
         <DCCReference Include="renave\Models\MunicipioRenaveModel.pas"/>
         <DCCReference Include="..\..\Ativos\fonte\rnv_municipio_class.pas"/>
         <DCCReference Include="renave\Models\PdfAtpvModel.pas"/>
-        <DCCReference Include="renave\Models\SolicitacaoCancelamentoEntradaZeroKmModel.pas"/>
-        <DCCReference Include="renave\Models\SolicitacaoCancelamentoSaidaZeroKmModel.pas"/>
-        <DCCReference Include="renave\Models\SolicitacaoDevolucaoMontadoraZeroKmModel.pas"/>
-        <DCCReference Include="renave\Views\frmSolicitacaoDevolucaoMontadoraVeiculoZero.pas">
-            <Form>formSolicitacaoDevolucaoMontadoraVeiculoZero</Form>
-            <FormType>dfm</FormType>
-        </DCCReference>
-        <DCCReference Include="renave\Models\SolicitacaoRejeicaoZeroKmModel.pas"/>
         <DCCReference Include="plugboleto\Base\BaseApiPlugBoleto.pas"/>
         <DCCReference Include="plugboleto\Base\BaseUseCasePlugBoleto.pas"/>
         <DCCReference Include="plugboleto\Repositories\PlugBoletoRepo.pas"/>
@@ -530,6 +504,43 @@
         <DCCReference Include="plugboleto\UseCase\UseCaseGerarRemessaBaixa.pas"/>
         <DCCReference Include="plugboleto\UseCase\UseCaseCancelarBoleto.pas"/>
         <DCCReference Include="plugboleto\UseCase\UseCaseAlteracaoBoleto.pas"/>
+        <DCCReference Include="renave\Models\VeiculoModel.pas"/>
+        <DCCReference Include="renave\Models\AuxiliarCidadeModel.pas"/>
+        <DCCReference Include="renave\Models\CompradorSaidaEstoqueModel.pas"/>
+        <DCCReference Include="renave\Models\EnderecoCompradorSaidaEstoqueModel.pas"/>
+        <DCCReference Include="renave\Models\SolicitacaoEntradaEstoqueZeroModel.pas"/>
+        <DCCReference Include="renave\Models\SolicitacaoCancelamentoEntradaZeroKmModel.pas"/>
+        <DCCReference Include="renave\Models\SolicitacaoSaidaEstoqueZeroModel.pas"/>
+        <DCCReference Include="renave\Models\SolicitacaoCancelamentoSaidaZeroKmModel.pas"/>
+        <DCCReference Include="renave\Models\SolicitacaoDevolucaoMontadoraZeroKmModel.pas"/>
+        <DCCReference Include="renave\Models\SolicitacaoEntradaConsignadoModel.pas"/>
+        <DCCReference Include="renave\Models\SolicitacaoCancelamentoConsignadoModel.pas"/>
+        <DCCReference Include="renave\Models\SolicitacaoEntradaEstoqueProprioEmplacadoModel.pas"/>
+        <DCCReference Include="renave\Models\SolicitacaoEntradaEstoqueTerceiroEmplacadoModel.pas"/>
+        <DCCReference Include="renave\Models\SolicitacaoSaidaEstoqueEmplacadoModel.pas"/>
+        <DCCReference Include="renave\Models\SolicitacaoRejeicaoZeroKmModel.pas"/>
+        <DCCReference Include="renave\Views\frmInformarDadosHodometro.pas">
+            <Form>formInformarDadosHodometro</Form>
+        </DCCReference>
+        <DCCReference Include="renave\Views\frmSelectCertificate.pas">
+            <Form>formSelectCertificate</Form>
+        </DCCReference>
+        <DCCReference Include="renave\Views\frmSolicitacaoDevolucaoMontadoraVeiculoZero.pas">
+            <Form>formSolicitacaoDevolucaoMontadoraVeiculoZero</Form>
+        </DCCReference>
+        <DCCReference Include="renave\Views\frmVeiculosZeroEntradaEstoque.pas">
+            <Form>formVeiculosZeroEntradaEstoque</Form>
+        </DCCReference>
+        <DCCReference Include="renave\Views\frmVeiculosZeroPendentes.pas">
+            <Form>formVeiculosZeroPendentes</Form>
+        </DCCReference>
+        <DCCReference Include="renave\Views\frmInformarDadosCrv.pas">
+            <Form>formInformarDadosCrv</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
+        <DCCReference Include="renave\Models\SolicitacaoCancelamentoEntradaEmplacadoModel.pas"/>
+        <DCCReference Include="renave\Models\SolicitacaoCancelamentoSaidaEmplacadoModel.pas"/>
+        <DCCReference Include="renave\Models\VeiculoEstoqueEmplModel.pas"/>
         <BuildConfiguration Include="Release">
             <Key>Cfg_2</Key>
             <CfgParent>Base</CfgParent>
