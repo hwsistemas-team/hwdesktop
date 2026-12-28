@@ -25,12 +25,7 @@ uses
   ListarRegrasFiscaisUseCaseUnit,
   OperacoesFiscaisRtcQueryDefinition, RegrasFiscaisRtcQueryDefinition,
   OperacoesInternasComposition,
-  IOpInternasComTpVendasRepositoryUnit, OpInternasComTpVendasRepositoryUnit,
-  ITiposVendasRepositoryUnit, TiposVendasRepositoryUnit,
-  ListarOpIntComTpVendasUseCaseUnit, VincularTiposVendasAOpInternaUseCaseUnit,
-  VincularOpInternasATipoVendaUseCaseUnit, ListarTiposVendasUseCaseUnit,
-  ObterTiposVendasUseCaseUnit, OpInternasTiposVendasView,
-  OpInternasTiposVendasComposition, NextCallOpInternasTiposVendas,
+  OpInternasTiposVendasComposition,
   EventosDFeQueryDefinition, NextDatasetDefinition,
   ColumnLayoutPreferences, ColumnLayoutPreferencesRepository,
   LocalPreferences, WindowsRegistryLocalPreferences,
@@ -119,18 +114,9 @@ begin
 
   // Operacoes Internas: repositorio, casos de uso e definicao da consulta.
   TOperacoesInternasComposition.Registrar(AContainer);
-  AContainer.RegisterType<IOpInternasComTpVendasRepository, OpInternasComTpVendasRepository>
-    .InjectConstructor([TypeInfo(IDataBaseConnection)]).AsSingleton;
-  AContainer.RegisterType<ITiposVendasRepository, TiposVendasRepository>
-    .InjectConstructor([TypeInfo(IDataBaseConnection)]).AsSingleton;
-  AContainer.RegisterType<ListarOpInternasComTpVendasUseCase>.AsSingleton;
-  AContainer.RegisterType<VincularTiposVendasAOpInternaUseCase>.AsSingleton;
-  AContainer.RegisterType<VincularOpInternasATipoVendaUseCase>.AsSingleton;
-  AContainer.RegisterType<IListarTiposVendasPermitidasUseCase, ListarTiposVendasUseCase>.AsTransient;
-  AContainer.RegisterType<IObterTipoVendaPorIdUseCase, ObterTiposVendasUseCase>.AsTransient;
-  AContainer.RegisterType<IOpInternasTiposVendasLauncher, TOpInternasTiposVendasComposition>.AsSingleton;
-  AContainer.RegisterType<INextCall, TNextCallOpInternasTiposVendas>(
-    NEXT_CALL_OP_INTERNAS_VINCULAR_TIPO_VENDA).AsTransient;
+
+  // OpInternasTiposVendas: repositorios, casos de uso, launcher e Call.
+  TOpInternasTiposVendasComposition.Registrar(AContainer);
   AContainer.RegisterType<ListarRegrasFiscaisUseCase>.AsSingleton;
   AContainer.RegisterType<ObterRegraFiscalIbsCbsPorIdUseCase>.AsSingleton;
   AContainer.RegisterType<RemoverRegraFiscalIbsCbsUseCase>.AsSingleton;
