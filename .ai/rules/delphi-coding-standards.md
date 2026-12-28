@@ -40,7 +40,7 @@ remain in .ai/rules/repository-safety.md.
 ## Formatting and visibility
 
 - Use two spaces, no tabs, and lowercase Delphi keywords.
-- Prefer up to 120 characters per new or modified line unless a longer line
+- Prefer up to 100 characters per new or modified line unless a longer line
   improves readability or preserves an established construct.
 - Use the narrowest visibility required. Expose private/protected members only
   when required by an actual contract.
