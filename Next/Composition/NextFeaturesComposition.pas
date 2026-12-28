@@ -11,54 +11,32 @@ implementation
 
 uses
   AuthorizationService, NextAuthorizationAdapter, GruposFiscaisComposition,
-  RegrasFiscaisRtcComposition,
-  ListarEmpresasUseCaseUnit, IEmpresasRepositoryUnit, EmpresasRepositoryUnit,
-  IOperacoesFiscaisIbsCbsRepositoryUnit, OperacoesFiscaisIbsCbsRepositoryUnit,
-  ObterOperacaoFiscalIbsCbsPorIdUseCaseUnit,
-  SalvarOperacaoFiscalIbsCbsUseCaseUnit,
-  RemoverOperacaoFiscalIbsCbsUseCaseUnit,
-  OperacoesFiscaisRtcQueryDefinition,
-  OperacoesInternasComposition,
-  OpInternasTiposVendasComposition,
-  NextDatasetDefinition,
-  ColumnLayoutPreferences, ColumnLayoutPreferencesRepository,
-  LocalPreferences, WindowsRegistryLocalPreferences,
-  IConfiguracoesRepositoryUnit, ConfiguracoesRepositoryUnit,
-  IProcessosProviderUnit, ProcessosProviderUnit,
-  IProcessosRepositoryUnit, ProcessosRepositoryUnit,
-  RegistrarProcessosUseCaseUnit,
-  EventosDFeComposition,
-  System.SysUtils,
-  IErrorLoggerUnit, FileErrorLoggerUnit, FileConfigUnit,
-  ErpFeaturesFactoryBaseUnit, ITokenDecryptorUnit, TwofishTokenDecryptorUnit,
-  IHttpJsonClientUnit, MarcoFiscalHttpJsonClientUnit,
-  IMarcoFiscalApiReaderUnit, MarcoFiscalApiReaderUnit,
-  IMarcoFiscalRepositoryUnit, MarcoFiscalRepositoryUnit,
-  IMarcoFiscalCacheUnit, MarcoFiscalCacheUnit,
-  IMarcoFiscalVigenciaResolverUnit, MarcoFiscalVigenciaResolverUnit,
-  InicioVigenciaRtcUnit, InicioVigenciaRtcResolverProviderUnit,
-  ISincronizacaoEstadoRepositoryUnit, ISincronizacaoLockServiceUnit,
-  ISincronizacaoConfiguracaoProviderUnit, ISincronizacaoUnit,
-  IExecutorSincronizacaoUnit, ExecutorSincronizacaoUnit,
-  SincronizarMarcosFiscaisUseCaseUnit, SincronizacaoRotinaRepositoryUnit,
-  MarcoFiscalSincronizacaoConfiguracaoUnit,
-  NextCallContract, NextCallMarcoFiscal,
-  SincronizacaoDadosFiscaisComposition,
-  IDataBaseConnectionUnit, IClassificacaoTributariaRepositoryUnit,
-  ClassificacaoTributariaRepositoryUnit, ITratamentoClassificacaoRepositoryUnit,
-  TratamentoClassificacaoRepositoryUnit, IPercentualReducaoRepositoryUnit,
-  PercentualReducaoRepositoryUnit, ListarClassificacoesTributariasUseCaseUnit,
-  ObterClassificacaoTributariaIbsCbsUseCaseUnit, ObterTratamentoClassificacaoUseCaseUnit,
-  ObterPercentualDeReducaoUseCaseUnit,
-  IOperacoesFiscaisIsRepositoryUnit, OperacoesFiscaisIsRepositoryUnit,
-  SalvarOperacaoFiscalIsUseCaseUnit, ObterOperacaoFiscalIsPorIdUseCaseUnit,
-  RemoverOperacaoFiscalIsUseCaseUnit, ListarGruposFiscaisIsUseCaseUnit,
-  ObterClassificacaoTributariaIsUseCaseUnit,
-  AtividadeSimplesServiceUnit, IAtividadeSimplesRepositoryUnit,
-  AtividadeSimplesRepositoryUnit, IClassificacaoTributariaSimplesRepositoryUnit,
-  ClassificacaoTributariaSimplesRepositoryUnit,
-  RegimesSimplesNacionalComposition,
-  AliquotasSimplesNacionalComposition;
+  RegrasFiscaisRtcComposition, OperacoesFiscaisRtcComposition, ListarEmpresasUseCaseUnit,
+  IEmpresasRepositoryUnit, EmpresasRepositoryUnit, OperacoesInternasComposition,
+  OpInternasTiposVendasComposition, NextDatasetDefinition, ColumnLayoutPreferences,
+  ColumnLayoutPreferencesRepository, LocalPreferences, WindowsRegistryLocalPreferences,
+  IConfiguracoesRepositoryUnit, ConfiguracoesRepositoryUnit, IProcessosProviderUnit,
+  ProcessosProviderUnit, IProcessosRepositoryUnit, ProcessosRepositoryUnit,
+  RegistrarProcessosUseCaseUnit, EventosDFeComposition, System.SysUtils, IErrorLoggerUnit,
+  FileErrorLoggerUnit, FileConfigUnit, ErpFeaturesFactoryBaseUnit, ITokenDecryptorUnit,
+  TwofishTokenDecryptorUnit, IHttpJsonClientUnit, MarcoFiscalHttpJsonClientUnit,
+  IMarcoFiscalApiReaderUnit, MarcoFiscalApiReaderUnit, IMarcoFiscalRepositoryUnit,
+  MarcoFiscalRepositoryUnit, IMarcoFiscalCacheUnit, MarcoFiscalCacheUnit,
+  IMarcoFiscalVigenciaResolverUnit, MarcoFiscalVigenciaResolverUnit, InicioVigenciaRtcUnit,
+  InicioVigenciaRtcResolverProviderUnit, ISincronizacaoEstadoRepositoryUnit,
+  ISincronizacaoLockServiceUnit, ISincronizacaoConfiguracaoProviderUnit, ISincronizacaoUnit,
+  IExecutorSincronizacaoUnit, ExecutorSincronizacaoUnit, SincronizarMarcosFiscaisUseCaseUnit,
+  SincronizacaoRotinaRepositoryUnit, MarcoFiscalSincronizacaoConfiguracaoUnit, NextCallContract,
+  NextCallMarcoFiscal, SincronizacaoDadosFiscaisComposition, IDataBaseConnectionUnit,
+  IClassificacaoTributariaRepositoryUnit, ClassificacaoTributariaRepositoryUnit,
+  ITratamentoClassificacaoRepositoryUnit, TratamentoClassificacaoRepositoryUnit,
+  IPercentualReducaoRepositoryUnit, PercentualReducaoRepositoryUnit,
+  ListarClassificacoesTributariasUseCaseUnit, ObterClassificacaoTributariaIbsCbsUseCaseUnit,
+  ObterTratamentoClassificacaoUseCaseUnit, ObterPercentualDeReducaoUseCaseUnit,
+  ObterClassificacaoTributariaIsUseCaseUnit, AtividadeSimplesServiceUnit,
+  IAtividadeSimplesRepositoryUnit, AtividadeSimplesRepositoryUnit,
+  IClassificacaoTributariaSimplesRepositoryUnit, ClassificacaoTributariaSimplesRepositoryUnit,
+  RegimesSimplesNacionalComposition, AliquotasSimplesNacionalComposition;
 
 procedure RegisterNextFeatures(const AContainer: TContainer);
 begin
@@ -66,8 +44,8 @@ begin
   AContainer.RegisterType<IAuthorizationComunicator, TNextAuthorizationComunicator>.AsTransient;
   AContainer.RegisterType<IAuthorizationService, TNextAuthorizationAdapter>.AsSingleton;
 
-  // Sem estado entre chamadas: DatasetId e usuario sao lidos a cada operacao, por isso a instancia unica atende a troca
-  // de usuario.
+  // Sem estado entre chamadas: DatasetId e usuario sao lidos a cada operacao, por isso a instancia
+  // unica atende a troca de usuario.
   AContainer.RegisterType<IColumnLayoutPreferences, TColumnLayoutPreferencesRepository>.AsSingleton;
 
   // A secao e a chave sao recebidas a cada operacao; a instancia unica atende todas as telas.
@@ -79,37 +57,13 @@ begin
   AContainer.RegisterType<IProcessosProvider, TProcessosProvider>.AsSingleton;
   AContainer.RegisterType<IRegistrarProcessosUseCase, RegistrarProcessosUseCase>.AsTransient;
 
-
-  // Repositorio e casos de uso sem estado usam a conexao e a sessao do Setup; a instancia unica pode ser reutilizada
-  // por qualquer tela.
+  // Repositorio e casos de uso sem estado usam a conexao e a sessao do Setup; a instancia unica
+  // pode ser reutilizada por qualquer tela.
   AContainer.RegisterType<IEmpresasRepository, EmpresasRepository>.AsSingleton;
   AContainer.RegisterType<ListarEmpresasUseCase>.AsSingleton;
 
-  // Grupos Fiscais: repositorio, casos de uso e definicao da consulta.
-  TGruposFiscaisComposition.Registrar(AContainer);
-
-  // Repositorios e casos de uso de leitura nao guardam estado e leem a conexao do Setup.
-  AContainer.RegisterType<IOperacoesFiscaisIbsCbsRepository, OperacoesFiscaisIbsCbsRepository>.AsSingleton;
-  AContainer.RegisterType<ObterOperacaoFiscalIbsCbsPorIdUseCase>.AsSingleton;
-
-  // Operacoes Internas: repositorio, casos de uso e definicao da consulta.
-  TOperacoesInternasComposition.Registrar(AContainer);
-
-  // OpInternasTiposVendas: repositorios, casos de uso, launcher e Call.
-  TOpInternasTiposVendasComposition.Registrar(AContainer);
-  // Regras Fiscais RTC: repositorios, casos de uso, resolucao e definicao da consulta.
-  TRegrasFiscaisRtcComposition.Registrar(AContainer);
-
-  // A operacao fiscal de IS segue o padrao da IBS/CBS: repositorio e leituras sem estado; a gravacao usa apenas
-  // variaveis locais e a instancia unica e do container.
-  AContainer.RegisterType<IOperacoesFiscaisIsRepository, OperacoesFiscaisIsRepository>.AsSingleton;
-  AContainer.RegisterType<ObterOperacaoFiscalIsPorIdUseCase>.AsSingleton;
-  AContainer.RegisterType<SalvarOperacaoFiscalIsUseCase>.AsSingleton;
-  AContainer.RegisterType<RemoverOperacaoFiscalIsUseCase>.AsSingleton;
-  AContainer.RegisterType<ListarGruposFiscaisIsUseCase>.AsSingleton;
-
-  // Os repositorios cacheaveis guardam o cache por instancia: o construtor de um parametro o inicializa e a instancia
-  // unica e reutilizada pelas telas.
+  // Os repositorios cacheaveis guardam o cache por instancia: o construtor de um parametro o
+  // inicializa e a instancia unica e reutilizada pelas telas.
   AContainer.RegisterType<IClassificacaoTributariaRepository, ClassificacaoTributariaRepository>
     .InjectConstructor([TypeInfo(IDataBaseConnection)]).AsSingleton;
   AContainer.RegisterType<ITratamentoClassificacaoRepository, TratamentoClassificacaoRepository>
@@ -117,29 +71,16 @@ begin
   AContainer.RegisterType<IPercentualReducaoRepository, PercentualReducaoRepository>
     .InjectConstructor([TypeInfo(IDataBaseConnection)]).AsSingleton;
 
-  // Os casos de uso usam apenas os repositorios e a sessao do Setup; cada tela recebe a propria instancia.
+  // Os casos de uso usam apenas os repositorios e a sessao do Setup; cada tela recebe a propria
+  // instancia.
   AContainer.RegisterType<ListarClassificacoesTributariasUseCase>.AsTransient;
   AContainer.RegisterType<ObterClassificacaoTributariaIbsCbsUseCase>.AsTransient;
   AContainer.RegisterType<ObterClassificacaoTributariaIsUseCase>.AsTransient;
   AContainer.RegisterType<ObterTratamentoClassificacaoUseCase>.AsTransient;
   AContainer.RegisterType<ObterPercentualDeReducaoUseCase>.AsTransient;
 
-  // A gravacao usa apenas variaveis locais; o container possui a instancia unica e o apresentador nao a libera.
-  AContainer.RegisterType<SalvarOperacaoFiscalIbsCbsUseCase>.AsSingleton;
-  AContainer.RegisterType<RemoverOperacaoFiscalIbsCbsUseCase>.AsSingleton;
-
-  // A definicao e transiente: cada tela recebe a propria instancia com o leitor da consulta; o container nao a compartilha.
-  AContainer.RegisterType<INextDatasetDefinition<TOperacaoFiscalSelecionada>,
-    TOperacoesFiscaisRtcQueryDefinition>.AsTransient;
-
-  // Eventos DF-e: repositorios, casos de uso, validacao e definicao da consulta.
-  TEventosDFeComposition.Registrar(AContainer);
-
-  // Regimes do Simples Nacional: repositorio, relogio, casos de uso e definicao da consulta.
-  TRegimesSimplesNacionalComposition.Registrar(AContainer);
-
-  // Catalogo de atividades do Simples Nacional: repositorios sem estado usam a conexao do Setup; o servico transiente
-  // segue a mesma conexao e o repositorio de classificacao do motor.
+  // Catalogo de atividades do Simples Nacional: repositorios sem estado usam a conexao do Setup;
+  // o servico transiente segue a mesma conexao e o repositorio de classificacao do motor.
   AContainer.RegisterType<IAtividadeSimplesRepository, AtividadeSimplesRepository>
     .InjectConstructor([TypeInfo(IDataBaseConnection)]).AsSingleton;
   AContainer.RegisterType<IClassificacaoTributariaSimplesRepository,
@@ -147,14 +88,12 @@ begin
     .InjectConstructor([TypeInfo(IDataBaseConnection)]).AsSingleton;
   AContainer.RegisterType<IAtividadeSimplesService, AtividadeSimplesService>.AsTransient;
 
-  // Aliquotas efetivas do Simples Nacional: repositorio, casos de uso e definicao da consulta.
-  TAliquotasSimplesNacionalComposition.Registrar(AContainer);
-
   // Marco fiscal: leitura/escrita e sincronizacao.
   AContainer.RegisterType<IMarcoFiscalRepository, MarcoFiscalRepository>.AsSingleton;
   AContainer.RegisterType<IMarcoFiscalCache, TMarcoFiscalCache>.AsSingleton;
   AContainer.RegisterType<IMarcoFiscalVigenciaResolver, MarcoFiscalVigenciaResolver>.AsTransient;
-  AContainer.RegisterType<IInicioVigenciaRtcProvider, InicioVigenciaRtcResolverProvider>.AsSingleton;
+  AContainer.RegisterType<IInicioVigenciaRtcProvider,
+    InicioVigenciaRtcResolverProvider>.AsSingleton;
   AContainer.RegisterType<IMarcoFiscalApiReader, MarcoFiscalApiReader>.AsTransient;
   AContainer.RegisterType<IHttpJsonClient, TMarcoFiscalHttpJsonClient>.AsTransient;
 
@@ -175,7 +114,14 @@ begin
   AContainer.RegisterType<INextCall, TNextCallMarcoFiscal>(
     'marco.fiscal.sincronizar').AsTransient;
 
-  // Sincronizacao de arquivos fiscais e base da calculadora RTC via ABI Next Call.
+  TGruposFiscaisComposition.Registrar(AContainer);
+  TOperacoesInternasComposition.Registrar(AContainer);
+  TOpInternasTiposVendasComposition.Registrar(AContainer);
+  TRegrasFiscaisRtcComposition.Registrar(AContainer);
+  TOperacoesFiscaisRtcComposition.Registrar(AContainer);
+  TEventosDFeComposition.Registrar(AContainer);
+  TRegimesSimplesNacionalComposition.Registrar(AContainer);
+  TAliquotasSimplesNacionalComposition.Registrar(AContainer);
   TSincronizacaoDadosFiscaisComposition.Registrar(AContainer);
 end;
 
