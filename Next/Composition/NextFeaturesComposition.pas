@@ -10,10 +10,7 @@ procedure RegisterNextFeatures(const AContainer: TContainer);
 implementation
 
 uses
-  AuthorizationService, NextAuthorizationAdapter,
-  IGruposFiscaisRepositoryUnit, GruposFiscaisRepositoryUnit,
-  RemoverGrupoFiscalUseCaseUnit, SalvarGrupoFiscalUseCaseUnit,
-  ObterGruposFiscaisUseCaseUnit, ListarGruposFiscaisUseCaseUnit,
+  AuthorizationService, NextAuthorizationAdapter, GruposFiscaisComposition,
   ListarEmpresasUseCaseUnit, IEmpresasRepositoryUnit, EmpresasRepositoryUnit,
   IOperacoesFiscaisIbsCbsRepositoryUnit, OperacoesFiscaisIbsCbsRepositoryUnit,
   IRegrasFiscaisIbsCbsRepositoryUnit, RegrasFiscaisIbsCbsRepositoryUnit,
@@ -26,7 +23,7 @@ uses
   ResolverRegraFiscalIsUseCaseUnit, IResolverRegraFiscalIsServiceUnit,
   ResolverRegraFiscalIsServiceUnit,
   ListarRegrasFiscaisUseCaseUnit,
-  GruposFiscaisQueryDefinition, OperacoesFiscaisRtcQueryDefinition, RegrasFiscaisRtcQueryDefinition,
+  OperacoesFiscaisRtcQueryDefinition, RegrasFiscaisRtcQueryDefinition,
   OperacoesInternasComposition,
   IOpInternasComTpVendasRepositoryUnit, OpInternasComTpVendasRepositoryUnit,
   ITiposVendasRepositoryUnit, TiposVendasRepositoryUnit,
@@ -107,23 +104,13 @@ begin
   AContainer.RegisterType<IRegistrarProcessosUseCase, RegistrarProcessosUseCase>.AsTransient;
 
 
-  // A remocao reutiliza a conexao compartilhada do Setup; sem estado, o repositorio fica como instancia unica de posse
-  // do container.
-  AContainer.RegisterType<IGruposFiscaisRepository, GruposFiscaisRepository>.AsSingleton;
-  AContainer.RegisterType<IRemoverGrupoFiscalUseCase, RemoverGrupoFiscalUseCase>.AsTransient;
-
-  // A definicao e transiente: cada tela recebe a propria instancia com o leitor da consulta; o container nao a compartilha.
-  AContainer.RegisterType<INextDatasetDefinition<TGrupoSelecionado>,
-    TGruposFiscaisQueryDefinition>.AsTransient;
-
   // Repositorio e casos de uso sem estado usam a conexao e a sessao do Setup; a instancia unica pode ser reutilizada
   // por qualquer tela.
   AContainer.RegisterType<IEmpresasRepository, EmpresasRepository>.AsSingleton;
   AContainer.RegisterType<ListarEmpresasUseCase>.AsSingleton;
-  AContainer.RegisterType<ISalvarGrupoFiscalUseCase, SalvarGrupoFiscalUseCase>.AsTransient;
 
-  // Sem interface, a instancia nao e contada por referencia: o container a possui e o apresentador nao a libera.
-  AContainer.RegisterType<ObterGrupoFiscalPorIdUseCase>.AsSingleton;
+  // Grupos Fiscais: repositorio, casos de uso e definicao da consulta.
+  TGruposFiscaisComposition.Registrar(AContainer);
 
   // Repositorios e casos de uso de leitura nao guardam estado e leem a conexao do Setup.
   AContainer.RegisterType<IOperacoesFiscaisIbsCbsRepository, OperacoesFiscaisIbsCbsRepository>.AsSingleton;
@@ -144,7 +131,6 @@ begin
   AContainer.RegisterType<IOpInternasTiposVendasLauncher, TOpInternasTiposVendasComposition>.AsSingleton;
   AContainer.RegisterType<INextCall, TNextCallOpInternasTiposVendas>(
     NEXT_CALL_OP_INTERNAS_VINCULAR_TIPO_VENDA).AsTransient;
-  AContainer.RegisterType<IListarAtualeTodosGruposFiscaisUseCase>.AsSingleton;
   AContainer.RegisterType<ListarRegrasFiscaisUseCase>.AsSingleton;
   AContainer.RegisterType<ObterRegraFiscalIbsCbsPorIdUseCase>.AsSingleton;
   AContainer.RegisterType<RemoverRegraFiscalIbsCbsUseCase>.AsSingleton;

@@ -3,11 +3,12 @@ unit GruposFiscaisComposition;
 interface
 
 uses
-  Winapi.Windows, Vcl.Controls, NextBaseForm, EditorCadastro;
+  Winapi.Windows, Vcl.Controls, NextBaseForm, EditorCadastro, Spring.Container;
 
 type
   TGruposFiscaisComposition = class
   public
+    class procedure Registrar(const AContainer: TContainer); static;
     class function CriarConsulta(AParent: HWND): TfrmNextBase; static;
     class function CriarEditor(const AChave: string; AParent: TWinControl;
       const AHost: IEditorCadastroHost): TWinControl; static;
@@ -16,12 +17,22 @@ type
 implementation
 
 uses
-  GruposFiscaisForm, LocalPreferences, GruposFiscaisQueryDefinition,
-  NextDatasetDefinition, GruposFiscaisPresenter, GruposFiscaisCadastroPresenter,
-  GrupoFiscalCadastroFrame, EmpresaOption, NextSetup, EmpresaOptionsBuilder,
-  AuthorizationService, RemoverGrupoFiscalUseCaseUnit,
-  SalvarGrupoFiscalUseCaseUnit, ObterGruposFiscaisUseCaseUnit,
-  ListarEmpresasUseCaseUnit;
+  GruposFiscaisForm, LocalPreferences, GruposFiscaisQueryDefinition, NextDatasetDefinition,
+  GruposFiscaisPresenter, GruposFiscaisCadastroPresenter, GrupoFiscalCadastroFrame, EmpresaOption,
+  NextSetup, EmpresaOptionsBuilder, AuthorizationService, RemoverGrupoFiscalUseCaseUnit,
+  SalvarGrupoFiscalUseCaseUnit, ObterGruposFiscaisUseCaseUnit, ListarEmpresasUseCaseUnit,
+  IGruposFiscaisRepositoryUnit, GruposFiscaisRepositoryUnit, ListarGruposFiscaisUseCaseUnit;
+
+class procedure TGruposFiscaisComposition.Registrar(const AContainer: TContainer);
+begin
+  AContainer.RegisterType<IGruposFiscaisRepository, GruposFiscaisRepository>.AsSingleton;
+  AContainer.RegisterType<IRemoverGrupoFiscalUseCase, RemoverGrupoFiscalUseCase>.AsTransient;
+  AContainer.RegisterType<ISalvarGrupoFiscalUseCase, SalvarGrupoFiscalUseCase>.AsTransient;
+  AContainer.RegisterType<ObterGrupoFiscalPorIdUseCase>.AsSingleton;
+  AContainer.RegisterType<IListarAtualeTodosGruposFiscaisUseCase>.AsSingleton;
+  AContainer.RegisterType<INextDatasetDefinition<TGrupoSelecionado>,
+    TGruposFiscaisQueryDefinition>.AsTransient;
+end;
 
 class function TGruposFiscaisComposition.CriarConsulta(AParent: HWND): TfrmNextBase;
 var
