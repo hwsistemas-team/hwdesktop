@@ -3,7 +3,7 @@ unit RegrasFiscaisRtcComposition;
 interface
 
 uses
-  Winapi.Windows, Vcl.Controls, NextBaseForm, EditorCadastro;
+  Winapi.Windows, Vcl.Controls, NextBaseForm, EditorCadastro, Spring.Container;
 
 type
   TRegrasFiscaisRtcComposition = class
@@ -13,6 +13,7 @@ type
     class function CriarEditorIs(AParent: TWinControl;
       const AHost: IEditorCadastroHost): TWinControl; static;
   public
+    class procedure Registrar(const AContainer: TContainer); static;
     class function CriarConsulta(AParent: HWND): TfrmNextBase; static;
     class function CriarEditor(const AChave: string; AParent: TWinControl;
       const AHost: IEditorCadastroHost): TWinControl; static;
@@ -21,19 +22,46 @@ type
 implementation
 
 uses
-  RegrasFiscaisRtcForm, LocalPreferences, RegrasFiscaisRtcQueryDefinition,
-  NextDatasetDefinition, RegrasFiscaisRtcPresenter, AuthorizationService, NextSetup,
+  RegrasFiscaisRtcForm, LocalPreferences, RegrasFiscaisRtcQueryDefinition, NextDatasetDefinition,
+  RegrasFiscaisRtcPresenter, AuthorizationService, NextSetup,
   ObterRegraFiscalIbsCbsPorIdUseCaseUnit, RemoverRegraFiscalIbsCbsUseCaseUnit,
   ObterRegraFiscalIsPorIdUseCaseUnit, RemoverRegraFiscalIsUseCaseUnit,
-  RegraFiscalIbsCbsCadastroFrame, RegraFiscalIbsCbsCadastroPresenter,
-  RegraFiscalIsCadastroFrame, RegraFiscalIsCadastroPresenter,
-  ClassificacaoTributariaSelecoesBuilder, RegraFiscalDetalhesBuilder, SalvarRegraFiscalIbsCbsUseCaseUnit,
-  SalvarRegraFiscalIsUseCaseUnit, ListarClassificacoesTributariasUseCaseUnit,
-  ObterTratamentoClassificacaoUseCaseUnit, ObterClassificacaoTributariaIbsCbsUseCaseUnit,
-  ObterClassificacaoTributariaIsUseCaseUnit, ObterPercentualDeReducaoUseCaseUnit,
-  ClassificacaoTributariaSelecaoOption, RegraFiscalSelecaoOption, EmpresaOption,
-  OperacoesFiscaisSelecoesBuilder, EmpresaOptionsBuilder, ListarRegrasFiscaisUseCaseUnit,
-  ListarEmpresasUseCaseUnit, TipoTributoEnumUnit, TipoTributoFiscalEnumUnit, ChaveEditorTributo;
+  RegraFiscalIbsCbsCadastroFrame, RegraFiscalIbsCbsCadastroPresenter, RegraFiscalIsCadastroFrame,
+  RegraFiscalIsCadastroPresenter, ClassificacaoTributariaSelecoesBuilder,
+  RegraFiscalDetalhesBuilder, SalvarRegraFiscalIbsCbsUseCaseUnit, SalvarRegraFiscalIsUseCaseUnit,
+  ListarClassificacoesTributariasUseCaseUnit, ObterTratamentoClassificacaoUseCaseUnit,
+  ObterClassificacaoTributariaIbsCbsUseCaseUnit, ObterClassificacaoTributariaIsUseCaseUnit,
+  ObterPercentualDeReducaoUseCaseUnit, ClassificacaoTributariaSelecaoOption,
+  RegraFiscalSelecaoOption, EmpresaOption, OperacoesFiscaisSelecoesBuilder, EmpresaOptionsBuilder,
+  ListarRegrasFiscaisUseCaseUnit, ListarEmpresasUseCaseUnit, TipoTributoEnumUnit,
+  TipoTributoFiscalEnumUnit, ChaveEditorTributo, IRegrasFiscaisIbsCbsRepositoryUnit,
+  RegrasFiscaisIbsCbsRepositoryUnit, IRegrasFiscaisIsRepositoryUnit, RegrasFiscaisIsRepositoryUnit,
+  ListarRegrasFiscaisIsUseCaseUnit, ResolverRegraFiscalIbsCbsUseCaseUnit,
+  IResolverRegraFiscalIbsCbsServiceUnit, ResolverRegraFiscalIbsCbsServiceUnit,
+  ResolverRegraFiscalIsUseCaseUnit, IResolverRegraFiscalIsServiceUnit,
+  ResolverRegraFiscalIsServiceUnit;
+
+class procedure TRegrasFiscaisRtcComposition.Registrar(const AContainer: TContainer);
+begin
+  AContainer.RegisterType<IRegrasFiscaisIbsCbsRepository,
+    RegrasFiscaisIbsCbsRepository>.AsSingleton;
+  AContainer.RegisterType<IRegrasFiscaisIsRepository, RegrasFiscaisIsRepository>.AsSingleton;
+  AContainer.RegisterType<ListarRegrasFiscaisUseCase>.AsSingleton;
+  AContainer.RegisterType<ObterRegraFiscalIbsCbsPorIdUseCase>.AsSingleton;
+  AContainer.RegisterType<RemoverRegraFiscalIbsCbsUseCase>.AsSingleton;
+  AContainer.RegisterType<ObterRegraFiscalIsPorIdUseCase>.AsSingleton;
+  AContainer.RegisterType<ListarRegrasFiscaisIsUseCase>.AsSingleton;
+  AContainer.RegisterType<RemoverRegraFiscalIsUseCase>.AsSingleton;
+  AContainer.RegisterType<SalvarRegraFiscalIsUseCase>.AsTransient;
+  AContainer.RegisterType<SalvarRegraFiscalIbsCbsUseCase>.AsTransient;
+  AContainer.RegisterType<IResolverRegraFiscalIbsCbsService,
+    ResolverRegraFiscalIbsCbsService>.AsTransient;
+  AContainer.RegisterType<ResolverRegraFiscalIbsCbsUseCase>.AsSingleton;
+  AContainer.RegisterType<IResolverRegraFiscalIsService, ResolverRegraFiscalIsService>.AsTransient;
+  AContainer.RegisterType<ResolverRegraFiscalIsUseCase>.AsSingleton;
+  AContainer.RegisterType<INextDatasetDefinition<TRegraFiscalRtcSelecionada>,
+    TRegrasFiscaisRtcQueryDefinition>.AsTransient;
+end;
 
 class function TRegrasFiscaisRtcComposition.CriarConsulta(AParent: HWND): TfrmNextBase;
 var
