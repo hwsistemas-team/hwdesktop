@@ -143,7 +143,8 @@ implementation
 
 uses
  Funcoes,
-  uDtmAtivo, UClassesCadastrosBasicos, uCadBox, UDtmCadastrosBasicos;
+  uDtmAtivo, UClassesCadastrosBasicos, uCadBox, UDtmCadastrosBasicos,
+  HwNextCallClient, HwNextCallFormat;
 
 {$R *.dfm}
 
@@ -766,10 +767,9 @@ begin
 end;
 
 procedure TfrmCadTipoVendas.SpeedButton6Click(Sender: TObject);
-type
-  ProcShowModal = procedure (CodTipoVenda: Integer; const TipoVenda: string);
 var
-  ShowVinculosComTipoVenda: ProcShowModal;
+  Resposta: INextCallResponse;
+  Erro: string;
 begin
   if CadTipoVendas.IsEmpty then
     Exit;
@@ -778,13 +778,22 @@ begin
     CadTipoVendas.dataSet.FieldByName('COD_TIPO').AsString, CadTipoVendas.buscas, false) then
     Exit;
 
-  if vDadosIni.vModern.AHandle < 0 then
-    CarregaPacote('pkModern', vDadosIni.vModern.AHandle);
-
-  @ShowVinculosComTipoVenda := GetProcAddress(vDadosIni.vModern.AHandle, 'ShowVinculosComTipoVenda');
-
-  if Assigned(ShowVinculosComTipoVenda) then
-    ShowVinculosComTipoVenda( CadTipoVendas.fint('COD_TIPO'), CadTipoVendas.fstr('TIPO') );
+  try
+    Resposta := ExecuteNextCall('operacoes.internas.vincular_tipo_venda', 1)
+      .ParamAsInteger('cod_tipo', CadTipoVendas.fint('COD_TIPO'))
+      .ParamAsString('tipo', CadTipoVendas.fstr('TIPO'))
+      .Execute;
+    if not Resposta.Success then
+    begin
+      Erro := Trim(string(Resposta.Error));
+      if Erro = '' then
+        Erro := 'Não foi possível abrir os vínculos de operações internas.';
+      Application.MessageBox(PChar(Erro), 'Erro', MB_OK or MB_ICONERROR);
+    end;
+  except
+    on E: Exception do
+      Application.MessageBox(PChar(E.Message), 'Erro', MB_OK or MB_ICONERROR);
+  end;
 end;
 
 end.

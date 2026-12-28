@@ -3,15 +3,10 @@ unit SincronizacaoDadosFiscaisComposition;
 interface
 
 uses
-  IDataBaseConnectionUnit,
-  IConfiguracoesRepositoryUnit,
-  ITokenDecryptorUnit,
-  IProgressObserverUnit,
-  ObterArquivosFiscaisModificadosUseCaseUnit,
-  ObterAtualizacaoCalculadoraUseCaseUnit,
-  ISincronizarDadosFiscaisUseCaseUnit,
-  ISincronizarCalculadoraUseCaseUnit,
-  SincronizacaoDadosFiscaisContracts;
+  IDataBaseConnectionUnit, IConfiguracoesRepositoryUnit, ITokenDecryptorUnit, IProgressObserverUnit,
+  ObterArquivosFiscaisModificadosUseCaseUnit, ObterAtualizacaoCalculadoraUseCaseUnit,
+  ISincronizarDadosFiscaisUseCaseUnit, ISincronizarCalculadoraUseCaseUnit,
+  SincronizacaoDadosFiscaisContracts, Spring.Container;
 
 type
   TSincronizacaoDadosFiscaisComposition = class(TInterfacedObject, ISincronizacaoDadosFiscaisFactory)
@@ -25,6 +20,7 @@ type
       const AConfigRepo: IConfiguracoesRepository;
       const ATokenDecryptor: ITokenDecryptor);
 
+    class procedure Registrar(const AContainer: TContainer); static;
     function CreateObterArquivosFiscaisModificadosUseCase: IObterArquivosFiscaisModificadosUseCase;
     function CreateObterAtualizacaoCalculadoraUseCase(
       const AObserver: IProgressObserver): IObterAtualizacaoCalculadoraUseCase;
@@ -37,39 +33,19 @@ type
 implementation
 
 uses
-  IHttpJsonClientUnit,
-  NetHttpJsonClientUnit,
-  IControleVersaoCalculadoraApiUnit,
-  ControleVersaoCalculadoraApiUnit,
-  IDadosFiscaisReaderUnit,
-  CalculadoraApiReaderUnit,
-  IDadosFiscaisWriterUnit,
-  ERPWriterUnit,
-  ISincronizadorCalculadoraServiceUnit,
-  SincronizadorCalculadoraServiceUnit,
-  ISincronizacaoCalculadoraLockServiceUnit,
-  SincronizacaoCalculadoraLockServiceUnit,
-  SincronizarCalculadoraUseCaseUnit,
-  IDownloadServiceUnit,
-  DownloadServiceUnit,
-  INcmReaderUnit,
-  NCMJsonReaderUnit,
-  INcmWriterUnit,
-  ISincronizadorNCMsSICOMEXServiceUnit,
-  SincronizadorNCMsSICOMEXServiceUnit,
-  ICSVReaderUnit,
-  CSVFileReaderUnit,
-  IIbptReaderUnit,
-  IbptCsvReaderUnit,
-  IIbptWriterUnit,
-  ISincronizadorTabelaIbptServiceUnit,
-  SincronizadorTabelaIbptServiceUnit,
-  ITabelasFiscaisNFSeReaderUnit,
-  TabelasFiscaisNFSeCsvReaderUnit,
-  ITabelasFiscaisNFSeWriterUnit,
-  ISincronizadorFiscalNFSeServiceUnit,
-  SincronizadorFiscalNFSeServiceUnit,
-  SincronizarDadosFiscaisUseCaseUnit;
+  IHttpJsonClientUnit, NetHttpJsonClientUnit, IControleVersaoCalculadoraApiUnit,
+  ControleVersaoCalculadoraApiUnit, IDadosFiscaisReaderUnit, CalculadoraApiReaderUnit,
+  IDadosFiscaisWriterUnit, ERPWriterUnit, ISincronizadorCalculadoraServiceUnit,
+  SincronizadorCalculadoraServiceUnit, ISincronizacaoCalculadoraLockServiceUnit,
+  SincronizacaoCalculadoraLockServiceUnit, SincronizarCalculadoraUseCaseUnit, IDownloadServiceUnit,
+  DownloadServiceUnit, INcmReaderUnit, NCMJsonReaderUnit, INcmWriterUnit,
+  ISincronizadorNCMsSICOMEXServiceUnit, SincronizadorNCMsSICOMEXServiceUnit, ICSVReaderUnit,
+  CSVFileReaderUnit, IIbptReaderUnit, IbptCsvReaderUnit, IIbptWriterUnit,
+  ISincronizadorTabelaIbptServiceUnit, SincronizadorTabelaIbptServiceUnit,
+  ITabelasFiscaisNFSeReaderUnit, TabelasFiscaisNFSeCsvReaderUnit, ITabelasFiscaisNFSeWriterUnit,
+  ISincronizadorFiscalNFSeServiceUnit, SincronizadorFiscalNFSeServiceUnit,
+  SincronizarDadosFiscaisUseCaseUnit, NextCallContract, NextCallFiscalSincDados,
+  SincronizacaoDadosFiscaisRunner, SincronizacaoDadosFiscaisUiAdapter;
 
 constructor TSincronizacaoDadosFiscaisComposition.Create(
   const AConnection: IDataBaseConnection;
@@ -80,6 +56,20 @@ begin
   FConnection := AConnection;
   FConfigRepo := AConfigRepo;
   FTokenDecryptor := ATokenDecryptor;
+end;
+
+class procedure TSincronizacaoDadosFiscaisComposition.Registrar(const AContainer: TContainer);
+begin
+  AContainer.RegisterType<ISincronizacaoDadosFiscaisFactory,
+    TSincronizacaoDadosFiscaisComposition>.AsSingleton;
+  AContainer.RegisterType<ISincronizacaoDadosFiscaisUi,
+    TNextSincronizacaoDadosFiscaisUi>.AsSingleton;
+  AContainer.RegisterType<ISincronizacaoDadosFiscaisRunner,
+    TSincronizacaoDadosFiscaisRunner>.AsTransient;
+  AContainer.RegisterType<INextCall, TNextCallFiscalSincDadosComandarAtualizacao>(
+    NEXT_CALL_FISCAL_SINC_COMANDAR).AsTransient;
+  AContainer.RegisterType<INextCall, TNextCallFiscalSincDadosResolverAtualizacao>(
+    NEXT_CALL_FISCAL_SINC_RESOLVER).AsTransient;
 end;
 
 function TSincronizacaoDadosFiscaisComposition.CreateObterArquivosFiscaisModificadosUseCase:

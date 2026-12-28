@@ -8561,11 +8561,11 @@ end;
 
 procedure TfrmPrincipalS.RTC_OperaccoesInternas1Click(Sender: TObject);
 var
-  ShowModelExecute: TShowForm;
+  Options: THwNextOpenOptions;
 begin
-  @ShowModelExecute := GetProcAddress(vDadosIni.vModern.AHandle, 'ShowOperacoesInternas');
-  if Assigned(ShowModelExecute) then
-    ShowModelExecute( False );
+  Options := NextQueryOptions();
+  Options.DisplayTitle := 'Operações Internas';
+  OpenNextView(Self, 'operacoes.internas', Options);
 end;
 
 procedure TfrmPrincipalS.RTC_OperacoesFiscaisdoIBSeCBS1Click(Sender: TObject);

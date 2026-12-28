@@ -3,11 +3,12 @@ unit RegimesSimplesNacionalComposition;
 interface
 
 uses
-  Winapi.Windows, Vcl.Controls, NextBaseForm, EditorCadastro;
+  Winapi.Windows, Vcl.Controls, NextBaseForm, EditorCadastro, Spring.Container;
 
 type
   TRegimesSimplesNacionalComposition = class
   public
+    class procedure Registrar(const AContainer: TContainer); static;
     class function CriarConsulta(AParent: HWND): TfrmNextBase; static;
     class function CriarEditor(const AChave: string; AParent: TWinControl;
       const AHost: IEditorCadastroHost): TWinControl; static;
@@ -21,7 +22,24 @@ uses
   RegimesSimplesNacionalCadastroFrame, AuthorizationService, NextSetup,
   ObterRegimeSimplesPorIdUseCaseUnit, ListarRegimesSimplesUseCaseUnit,
   ExcluirRegimeSimplesUseCaseUnit, AvaliarSalvarRegimeSimplesUseCaseUnit,
-  SalvarRegimeSimplesUseCaseUnit;
+  SalvarRegimeSimplesUseCaseUnit, IRegimesSimplesRepositoryUnit, RegimesSimplesRepositoryUnit,
+  IDataAtualProviderUnit, DataAtualProviderUnit, ResolverRegimeSimplesUseCaseUnit;
+
+class procedure TRegimesSimplesNacionalComposition.Registrar(const AContainer: TContainer);
+begin
+  AContainer.RegisterType<IRegimesSimplesRepository, RegimesSimplesRepository>.AsSingleton;
+  AContainer.RegisterType<IDataAtualProvider, DataAtualProvider>.AsSingleton;
+  AContainer.RegisterType<IObterRegimeSimplesPorIdUseCase,
+    ObterRegimeSimplesPorIdUseCase>.AsTransient;
+  AContainer.RegisterType<IListarRegimesSimplesUseCase, ListarRegimesSimplesUseCase>.AsTransient;
+  AContainer.RegisterType<IAvaliarSalvarRegimeSimplesUseCase,
+    AvaliarSalvarRegimeSimplesUseCase>.AsTransient;
+  AContainer.RegisterType<ISalvarRegimeSimplesUseCase, SalvarRegimeSimplesUseCase>.AsTransient;
+  AContainer.RegisterType<IExcluirRegimeSimplesUseCase, ExcluirRegimeSimplesUseCase>.AsTransient;
+  AContainer.RegisterType<IResolverRegimeSimplesUseCase, ResolverRegimeSimplesUseCase>.AsTransient;
+  AContainer.RegisterType<INextDatasetDefinition<TRegimeSimplesSelecionado>,
+    TRegimesSimplesNacionalQueryDefinition>.AsTransient;
+end;
 
 class function TRegimesSimplesNacionalComposition.CriarConsulta(AParent: HWND): TfrmNextBase;
 var

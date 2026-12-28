@@ -218,7 +218,11 @@ uses
   Test_ParametersBuilderBcd in 'Core\Infrastructure\Data\Test_ParametersBuilderBcd.pas',
   Test_QueryResultBcd in 'Core\Infrastructure\Data\Test_QueryResultBcd.pas',
   Test_BaseSqlLoggerBcd in 'Core\Infrastructure\Logging\Test_BaseSqlLoggerBcd.pas',
-  Test_EntityValidatorBcd in 'Core\Infrastructure\Services\Test_EntityValidatorBcd.pas';
+  Test_EntityValidatorBcd in 'Core\Infrastructure\Services\Test_EntityValidatorBcd.pas',
+  TipoOperacaoInternaPadraoEnumUnit in '..\..\ERP.Features\Core\Domain\Types\TipoOperacaoInternaPadraoEnumUnit.pas',
+  DefinirOperacaoInternaPadraoUseCaseUnit in '..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\DefinirOperacaoInternaPadraoUseCaseUnit.pas',
+  ObterUsosOperacaoInternaPadraoUseCaseUnit in '..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\ObterUsosOperacaoInternaPadraoUseCaseUnit.pas',
+  Test_OperacaoInternaPadraoUseCases in 'Application\UseCases\Test_OperacaoInternaPadraoUseCases.pas';
 
 { Keep this comment to prevent the IDE from removing the conditional below when adding a unit. }
 {$IFNDEF USE_TESTINSIGHT}
