@@ -11,23 +11,15 @@ implementation
 
 uses
   AuthorizationService, NextAuthorizationAdapter, GruposFiscaisComposition,
-  RegrasFiscaisRtcComposition, OperacoesFiscaisRtcComposition, ListarEmpresasUseCaseUnit,
-  IEmpresasRepositoryUnit, EmpresasRepositoryUnit, OperacoesInternasComposition,
-  OpInternasTiposVendasComposition, NextDatasetDefinition, ColumnLayoutPreferences,
-  ColumnLayoutPreferencesRepository, LocalPreferences, WindowsRegistryLocalPreferences,
-  IConfiguracoesRepositoryUnit, ConfiguracoesRepositoryUnit, IProcessosProviderUnit,
-  ProcessosProviderUnit, IProcessosRepositoryUnit, ProcessosRepositoryUnit,
+  RegrasFiscaisRtcComposition, OperacoesFiscaisRtcComposition, MarcosFiscaisComposition,
+  ListarEmpresasUseCaseUnit, IEmpresasRepositoryUnit, EmpresasRepositoryUnit,
+  OperacoesInternasComposition, OpInternasTiposVendasComposition, NextDatasetDefinition,
+  ColumnLayoutPreferences, ColumnLayoutPreferencesRepository, LocalPreferences,
+  WindowsRegistryLocalPreferences, IConfiguracoesRepositoryUnit, ConfiguracoesRepositoryUnit,
+  IProcessosProviderUnit, ProcessosProviderUnit, IProcessosRepositoryUnit, ProcessosRepositoryUnit,
   RegistrarProcessosUseCaseUnit, EventosDFeComposition, System.SysUtils, IErrorLoggerUnit,
   FileErrorLoggerUnit, FileConfigUnit, ErpFeaturesFactoryBaseUnit, ITokenDecryptorUnit,
-  TwofishTokenDecryptorUnit, IHttpJsonClientUnit, MarcoFiscalHttpJsonClientUnit,
-  IMarcoFiscalApiReaderUnit, MarcoFiscalApiReaderUnit, IMarcoFiscalRepositoryUnit,
-  MarcoFiscalRepositoryUnit, IMarcoFiscalCacheUnit, MarcoFiscalCacheUnit,
-  IMarcoFiscalVigenciaResolverUnit, MarcoFiscalVigenciaResolverUnit, InicioVigenciaRtcUnit,
-  InicioVigenciaRtcResolverProviderUnit, ISincronizacaoEstadoRepositoryUnit,
-  ISincronizacaoLockServiceUnit, ISincronizacaoConfiguracaoProviderUnit, ISincronizacaoUnit,
-  IExecutorSincronizacaoUnit, ExecutorSincronizacaoUnit, SincronizarMarcosFiscaisUseCaseUnit,
-  SincronizacaoRotinaRepositoryUnit, MarcoFiscalSincronizacaoConfiguracaoUnit, NextCallContract,
-  NextCallMarcoFiscal, SincronizacaoDadosFiscaisComposition, IDataBaseConnectionUnit,
+  TwofishTokenDecryptorUnit, SincronizacaoDadosFiscaisComposition, IDataBaseConnectionUnit,
   IClassificacaoTributariaRepositoryUnit, ClassificacaoTributariaRepositoryUnit,
   ITratamentoClassificacaoRepositoryUnit, TratamentoClassificacaoRepositoryUnit,
   IPercentualReducaoRepositoryUnit, PercentualReducaoRepositoryUnit,
@@ -88,37 +80,15 @@ begin
     .InjectConstructor([TypeInfo(IDataBaseConnection)]).AsSingleton;
   AContainer.RegisterType<IAtividadeSimplesService, AtividadeSimplesService>.AsTransient;
 
-  // Marco fiscal: leitura/escrita e sincronizacao.
-  AContainer.RegisterType<IMarcoFiscalRepository, MarcoFiscalRepository>.AsSingleton;
-  AContainer.RegisterType<IMarcoFiscalCache, TMarcoFiscalCache>.AsSingleton;
-  AContainer.RegisterType<IMarcoFiscalVigenciaResolver, MarcoFiscalVigenciaResolver>.AsTransient;
-  AContainer.RegisterType<IInicioVigenciaRtcProvider,
-    InicioVigenciaRtcResolverProvider>.AsSingleton;
-  AContainer.RegisterType<IMarcoFiscalApiReader, MarcoFiscalApiReader>.AsTransient;
-  AContainer.RegisterType<IHttpJsonClient, TMarcoFiscalHttpJsonClient>.AsTransient;
-
-  // O estado e o lease da sincronizacao usam a mesma linha identificada pela chave da configuracao.
-  AContainer.RegisterType<ISincronizacaoConfiguracaoProvider,
-    TMarcoFiscalSincronizacaoConfiguracao>.AsSingleton;
-  AContainer.RegisterType<ISincronizacaoEstadoRepository,
-    SincronizacaoRotinaRepository>.AsSingleton;
-  AContainer.RegisterType<ISincronizacaoLockService,
-    SincronizacaoRotinaRepository>.AsSingleton;
-
-  AContainer.RegisterType<ISincronizacao, SincronizarMarcosFiscaisUseCase>.AsTransient;
-  AContainer.RegisterType<IExecutorSincronizacao, TExecutorSincronizacao>.AsTransient;
-
   AContainer.RegisterInstance<ITokenDecryptor>(
     TwofishTokenDecryptor.Create(ErpFeaturesFactoryBase.TokenSecretKey));
-
-  AContainer.RegisterType<INextCall, TNextCallMarcoFiscal>(
-    'marco.fiscal.sincronizar').AsTransient;
 
   TGruposFiscaisComposition.Registrar(AContainer);
   TOperacoesInternasComposition.Registrar(AContainer);
   TOpInternasTiposVendasComposition.Registrar(AContainer);
   TRegrasFiscaisRtcComposition.Registrar(AContainer);
   TOperacoesFiscaisRtcComposition.Registrar(AContainer);
+  TMarcosFiscaisComposition.Registrar(AContainer);
   TEventosDFeComposition.Registrar(AContainer);
   TRegimesSimplesNacionalComposition.Registrar(AContainer);
   TAliquotasSimplesNacionalComposition.Registrar(AContainer);

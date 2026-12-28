@@ -291,6 +291,7 @@
         <DCCReference Include="..\Composition\Features\OperacoesFiscaisRtcComposition.pas"/>
         <DCCReference Include="..\Composition\Features\GruposFiscaisComposition.pas"/>
         <DCCReference Include="..\Composition\Features\RegrasFiscaisRtcComposition.pas"/>
+        <DCCReference Include="..\Composition\Features\MarcosFiscaisComposition.pas"/>
         <DCCReference Include="..\Composition\Shared\Seletores\ClassificacaoTributariaSelecoesBuilder.pas"/>
         <DCCReference Include="..\Composition\Shared\Seletores\AtividadesSimplesSelecoesBuilder.pas"/>
         <DCCReference Include="..\Queries\Features\EventosDFe\EventosDFeQueryDefinition.pas"/>

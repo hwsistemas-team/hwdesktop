@@ -111,6 +111,7 @@ ResolverRegraFiscalIsUseCaseUnit in '..\..\Modern\ERP.Features\Core\Application\
   OperacoesFiscaisRtcComposition in '..\Composition\Features\OperacoesFiscaisRtcComposition.pas',
   GruposFiscaisComposition in '..\Composition\Features\GruposFiscaisComposition.pas',
   RegrasFiscaisRtcComposition in '..\Composition\Features\RegrasFiscaisRtcComposition.pas',
+  MarcosFiscaisComposition in '..\Composition\Features\MarcosFiscaisComposition.pas',
   ClassificacaoTributariaSelecoesBuilder in '..\Composition\Shared\Seletores\ClassificacaoTributariaSelecoesBuilder.pas',
   AtividadesSimplesSelecoesBuilder in '..\Composition\Shared\Seletores\AtividadesSimplesSelecoesBuilder.pas',
   EventosDFeQueryDefinition in '..\Queries\Features\EventosDFe\EventosDFeQueryDefinition.pas',
