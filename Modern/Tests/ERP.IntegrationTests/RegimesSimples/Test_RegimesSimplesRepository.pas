@@ -60,10 +60,7 @@ type
     procedure DeveExcluirComIsolamentoPorEmpresa;
 
     [Test]
-    procedure DeveRecusarExclusaoDeVigenciaIniciada;
-
-    [Test]
-    procedure DeveRecusarExclusaoDeVigenciaQueIniciaHoje;
+    procedure DeveExcluirVigenciaIniciada;
 
     [Test]
     procedure DeveRejeitarInicioDuplicadoNaEmpresa;
@@ -472,7 +469,7 @@ begin
     Transacao := FConnection.BeginTransaction();
     try
       try
-        Assert.IsFalse(FRepo.Excluir(Criada.Id, FOutraEmpresaId, Date, Criada.InicioVigencia, Criada.FimVigencia, Criada.Regime),
+        Assert.IsFalse(FRepo.Excluir(Criada.Id, FOutraEmpresaId, Criada.InicioVigencia, Criada.FimVigencia, Criada.Regime),
           'outra empresa nao exclui a vigencia');
         Transacao.Commit();
       except
@@ -490,8 +487,8 @@ begin
     Transacao := FConnection.BeginTransaction();
     try
       try
-        Assert.IsTrue(FRepo.Excluir(Criada.Id, FEmpresaId, Date, Criada.InicioVigencia, Criada.FimVigencia, Criada.Regime), 'exclusao da propria empresa');
-        Assert.IsFalse(FRepo.Excluir(Criada.Id, FEmpresaId, Date, Criada.InicioVigencia, Criada.FimVigencia, Criada.Regime), 'vigencia ja excluida');
+        Assert.IsTrue(FRepo.Excluir(Criada.Id, FEmpresaId, Criada.InicioVigencia, Criada.FimVigencia, Criada.Regime), 'exclusao da propria empresa');
+        Assert.IsFalse(FRepo.Excluir(Criada.Id, FEmpresaId, Criada.InicioVigencia, Criada.FimVigencia, Criada.Regime), 'vigencia ja excluida');
         Transacao.Commit();
       except
         Transacao.Rollback();
@@ -507,10 +504,9 @@ begin
   end;
 end;
 
-procedure TTestRegimesSimplesRepository.DeveRecusarExclusaoDeVigenciaIniciada;
+procedure TTestRegimesSimplesRepository.DeveExcluirVigenciaIniciada;
 var
   Criada: RegimeSimplesEtd;
-  Lida: RegimeSimplesEtd;
   Transacao: ITransaction;
 begin
   Criada := Inserir(FEmpresaId, Date - 1, DateNullable.NullInstance(), rasIbsCbsNoDAS);
@@ -518,8 +514,8 @@ begin
     Transacao := FConnection.BeginTransaction();
     try
       try
-        Assert.IsFalse(FRepo.Excluir(Criada.Id, FEmpresaId, Date, Criada.InicioVigencia, Criada.FimVigencia, Criada.Regime),
-          'o DELETE deve recusar vigencia iniciada mesmo apos a leitura');
+        Assert.IsTrue(FRepo.Excluir(Criada.Id, FEmpresaId, Criada.InicioVigencia, Criada.FimVigencia, Criada.Regime),
+          'o DELETE deve permitir excluir vigencia iniciada');
         Transacao.Commit();
       except
         Transacao.Rollback();
@@ -529,39 +525,7 @@ begin
       Transacao.Free;
     end;
 
-    Lida := FRepo.ObterPorId(Criada.Id, FEmpresaId);
-    Assert.IsNotNull(Lida, 'vigencia preservada');
-    Lida.Free;
-  finally
-    Criada.Free;
-  end;
-end;
-
-procedure TTestRegimesSimplesRepository.DeveRecusarExclusaoDeVigenciaQueIniciaHoje;
-var
-  Criada: RegimeSimplesEtd;
-  Lida: RegimeSimplesEtd;
-  Transacao: ITransaction;
-begin
-  Criada := Inserir(FEmpresaId, Date, DateNullable.NullInstance(), rasIbsCbsNoDAS);
-  try
-    Transacao := FConnection.BeginTransaction();
-    try
-      try
-        Assert.IsFalse(FRepo.Excluir(Criada.Id, FEmpresaId, Date, Criada.InicioVigencia, Criada.FimVigencia, Criada.Regime),
-          'o DELETE nao pode excluir vigencia que inicia hoje');
-        Transacao.Commit();
-      except
-        Transacao.Rollback();
-        raise;
-      end;
-    finally
-      Transacao.Free;
-    end;
-
-    Lida := FRepo.ObterPorId(Criada.Id, FEmpresaId);
-    Assert.IsNotNull(Lida, 'vigencia preservada');
-    Lida.Free;
+    Assert.IsNull(FRepo.ObterPorId(Criada.Id, FEmpresaId));
   finally
     Criada.Free;
   end;

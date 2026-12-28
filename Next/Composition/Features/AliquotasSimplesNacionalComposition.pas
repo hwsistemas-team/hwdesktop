@@ -3,11 +3,12 @@ unit AliquotasSimplesNacionalComposition;
 interface
 
 uses
-  Winapi.Windows, Vcl.Controls, NextBaseForm, EditorCadastro;
+  Winapi.Windows, Vcl.Controls, NextBaseForm, EditorCadastro, Spring.Container;
 
 type
   TAliquotasSimplesNacionalComposition = class
   public
+    class procedure Registrar(const AContainer: TContainer); static;
     class function CriarConsulta(AParent: HWND): TfrmNextBase; static;
     class function CriarEditor(const AChave: string; AParent: TWinControl;
       const AHost: IEditorCadastroHost): TWinControl; static;
@@ -17,10 +18,25 @@ implementation
 
 uses
   AliquotasSimplesNacionalForm, LocalPreferences, AliquotasSimplesNacionalQueryDefinition,
-  NextDatasetDefinition, AliquotasSimplesNacionalPresenter, AliquotasSimplesNacionalCadastroPresenter,
-  AliquotasSimplesNacionalCadastroFrame, AuthorizationService, NextSetup,
-  ObterAliquotasEfetivasSimplesPorIdUseCaseUnit, ExcluirAliquotasEfetivasSimplesUseCaseUnit,
-  SalvarAliquotasEfetivasSimplesUseCaseUnit;
+  NextDatasetDefinition, AliquotasSimplesNacionalPresenter,
+  AliquotasSimplesNacionalCadastroPresenter, AliquotasSimplesNacionalCadastroFrame,
+  AuthorizationService, NextSetup, ObterAliquotasEfetivasSimplesPorIdUseCaseUnit,
+  ExcluirAliquotasEfetivasSimplesUseCaseUnit, SalvarAliquotasEfetivasSimplesUseCaseUnit,
+  IAliquotasEfetivasSimplesRepositoryUnit, AliquotasEfetivasSimplesRepositoryUnit;
+
+class procedure TAliquotasSimplesNacionalComposition.Registrar(const AContainer: TContainer);
+begin
+  AContainer.RegisterType<IAliquotasEfetivasSimplesRepository,
+    AliquotasEfetivasSimplesRepository>.AsSingleton;
+  AContainer.RegisterType<IObterAliquotasEfetivasSimplesPorIdUseCase,
+    ObterAliquotasEfetivasSimplesPorIdUseCase>.AsTransient;
+  AContainer.RegisterType<ISalvarAliquotasEfetivasSimplesUseCase,
+    SalvarAliquotasEfetivasSimplesUseCase>.AsTransient;
+  AContainer.RegisterType<IExcluirAliquotasEfetivasSimplesUseCase,
+    ExcluirAliquotasEfetivasSimplesUseCase>.AsTransient;
+  AContainer.RegisterType<INextDatasetDefinition<TAliquotasSimplesNacionalSelecionado>,
+    TAliquotasSimplesNacionalQueryDefinition>.AsTransient;
+end;
 
 class function TAliquotasSimplesNacionalComposition.CriarConsulta(AParent: HWND): TfrmNextBase;
 var

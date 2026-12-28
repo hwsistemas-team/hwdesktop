@@ -3,7 +3,7 @@ unit OperacoesFiscaisRtcComposition;
 interface
 
 uses
-  Winapi.Windows, Vcl.Controls, NextBaseForm, EditorCadastro;
+  Winapi.Windows, Vcl.Controls, NextBaseForm, EditorCadastro, Spring.Container;
 
 type
   TOperacoesFiscaisRtcComposition = class
@@ -13,6 +13,7 @@ type
     class function CriarEditorIs(AParent: TWinControl;
       const AHost: IEditorCadastroHost): TWinControl; static;
   public
+    class procedure Registrar(const AContainer: TContainer); static;
     class function CriarConsulta(AParent: HWND): TfrmNextBase; static;
     class function CriarEditor(const AChave: string; AParent: TWinControl;
       const AHost: IEditorCadastroHost): TWinControl; static;
@@ -21,23 +22,40 @@ type
 implementation
 
 uses
-  OperacoesFiscaisRtcForm, LocalPreferences,
-  OperacoesFiscaisRtcQueryDefinition, NextDatasetDefinition,
-  OperacoesFiscaisRtcPresenter, OperacoesFiscaisSelecoesBuilder,
+  OperacoesFiscaisRtcForm, LocalPreferences, OperacoesFiscaisRtcQueryDefinition,
+  NextDatasetDefinition, OperacoesFiscaisRtcPresenter, OperacoesFiscaisSelecoesBuilder,
   OperacaoFiscalIbsCbsCadastroFrame, OperacoesFiscaisIbsCbsCadastroPresenter,
-  AtividadeSimplesSelecaoFrame, AtividadesSimplesSelecoesBuilder,
-  AtividadeSimplesServiceUnit,
-  OperacaoFiscalIsCadastroFrame, OperacoesFiscaisIsCadastroPresenter,
-  RegraFiscalDetalhesBuilder, SelecaoEntidadeOption, RegraFiscalSelecaoOption, EmpresaOption,
-  AuthorizationService, NextSetup, EmpresaOptionsBuilder, ChaveEditorTributo,
-  TipoTributoFiscalEnumUnit, ListarOperacoesInternasUseCaseUnit, ListarGruposFiscaisUseCaseUnit,
-  ListarGruposFiscaisIsUseCaseUnit, ListarRegrasFiscaisUseCaseUnit, ListarRegrasFiscaisIsUseCaseUnit,
-  ListarEmpresasUseCaseUnit, SalvarOperacaoFiscalIbsCbsUseCaseUnit, SalvarOperacaoFiscalIsUseCaseUnit,
+  AtividadeSimplesSelecaoFrame, AtividadesSimplesSelecoesBuilder, AtividadeSimplesServiceUnit,
+  OperacaoFiscalIsCadastroFrame, OperacoesFiscaisIsCadastroPresenter, RegraFiscalDetalhesBuilder,
+  SelecaoEntidadeOption, RegraFiscalSelecaoOption, EmpresaOption, AuthorizationService, NextSetup,
+  EmpresaOptionsBuilder, ChaveEditorTributo, TipoTributoFiscalEnumUnit,
+  ListarOperacoesInternasUseCaseUnit, ListarGruposFiscaisUseCaseUnit,
+  ListarGruposFiscaisIsUseCaseUnit, ListarRegrasFiscaisUseCaseUnit,
+  ListarRegrasFiscaisIsUseCaseUnit, ListarEmpresasUseCaseUnit,
+  SalvarOperacaoFiscalIbsCbsUseCaseUnit, SalvarOperacaoFiscalIsUseCaseUnit,
   ObterOperacaoFiscalIbsCbsPorIdUseCaseUnit, ObterOperacaoFiscalIsPorIdUseCaseUnit,
   RemoverOperacaoFiscalIbsCbsUseCaseUnit, RemoverOperacaoFiscalIsUseCaseUnit,
   ObterRegraFiscalIsPorIdUseCaseUnit, ObterClassificacaoTributariaIsUseCaseUnit,
-  ObterRegraFiscalIbsCbsPorIdUseCaseUnit,
-  ResolverRegraFiscalIbsCbsUseCaseUnit, ResolverRegraFiscalIsUseCaseUnit;
+  ObterRegraFiscalIbsCbsPorIdUseCaseUnit, ResolverRegraFiscalIbsCbsUseCaseUnit,
+  ResolverRegraFiscalIsUseCaseUnit, IOperacoesFiscaisIbsCbsRepositoryUnit,
+  OperacoesFiscaisIbsCbsRepositoryUnit, IOperacoesFiscaisIsRepositoryUnit,
+  OperacoesFiscaisIsRepositoryUnit;
+
+class procedure TOperacoesFiscaisRtcComposition.Registrar(const AContainer: TContainer);
+begin
+  AContainer.RegisterType<IOperacoesFiscaisIbsCbsRepository,
+    OperacoesFiscaisIbsCbsRepository>.AsSingleton;
+  AContainer.RegisterType<IOperacoesFiscaisIsRepository, OperacoesFiscaisIsRepository>.AsSingleton;
+  AContainer.RegisterType<ObterOperacaoFiscalIbsCbsPorIdUseCase>.AsSingleton;
+  AContainer.RegisterType<ObterOperacaoFiscalIsPorIdUseCase>.AsSingleton;
+  AContainer.RegisterType<SalvarOperacaoFiscalIsUseCase>.AsSingleton;
+  AContainer.RegisterType<RemoverOperacaoFiscalIsUseCase>.AsSingleton;
+  AContainer.RegisterType<ListarGruposFiscaisIsUseCase>.AsSingleton;
+  AContainer.RegisterType<SalvarOperacaoFiscalIbsCbsUseCase>.AsSingleton;
+  AContainer.RegisterType<RemoverOperacaoFiscalIbsCbsUseCase>.AsSingleton;
+  AContainer.RegisterType<INextDatasetDefinition<TOperacaoFiscalSelecionada>,
+    TOperacoesFiscaisRtcQueryDefinition>.AsTransient;
+end;
 
 class function TOperacoesFiscaisRtcComposition.CriarConsulta(AParent: HWND): TfrmNextBase;
 var

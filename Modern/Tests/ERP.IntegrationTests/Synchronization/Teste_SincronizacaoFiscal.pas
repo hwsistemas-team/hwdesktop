@@ -22,9 +22,6 @@ type
     procedure TearDown;
 
     [Test]
-    procedure SincronizarDadosFormulario();
-
-    [Test]
     procedure SincronizarDados();
 
     [Test]
@@ -35,7 +32,7 @@ implementation
 
 uses
   SysUtils, Classes, System.JSON, System.IOUtils,
-  SetupTestUnit, ContainerDFeUnit, UDownloadArquivosFiscaisForm, SetupUnit, IProgressObserverUnit,
+  SetupTestUnit, ContainerDFeUnit, SetupUnit, IProgressObserverUnit,
   UIProgressObserverUnit, ArquivoDownloadModel, ManifestFilesModelUnit,
   AtualizacaoCalculadoraModelUnit, ConfiguracaoRtcUnit;
 
@@ -201,39 +198,6 @@ begin
         'A saida nao deve expor o cabecalho Authorization.');
     finally
       observer := nil;
-    end;
-  finally
-    AppSetup.DatabaseConnection.Connect(
-      Format('ConnectionString=%s;UserName=sysdba;Password=masterkey;LogSql=True', [ FConfig.DatabaseName ])
-    );
-  end;
-end;
-
-procedure TTeste_SincronizacaoFiscal.SincronizarDadosFormulario;
-var
-  form: TDownloadArquivosFiscaisForm;
-begin
-  // O formulario executa check+sync de arquivos e, por desenho do Inc.7, tambem
-  // o fluxo da calculadora via API. Para nao exercita-lo implicitamente, exige
-  // conjuntamente a flag local da API (customTests.sincronizacaoApiCalculadora):
-  // o teste de fluxo completo e opt-in junto com a API.
-  if not (FConfig.CustomTests.Sincronizacaototal and FApiCalculadoraHabilitada) then
-    Exit;
-
-  // A escrita ocorre apenas no banco de teste (nunca no operacional).
-  AppSetup.DatabaseConnection.Connect(
-    Format('ConnectionString=%s;UserName=sysdba;Password=masterkey;LogSql=True', [ FConfig.DatabaseNameSinc ])
-  );
-  try
-    form := TDownloadArquivosFiscaisForm.Create(nil);
-    try
-      form.CloseAfter := True;
-      form.ShowModal;
-
-      Assert.AreEqual(0 , form.CountErros, 0.0001);
-
-    finally
-      form.free();
     end;
   finally
     AppSetup.DatabaseConnection.Connect(

@@ -55,6 +55,12 @@ type
     lk_finalidadeid: TDBLookupComboBox;
     Label1: TLabel;
     lb_finalidade: TLabel;
+    lb_nf_ac_ibs: TLabel;
+    lb_nf_ac_cbs: TLabel;
+    lb_nf_ac_is: TLabel;
+    ed_nf_ac_ibs: TDBEdit;
+    ed_nf_ac_cbs: TDBEdit;
+    ed_nf_ac_is: TDBEdit;
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
@@ -80,7 +86,7 @@ implementation
 
 uses
   DB, uDtmAtivo, uDtmPedVenda, faturamento_hw_class, hw_erro_class,
-  StrUtils;
+  StrUtils, Math;
 
 {$R *.dfm}
 
@@ -112,7 +118,10 @@ begin
                                                 f_float('NF_AC_ICMSST') +
                                                 f_float('NF_AC_FCPST') +
                                                 f_float('NF_AC_IMPOSTO_II') +
-                                                f_float('NF_AC_VICMDESON');
+                                                f_float('NF_AC_VICMDESON') +
+                                                f_float('NF_AC_IBS') +
+                                                f_float('NF_AC_CBS') +
+                                                f_float('NF_AC_IS');
     calculaDescontoAcrescimo;
   end;
 end;
@@ -159,6 +168,7 @@ begin
 
     if Anf.erros.Count > 0 then
     begin
+      Aerros := Anf.erros;
       Alevel0 := tv_nf_valores.Items.AddChild(nil, 'Erros no processamento');
       for I := 0 to Pred(Aerros.Count) do
       begin
@@ -168,7 +178,7 @@ begin
       end;
     end;
     Alevel0 := tv_nf_valores.Items.AddChild(nil, 'Dados da nota fiscal');
-    Alevel1 := tv_nf_valores.Items.AddChild(Alevel0, Format('Total.....: %n', [Anf.valor_total]));
+    Alevel1 := tv_nf_valores.Items.AddChild(Alevel0, Format('Total.....: %n', [Max(Anf.valor_total, Anf.vnftot)]));
     tv_nf_valores.Items.AddChild(Alevel1, Format('BC ICMS.............: %n', [Anf.base_icm]));
     tv_nf_valores.Items.AddChild(Alevel1, Format('ICMS................: %n', [Anf.valor_icm]));
     tv_nf_valores.Items.AddChild(Alevel1, Format('BC ICMS ST..........: %n', [Anf.base_icmsub]));
@@ -190,6 +200,9 @@ begin
     tv_nf_valores.Items.AddChild(Alevel1, Format('FCP.................: %n', [Anf.fcp_vfcp]));
     tv_nf_valores.Items.AddChild(Alevel1, Format('*FCP ST.............: %n', [Anf.fcp_vfcpst]));
     tv_nf_valores.Items.AddChild(Alevel1, Format('FCP ST Ant..........: %n', [Anf.fcp_vfcpstret]));
+    tv_nf_valores.Items.AddChild(Alevel1, Format('*IBS................: %n', [Anf.valor_ibs_por_fora]));
+    tv_nf_valores.Items.AddChild(Alevel1, Format('*CBS................: %n', [Anf.valor_cbs_por_fora]));
+    tv_nf_valores.Items.AddChild(Alevel1, Format('*IS.................: %n', [Anf.valor_is_por_fora]));
     tv_nf_valores.Items.AddChild(Alevel1, Format('Frete por conta.....: %s', [IfThen(Anf.freteconta_tr = '0', 'Terceiros')    +
                                                                               IfThen(Anf.freteconta_tr = '1', 'Emitente')     +
                                                                               IfThen(Anf.freteconta_tr = '2', 'Destinatário') +
@@ -233,6 +246,9 @@ begin
       tv_nf_valores.Items.AddChild(Alevel2, Format('FCP.................: %n', [Ait.fcp_vfcp]));
       tv_nf_valores.Items.AddChild(Alevel2, Format('*FCP ST.............: %n', [Ait.fcp_vfcpst]));
       tv_nf_valores.Items.AddChild(Alevel2, Format('FCP ST Ant..........: %n', [Ait.fcp_vfcpstret]));
+      tv_nf_valores.Items.AddChild(Alevel2, Format('*IBS................: %n', [Ait.valor_ibs_por_fora]));
+      tv_nf_valores.Items.AddChild(Alevel2, Format('*CBS................: %n', [Ait.valor_cbs_por_fora]));
+      tv_nf_valores.Items.AddChild(Alevel2, Format('*IS.................: %n', [Ait.valor_is_por_fora]));
     end;
     for I := 0 to Pred(tv_nf_valores.Items.Count) do
       if tv_nf_valores.Items[I].Level = 0 then

@@ -18,14 +18,15 @@ applies_to:
 
 ## Project Boundaries
 
-- ERP unit tests MUST belong to `Tests/ERP.UnitTests/`.
+- ERP unit tests MUST belong to `Tests/ERP.UnitTests/` and remain free of ACBr dependencies.
+- Isolated DFe/ACBr unit tests MUST belong to `Tests/DFe.ACBr.Tests/`.
 - ERP integration tests MUST belong to `Tests/ERP.IntegrationTests/`.
 - Tests specific to `Fiscal.Calculos` MUST belong to `Tests/Fiscal.Calculos.Tests/`.
 - `Tests/Common/` MUST contain only support code genuinely shared by multiple test projects and MUST NOT become a generic dumping ground for project-specific test code.
 
 ## Unit Test Isolation
 
-Tests under `ERP.UnitTests` MUST NOT depend on:
+Tests under `ERP.UnitTests` and `DFe.ACBr.Tests` MUST NOT depend on:
 
 - a real database;
 - `test-config.json`;
@@ -42,9 +43,12 @@ Do not introduce a dependency-injection or mocking framework solely to make a un
 ## ERP Unit-Test Execution
 
 During authorized implementation, the standing validation grant in
-../.ai/rules/repository-safety.md applies to this isolated unit-test project.
-Use .ai/skills/delphi-test-runner/SKILL.md and the existing canonical runner when
-relevant changes need validation. Record actual results and runner failures.
+../.ai/rules/repository-safety.md applies to the isolated `ERP.UnitTests` and
+`DFe.ACBr.Tests` projects (`Tests/Automation/Invoke-ERPUnitTests.ps1` and
+`Tests/Automation/Invoke-DFeACBrTests.ps1`). Use
+.ai/skills/delphi-test-runner/SKILL.md for `ERP.UnitTests` and run the relevant
+canonical runner when changes need validation. Record actual results and runner
+failures.
 
 ## Integration Test Safety
 

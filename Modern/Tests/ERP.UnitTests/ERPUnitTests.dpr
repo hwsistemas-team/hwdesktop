@@ -76,9 +76,7 @@ uses
   Test_TributacaoSimplesMapper in 'Domain\Services\TributosDFe\Test_TributacaoSimplesMapper.pas',
   Test_ValidarTotaisTributacaoSimplesService in 'Domain\Services\TributosDFe\Test_ValidarTotaisTributacaoSimplesService.pas',
   PresencaGruposXmlNFeServiceUnit in '..\..\ERP.Features\Core\Domain\Services\TributosDFe\PresencaGruposXmlNFeServiceUnit.pas',
-  TributosDFeFactoryUnit in '..\..\..\HWNFeDX\Modern\Services\TributosDFeFactoryUnit.pas',
   Test_PresencaGruposXmlNFeService in 'Domain\Services\TributosDFe\Test_PresencaGruposXmlNFeService.pas',
-  Test_ConversaoXmlNFeComPresenca in 'Domain\Services\TributosDFe\Test_ConversaoXmlNFeComPresenca.pas',
   Test_ValidarIbsSimplesRegimeEmissaoService in 'Domain\Services\TributosDFe\Test_ValidarIbsSimplesRegimeEmissaoService.pas',
   Test_ValidarIcmsItensEmissaoNFCeService in 'Domain\Services\TributosDFe\Test_ValidarIcmsItensEmissaoNFCeService.pas',
   Test_ValidarDevolucaoGruposRtcService in 'Domain\Services\TributosDFe\Test_ValidarDevolucaoGruposRtcService.pas',
@@ -147,9 +145,6 @@ uses
   StubSituacaoTributariaRepositoryUnit in 'Support\Fakes\StubSituacaoTributariaRepositoryUnit.pas',
   StubTratamentoClassificacaoRepositoryUnit in 'Support\Fakes\StubTratamentoClassificacaoRepositoryUnit.pas',
   Test_PrepararNFSeParaEmissaoServiceIndicador in 'Application\Services\Test_PrepararNFSeParaEmissaoServiceIndicador.pas',
-  Test_NFSeConverterIbsCbs in 'Domain\Services\Test_NFSeConverterIbsCbs.pas',
-  Test_NFSeConverterPisCofinsXml in 'Domain\Services\Test_NFSeConverterPisCofinsXml.pas',
-  Test_HwNextCallFormat in 'Contracts\Test_HwNextCallFormat.pas',
   FakeErrorLoggerUnit in 'Support\Fakes\FakeErrorLoggerUnit.pas',
   FakeMarcoFiscalRepositoryUnit in 'Support\Fakes\FakeMarcoFiscalRepositoryUnit.pas',
   FakeMarcoFiscalApiReaderUnit in 'Support\Fakes\FakeMarcoFiscalApiReaderUnit.pas',
@@ -201,7 +196,6 @@ uses
   Test_SincronizacaoRotinaRepository in 'Adapters\Test_SincronizacaoRotinaRepository.pas',
   Test_MarcoFiscalRepositoryUnit in 'Adapters\Test_MarcoFiscalRepositoryUnit.pas',
   Test_MarcoFiscalSincronizacaoConfiguracao in 'Adapters\Test_MarcoFiscalSincronizacaoConfiguracao.pas',
-  Test_NextCallMarcoFiscal in 'Contracts\Test_NextCallMarcoFiscal.pas',
   InsumoSimplesFixturesUnit in 'Support\Fakes\InsumoSimplesFixturesUnit.pas',
   Test_DecimalCalculoNullable in 'Domain\Services\SimplesNacional\Test_DecimalCalculoNullable.pas',
   Test_SimplesNacionalCalculoService in 'Domain\Services\SimplesNacional\Test_SimplesNacionalCalculoService.pas',
@@ -224,7 +218,11 @@ uses
   Test_ParametersBuilderBcd in 'Core\Infrastructure\Data\Test_ParametersBuilderBcd.pas',
   Test_QueryResultBcd in 'Core\Infrastructure\Data\Test_QueryResultBcd.pas',
   Test_BaseSqlLoggerBcd in 'Core\Infrastructure\Logging\Test_BaseSqlLoggerBcd.pas',
-  Test_EntityValidatorBcd in 'Core\Infrastructure\Services\Test_EntityValidatorBcd.pas';
+  Test_EntityValidatorBcd in 'Core\Infrastructure\Services\Test_EntityValidatorBcd.pas',
+  TipoOperacaoInternaPadraoEnumUnit in '..\..\ERP.Features\Core\Domain\Types\TipoOperacaoInternaPadraoEnumUnit.pas',
+  DefinirOperacaoInternaPadraoUseCaseUnit in '..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\DefinirOperacaoInternaPadraoUseCaseUnit.pas',
+  ObterUsosOperacaoInternaPadraoUseCaseUnit in '..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\ObterUsosOperacaoInternaPadraoUseCaseUnit.pas',
+  Test_OperacaoInternaPadraoUseCases in 'Application\UseCases\Test_OperacaoInternaPadraoUseCases.pas';
 
 { Keep this comment to prevent the IDE from removing the conditional below when adding a unit. }
 {$IFNDEF USE_TESTINSIGHT}

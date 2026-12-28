@@ -61,6 +61,8 @@ infraestrutura com os dados do banco e prepara a empresa atual, e
 `InicializarNext`, nessa ordem, antes de abrir telas. Compile a DLL Rio Win32 e os
 pacotes Delphi 2006 `pkAtivos` e `pkAutomacao` da mesma revisão. A saída do projeto
 Next é `bpl/hw.next.dll` na raiz do clone. Confira se o ERP carrega esse binário ao
-validar. O host exige a versão exata e resolve
-`HwNextSetAuthorizationCallbackV2`, que recebe a chave de negócio do registro; como
-não há compatibilidade com a ABI 11, host e DLL são entregues juntos.
+validar. O host exige a versão exata (ABI 13) e resolve
+`HwNextSetAuthorizationCallbackV2`, que recebe a chave de negócio do registro, e
+`HwNextSetAuditCallback`, para gravação síncrona de auditoria pós-operação no
+mecanismo legado; como não há compatibilidade com versões anteriores da ABI, host e
+DLL são entregues juntos.

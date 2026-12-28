@@ -27,7 +27,7 @@ type
 implementation
 
 uses
-  System.SysUtils, EValidacaoNegocioUnit, CreateEntityUseCaseOutputUnit;
+  System.SysUtils, CreateEntityUseCaseOutputUnit;
 
 const
   // Código do cadastro legado usado por esta funcionalidade. O host recebe o processo, a ação, a tabela e a chave.
@@ -74,8 +74,7 @@ begin
     except
       on E: Exception do
       begin
-        // O texto técnico do banco não deve chegar à interface.
-        FView.ShowError('Não foi possível reservar o código do evento.');
+        ResolverErro(E, FView, 'Não foi possível reservar o código do evento.');
         Exit;
       end;
     end;
@@ -94,11 +93,8 @@ begin
         // A validação volta para o editor que iniciou a gravação; os erros da coleção chegam sob 'Itens'.
         FView.ShowValidation(Resultado.Validation);
     except
-      on E: EValidacaoNegocio do
-        FView.ShowError(E.Message);
       on E: Exception do
-        // O texto técnico do banco não deve chegar à interface.
-        FView.ShowError('Não foi possível salvar o evento.');
+        ResolverErro(E, FView, 'Não foi possível salvar o evento.');
     end;
   finally
     // O resultado do caso de uso libera a entidade persistida; o apresentador nunca a devolve nem a retém.

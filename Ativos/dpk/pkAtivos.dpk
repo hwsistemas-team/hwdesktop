@@ -261,6 +261,7 @@ contains
   HwNextCallApi in '..\..\Next\Interop\Contracts\HwNextCallApi.pas',
   HwNextCallFormat in '..\..\Next\Interop\Contracts\HwNextCallFormat.pas',
   HwNextCallClient in '..\..\Next\Interop\Host\HwNextCallClient.pas',
+  HwNextFiscalSincDadosUnit in '..\..\Next\Interop\Host\HwNextFiscalSincDadosUnit.pas',
   MD5 in '..\..\Fiscal Bpl\fonte\MD5.pas',
   Types_OOP in '..\fonte\Types_OOP.pas',
   hw_enum_utils in '..\fonte\hw_enum_utils.pas',

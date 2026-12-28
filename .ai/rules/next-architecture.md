@@ -23,6 +23,11 @@ checkout-relative.
   Keep driver details behind adapters selected by composition.
 - Use Spring4D only in composition and supply dependencies to consumers. Forms,
   Presenters and Use Cases must not resolve from a global container.
+- Register each repository, Use Case, service and named `INextCall` in the
+  composition unit of the feature or context that owns it. Consumers in other
+  features reuse that registration. `RegisterNextFeatures` calls the feature
+  registration routines. `NextSetup` registers shared runtime dependencies such
+  as the session, database connection and logger, then builds the container.
 - Composition can configure a concrete editor's public child frames through their
   own APIs. An editor-level method is appropriate when it adds coordination,
   validation or a distinct contract. Supply loading callbacks during composition;
@@ -97,7 +102,7 @@ source files. Use the same feature name under queries, Presenters, forms and fra
 | Contracts/Shared/Grid/ | Shared grid presentation contracts and column metadata |
 | Contracts/Shared/Authorization/ | Internal authorization service contracts |
 | Contracts/Features/<Feature>/ | Feature-specific consultation/editor Views and exchange contracts |
-| Composition/Features/ | Feature view factories registered by NextViewCatalog |
+| Composition/Features/ | Spring4D registrations owned by each feature and View factories registered by NextViewCatalog |
 | Composition/Shared/Seletores/ | Factories creating selector loaders from injected Use Cases |
 | Infrastructure/ | Database, authorization, auditing and preferences integration |
 | Queries/Shared/ and Queries/Features/<Feature>/ | Dataset definitions, SQL queries/filters and dataset result operations |
@@ -106,6 +111,7 @@ source files. Use the same feature name under queries, Presenters, forms and fra
 | UI/Frames/Shared/ and UI/Frames/Features/<Feature>/ | Shared visual components and feature editors |
 | UI/Components/ | UI components |
 | Interop/Contracts/, Interop/Host/ and Interop/Module/ | ABI, Delphi 2006 host and Rio module integration |
+| Interop/Module/Calls/ | Concrete Next Call implementations |
 | Projects/ and Tests/ | Projects and test support |
 
 Contracts may contain interfaces, records, enums, callbacks and small helpers
@@ -119,6 +125,10 @@ DatasetColumnLayout belongs under Queries/Shared/: it resolves the grid layout
 from default columns and persisted preferences. Its relocation does not require
 splitting its types and functions into additional units. Host ABI contracts stay
 under Interop/Contracts/; Modern business Ports stay in their owning contexts.
+
+Keep `NextCallExports.pas` and `NextCallContract.pas` in `Interop/Module/`.
+Place concrete Calls in `Interop/Module/Calls/`. Use a feature subdirectory
+when a feature has multiple Call units.
 
 Within Queries/Shared/, place filter definitions and criteria in Filters/.
 Within shared frames, group filters, grids, selectors and companies by their

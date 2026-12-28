@@ -36,7 +36,7 @@ type
 implementation
 
 uses
-  System.SysUtils, EValidacaoNegocioUnit, AliquotasSimplesTypesUnit, AliquotasSimplesNacionalProcessos;
+  System.SysUtils, AliquotasSimplesTypesUnit, AliquotasSimplesNacionalProcessos;
 
 const
   SelecaoObrigatoriaMessage = 'Selecione uma linha de alíquotas na grade.';
@@ -80,11 +80,8 @@ begin
     if Result = nil then
       FView.ShowError('A linha de alíquotas selecionada não foi encontrada.');
   except
-    on E: EValidacaoNegocio do
-      FView.ShowError(E.Message);
     on E: Exception do
-      // O texto técnico do banco não deve chegar à interface.
-      FView.ShowError('Não foi possível carregar a linha de alíquotas selecionada.');
+      ResolverErro(E, FView, 'Não foi possível carregar a linha de alíquotas selecionada.');
   end;
 end;
 
@@ -190,11 +187,8 @@ begin
     FExcluirAliquotas.Executar(Id);
     Result := True;
   except
-    on E: EValidacaoNegocio do
-      FView.ShowError(E.Message);
     on E: Exception do
-      // O texto técnico do banco não deve chegar à interface.
-      FView.ShowError('Não foi possível excluir a linha de alíquotas.');
+      ResolverErro(E, FView, 'Não foi possível excluir a linha de alíquotas.');
   end;
 end;
 

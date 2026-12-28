@@ -67,6 +67,7 @@ temp-dpr.txt
 /package/pkModern.res
 /Scripts/Prompts/
 # /Scripts/SQL/
+/Tests/DFe.ACBr.Tests/Win32/
 /Tests/ERP.IntegrationTests/Win32/
 /Tests/ERP.UnitTests/Win32/
 /Tests/Fiscal.Calculos.Tests/Win32/

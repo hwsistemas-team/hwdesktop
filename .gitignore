@@ -111,6 +111,8 @@ _automation/config/migracao-validacao.local.psd1
 _automation/config/dependencies.local.psd1
 _automation/temp/
 Next/Projects/hw.next.prjmgc
+Next/Tests/Next.UnitTests/Win32/
+Next/Tests/TestResults/
 scripts/database/schema/.export-*/
 
 ### Permite exclusivo para RAIZ, arquivos e extensoes

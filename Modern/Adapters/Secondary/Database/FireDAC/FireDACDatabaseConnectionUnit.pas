@@ -385,7 +385,11 @@ begin
     Query.Connection := FDatabase;
     CurrentTrans := GetCurrentTransaction;
     if Assigned(CurrentTrans) then
-      Query.Transaction := CurrentTrans
+    begin
+      if (FTransactionStack.Count > 0) and (not CurrentTrans.Active) then
+        CurrentTrans.StartTransaction;
+      Query.Transaction := CurrentTrans;
+    end
     else
     begin
       Query.Transaction := TFDTransaction.Create(Query);

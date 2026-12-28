@@ -29,7 +29,7 @@ type
 implementation
 
 uses
-  System.SysUtils, EValidacaoNegocioUnit, GrupoFiscalEtdUnit, StatusRegistroEnumUnit;
+  System.SysUtils, GrupoFiscalEtdUnit, StatusRegistroEnumUnit;
 
 const
   // Codigos do cadastro legado usados por esta funcionalidade. O host recebe o processo, a acao e a tabela e nao os
@@ -89,11 +89,8 @@ begin
     FRemoverGrupoFiscal.Executar(Selected.Id);
     Result := True;
   except
-    on E: EValidacaoNegocio do
-      FView.ShowError(E.Message);
     on E: Exception do
-      // O texto tecnico do banco nao deve chegar a interface.
-      FView.ShowError('Não foi possível enviar o grupo fiscal para a lixeira.');
+      ResolverErro(E, FView, 'Não foi possível enviar o grupo fiscal para a lixeira.');
   end;
 end;
 
@@ -167,14 +164,9 @@ begin
         Carregado.Ativo := saAtivo;
       end;
     except
-      on E: EValidacaoNegocio do
-      begin
-        FView.ShowError(E.Message);
-        Exit;
-      end;
       on E: Exception do
       begin
-        FView.ShowError('Não foi possível carregar o grupo fiscal para alteração.');
+        ResolverErro(E, FView, 'Não foi possível carregar o grupo fiscal para alteração.');
         Exit;
       end;
     end;

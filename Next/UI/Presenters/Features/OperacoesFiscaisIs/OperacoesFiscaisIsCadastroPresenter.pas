@@ -26,7 +26,7 @@ type
 implementation
 
 uses
-  System.SysUtils, EValidacaoNegocioUnit, ResolverRegraFiscalIsTypesUnit, CreateEntityUseCaseOutputUnit;
+  System.SysUtils, ResolverRegraFiscalIsTypesUnit, CreateEntityUseCaseOutputUnit;
 
 const
   // Codigos do cadastro legado usados por esta funcionalidade. O host recebe o processo, a acao e a tabela e nao os
@@ -181,11 +181,8 @@ begin
         // A validacao volta para o editor que iniciou a gravacao.
         FView.ShowValidation(Resultado.Validation);
     except
-      on E: EValidacaoNegocio do
-        FView.ShowError(E.Message);
       on E: Exception do
-        // O texto tecnico do banco nao deve chegar a interface.
-        FView.ShowError('Não foi possível salvar a operação fiscal.');
+        ResolverErro(E, FView, 'Não foi possível salvar a operação fiscal.');
     end;
   finally
     // O resultado do caso de uso libera a entidade persistida; o apresentador nunca a devolve nem a retem.
@@ -259,10 +256,8 @@ begin
       FView.ExibirAnaliseCondicoes(Resumo, Relatorio);
       Result := True;
     except
-      on E: EValidacaoNegocio do
-        FView.ShowError(E.Message);
       on E: Exception do
-        FView.ShowError('Não foi possível analisar as condições da operação fiscal.');
+        ResolverErro(E, FView, 'Não foi possível analisar as condições da operação fiscal.');
     end;
   finally
     Analise.Free;

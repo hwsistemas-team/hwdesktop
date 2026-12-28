@@ -23,24 +23,42 @@ implementation
 
 uses
   System.SysUtils, EventosDFeForm, LocalPreferences, EventosDFeQueryDefinition,
-  NextDatasetDefinition, EventosDFePresenter, AuthorizationService, NextSetup,
-  IDataSetReaderUnit, DatasetResultOperations, ColumnLayoutPreferences,
-  IEventoDFeFiscalGatewayUnit, AcbrNFeEventoFiscalGatewayUnit,
-  RemoverEventoDFeUseCaseUnit, TransmitirEventoDFeUseCaseUnit,
-  ConsultarSituacaoEventoDFeUseCaseUnit, TipoEventoDFeUnit,
-  EventoDFe112150CadastroFrame, EventoDFe112150CadastroPresenter,
-  ObterEventoDFe112150PorIdUseCaseUnit,
+  NextDatasetDefinition, EventosDFePresenter, AuthorizationService, NextSetup, IDataSetReaderUnit,
+  DatasetResultOperations, ColumnLayoutPreferences, IEventoDFeFiscalGatewayUnit,
+  AcbrNFeEventoFiscalGatewayUnit, RemoverEventoDFeUseCaseUnit, TransmitirEventoDFeUseCaseUnit,
+  ConsultarSituacaoEventoDFeUseCaseUnit, TipoEventoDFeUnit, EventoDFe112150CadastroFrame,
+  EventoDFe112150CadastroPresenter, ObterEventoDFe112150PorIdUseCaseUnit,
   SalvarEventoDFe112150UseCaseUnit, ObterProximoSeqIdEventoDFeUseCaseUnit,
   EventoDFe211130CadastroFrame, EventoDFe211130CadastroPresenter,
   ObterEventoDFe211130PorIdUseCaseUnit, SalvarEventoDFe211130UseCaseUnit,
-  EventoDFe211130ColecaoDefinition, EventoDFe211130ItemEtdUnit,
-  EventoDFe211130ItemEditorFactory, EventosDFeItemEditorFactory,
-  NextMemoryDatasetDefinition, FireDACMemoryDataSetReaderUnit,
-  ValidadorItemEventoDFe211130Unit;
+  EventoDFe211130ColecaoDefinition, EventoDFe211130ItemEtdUnit, EventoDFe211130ItemEditorFactory,
+  EventosDFeItemEditorFactory, NextMemoryDatasetDefinition, FireDACMemoryDataSetReaderUnit,
+  ValidadorItemEventoDFe211130Unit, IEventosDFeRepositoryUnit, EventosDFeRepositoryUnit,
+  IEventoDFe112150RepositoryUnit, EventoDFe112150RepositoryUnit, IEventoDFe211130RepositoryUnit,
+  EventoDFe211130RepositoryUnit, IEventoDFeTransmissaoRepositoryUnit,
+  EventoDFeTransmissaoRepositoryUnit, EventoDFeEnvelopeResolverUnit;
 
 class procedure TEventosDFeComposition.Registrar(const AContainer: TContainer);
 begin
   AContainer.RegisterType<IEventoDFeFiscalGateway, TAcbrNFeEventoFiscalGateway>.AsSingleton;
+  AContainer.RegisterType<IEventosDFeRepository, EventosDFeRepository>.AsSingleton;
+  AContainer.RegisterType<IEventoDFe112150Repository, EventoDFe112150Repository>.AsSingleton;
+  AContainer.RegisterType<IEventoDFe211130Repository, EventoDFe211130Repository>.AsSingleton;
+  AContainer.RegisterType<IEventoDFeTransmissaoRepository,
+    EventoDFeTransmissaoRepository>.AsSingleton;
+  AContainer.RegisterType<ISalvarEventoDFe112150UseCase, SalvarEventoDFe112150UseCase>.AsTransient;
+  AContainer.RegisterType<ObterEventoDFe112150PorIdUseCase>.AsSingleton;
+  AContainer.RegisterType<ISalvarEventoDFe211130UseCase, SalvarEventoDFe211130UseCase>.AsTransient;
+  AContainer.RegisterType<ObterEventoDFe211130PorIdUseCase>.AsSingleton;
+  AContainer.RegisterType<IRemoverEventoDFeUseCase, RemoverEventoDFeUseCase>.AsTransient;
+  AContainer.RegisterType<IObterProximoSeqIdEventoDFeUseCase,
+    ObterProximoSeqIdEventoDFeUseCase>.AsTransient;
+  AContainer.RegisterType<IEventoDFeEnvelopeResolver, EventoDFeEnvelopeResolver>.AsSingleton;
+  AContainer.RegisterType<TransmitirEventoDFeUseCase>.AsSingleton;
+  AContainer.RegisterType<ConsultarSituacaoEventoDFeUseCase>.AsSingleton;
+  AContainer.RegisterType<INextDatasetDefinition<TEventoDFeSelecionado>,
+    TEventosDFeQueryDefinition>.AsTransient;
+  AContainer.RegisterType<IValidadorItemEventoDFe211130, ValidadorItemEventoDFe211130>.AsTransient;
 end;
 
 // A chave de inclusão é o código do tipo; a de registro acrescenta o Id após os dois pontos.

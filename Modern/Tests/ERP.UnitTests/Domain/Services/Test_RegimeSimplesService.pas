@@ -103,7 +103,7 @@ type
     procedure DeveClassificarIniciadaComFimQuandoHaFim;
 
     [Test]
-    procedure DevePermitirExcluirSomenteVigenciaFutura;
+    procedure DevePermitirExcluirSomenteVigenciaComMaiorInicio;
 
     [Test]
     procedure DeveRejeitarFimInformadoNaInclusao;
@@ -118,31 +118,37 @@ type
     procedure DeveAceitarInicioRetroativoQuandoNaoHaVigenciaAberta;
 
     [Test]
-    procedure DeveRejeitarAlteracaoDeVigenciaIniciadaComFim;
+    procedure DevePermitirAlteracaoDeVigenciaIniciadaComFim;
 
     [Test]
-    procedure DeveRejeitarAlterarRegimeDeVigenciaIniciadaAberta;
+    procedure DevePermitirAlterarRegimeDeVigenciaIniciadaAberta;
 
     [Test]
-    procedure DeveRejeitarAlterarInicioDeVigenciaIniciadaAberta;
+    procedure DevePermitirAlterarInicioDeVigenciaIniciadaAberta;
 
     [Test]
-    procedure DeveRejeitarAlteracaoDeVigenciaIniciadaAbertaSemAlteracoes;
+    procedure DeveInformarImpactoManualAoEncerrarVigenciaNaAlteracao;
+
+    [Test]
+    procedure DeveInformarImpactoRemoverFimQuandoNaoHaVigenciaPosterior;
+
+    [Test]
+    procedure DeveRejeitarRemoverFimQuandoExisteVigenciaPosterior;
+
+    [Test]
+    procedure DeveRejeitarRemoverFimQuandoExisteOutraVigenciaAberta;
 
     [Test]
     procedure DeveRejeitarAlteracaoDeVigenciaInexistente;
 
     [Test]
-    procedure DeveInformarImpactoApenasQuandoEncerraVigenciaIniciada;
+    procedure DeveInformarImpactoApenasQuandoHaImpactoDeVigencia;
 
     [Test]
-    procedure DevePreservarFimArmazenadoAoAlterarVigenciaFutura;
+    procedure DeveRejeitarAlteracaoComFimAnteriorAoNovoInicio;
 
     [Test]
-    procedure DeveRejeitarAlteracaoComFimRecebidoNuloQueSobrepoeVigenciaSeguinte;
-
-    [Test]
-    procedure DeveAceitarAlteracaoComFimRecebidoAnteriorAoNovoInicio;
+    procedure DeveRejeitarAlteracaoQueSobrepoeVigenciaSeguintePeloFim;
   end;
 
   [TestFixture]
@@ -169,16 +175,19 @@ type
     procedure DeveAceitarMudancaDeRegimeEmPrimeiroDeJulho;
 
     [Test]
-    procedure DeveAceitarPrimeiroRegistroEmQualquerData;
+    procedure DeveRejeitarPrimeiroRegistroForaDeJaneiroOuJulho;
 
     [Test]
-    procedure DeveAceitarMesmoRegimeEmQualquerData;
+    procedure DeveRejeitarMesmoRegimeForaDeJaneiroOuJulho;
 
     [Test]
     procedure DeveAceitarMudancaDeRegimeEmPrimeiroDeJulhoNaAlteracao;
 
     [Test]
-    procedure DeveAceitarMesmoRegimeNaAlteracaoEmQualquerData;
+    procedure DeveRejeitarMesmoRegimeNaAlteracaoForaDeJaneiroOuJulho;
+
+    [Test]
+    procedure DeveRejeitarFimDeVigenciaForaDeJunhoOuDezembro;
   end;
 
   [TestFixture]
@@ -324,10 +333,10 @@ procedure TTestRegimeSimplesSobreposicao.DeveAceitarVigenciasDisjuntasConsecutiv
 var
   plano: PlanoGravacaoRegime;
 begin
-  FCenario.Existe('E1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 3, 31));
-  FCenario.Existe('E2', DataDeTeste(2027, 5, 1), DataDeTeste(2027, 6, 30));
+  FCenario.Existe('E1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 6, 30));
+  FCenario.Existe('E2', DataDeTeste(2028, 1, 1), DataDeTeste(2028, 12, 31));
 
-  plano := FCenario.Planejar(FCenario.Rascunho('E2', DataDeTeste(2027, 4, 1), DataDeTeste(2027, 6, 30)));
+  plano := FCenario.Planejar(FCenario.Rascunho('E2', DataDeTeste(2027, 7, 1), DataDeTeste(2028, 12, 31)));
   Assert.IsTrue(plano.Validation.IsValid(), 'Posterior consecutiva: ' + Mensagens(plano.Validation));
 end;
 
@@ -335,24 +344,26 @@ procedure TTestRegimeSimplesSobreposicao.DeveRejeitarQuandoFimDaAnteriorIgualAoI
 var
   plano: PlanoGravacaoRegime;
 begin
-  FCenario.Existe('E1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 3, 31));
-  FCenario.Existe('E2', DataDeTeste(2027, 4, 1), DataDeTeste(2027, 6, 30));
+  FCenario.Existe('E1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 7, 1));
+  FCenario.Existe('E2', DataDeTeste(2028, 1, 1), DataDeTeste(2028, 12, 31));
 
-  plano := FCenario.Planejar(FCenario.Rascunho('E2', DataDeTeste(2027, 3, 31), DataDeTeste(2027, 6, 30)));
+  plano := FCenario.Planejar(FCenario.Rascunho('E2', DataDeTeste(2027, 7, 1), DataDeTeste(2028, 12, 31)));
 
   Assert.IsFalse(plano.Validation.IsValid());
+  ContemTexto(Mensagens(plano.Validation), 'se sobrepõe');
 end;
 
 procedure TTestRegimeSimplesSobreposicao.DeveRejeitarNovoInicioDentroDeVigenciaFechada;
 var
   plano: PlanoGravacaoRegime;
 begin
-  FCenario.Existe('E1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 6, 30));
-  FCenario.Existe('E2', DataDeTeste(2027, 7, 1), DataDeTeste(2027, 12, 31));
+  FCenario.Existe('E1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 12, 31));
+  FCenario.Existe('E2', DataDeTeste(2028, 1, 1), DataDeTeste(2028, 12, 31));
 
-  plano := FCenario.Planejar(FCenario.Rascunho('E2', DataDeTeste(2027, 3, 1), DataDeTeste(2027, 12, 31)));
+  plano := FCenario.Planejar(FCenario.Rascunho('E2', DataDeTeste(2027, 7, 1), DataDeTeste(2028, 12, 31)));
 
   Assert.IsFalse(plano.Validation.IsValid());
+  ContemTexto(Mensagens(plano.Validation), 'se sobrepõe');
 end;
 
 procedure TTestRegimeSimplesSobreposicao.DeveRejeitarNovaVigenciaContidaEmExistente;
@@ -361,20 +372,22 @@ var
 begin
   FCenario.Existe('E1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 12, 31));
 
-  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 3, 1), SEM_FIM));
+  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 7, 1), SEM_FIM));
 
   Assert.IsFalse(plano.Validation.IsValid());
+  ContemTexto(Mensagens(plano.Validation), 'se sobrepõe');
 end;
 
 procedure TTestRegimeSimplesSobreposicao.DeveRejeitarNovaAbertaAnteriorAVigenciaFuturaFechada;
 var
   plano: PlanoGravacaoRegime;
 begin
-  FCenario.Existe('E1', DataDeTeste(2027, 6, 1), DataDeTeste(2027, 12, 31));
+  FCenario.Existe('E1', DataDeTeste(2027, 7, 1), DataDeTeste(2027, 12, 31));
 
   plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM));
 
   Assert.IsFalse(plano.Validation.IsValid());
+  ContemTexto(Mensagens(plano.Validation), 'se sobrepõe');
 end;
 
 procedure TTestRegimeSimplesSobreposicao.DeveEncerrarVigenciaAbertaFuturaNaVesperaDoNovoInicio;
@@ -413,20 +426,14 @@ var
 begin
   FCenario.Existe('A1', DataDeTeste(2026, 1, 1), SEM_FIM);
 
-  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2026, 12, 1), SEM_FIM));
+  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2026, 7, 1), SEM_FIM));
   Assert.IsTrue(plano.Validation.IsValid(), 'Inicio retroativo: ' + Mensagens(plano.Validation));
   Assert.AreEqual('A1', plano.EncerrarVigenciaId);
-  MesmoDia(DataDeTeste(2026, 11, 30), plano.NovoFim);
+  MesmoDia(DataDeTeste(2026, 6, 30), plano.NovoFim);
   Assert.IsTrue(plano.Impacto = isrEncerraVigenciaIniciada);
-  ContemTexto(plano.Aviso, '30/11/2026');
+  ContemTexto(plano.Aviso, '30/06/2026');
 
-  plano := FCenario.Planejar(FCenario.Rascunho('', Hoje, SEM_FIM));
-  Assert.IsTrue(plano.Validation.IsValid(), 'Inicio hoje: ' + Mensagens(plano.Validation));
-  Assert.AreEqual('A1', plano.EncerrarVigenciaId);
-  MesmoDia(DataDeTeste(2026, 12, 1), plano.NovoFim);
-  Assert.IsTrue(plano.Impacto = isrEncerraVigenciaIniciada);
-
-  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2025, 12, 31), SEM_FIM));
+  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2025, 7, 1), SEM_FIM));
   Assert.IsFalse(plano.Validation.IsValid());
   Assert.AreEqual('', plano.EncerrarVigenciaId);
 end;
@@ -439,31 +446,34 @@ begin
 
   plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM));
   Assert.IsFalse(plano.Validation.IsValid(), 'Inicio igual ao da aberta');
+  ContemTexto(Mensagens(plano.Validation), 'já existe uma vigência aberta');
 
-  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2026, 12, 20), SEM_FIM));
+  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2026, 7, 1), SEM_FIM));
   Assert.IsFalse(plano.Validation.IsValid(), 'Inicio anterior ao da aberta');
+  ContemTexto(Mensagens(plano.Validation), 'já existe uma vigência aberta');
 end;
 
 procedure TTestRegimeSimplesSobreposicao.DeveRejeitarAlterarFuturaParaSobreporOutra;
 var
   plano: PlanoGravacaoRegime;
 begin
-  FCenario.Existe('E1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 3, 31));
-  FCenario.Existe('E2', DataDeTeste(2027, 4, 1), DataDeTeste(2027, 6, 30));
+  FCenario.Existe('E1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 6, 30));
+  FCenario.Existe('E2', DataDeTeste(2027, 7, 1), DataDeTeste(2027, 12, 31));
 
-  plano := FCenario.Planejar(FCenario.Rascunho('E2', DataDeTeste(2027, 3, 1), DataDeTeste(2027, 6, 30)));
+  plano := FCenario.Planejar(FCenario.Rascunho('E2', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 12, 31)));
 
   Assert.IsFalse(plano.Validation.IsValid());
+  ContemTexto(Mensagens(plano.Validation), 'se sobrepõe');
 end;
 
 procedure TTestRegimeSimplesSobreposicao.NaoDeveConflitarVigenciaFuturaAlteradaComElaMesma;
 var
   plano: PlanoGravacaoRegime;
 begin
-  FCenario.Existe('E1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 3, 31), rasAmbosRegulares);
-  FCenario.Existe('E2', DataDeTeste(2027, 4, 1), DataDeTeste(2027, 6, 30), rasIbsCbsNoDAS);
+  FCenario.Existe('E1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 6, 30), rasAmbosRegulares);
+  FCenario.Existe('E2', DataDeTeste(2027, 7, 1), DataDeTeste(2027, 12, 31), rasIbsCbsNoDAS);
 
-  plano := FCenario.Planejar(FCenario.Rascunho('E2', DataDeTeste(2027, 4, 1), DataDeTeste(2027, 6, 30),
+  plano := FCenario.Planejar(FCenario.Rascunho('E2', DataDeTeste(2027, 7, 1), DataDeTeste(2027, 12, 31),
     rasAmbosRegulares));
 
   Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
@@ -476,16 +486,16 @@ var
   plano: PlanoGravacaoRegime;
   texto: string;
 begin
-  FCenario.Existe('E1', DataDeTeste(2027, 4, 1), DataDeTeste(2027, 6, 30));
+  FCenario.Existe('E1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 12, 31));
 
-  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 5, 1), SEM_FIM));
+  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 7, 1), SEM_FIM));
 
   Assert.IsFalse(plano.Validation.IsValid());
   texto := Mensagens(plano.Validation);
   ContemTexto(texto, 'Empresa Alfa');
-  ContemTexto(texto, '01/05/2027');
-  ContemTexto(texto, '01/04/2027');
-  ContemTexto(texto, '30/06/2027');
+  ContemTexto(texto, '01/07/2027');
+  ContemTexto(texto, '01/01/2027');
+  ContemTexto(texto, '31/12/2027');
 end;
 
 procedure TTestRegimeSimplesSobreposicao.DeveRejeitarQuandoHaMaisDeUmaVigenciaAberta;
@@ -493,9 +503,9 @@ var
   plano: PlanoGravacaoRegime;
 begin
   FCenario.Existe('A1', DataDeTeste(2027, 1, 1), SEM_FIM);
-  FCenario.Existe('A2', DataDeTeste(2027, 2, 1), SEM_FIM);
+  FCenario.Existe('A2', DataDeTeste(2027, 7, 1), SEM_FIM);
 
-  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 6, 1), SEM_FIM));
+  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2028, 1, 1), SEM_FIM));
 
   Assert.IsFalse(plano.Validation.IsValid());
   ContemTexto(Mensagens(plano.Validation), 'Empresa Alfa');
@@ -542,11 +552,13 @@ begin
     FCenario.Rascunho('', Hoje, Hoje), Hoje) = evsIniciadaComFim);
 end;
 
-procedure TTestRegimeSimplesEstadoEFim.DevePermitirExcluirSomenteVigenciaFutura;
+procedure TTestRegimeSimplesEstadoEFim.DevePermitirExcluirSomenteVigenciaComMaiorInicio;
 begin
-  Assert.IsTrue(RegimeSimplesService.PodeExcluir(FCenario.Rascunho('', Hoje + 1, SEM_FIM), Hoje));
-  Assert.IsFalse(RegimeSimplesService.PodeExcluir(FCenario.Rascunho('', Hoje, SEM_FIM), Hoje));
-  Assert.IsFalse(RegimeSimplesService.PodeExcluir(FCenario.Rascunho('', Hoje - 10, Hoje + 5), Hoje));
+  FCenario.Existe('A1', Hoje - 10, Hoje - 1);
+  FCenario.Existe('A2', Hoje, SEM_FIM);
+
+  Assert.IsFalse(RegimeSimplesService.PodeExcluir(RegimeSimplesEtd(FCenario.Existentes[0]), FCenario.Existentes));
+  Assert.IsTrue(RegimeSimplesService.PodeExcluir(RegimeSimplesEtd(FCenario.Existentes[1]), FCenario.Existentes));
 end;
 
 procedure TTestRegimeSimplesEstadoEFim.DeveRejeitarFimInformadoNaInclusao;
@@ -566,7 +578,7 @@ begin
   plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM, rasNaoDefinido));
 
   Assert.IsFalse(plano.Validation.IsValid());
-  ContemTexto(Mensagens(plano.Validation), 'Informe o regime de apuração do IBS/CBS no Simples Nacional.');
+  ContemTexto(Mensagens(plano.Validation), 'Informe o regime IBS/CBS (NFS-e) no Simples Nacional.');
 end;
 
 procedure TTestRegimeSimplesEstadoEFim.DeveRejeitarInicioNaoInformado;
@@ -582,14 +594,14 @@ procedure TTestRegimeSimplesEstadoEFim.DeveAceitarInicioRetroativoQuandoNaoHaVig
 var
   plano: PlanoGravacaoRegime;
 begin
-  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2026, 6, 1), SEM_FIM));
+  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2026, 7, 1), SEM_FIM));
 
   Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
   Assert.IsTrue(plano.Impacto = isrNenhum);
   Assert.AreEqual('', plano.EncerrarVigenciaId);
 end;
 
-procedure TTestRegimeSimplesEstadoEFim.DeveRejeitarAlteracaoDeVigenciaIniciadaComFim;
+procedure TTestRegimeSimplesEstadoEFim.DevePermitirAlteracaoDeVigenciaIniciadaComFim;
 var
   plano: PlanoGravacaoRegime;
 begin
@@ -597,11 +609,11 @@ begin
 
   plano := FCenario.Planejar(FCenario.Rascunho('C1', DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31)));
 
-  Assert.IsFalse(plano.Validation.IsValid());
+  Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
   Assert.IsTrue(plano.Impacto = isrNenhum);
 end;
 
-procedure TTestRegimeSimplesEstadoEFim.DeveRejeitarAlterarRegimeDeVigenciaIniciadaAberta;
+procedure TTestRegimeSimplesEstadoEFim.DevePermitirAlterarRegimeDeVigenciaIniciadaAberta;
 var
   plano: PlanoGravacaoRegime;
 begin
@@ -610,34 +622,75 @@ begin
   plano := FCenario.Planejar(FCenario.Rascunho('A1', DataDeTeste(2026, 1, 1), SEM_FIM,
     rasAmbosRegulares));
 
-  Assert.IsFalse(plano.Validation.IsValid());
-  ContemTexto(Mensagens(plano.Validation), 'Registre uma nova vigência');
-end;
-
-procedure TTestRegimeSimplesEstadoEFim.DeveRejeitarAlterarInicioDeVigenciaIniciadaAberta;
-var
-  plano: PlanoGravacaoRegime;
-begin
-  FCenario.Existe('A1', DataDeTeste(2026, 1, 1), SEM_FIM);
-
-  plano := FCenario.Planejar(FCenario.Rascunho('A1', DataDeTeste(2026, 2, 1), SEM_FIM));
-
-  Assert.IsFalse(plano.Validation.IsValid());
-end;
-
-procedure TTestRegimeSimplesEstadoEFim.DeveRejeitarAlteracaoDeVigenciaIniciadaAbertaSemAlteracoes;
-var
-  plano: PlanoGravacaoRegime;
-begin
-  FCenario.Existe('A1', DataDeTeste(2026, 1, 1), SEM_FIM);
-
-  plano := FCenario.Planejar(FCenario.Rascunho('A1', DataDeTeste(2026, 1, 1), SEM_FIM));
-
-  Assert.IsFalse(plano.Validation.IsValid());
-  ContemTexto(Mensagens(plano.Validation), 'já foi iniciada');
-  ContemTexto(Mensagens(plano.Validation), 'Registre uma nova vigência');
+  Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
   Assert.IsTrue(plano.Impacto = isrNenhum);
-  Assert.AreEqual('', plano.EncerrarVigenciaId);
+end;
+
+procedure TTestRegimeSimplesEstadoEFim.DevePermitirAlterarInicioDeVigenciaIniciadaAberta;
+var
+  plano: PlanoGravacaoRegime;
+begin
+  FCenario.Existe('A1', DataDeTeste(2026, 1, 1), SEM_FIM);
+
+  plano := FCenario.Planejar(FCenario.Rascunho('A1', DataDeTeste(2026, 7, 1), SEM_FIM));
+
+  Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
+  Assert.IsTrue(plano.Impacto = isrNenhum);
+end;
+
+procedure TTestRegimeSimplesEstadoEFim.DeveInformarImpactoManualAoEncerrarVigenciaNaAlteracao;
+var
+  plano: PlanoGravacaoRegime;
+begin
+  FCenario.Existe('A1', DataDeTeste(2026, 1, 1), SEM_FIM);
+
+  plano := FCenario.Planejar(FCenario.Rascunho('A1', DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31)));
+
+  Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
+  Assert.IsTrue(plano.Impacto = isrEncerraVigenciaManual);
+  ContemTexto(plano.Aviso, '31/12/2026');
+end;
+
+procedure TTestRegimeSimplesEstadoEFim.DeveInformarImpactoRemoverFimQuandoNaoHaVigenciaPosterior;
+var
+  plano: PlanoGravacaoRegime;
+begin
+  FCenario.Existe('C1', DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31));
+
+  plano := FCenario.Planejar(FCenario.Rascunho('C1', DataDeTeste(2026, 1, 1), SEM_FIM));
+
+  Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
+  Assert.IsTrue(plano.Impacto = isrRemoveFimVigencia);
+  ContemTexto(plano.Aviso, 'removido');
+end;
+
+procedure TTestRegimeSimplesEstadoEFim.DeveRejeitarRemoverFimQuandoExisteVigenciaPosterior;
+var
+  plano: PlanoGravacaoRegime;
+begin
+  FCenario.Existe('C1', DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31));
+  FCenario.Existe('C2', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 6, 30));
+
+  plano := FCenario.Planejar(FCenario.Rascunho('C1', DataDeTeste(2026, 1, 1), SEM_FIM));
+
+  Assert.IsFalse(plano.Validation.IsValid());
+  Assert.IsTrue(plano.Impacto = isrNenhum);
+  ContemTexto(Mensagens(plano.Validation), 'vigência posterior');
+end;
+
+procedure TTestRegimeSimplesEstadoEFim.DeveRejeitarRemoverFimQuandoExisteOutraVigenciaAberta;
+var
+  plano: PlanoGravacaoRegime;
+begin
+  FCenario.Existe('A0', DataDeTeste(2025, 1, 1), SEM_FIM);
+  FCenario.Existe('C1', DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31));
+
+  plano := FCenario.Planejar(FCenario.Rascunho('C1', DataDeTeste(2026, 1, 1), SEM_FIM));
+
+  Assert.IsFalse(plano.Validation.IsValid());
+  Assert.IsTrue(plano.Impacto = isrNenhum);
+  Assert.AreEqual('FimVigencia', plano.Validation.Validations[0].FieldName);
+  ContemTexto(Mensagens(plano.Validation), 'outra vigência aberta');
 end;
 
 procedure TTestRegimeSimplesEstadoEFim.DeveRejeitarAlteracaoDeVigenciaInexistente;
@@ -651,64 +704,52 @@ begin
   Assert.IsFalse(plano.Validation.IsValid());
 end;
 
-procedure TTestRegimeSimplesEstadoEFim.DeveInformarImpactoApenasQuandoEncerraVigenciaIniciada;
+procedure TTestRegimeSimplesEstadoEFim.DeveInformarImpactoApenasQuandoHaImpactoDeVigencia;
+var
+  plano: PlanoGravacaoRegime;
 begin
-  Assert.IsTrue(FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM)).Impacto = isrNenhum,
-    'Registrar sem vigencia aberta');
+  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 1, 1), SEM_FIM));
+  Assert.IsTrue(plano.Validation.IsValid(), 'Registrar sem vigencia aberta: ' + Mensagens(plano.Validation));
+  Assert.IsTrue(plano.Impacto = isrNenhum, 'Registrar sem vigencia aberta');
 
   FCenario.Existe('F1', DataDeTeste(2027, 1, 1), SEM_FIM);
-  Assert.IsTrue(FCenario.Planejar(FCenario.Rascunho('F1', DataDeTeste(2027, 2, 1), SEM_FIM)).Impacto = isrNenhum,
-    'Alterar vigencia futura');
-  Assert.IsTrue(FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 6, 1), SEM_FIM)).Impacto = isrNenhum,
-    'Registrar sobre aberta futura');
+  plano := FCenario.Planejar(FCenario.Rascunho('F1', DataDeTeste(2027, 7, 1), SEM_FIM));
+  Assert.IsTrue(plano.Validation.IsValid(), 'Alterar vigencia futura sem mexer no fim: ' + Mensagens(plano.Validation));
+  Assert.IsTrue(plano.Impacto = isrNenhum, 'Alterar vigencia futura sem mexer no fim');
+
+  plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 7, 1), SEM_FIM));
+  Assert.IsTrue(plano.Validation.IsValid(), 'Registrar sobre aberta futura: ' + Mensagens(plano.Validation));
+  Assert.IsTrue(plano.Impacto = isrNenhum, 'Registrar sobre aberta futura');
 
   FCenario.Existe('A1', DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31));
-  Assert.IsTrue(FCenario.Planejar(FCenario.Rascunho('A1', DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31))).Impacto = isrNenhum,
-    'Alterar iniciada com fim e rejeitada');
+  plano := FCenario.Planejar(FCenario.Rascunho('A1', DataDeTeste(2026, 1, 1), DataDeTeste(2026, 12, 31)));
+  Assert.IsTrue(plano.Validation.IsValid(), 'Alterar iniciada mantendo mesmo fim: ' + Mensagens(plano.Validation));
+  Assert.IsTrue(plano.Impacto = isrNenhum, 'Alterar iniciada mantendo mesmo fim');
 end;
 
-procedure TTestRegimeSimplesEstadoEFim.DevePreservarFimArmazenadoAoAlterarVigenciaFutura;
-var
-  plano: PlanoGravacaoRegime;
-  rascunho: RegimeSimplesEtd;
-begin
-  FCenario.Existe('F1', DataDeTeste(2027, 4, 1), DataDeTeste(2027, 6, 30));
-
-  rascunho := FCenario.Rascunho('F1', DataDeTeste(2027, 5, 1), DataDeTeste(2027, 12, 31));
-  plano := FCenario.Planejar(rascunho);
-
-  Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
-  Assert.IsTrue(rascunho.FimVigencia.HasValue);
-  MesmoDia(DataDeTeste(2027, 6, 30), rascunho.FimVigencia.Value);
-end;
-
-procedure TTestRegimeSimplesEstadoEFim.DeveRejeitarAlteracaoComFimRecebidoNuloQueSobrepoeVigenciaSeguinte;
+procedure TTestRegimeSimplesEstadoEFim.DeveRejeitarAlteracaoComFimAnteriorAoNovoInicio;
 var
   plano: PlanoGravacaoRegime;
 begin
-  FCenario.Existe('F1', DataDeTeste(2027, 4, 1), DataDeTeste(2027, 6, 30));
-  FCenario.Existe('F2', DataDeTeste(2027, 7, 1), SEM_FIM);
+  FCenario.Existe('F1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 12, 31));
 
-  plano := FCenario.Planejar(FCenario.Rascunho('F1', DataDeTeste(2027, 7, 2), SEM_FIM));
+  plano := FCenario.Planejar(FCenario.Rascunho('F1', DataDeTeste(2027, 7, 1), DataDeTeste(2027, 6, 30)));
 
   Assert.IsFalse(plano.Validation.IsValid());
-  ContemTexto(Mensagens(plano.Validation), '30/06/2027');
-  ContemTexto(Mensagens(plano.Validation), '02/07/2027');
+  Assert.IsTrue(plano.Impacto = isrNenhum);
 end;
 
-procedure TTestRegimeSimplesEstadoEFim.DeveAceitarAlteracaoComFimRecebidoAnteriorAoNovoInicio;
+procedure TTestRegimeSimplesEstadoEFim.DeveRejeitarAlteracaoQueSobrepoeVigenciaSeguintePeloFim;
 var
   plano: PlanoGravacaoRegime;
-  rascunho: RegimeSimplesEtd;
 begin
-  FCenario.Existe('F1', DataDeTeste(2027, 4, 1), DataDeTeste(2027, 6, 30));
+  FCenario.Existe('F1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 6, 30));
+  FCenario.Existe('F2', DataDeTeste(2027, 7, 1), SEM_FIM);
 
-  rascunho := FCenario.Rascunho('F1', DataDeTeste(2027, 5, 1), DataDeTeste(2027, 4, 30));
-  plano := FCenario.Planejar(rascunho);
+  plano := FCenario.Planejar(FCenario.Rascunho('F1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 12, 31)));
 
-  Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
-  Assert.IsTrue(rascunho.FimVigencia.HasValue);
-  MesmoDia(DataDeTeste(2027, 6, 30), rascunho.FimVigencia.Value);
+  Assert.IsFalse(plano.Validation.IsValid());
+  Assert.AreEqual('FimVigencia', plano.Validation.Validations[0].FieldName);
 end;
 
 { TTestRegimeSimplesMudancaRegime }
@@ -779,16 +820,17 @@ begin
   MesmoDia(DataDeTeste(2027, 6, 30), plano.NovoFim);
 end;
 
-procedure TTestRegimeSimplesMudancaRegime.DeveAceitarPrimeiroRegistroEmQualquerData;
+procedure TTestRegimeSimplesMudancaRegime.DeveRejeitarPrimeiroRegistroForaDeJaneiroOuJulho;
 var
   plano: PlanoGravacaoRegime;
 begin
   plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 3, 15), SEM_FIM, rasAmbosRegulares));
 
-  Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
+  Assert.IsFalse(plano.Validation.IsValid());
+  ContemTexto(Mensagens(plano.Validation), '01/01 ou 01/07');
 end;
 
-procedure TTestRegimeSimplesMudancaRegime.DeveAceitarMesmoRegimeEmQualquerData;
+procedure TTestRegimeSimplesMudancaRegime.DeveRejeitarMesmoRegimeForaDeJaneiroOuJulho;
 var
   plano: PlanoGravacaoRegime;
 begin
@@ -796,9 +838,8 @@ begin
 
   plano := FCenario.Planejar(FCenario.Rascunho('', DataDeTeste(2027, 3, 1), SEM_FIM, rasAmbosRegulares));
 
-  Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
-  Assert.AreEqual('A1', plano.EncerrarVigenciaId);
-  MesmoDia(DataDeTeste(2027, 2, 28), plano.NovoFim);
+  Assert.IsFalse(plano.Validation.IsValid());
+  ContemTexto(Mensagens(plano.Validation), '01/01 ou 01/07');
 end;
 
 procedure TTestRegimeSimplesMudancaRegime.DeveAceitarMudancaDeRegimeEmPrimeiroDeJulhoNaAlteracao;
@@ -813,16 +854,29 @@ begin
   Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
 end;
 
-procedure TTestRegimeSimplesMudancaRegime.DeveAceitarMesmoRegimeNaAlteracaoEmQualquerData;
+procedure TTestRegimeSimplesMudancaRegime.DeveRejeitarMesmoRegimeNaAlteracaoForaDeJaneiroOuJulho;
 var
   plano: PlanoGravacaoRegime;
 begin
-  FCenario.Existe('E1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 3, 31), rasIbsCbsNoDAS);
-  FCenario.Existe('E2', DataDeTeste(2027, 4, 1), SEM_FIM, rasIbsCbsNoDAS);
+  FCenario.Existe('E1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 6, 30), rasIbsCbsNoDAS);
+  FCenario.Existe('E2', DataDeTeste(2027, 7, 1), SEM_FIM, rasIbsCbsNoDAS);
 
-  plano := FCenario.Planejar(FCenario.Rascunho('E2', DataDeTeste(2027, 5, 1), SEM_FIM, rasIbsCbsNoDAS));
+  plano := FCenario.Planejar(FCenario.Rascunho('E2', DataDeTeste(2027, 8, 1), SEM_FIM, rasIbsCbsNoDAS));
 
-  Assert.IsTrue(plano.Validation.IsValid(), Mensagens(plano.Validation));
+  Assert.IsFalse(plano.Validation.IsValid());
+  ContemTexto(Mensagens(plano.Validation), '01/01 ou 01/07');
+end;
+
+procedure TTestRegimeSimplesMudancaRegime.DeveRejeitarFimDeVigenciaForaDeJunhoOuDezembro;
+var
+  plano: PlanoGravacaoRegime;
+begin
+  FCenario.Existe('A1', DataDeTeste(2027, 1, 1), SEM_FIM, rasIbsCbsNoDAS);
+
+  plano := FCenario.Planejar(FCenario.Rascunho('A1', DataDeTeste(2027, 1, 1), DataDeTeste(2027, 3, 31), rasIbsCbsNoDAS));
+
+  Assert.IsFalse(plano.Validation.IsValid());
+  ContemTexto(Mensagens(plano.Validation), '30/06 ou 31/12');
 end;
 
 { TTestRegimeSimplesResolucao }

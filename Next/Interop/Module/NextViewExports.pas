@@ -560,8 +560,9 @@ begin
         RecordError('A limpeza anterior da tela Next não foi concluída; a biblioteca não pode ser descarregada.');
       Exit;
     end;
-    // O callback pertence ao host: a biblioteca nao o mantem depois de encerrar as telas, antes de liberar a conexao
-    // compartilhada.
+    // Os callbacks pertencem ao host: a biblioteca nao os mantem depois de encerrar as telas, antes de liberar a
+    // conexao compartilhada.
+    NextAuthorizationBridge.SetAuditCallback(nil);
     NextAuthorizationBridge.SetAuthorizationCallbackV2(nil);
     // Cada tela devolveu seu leitor ao ser liberada. Somente depois disso o adaptador libera a conexao compartilhada
     // que os leitores utilizavam.
@@ -582,6 +583,14 @@ begin
   // O host informa o callback na carga e o remove antes de descarregar a biblioteca; a ponte apenas guarda o ponteiro e
   // nao assume sua propriedade.
   NextAuthorizationBridge.SetAuthorizationCallbackV2(ACallback);
+  Result := True;
+end;
+
+function HwNextSetAuditCallback(ACallback: THwNextAuditCallback): LongBool; stdcall;
+begin
+  // O host informa o callback na carga e o remove antes de descarregar a biblioteca; a ponte apenas guarda o ponteiro e
+  // nao assume sua propriedade.
+  NextAuthorizationBridge.SetAuditCallback(ACallback);
   Result := True;
 end;
 
@@ -615,6 +624,7 @@ exports
   HwNextViewCount name 'HwNextViewCount',
   HwNextShutdown name 'HwNextShutdown',
   HwNextSetAuthorizationCallbackV2 name 'HwNextSetAuthorizationCallbackV2',
+  HwNextSetAuditCallback name 'HwNextSetAuditCallback',
   HwNextLastError name 'HwNextLastError';
 
 initialization
@@ -624,7 +634,8 @@ initialization
   HintSuppressor := TNextHintSuppressor.Create;
 
 finalization
-  // A descarga do modulo nao deixa ponteiro para o callback do host.
+  // A descarga do modulo nao deixa ponteiros para os callbacks do host.
+  NextAuthorizationBridge.SetAuditCallback(nil);
   NextAuthorizationBridge.SetAuthorizationCallbackV2(nil);
   while Views.Count > 0 do
   begin

@@ -37,7 +37,7 @@ type
 implementation
 
 uses
-  System.SysUtils, EValidacaoNegocioUnit, OperacaoFiscalIbsCbsEtdUnit, OperacaoFiscalIsEtdUnit,
+  System.SysUtils, OperacaoFiscalIbsCbsEtdUnit, OperacaoFiscalIsEtdUnit,
   StatusRegistroEnumUnit, ChaveEditorTributo, TipoTributoFiscalEnumUnit;
 
 const
@@ -166,11 +166,8 @@ begin
 
     Result := True;
   except
-    on E: EValidacaoNegocio do
-      FView.ShowError(E.Message);
     on E: Exception do
-      // O texto tecnico do banco nao deve chegar a interface.
-      FView.ShowError('Não foi possível enviar a operação fiscal para a lixeira.');
+      ResolverErro(E, FView, 'Não foi possível enviar a operação fiscal para a lixeira.');
   end;
 end;
 
@@ -285,15 +282,9 @@ begin
         Operacao.Ativo := saAtivo;
       end;
     except
-      on E: EValidacaoNegocio do
-      begin
-        FView.ShowError(E.Message);
-        Exit;
-      end;
       on E: Exception do
       begin
-        // O texto tecnico do banco nao deve chegar a interface.
-        FView.ShowError('Não foi possível carregar a operação fiscal para alteração.');
+        ResolverErro(E, FView, 'Não foi possível carregar a operação fiscal para alteração.');
         Exit;
       end;
     end;
@@ -343,14 +334,9 @@ begin
         Operacao.Ativo := saAtivo;
       end;
     except
-      on E: EValidacaoNegocio do
-      begin
-        FView.ShowError(E.Message);
-        Exit;
-      end;
       on E: Exception do
       begin
-        FView.ShowError('Não foi possível carregar a operação fiscal para alteração.');
+        ResolverErro(E, FView, 'Não foi possível carregar a operação fiscal para alteração.');
         Exit;
       end;
     end;

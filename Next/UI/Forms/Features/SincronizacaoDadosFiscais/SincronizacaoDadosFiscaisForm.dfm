@@ -1,0 +1,143 @@
+object frmSincronizacaoDadosFiscais: TfrmSincronizacaoDadosFiscais
+  Left = 0
+  Top = 0
+  Caption = 'Download Dados Fiscais'
+  ClientHeight = 564
+  ClientWidth = 528
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  OldCreateOrder = False
+  Position = poScreenCenter
+  OnCloseQuery = FormCloseQuery
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  OnShow = FormShow
+  PixelsPerInch = 96
+  TextHeight = 13
+  object pnTitulo: TPanel
+    AlignWithMargins = True
+    Left = 3
+    Top = 3
+    Width = 522
+    Height = 22
+    Align = alTop
+    AutoSize = True
+    BevelOuter = bvNone
+    TabOrder = 0
+    object lbTitulo: TLabel
+      AlignWithMargins = True
+      Left = 9
+      Top = 3
+      Width = 504
+      Height = 16
+      Margins.Left = 9
+      Margins.Right = 9
+      Align = alTop
+      Alignment = taCenter
+      Caption = 'Status do processamento'
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = clWindowText
+      Font.Height = -13
+      Font.Name = 'Tahoma'
+      Font.Style = []
+      ParentFont = False
+      Layout = tlCenter
+    end
+  end
+  object pnCentral: TPanel
+    AlignWithMargins = True
+    Left = 3
+    Top = 31
+    Width = 522
+    Height = 487
+    Align = alClient
+    BevelOuter = bvNone
+    TabOrder = 1
+    object edLog: TMemo
+      AlignWithMargins = True
+      Left = 3
+      Top = 3
+      Width = 516
+      Height = 427
+      Align = alClient
+      ReadOnly = True
+      ScrollBars = ssVertical
+      TabOrder = 0
+    end
+    object Gauge1: TGauge
+      AlignWithMargins = True
+      Left = 3
+      Top = 436
+      Width = 516
+      Height = 25
+      Align = alBottom
+      Progress = 0
+      Visible = False
+    end
+    object ProgressBar1: TProgressBar
+      AlignWithMargins = True
+      Left = 3
+      Top = 467
+      Width = 516
+      Height = 17
+      Align = alBottom
+      TabOrder = 1
+      Visible = False
+    end
+  end
+  object pnBotoes: TPanel
+    AlignWithMargins = True
+    Left = 3
+    Top = 524
+    Width = 522
+    Height = 37
+    Align = alBottom
+    BevelOuter = bvNone
+    TabOrder = 2
+    object btnVoltar: TButton
+      AlignWithMargins = True
+      Left = 6
+      Top = 6
+      Width = 79
+      Height = 25
+      Cursor = crHandPoint
+      Margins.Left = 6
+      Margins.Top = 6
+      Margins.Right = 6
+      Margins.Bottom = 6
+      Align = alLeft
+      Caption = 'Voltar'
+      TabOrder = 0
+      Visible = False
+      OnClick = btnVoltarClick
+    end
+    object btnCopiar: TButton
+      AlignWithMargins = True
+      Left = 97
+      Top = 6
+      Width = 79
+      Height = 25
+      Cursor = crHandPoint
+      Margins.Left = 6
+      Margins.Top = 6
+      Margins.Right = 6
+      Margins.Bottom = 6
+      Align = alLeft
+      Caption = 'Copiar'
+      TabOrder = 1
+      Visible = False
+      OnClick = btnCopiarClick
+    end
+  end
+  object tmrIniciar: TTimer
+    Enabled = False
+    Interval = 100
+    OnTimer = tmrIniciarTimer
+    Left = 480
+    Top = 288
+  end
+end

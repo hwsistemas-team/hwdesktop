@@ -6,7 +6,6 @@ uses
   TipoComunsUnit,
   IDataBaseConnectionUnit,
   ISessionContextUnit,
-  IDataAtualProviderUnit,
   IRegimesSimplesRepositoryUnit,
   DateAndTimeNullableUnit,
   RegimeSimplesTypesUnit;
@@ -23,10 +22,9 @@ type
     FConnection: IDataBaseConnection;
     FSession: ISessionContext;
     FRegimesRepo: IRegimesSimplesRepository;
-    FDataAtual: IDataAtualProvider;
   public
     constructor Create(AConnection: IDataBaseConnection; ASession: ISessionContext;
-      ARegimesRepo: IRegimesSimplesRepository; ADataAtual: IDataAtualProvider);
+      ARegimesRepo: IRegimesSimplesRepository);
 
     procedure Executar(const AId: string; AInicioVigencia: TDate;
       const AFimVigencia: DateNullable; ARegime: RegimeApuracaoSimples);
@@ -54,12 +52,11 @@ end;
 { ExcluirRegimeSimplesUseCase }
 
 constructor ExcluirRegimeSimplesUseCase.Create(AConnection: IDataBaseConnection;
-  ASession: ISessionContext; ARegimesRepo: IRegimesSimplesRepository; ADataAtual: IDataAtualProvider);
+  ASession: ISessionContext; ARegimesRepo: IRegimesSimplesRepository);
 begin
   FConnection := AConnection;
   FSession := ASession;
   FRegimesRepo := ARegimesRepo;
-  FDataAtual := ADataAtual;
 end;
 
 procedure ExcluirRegimeSimplesUseCase.Executar(const AId: string; AInicioVigencia: TDate;
@@ -67,70 +64,71 @@ procedure ExcluirRegimeSimplesUseCase.Executar(const AId: string; AInicioVigenci
 var
   empresaId: Integer;
   empresaTexto: string;
-  hoje: TDate;
-  vigencia: RegimeSimplesEtd;
   vigencias: RegimeSimplesEtdList;
+  vigencia: RegimeSimplesEtd;
+  posterior: RegimeSimplesEtd;
   existente: RegimeSimplesEtd;
   predecessor: RegimeSimplesEtd;
-  temPosterior: Boolean;
   indice: Integer;
   transacao: ITransaction;
 begin
   empresaId := FSession.EmpresaId;
   empresaTexto := RegimeSimplesService.TextoEmpresa(empresaId, FSession.EmpresaNome);
-  vigencia := nil;
+  vigencias := nil;
 
-  // A transação cobre a releitura e a checagem de estado anteriores à exclusão.
+  // Bloqueia as vigências da empresa antes de validar a ordem sequencial e excluir.
   transacao := FConnection.BeginTransaction();
   try
     try
-      vigencia := FRegimesRepo.ObterPorId(AId, empresaId);
+      vigencias := FRegimesRepo.ListarPorEmpresaParaGravacao(empresaId);
+      vigencia := nil;
+
+      for indice := 0 to vigencias.Count - 1 do
+        if RegimeSimplesEtd(vigencias[indice]).Id = AId then
+        begin
+          vigencia := RegimeSimplesEtd(vigencias[indice]);
+          Break;
+        end;
 
       if vigencia = nil then
         raise EValidacaoNegocio.Create('Empresa ' + empresaTexto + ': a vigência de regime não foi encontrada.');
 
-      // A confirmação e a autorização usam estes dados; a gravação só prossegue se a releitura coincidir.
       if (Trunc(vigencia.InicioVigencia) <> Trunc(AInicioVigencia)) or (vigencia.Regime <> ARegime) or
          not MesmoFimVigencia(vigencia.FimVigencia, AFimVigencia) then
         raise EValidacaoNegocio.Create('Empresa ' + empresaTexto + ': a vigência foi alterada desde a conferência. ' +
           'Consulte o cadastro novamente.');
 
-      // A data acompanha o predicado aplicado pelo próprio DELETE.
-      hoje := FDataAtual.Hoje();
+      posterior := RegimeSimplesService.EncontrarVigenciaPosterior(vigencia, vigencias);
 
-      if not RegimeSimplesService.PodeExcluir(vigencia, hoje) then
+      if posterior <> nil then
         raise EValidacaoNegocio.Create('Empresa ' + empresaTexto + ': a vigência ' +
           RegimeSimplesService.DescreverPeriodo(vigencia.InicioVigencia, vigencia.FimVigencia) +
-          ' já foi iniciada e não pode ser excluída.');
+          ' não pode ser excluída porque existe uma vigência posterior (' +
+          RegimeSimplesService.DescreverPeriodo(posterior.InicioVigencia, posterior.FimVigencia) +
+          '). Exclua primeiro a vigência mais recente.');
 
-      if not FRegimesRepo.Excluir(AId, empresaId, hoje, AInicioVigencia, AFimVigencia, ARegime) then
+      if not FRegimesRepo.Excluir(AId, empresaId, AInicioVigencia, AFimVigencia, ARegime) then
         raise EValidacaoNegocio.Create('Empresa ' + empresaTexto + ': a vigência de regime foi alterada ' +
-          'por outra estação ou já foi iniciada e não pode ser excluída. Consulte o cadastro novamente.');
+          'por outra estação. Consulte o cadastro novamente.');
 
-      vigencias := FRegimesRepo.ListarPorEmpresaParaGravacao(empresaId);
-      try
+      if not vigencia.FimVigencia.HasValue then
+      begin
         predecessor := nil;
-        temPosterior := False;
 
         for indice := 0 to vigencias.Count - 1 do
         begin
           existente := RegimeSimplesEtd(vigencias[indice]);
 
-          if Trunc(existente.InicioVigencia) > Trunc(vigencia.InicioVigencia) then
-            temPosterior := True;
-
-          if existente.FimVigencia.HasValue and
+          if (existente.Id <> vigencia.Id) and existente.FimVigencia.HasValue and
              (Trunc(existente.FimVigencia.Value) = Trunc(vigencia.InicioVigencia) - 1) then
             predecessor := existente;
         end;
 
-        if (predecessor <> nil) and not temPosterior then
+        if predecessor <> nil then
           if not FRegimesRepo.LimparFim(predecessor.Id, empresaId) then
             raise EValidacaoNegocio.Create('Empresa ' + empresaTexto +
               ': a vigência anterior foi alterada por outra estação enquanto a exclusão era preparada. ' +
               'Consulte o cadastro novamente.');
-      finally
-        vigencias.Free();
       end;
 
       transacao.Commit();
@@ -139,7 +137,7 @@ begin
       raise;
     end;
   finally
-    vigencia.Free();
+    vigencias.Free();
     transacao.FreeTransaction();
   end;
 end;

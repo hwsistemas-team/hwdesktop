@@ -23,8 +23,8 @@ begin
   Result.RegisterField('CodEmpresa', 'COD_EMPRESA', 'Empresa');
   Result.RegisterField('InicioVigencia', 'DATA_INI_VIGENCIA', 'Início da vigência');
   Result.RegisterField('FimVigencia', 'DATA_FIM_VIGENCIA', 'Fim da vigência');
-  Result.RegisterField('Regime', 'REGIME', 'Regime');
-  Result.RegisterField('TpRegimeIbsCbs', 'TP_REGIME_IBSCBS', 'Tipo de regime do IBS/CBS');
+  Result.RegisterField('Regime', 'REGIME', 'Regime IBS/CBS (NFS-e)');
+  Result.RegisterField('TpRegimeIbsCbs', 'TP_REGIME_IBSCBS', 'Tipo de regime IBS/CBS (NF-e / NFC-e)');
   Result.RegisterField('DataCadastro', 'DATA_CADASTRO', 'Data de cadastro');
   Result.RegisterField('DataAlteracao', 'DATA_ALTERACAO', 'Data de alteração');
 end;

@@ -69,6 +69,7 @@ begin
   FConnection := Connection;
   FTransaction := TFDTransaction.Create(nil);
   FTransaction.Connection := Database;
+  FTransaction.Options.AutoCommit := False;
   FTransaction.Options.Params.Add('read_committed');
   FTransaction.Options.Params.Add('rec_version');
   FTransaction.Options.Params.Add('nowait');

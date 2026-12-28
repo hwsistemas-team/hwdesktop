@@ -199,9 +199,22 @@ function TFakeConfiguracoesRepository.GetByKey(
   const Chaves: TArrayString;
   EmpresaId: Integer
 ): ConfiguracaoEtdList;
+var
+  I: Integer;
+  Item: ConfiguracaoEtd;
 begin
-  NaoSuportado('GetByKey(TArrayString, Integer)');
-  Result := nil;
+  Result := ConfiguracaoEtdList.Create();
+  try
+    for I := Low(Chaves) to High(Chaves) do
+    begin
+      Item := GetByKey(Chaves[I], EmpresaId);
+      if Item <> nil then
+        Result.Add(Item);
+    end;
+  except
+    Result.Free;
+    raise;
+  end;
 end;
 
 function TFakeConfiguracoesRepository.GetLegacy(AConfigs: ConfigLegacySet): ConfigLegacyData;

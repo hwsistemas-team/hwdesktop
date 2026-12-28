@@ -29,8 +29,7 @@ type
 implementation
 
 uses
-  System.SysUtils, EValidacaoNegocioUnit, GuidServiceUnit,
-  ValidationEntityOutputUnit;
+  System.SysUtils, GuidServiceUnit, ValidationEntityOutputUnit;
 
 const
   // Autorização da gravação pertence ao salvar do evento; o apresentador do item não autoriza.
@@ -120,10 +119,8 @@ begin
       FColecao.Add(Item);
     Result := True;
   except
-    on E: EValidacaoNegocio do
-      FView.ShowError(E.Message);
     on E: Exception do
-      FView.ShowError('Não foi possível salvar o item.');
+      ResolverErro(E, FView, 'Não foi possível salvar o item.');
   end;
 end;
 

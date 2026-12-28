@@ -1246,6 +1246,13 @@ inherited FrmCadNFSe: TFrmCadNFSe
       Caption = 'M'#243'dulo NFSe antigo - [NF0108]'
       OnClick = ModuloNFSeAntigo1Click
     end
+    object sepAtualizarDadosFiscais: TMenuItem
+      Caption = '-'
+    end
+    object AtualizarDadosFiscais1: TMenuItem
+      Caption = 'Atualizar dados fiscais'
+      OnClick = AtualizarDadosFiscais1Click
+    end
   end
   object ImageList1: TImageList
     Left = 8
