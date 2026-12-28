@@ -85,15 +85,10 @@ uses
   SalvarOperacaoFiscalIsUseCaseUnit, ObterOperacaoFiscalIsPorIdUseCaseUnit,
   RemoverOperacaoFiscalIsUseCaseUnit, ListarGruposFiscaisIsUseCaseUnit,
   ObterClassificacaoTributariaIsUseCaseUnit,
-  IRegimesSimplesRepositoryUnit, RegimesSimplesRepositoryUnit,
-  IDataAtualProviderUnit, DataAtualProviderUnit,
   AtividadeSimplesServiceUnit, IAtividadeSimplesRepositoryUnit,
   AtividadeSimplesRepositoryUnit, IClassificacaoTributariaSimplesRepositoryUnit,
   ClassificacaoTributariaSimplesRepositoryUnit,
-  ObterRegimeSimplesPorIdUseCaseUnit, ListarRegimesSimplesUseCaseUnit,
-  AvaliarSalvarRegimeSimplesUseCaseUnit, SalvarRegimeSimplesUseCaseUnit,
-  ExcluirRegimeSimplesUseCaseUnit, ResolverRegimeSimplesUseCaseUnit,
-  RegimesSimplesNacionalQueryDefinition,
+  RegimesSimplesNacionalComposition,
   AliquotasSimplesNacionalComposition;
 
 procedure RegisterNextFeatures(const AContainer: TContainer);
@@ -241,17 +236,8 @@ begin
 
   TEventosDFeComposition.Registrar(AContainer);
 
-  // Regimes do Simples Nacional: repositorio e relogio compartilhados; os casos de uso sao transientes e o
-  // apresentador mantem a instancia pela interface ate a tela ser liberada.
-  AContainer.RegisterType<IRegimesSimplesRepository, RegimesSimplesRepository>.AsSingleton;
-  AContainer.RegisterType<IDataAtualProvider, DataAtualProvider>.AsSingleton;
-  AContainer.RegisterType<IObterRegimeSimplesPorIdUseCase, ObterRegimeSimplesPorIdUseCase>.AsTransient;
-  AContainer.RegisterType<IListarRegimesSimplesUseCase, ListarRegimesSimplesUseCase>.AsTransient;
-  AContainer.RegisterType<IAvaliarSalvarRegimeSimplesUseCase, AvaliarSalvarRegimeSimplesUseCase>.AsTransient;
-  AContainer.RegisterType<ISalvarRegimeSimplesUseCase, SalvarRegimeSimplesUseCase>.AsTransient;
-  AContainer.RegisterType<IExcluirRegimeSimplesUseCase, ExcluirRegimeSimplesUseCase>.AsTransient;
-  // O contrato A usa o repositorio de regimes e o de empresas, ambos registrados acima; sem estado, e transiente.
-  AContainer.RegisterType<IResolverRegimeSimplesUseCase, ResolverRegimeSimplesUseCase>.AsTransient;
+  // Regimes do Simples Nacional: repositorio, relogio, casos de uso e definicao da consulta.
+  TRegimesSimplesNacionalComposition.Registrar(AContainer);
 
   // Catalogo de atividades do Simples Nacional: repositorios sem estado usam a conexao do Setup; o servico transiente
   // segue a mesma conexao e o repositorio de classificacao do motor.
@@ -261,10 +247,6 @@ begin
     ClassificacaoTributariaSimplesRepository>
     .InjectConstructor([TypeInfo(IDataBaseConnection)]).AsSingleton;
   AContainer.RegisterType<IAtividadeSimplesService, AtividadeSimplesService>.AsTransient;
-
-  // A definicao e transiente: cada tela recebe a propria instancia com o leitor da consulta; o container nao a compartilha.
-  AContainer.RegisterType<INextDatasetDefinition<TRegimeSimplesSelecionado>,
-    TRegimesSimplesNacionalQueryDefinition>.AsTransient;
 
   // Aliquotas efetivas do Simples Nacional: repositorio, casos de uso e definicao da consulta.
   TAliquotasSimplesNacionalComposition.Registrar(AContainer);
