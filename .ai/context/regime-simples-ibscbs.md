@@ -112,7 +112,17 @@ O teste de conformidade com a tabela é `Test_ResolverTributosRtcItemTabelaNt.pa
 - A NF-e (`hw.nfe.classes.dx.pas`) e a NFC-e (`uDLL_ClassesNFC.pas`) usam
   `GerargIBSCBSEgTribSN := fggPelasRegrasNT`, modo em que o ACBr decide os grupos pela tabela da
   NT. O ERP repete essa regra em `acbr_regras_ibscbs`.
-- Exceção da NF-e (`acbr_usar_somenteg_ibscbs`): para CRT 1 sem `RegimeIbsCbsNFeNFCe`, a devolução, a
-  nota de crédito com `tpNFCredito` 03 ou 06 e a nota de débito com `tpNFDebito` 09 usam
-  `fggSomentegIBSCBS`, porque o grupo espelha o item da nota de origem (NT 2026.005, seção 2.4).
+- **Devolução e retorno por recusa**: a tabela "Como Preencher" vale para o fornecimento (seção
+  2.3). Na devolução, na nota de crédito com `tpNFCredito` 03 ou 06 e na nota de débito com
+  `tpNFDebito` 09, o grupo IBSCBS do item espelha o item da nota de origem (seção 2.4). O gTribSN
+  fica dentro desse grupo: só vai se o item de origem o tiver, qualquer que seja o CRT do emitente.
+  É a leitura do ERP para o texto da NT; não há orientação oficial específica (dezembro de 2026).
+- Exceção da NF-e (`acbr_usar_somenteg_ibscbs`): nessas notas, a DLL usa `fggSomentegIBSCBS` para
+  CRT 1 e 2 sem `RegimeIbsCbsNFeNFCe` e para CRT 3 com valor 2 ou 3, se todos os itens que geram
+  gIBSCBS o tiverem. No CRT 2 e no CRT 3, um item com gTribSN mantém os dois grupos na nota.
   As colunas são `TPNFCREDITO` e `TPNFDEBITO` de `NOTAFISCAL` (`scripts/versoes/027.sql`).
+- O ACBr escolhe os grupos por nota, não por item. Na prática, emitentes e destinatários fazem uma
+  devolução por nota de compra. Se a devolução de várias compras precisar de tratamento, ele fica no
+  Editor da NF, não na DLL, que só transmite.
+- A NF-e transmite o XML já assinado e gravado, por `WebServices.Envia`. O `Enviar` do ACBr gera o
+  XML de novo com a configuração global e perde a exceção acima.

@@ -2244,16 +2244,29 @@ begin
               (ANFe.Ide.tpNFCredito in [tcRetorno, tcRetornoRecusaParcial])) or
              ((ANFe.Ide.finNFe = fnDebito) and
               (ANFe.Ide.tpNFDebito = tdRetornoRecusaParcial))) and
-            (ANFe.Emit.CRT = crtSimplesNacional) and
-            (ANFe.Emit.tpRegimeIBSCBS = trNenhum);
+            (((ANFe.Emit.CRT in [crtSimplesNacional, crtSimplesExcessoReceita]) and
+              (ANFe.Emit.tpRegimeIBSCBS = trNenhum)) or
+             ((ANFe.Emit.CRT = crtRegimeNormal) and
+              (ANFe.Emit.tpRegimeIBSCBS in [trNormalPendenteCRT1SemRegimeRegular,
+                                             trNormalPendenteCRT2SemRegimeRegular])));
   if not Result then
     Exit;
 
   // Na devolução e no retorno por recusa, o grupo IBSCBS espelha o item da nota de
   // origem (NT 2026.005, seção 2.4): vai só gIBSCBS, se todos os itens que o geram
-  // o tiverem no contexto.
+  // o tiverem no contexto. No CRT 2 e no CRT 3 com opção pendente, o gTribSN copiado
+  // da origem mantém os dois grupos.
   ATemItemIBSCBS := False;
   for Adet in AAnf.prod do
+  begin
+    if (ANFe.Emit.CRT <> crtSimplesNacional) and
+       Assigned(Adet.TributoRtc) and Assigned(Adet.TributoRtc.IbsCbs) and
+       Assigned(Adet.TributoRtc.IbsCbs.TribSN) then
+    begin
+      Result := False;
+      Exit;
+    end;
+
     if Assigned(Adet.TributoRtc) and Assigned(Adet.TributoRtc.IbsCbs) and
        (Adet.TributoRtc.IbsCbs.CClasstrib <> '') and
        MatchText(Adet.TributoRtc.IbsCbs.Cst, ['000', '200', '510', '515', '550', '830']) then
@@ -2265,6 +2278,7 @@ begin
         Exit;
       end;
     end;
+  end;
   Result := ATemItemIBSCBS;
 end;
 
@@ -5235,7 +5249,9 @@ begin
         begin
           try
 
-            ArespAcbr := Fnfe.Enviar(Alote, False, conf.lote_sinc_1nfe and (Fnfe.NotasFiscais.Count = 1));
+            // Fnfe.Enviar geraria e assinaria de novo, sem o fggSomentegIBSCBS de cada nota;
+            // aqui segue o mesmo XML validado e salvo em acbr_gerar_assinar_validar.
+            ArespAcbr := Fnfe.WebServices.Envia(Alote, conf.lote_sinc_1nfe and (Fnfe.NotasFiscais.Count = 1));
 
           except on E: Exception do
             begin
@@ -6480,7 +6496,9 @@ begin
 
   Fnfe.OnGerarLog := NFeGerarLog;
   try try
-    Fnfe.Enviar(Nota.lote_nfe.ToString(), False, True);
+    // Transmite o XML já assinado e salvo, sem gerar de novo como faria o Fnfe.Enviar.
+    Fnfe.NotasFiscais.Validar;
+    Fnfe.WebServices.Envia(Nota.lote_nfe.ToString(), True);
   except
     on E: Exception do
     begin
