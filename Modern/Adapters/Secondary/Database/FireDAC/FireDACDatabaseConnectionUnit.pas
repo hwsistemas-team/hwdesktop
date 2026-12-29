@@ -261,12 +261,15 @@ begin
     else
       qParam := Query.Params[I];
 
-    case Params[I].ParamType of
-      ptInteger:
-        qParam.AsInteger := Params[I].AsInteger;
-      ptInt64:
-        qParam.AsLargeInt := Params[I].AsInt64;
-      ptCurrency:
+    // Preserva o DataType definido no Prepare usando Value para evitar [FB]-338.
+    if qParam.DataType = ftUnknown then
+    begin
+      case Params[I].ParamType of
+        ptInteger:
+          qParam.AsInteger := Params[I].AsInteger;
+        ptInt64:
+          qParam.AsLargeInt := Params[I].AsInt64;
+        ptCurrency:
         case qParam.DataType of
           ftFMTBcd:
             qParam.AsFMTBCD := CurrencyToBcd(Params[I].AsCurrency);
@@ -275,22 +278,62 @@ begin
         else
           qParam.AsCurrency := Params[I].AsCurrency;
         end;
-      ptDouble:
-        qParam.AsFloat := Params[I].AsDouble;
-      ptString:
-        qParam.AsString := Params[I].AsString;
-      ptMemo:
-        qParam.AsMemo := Params[I].AsString;
-      ptMemoUTF8:
-        qParam.AsMemo := AnsiToUtf8(Params[I].AsString);
-      ptDate:
-        qParam.AsDateTime := Params[I].AsDateTime;
-      ptDateTime:
-        qParam.AsDateTime := Params[I].AsDateTime;
-      ptBcd:
-        qParam.AsFMTBCD := Params[I].AsBcd;
-      else
-        qParam.Clear();
+        ptDouble:
+          qParam.AsFloat := Params[I].AsDouble;
+        ptString:
+          qParam.AsString := Params[I].AsString;
+        ptMemo:
+          qParam.AsMemo := Params[I].AsString;
+        ptMemoUTF8:
+          qParam.AsMemo := AnsiToUtf8(Params[I].AsString);
+        ptDate, ptDateTime:
+          qParam.AsDateTime := Params[I].AsDateTime;
+        ptBcd:
+          qParam.AsFMTBCD := Params[I].AsBcd;
+        else
+          qParam.Clear();
+      end;
+    end
+    else
+    begin
+      case Params[I].ParamType of
+        ptInteger:
+          qParam.Value := Params[I].AsInteger;
+        ptInt64:
+          qParam.Value := Params[I].AsInt64;
+        ptCurrency:
+          case qParam.DataType of
+            ftFMTBcd:
+              qParam.AsFMTBCD := CurrencyToBcd(Params[I].AsCurrency);
+            ftBCD:
+              qParam.AsBCD := Params[I].AsCurrency;
+          else
+            qParam.Value := Params[I].AsCurrency;
+          end;
+        ptDouble:
+          qParam.Value := Params[I].AsDouble;
+        ptString:
+          qParam.Value := Params[I].AsString;
+        ptMemo:
+          if qParam.DataType = ftMemo then
+            qParam.AsMemo := Params[I].AsString
+          else
+            qParam.Value := Params[I].AsString;
+        ptMemoUTF8:
+          if qParam.DataType = ftMemo then
+            qParam.AsMemo := AnsiToUtf8(Params[I].AsString)
+          else
+            qParam.Value := AnsiToUtf8(Params[I].AsString);
+        ptDate, ptDateTime:
+          qParam.Value := Params[I].AsDateTime;
+        ptBcd:
+          if qParam.DataType = ftFMTBcd then
+            qParam.AsFMTBCD := Params[I].AsBcd
+          else
+            qParam.Value := VarFMTBcdCreate(Params[I].AsBcd);
+        else
+          qParam.Clear();
+      end;
     end;
   end;
 end;
