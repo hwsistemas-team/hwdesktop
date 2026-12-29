@@ -47,6 +47,21 @@ A NF-e e a NFC-e decidem os grupos só por CRT e `RegimeIbsCbsNFeNFCe`
 CRT 3 sem `RegimeIbsCbsNFeNFCe` é Regime Normal (`ssdRegimeNormal`); CRT 4 não leva os grupos.
 O teste de conformidade com a tabela é `Test_ResolverTributosRtcItemTabelaNt.pas`.
 
+## Existência do tributo e tipo de regra
+
+- São duas decisões separadas. O regime e o marco fiscal dizem se o tributo existe no documento
+  (`ResolverRegimeDocumentoUseCase`, `LevaRtc`). O tipo de regra do item (Automática, Manual ou
+  Nenhuma) só diz como calcular um tributo que existe.
+- O item da NF-e sem registro não informa tipo de regra (`CreateSemTipoRegra`). O
+  `ResolverTributosRtcItemUseCase` confere a existência e só então aplica o padrão do
+  `TipoRegraInclusaoService`: emissão própria é Automática, exceto a devolução fora da inclusão;
+  terceiro é Automática só na inclusão com operação interna. Veículo e despesa não têm regra própria.
+- O registro em Nenhuma de terceiro ou de devolução própria é preservado antes dessas decisões,
+  inclusive o que tem só Imposto Seletivo.
+- **Documento de terceiro** usa o CRT e o `RegimeIbsCbsNFeNFCe` do cabeçalho da nota e nunca bloqueia
+  por regime. Antes de 2026 e no CRT 4 o tributo não existe. No CRT 1 ou 2 sem regime regular (valor
+  1), só existe a partir do marco da reforma. Nota sem CRT é tratada como Regime Normal.
+
 ## Marcos e linha de regime
 
 - O marco do Simples é a chave `CHAVE_NFE_NT2026005_SN` (`MarcoFiscalConstantsUnit.pas`), com

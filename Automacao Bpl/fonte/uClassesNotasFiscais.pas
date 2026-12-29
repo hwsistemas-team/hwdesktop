@@ -536,6 +536,7 @@ type
     function validarValorPedidoCorrespondente: Boolean;
     function validarGradeInformadaSaida(): Boolean;
     function validarEmissaaoPropriaNFe(AValidarRtc: Boolean = True): Boolean;
+    function validarIbsCbsNFeTerceiro: Boolean;
     function validarDevolucaoGruposRtc: ValidacaoOutput;
     function atualizaValorTotalPedVenda(pTipo: string; pNPed: Integer; const pArgs: array of C_OperacaoPedVenda): Boolean;
 
@@ -748,6 +749,7 @@ type
     function somaTotaisNF(forceGetData: Boolean = False): boolean;
     function NotaFiscalTemXmlImportado: Boolean;
     function AtualizarRegimeSimplesDocumento(AMostrarMensagem: Boolean): Boolean;
+    function ExisteTributoRtc: Boolean;
     function gerarFaturas(condicaoDaNotaFiscal: boolean): boolean;
     function removerFaturas: boolean;
     // Gera valores, datas, etc. Em FFatura
@@ -16197,6 +16199,9 @@ begin
    if not validarEmissaaoPropriaNFe(not vNotaAutorizada) then
      Exit;
 
+   if not validarIbsCbsNFeTerceiro then
+     Exit;
+
     if (dataSet.FieldByName('natureza_nf').AsString = 'S') and
       (dataSet.FieldByName('dest_cmun').AsString = '9999999') then
       if not _validaDadosExportacao then
@@ -31552,6 +31557,25 @@ begin
     AMostrarMensagem);
 end;
 
+function TNFCab.ExisteTributoRtc: Boolean;
+var
+  resultado: ResultadoRegimeDocumento;
+  tipoRegimeGravado: TipoRegimeIbsCbsSimples;
+begin
+  if dataSet.FieldByName('TPREGIMEIBSCBS').IsNull then
+    tipoRegimeGravado := trisNaoInformado
+  else
+    tipoRegimeGravado := TipoRegimeIbsCbsSimplesDeCodigo(fint('tpregimeibscbs'));
+
+  resultado := Container.GetInstance().ErpFeaturesFactory
+    .CreateResolverRegimeDocumentoUseCase().Executar(fint('cod_empresa'),
+      StrToIntDef(fstr('crt'), 0), fdate('data_contabil'),
+      AmbienteExecucao.DeProducao(fequals('nfe_tpamb', 1)),
+      fequals('emissao_propria', 'S'), tipoRegimeGravado, False);
+
+  Result := resultado.LevaRtc;
+end;
+
 function TNFCab.somaTotaisNF(forceGetData: Boolean): boolean;
 var
   AValorPISCOFINS: Currency;
@@ -34993,6 +35017,77 @@ begin
     itensAudit.Free;
     queryCons.Close();
   end;
+end;
+
+function TNFCab.validarIbsCbsNFeTerceiro: Boolean;
+const
+  MAX_ITENS_MENSAGEM = 10;
+var
+  contexto: TributoDFeContextEtd;
+  itens, mensagem: string;
+  qtdSemTributo: Integer;
+  semTributo: Boolean;
+begin
+  Result := True;
+
+  // Complemento nao leva o tributo e a devolucao espelha a nota de origem, que pode nao ter.
+  if fequals('emissao_propria', 'S') or (not fequals('modelo_nf', '55')) or
+    fstrin('tipo_emissao', ['2', '4']) then
+    Exit;
+
+  if not ExisteTributoRtc then
+    Exit;
+
+  itens := '';
+  qtdSemTributo := 0;
+
+  vItem.prepare_loop();
+  try
+    while not vItem.dataSet.Eof do
+    begin
+      semTributo := vItem.fempty('dfe_trib_id');
+      if not semTributo then
+      begin
+        contexto := vItem.FTributos.GetItem(vItem.fstr('dfe_trib_id'));
+        try
+          semTributo := (contexto = nil) or (contexto.IbsCbs = nil);
+        finally
+          contexto.Free();
+        end;
+      end;
+
+      if semTributo then
+      begin
+        Inc(qtdSemTributo);
+        if qtdSemTributo <= MAX_ITENS_MENSAGEM then
+          itens := itens + Format('%d - %s',
+            [vItem.fint('nitem'), vItem.fstr('descricao_item')]) + sLineBreak;
+      end;
+
+      vItem.dataSet.Next();
+    end;
+  finally
+    vItem.prepare_loop_done();
+  end;
+
+  if qtdSemTributo = 0 then
+    Exit;
+
+  if qtdSemTributo > MAX_ITENS_MENSAGEM then
+    itens := itens + Format('... e mais %d item(ns)',
+      [qtdSemTributo - MAX_ITENS_MENSAGEM]) + sLineBreak;
+
+  mensagem := 'Nota fiscal de terceiro com itens sem IBS/CBS:' + _DLB + itens + _LB +
+    'Pelo regime do fornecedor e pela data da nota, o IBS/CBS já se aplica.' + _LB +
+    'Confira a operação interna e os dados de IBS/CBS dos itens.';
+  if fempty('crt') then
+    mensagem := mensagem + _DLB +
+      'O CRT do fornecedor não foi informado e a nota foi tratada como Regime Normal.';
+
+  ShowAtencao(mensagem);
+
+  Result := vDadosIni.PesqPros('NF0263', 'CONFIRMAR',
+    'NUM NF ' + fstr('num_nf'), 'NOTAFISCAL', fstr('cod_nf'), buscas, True, True);
 end;
 
 function TNFCab.validarValorPedidoCorrespondente: Boolean;

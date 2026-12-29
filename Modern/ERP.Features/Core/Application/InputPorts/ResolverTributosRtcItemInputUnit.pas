@@ -77,6 +77,8 @@ type
     FQuantidade: CurrencyNullable;
     FUnidade: string;
     FTipoRegra: TipoRegraTributoDFeEnum;
+    FTipoRegraInformado: Boolean;
+    FEmInclusao: Boolean;
     FRegraFiscalId: StringNullable;
     FCAtivSN: StringNullable;
     FIndDoacao: Boolean;
@@ -91,6 +93,13 @@ type
       const ARegraFiscalId, ACAtivSN: StringNullable; AIndDoacao: Boolean;
       const AContextoId: string;
       ATributoPreservado: TributoDFeContextEtd): ResolverTributosRtcItemDadosInput; static;
+    // Item sem IBS/CBS gravado: o tipo padrao so e definido depois de confirmada a existencia do tributo.
+    class function CreateSemTipoRegra(ANumero: Integer; const ANcmOuNbs: string;
+      const AGrupoFiscalId: string;
+      const ABaseCalculo: BaseCalculoIbsCbsModel;
+      const AQuantidade: CurrencyNullable; const AUnidade: string;
+      AEmInclusao: Boolean; const AContextoId: string;
+      ATributoPreservado: TributoDFeContextEtd): ResolverTributosRtcItemDadosInput; static;
     property Numero: Integer read FNumero;
     property NcmOuNbs: string read FNcmOuNbs;
     property GrupoFiscalId: string read FGrupoFiscalId;
@@ -98,6 +107,8 @@ type
     property Quantidade: CurrencyNullable read FQuantidade;
     property Unidade: string read FUnidade;
     property TipoRegra: TipoRegraTributoDFeEnum read FTipoRegra;
+    property TipoRegraInformado: Boolean read FTipoRegraInformado;
+    property EmInclusao: Boolean read FEmInclusao;
     property RegraFiscalId: StringNullable read FRegraFiscalId;
     property CAtivSN: StringNullable read FCAtivSN;
     property IndDoacao: Boolean read FIndDoacao;
@@ -164,11 +175,28 @@ begin
   Result.FQuantidade := AQuantidade;
   Result.FUnidade := AUnidade;
   Result.FTipoRegra := ATipoRegra;
+  Result.FTipoRegraInformado := True;
+  Result.FEmInclusao := False;
   Result.FRegraFiscalId := ARegraFiscalId;
   Result.FCAtivSN := ACAtivSN;
   Result.FIndDoacao := AIndDoacao;
   Result.FContextoId := AContextoId;
   Result.FTributoPreservado := ATributoPreservado;
+end;
+
+class function ResolverTributosRtcItemDadosInput.CreateSemTipoRegra(ANumero: Integer;
+  const ANcmOuNbs, AGrupoFiscalId: string;
+  const ABaseCalculo: BaseCalculoIbsCbsModel;
+  const AQuantidade: CurrencyNullable; const AUnidade: string;
+  AEmInclusao: Boolean; const AContextoId: string;
+  ATributoPreservado: TributoDFeContextEtd): ResolverTributosRtcItemDadosInput;
+begin
+  Result := ResolverTributosRtcItemDadosInput.Create(ANumero, ANcmOuNbs,
+    AGrupoFiscalId, ABaseCalculo, AQuantidade, AUnidade, tctNenhuma,
+    StringNullable.NullInstance, StringNullable.NullInstance, False,
+    AContextoId, ATributoPreservado);
+  Result.FTipoRegraInformado := False;
+  Result.FEmInclusao := AEmInclusao;
 end;
 
 class function ResolverTributosRtcItemInput.Create(

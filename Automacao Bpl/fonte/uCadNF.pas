@@ -14343,16 +14343,10 @@ procedure TfrmCadNF.SetupDocumentoFrameIbsCbs(AFrame: TFrameIbsCbs; AEmInclusao:
 var
   campoOperacao: TField;
   operacaoItem: string;
-  veiculo: Boolean;
-  despesa: Boolean;
 begin
   // No editor de produto o calculo le o vrDadosItem; nos de veiculo e despesa ele so e carregado do dataset depois.
   if AFrame = FrameIbsCbs1 then
-  begin
-    operacaoItem := CadNf.vItem.vrDadosItem.op_interna_id;
-    veiculo := CadNf.vItem.vrDadosItem.tipo_item = 'V';
-    despesa := CadNf.vItem.vrDadosItem.tipo_item = 'D';
-  end
+    operacaoItem := CadNf.vItem.vrDadosItem.op_interna_id
   else
   begin
     campoOperacao := CadNf.vItem.dataSet.FindField('op_interna_id');
@@ -14360,17 +14354,14 @@ begin
       operacaoItem := ''
     else
       operacaoItem := campoOperacao.AsString;
-    veiculo := AFrame = FrameIbsCbsVeic1;
-    despesa := AFrame = FrameIbsCbsDesp1;
   end;
 
   AFrame.SetupDocumento(
+    CadNf.ExisteTributoRtc,
     CadNf.fequals('emissao_propria', 'S'),
     CadNf.fequals('tipo_emissao', '4'),
     AEmInclusao,
     (Trim(operacaoItem) <> '') or (Trim(CadNf.fstr('op_interna_id')) <> ''),
-    veiculo,
-    despesa,
     // A despesa de entrada também grava o gTribSN e o cAtivSN digitados pelo vrDadosItem.
     False
   );

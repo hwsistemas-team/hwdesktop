@@ -104,12 +104,11 @@ type
     FOperacaoTribSN: Boolean;
     FReadOnly: Boolean;
     FOriginal: TributoDFeIbsCbsEtd;
+    FSemTributo: Boolean;
     FEmissaoPropria: Boolean;
     FDevolucao: Boolean;
     FEmInclusao: Boolean;
     FTemOperacaoInterna: Boolean;
-    FVeiculo: Boolean;
-    FDespesa: Boolean;
     FSimplesSomenteLeitura: Boolean;
     FCalculoCallBack: TNotifyEvent;
 
@@ -118,6 +117,8 @@ type
     procedure VisualHandleRegraFiscal(AHandleFocus: Boolean);
     procedure VisualRegimeTributario();
 
+    // O calculo descartaria o que fosse digitado.
+    function DigitacaoDescartada(): Boolean;
     function GrupoSimplesEditavel(): Boolean;
     function AtividadeSimplesEditavel(): Boolean;
   public
@@ -125,8 +126,8 @@ type
     destructor Destroy; override;
 
     // Informa o documento e o item antes do Setup; decide o tipo do item sem registro e a habilitacao.
-    procedure SetupDocumento(AEmissaoPropria, ADevolucao, AEmInclusao,
-      ATemOperacaoInterna, AVeiculo, ADespesa, ASimplesSomenteLeitura: Boolean);
+    procedure SetupDocumento(AExisteTributo, AEmissaoPropria, ADevolucao,
+      AEmInclusao, ATemOperacaoInterna, ASimplesSomenteLeitura: Boolean);
 
     procedure Reset();
     procedure Setup(Input: TributoDFeIbsCbsEtd); overload;
@@ -206,17 +207,21 @@ begin
   inherited;
 end;
 
-procedure TFrameIbsCbs.SetupDocumento(AEmissaoPropria, ADevolucao,
-  AEmInclusao, ATemOperacaoInterna, AVeiculo, ADespesa,
-  ASimplesSomenteLeitura: Boolean);
+procedure TFrameIbsCbs.SetupDocumento(AExisteTributo, AEmissaoPropria,
+  ADevolucao, AEmInclusao, ATemOperacaoInterna, ASimplesSomenteLeitura: Boolean);
 begin
+  FSemTributo := not AExisteTributo;
   FEmissaoPropria := AEmissaoPropria;
   FDevolucao := ADevolucao;
   FEmInclusao := AEmInclusao;
   FTemOperacaoInterna := ATemOperacaoInterna;
-  FVeiculo := AVeiculo;
-  FDespesa := ADespesa;
   FSimplesSomenteLeitura := ASimplesSomenteLeitura;
+end;
+
+function TFrameIbsCbs.DigitacaoDescartada: Boolean;
+begin
+  Result := FEmissaoPropria and (not FDevolucao) and (FOriginal = nil) and
+    FSemTributo;
 end;
 
 function TFrameIbsCbs.GrupoSimplesEditavel: Boolean;
@@ -224,7 +229,7 @@ begin
   if FReadOnly or FSimplesSomenteLeitura then
     Result := False
   else if FTipoRegra = tctNenhuma then
-    Result := True
+    Result := not DigitacaoDescartada()
   else
     // Em Automatica/Manual so o terceiro informa o grupo, e somente com registro.
     Result := (not FEmissaoPropria) and (FOriginal <> nil);
@@ -425,8 +430,11 @@ begin
   if Input = nil then
   begin
     FTributoId := '';
-    FTipoRegra := TipoRegraInclusaoService.Padrao(FEmissaoPropria, FDevolucao,
-      FEmInclusao, FTemOperacaoInterna, FVeiculo, FDespesa);
+    if FSemTributo then
+      FTipoRegra := tctNenhuma
+    else
+      FTipoRegra := TipoRegraInclusaoService.Padrao(FEmissaoPropria, FDevolucao,
+        FEmInclusao, FTemOperacaoInterna);
     edCst.Text := '';
     edcClassTrib.Text := '';
     ckIndDoacao.State := cbGrayed;
@@ -555,9 +563,11 @@ begin
   RegraFiscalVazia1.Visible := FTipoRegra <> tctNenhuma;
   btCalc.Enabled := not FReadOnly and ( FTipoRegra <> tctNenhuma );
 
-  HabilitarRegimetributrio1.Enabled := FTipoRegra = tctNenhuma;
+  HabilitarRegimetributrio1.Enabled := (FTipoRegra = tctNenhuma) and
+    (not DigitacaoDescartada());
 
-  pnClassificacao.Enabled := FTipoRegra = tctNenhuma;
+  pnClassificacao.Enabled := (FTipoRegra = tctNenhuma) and
+    (not DigitacaoDescartada());
   if pnClassificacao.Enabled then
     pnClassificacao.ParentFont := True
   else
@@ -588,8 +598,16 @@ begin
 
     tctNenhuma:
       begin
-        lbRegraFiscal.Caption := '***Vazia***';
-        lbRegraFiscal.Font.Color := clRed;
+        if (FOriginal = nil) and FSemTributo then
+        begin
+          lbRegraFiscal.Caption := 'Sem IBS/CBS';
+          lbRegraFiscal.Font.Color := clGray;
+        end
+        else
+        begin
+          lbRegraFiscal.Caption := '***Vazia***';
+          lbRegraFiscal.Font.Color := clRed;
+        end;
 
         if AHandleFocus then                         
           if (UIUtils.SafeActiveControl(Self) = ComboBoxRegrasFiscaisFrame1.edRegrasFiscais) and edCst.CanFocus() then
@@ -641,7 +659,8 @@ begin
 
   regra := ComboBoxRegrasFiscaisFrame1.GetRegraFiscal();
   try
-    FrameGrupoIbsCbs1.Setup( regra, not FReadOnly and (FTipoRegra = tctNenhuma) );
+    FrameGrupoIbsCbs1.Setup( regra, not FReadOnly and (FTipoRegra = tctNenhuma)
+      and (not DigitacaoDescartada()) );
   finally
     regra.Free();
   end;

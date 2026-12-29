@@ -32,7 +32,7 @@ type
     procedure InicioDaTributacaoSnEDoCustoRtcDevemSeguirOMarco;
 
     [Test]
-    procedure AliquotasNominaisDe2027DevemTrocarACbsNoMarco;
+    procedure AliquotasNominaisDe2027DevemSerIguaisAntesEDepoisDoMarco;
 
     [Test]
     procedure ProvedorPorResolverDeveLerAsChavesDoIbsCbsEDoImpostoSeletivo;
@@ -110,7 +110,7 @@ begin
   Assert.AreEqual('2027-03-01', FormatDateTime('yyyy-mm-dd', InicioCustoRtcEntradas));
 end;
 
-procedure TTestVigenciaRtcMarcoFiscal.AliquotasNominaisDe2027DevemTrocarACbsNoMarco;
+procedure TTestVigenciaRtcMarcoFiscal.AliquotasNominaisDe2027DevemSerIguaisAntesEDepoisDoMarco;
 var
   Aliquotas: AliquotasNominaisInput;
 begin
@@ -120,12 +120,12 @@ begin
   Assert.IsFalse(Aliquotas.HasAnyValue);
 
   Aliquotas := AliquotasNominaisService.Obter(EncodeDate(2027, 1, 1));
-  Assert.AreEqual(Currency(0.90), Aliquotas.Cbs.Value);
+  Assert.AreEqual(Currency(10.40), Aliquotas.Cbs.Value);
   Assert.AreEqual(Currency(0.05), Aliquotas.IbsEstadual.Value);
   Assert.AreEqual(Currency(0.05), Aliquotas.IbsMunicipal.Value);
 
   Aliquotas := AliquotasNominaisService.Obter(EncodeDate(2027, 2, 28));
-  Assert.AreEqual(Currency(0.90), Aliquotas.Cbs.Value);
+  Assert.AreEqual(Currency(10.40), Aliquotas.Cbs.Value);
 
   Aliquotas := AliquotasNominaisService.Obter(EncodeDate(2027, 3, 1));
   Assert.AreEqual(Currency(10.40), Aliquotas.Cbs.Value);

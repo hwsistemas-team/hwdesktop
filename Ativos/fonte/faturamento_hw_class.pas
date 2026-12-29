@@ -697,7 +697,6 @@ uses
   ResolverTributosRtcItemInputUnit,
   ResolverTributosRtcItemResultUnit,
   ResolverTributosRtcItemUseCaseUnit,
-  TipoRegraInclusaoServiceUnit,
   InicioVigenciaRtcUnit,
   IDecisaoCortePisCofinsServiceUnit;
 
@@ -6681,9 +6680,7 @@ procedure THw_notafiscal_item_class.calculo_tributos_rtc_executar;
 var
   I: Integer;
   grupoFiscalId: string;
-  regraFiscalId: string;
-  tipoRegra: TipoRegraTributoDFeEnum;
-  cAtivSN: StringNullable;
+  temRegistro, registroEmNenhuma: Boolean;
   tributoPreservado: TributoDFeContextEtd;
   documento: ResolverTributosRtcDocumentoInput;
   item: ResolverTributosRtcItemDadosInput;
@@ -6704,24 +6701,9 @@ begin
   if Trim(dfe_trib_id) = '' then
     dfe_trib_id := NewGuid();
 
-  if (FtributosRTC <> nil) and (FtributosRTC.IbsCbs <> nil) then
-  begin
-    tipoRegra := FtributosRTC.IbsCbs.TipoRegra;
-    regraFiscalId := FtributosRTC.IbsCbs.RegraFiscalId.ToText('');
-    cAtivSN := FtributosRTC.IbsCbs.CAtivSN;
-  end
-  else
-  begin
-    tipoRegra := TipoRegraInclusaoService.Padrao(
-      FOwnerNF.emissao_propria = 'S',
-      StrToIntDef(FOwnerNF.tipo_emissao, 1) = 4,
-      EmInclusao,
-      Trim(StrDefault(op_interna_id, FOwnerNF.op_interna_id)) <> '',
-      tipo_item = 'V',
-      tipo_item = 'D');
-    regraFiscalId := '';
-    cAtivSN := StringNullable.NullInstance;
-  end;
+  temRegistro := (FtributosRTC <> nil) and (FtributosRTC.IbsCbs <> nil);
+  registroEmNenhuma := temRegistro and
+    (FtributosRTC.IbsCbs.TipoRegra = tctNenhuma);
 
   tributoPreservado := FtributosRTC;
 
@@ -6841,20 +6823,31 @@ begin
     EstadosService.MunicipioIbgeToUF(FOwnerNF.cmunfgibs),
     compraGov);
 
-  item := ResolverTributosRtcItemDadosInput.Create(
-    nitem,
-    IfThen(tipo_item = 'S', nbs, ncm),
-    grupoFiscalId,
-    baseCalculo,
-    CurrencyNullable.Create(quantidade),
-    referencia,
-    tipoRegra,
-    StringNullable.CreateOrNull(regraFiscalId),
-    cAtivSN,
-    (FtributosRTC <> nil) and (FtributosRTC.IbsCbs <> nil) and
+  if temRegistro then
+    item := ResolverTributosRtcItemDadosInput.Create(
+      nitem,
+      IfThen(tipo_item = 'S', nbs, ncm),
+      grupoFiscalId,
+      baseCalculo,
+      CurrencyNullable.Create(quantidade),
+      referencia,
+      FtributosRTC.IbsCbs.TipoRegra,
+      StringNullable.CreateOrNull(FtributosRTC.IbsCbs.RegraFiscalId.ToText('')),
+      FtributosRTC.IbsCbs.CAtivSN,
       FtributosRTC.IbsCbs.Inddoacao,
-    dfe_trib_id,
-    tributoPreservado);
+      dfe_trib_id,
+      tributoPreservado)
+  else
+    item := ResolverTributosRtcItemDadosInput.CreateSemTipoRegra(
+      nitem,
+      IfThen(tipo_item = 'S', nbs, ncm),
+      grupoFiscalId,
+      baseCalculo,
+      CurrencyNullable.Create(quantidade),
+      referencia,
+      EmInclusao,
+      dfe_trib_id,
+      tributoPreservado);
 
   input := ResolverTributosRtcItemInput.Create(documento,
     StrDefault(op_interna_id, FOwnerNF.op_interna_id), item);
@@ -6893,7 +6886,7 @@ begin
             High(resultado.Validacoes.Validacoes) do
             FOwnerNF.erros.New(resultado.Validacoes.Validacoes[I].Detalhe);
               // a mensagem passou a ser traduzida no caso de uso do calculo e no servico diretamente
-          if tipoRegra <> tctNenhuma then
+          if not registroEmNenhuma then
           begin
             FOwnerNF.FTributos.Delete(dfe_trib_id);
             FreeAndNil(FtributosRTC);

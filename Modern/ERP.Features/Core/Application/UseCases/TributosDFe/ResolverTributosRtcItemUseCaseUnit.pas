@@ -80,6 +80,7 @@ uses
   TributoDFeGrupoIbsCbsEtdUnit,
   TributoDFeOrigemEnumUnit,
   TipoRegraTributoDFeEnumUnit,
+  TipoRegraInclusaoServiceUnit,
   RegraFiscalIbsCbsEtdUnit,
   ResolverRegraFiscalIbsCbsTypesUnit,
   LinhaAliquotasSimplesModelUnit,
@@ -318,6 +319,7 @@ function ResolverTributosRtcItemUseCase.Executar(
   const AInput: ResolverTributosRtcItemInput): ResolverTributosRtcItemResult;
 var
   RegimeDoc: ResultadoRegimeDocumento;
+  TipoRegra: TipoRegraTributoDFeEnum;
   ResultadoRegra: ResolverRegraFiscalIbsCbsResult;
   Regra, RegraTribRegular: RegraFiscalIbsCbsEtd;
   RegraDoResultado: Boolean;
@@ -351,29 +353,25 @@ begin
     (AInput.Documento.TipoEmissaoOcorrencia.Valor = tecPropria);
   NFe := AInput.Documento.Modelo = 55;
   TemRegistro := TemRegistroPreservado(AInput.Item.TributoPreservado);
+  TipoRegra := AInput.Item.TipoRegra;
 
   // O registro em Nenhuma de terceiro e o copiado na devolucao propria valem em
-  // qualquer finalidade, CRT e data. Na NF-e e no terceiro, Nenhuma sem registro nao leva RTC.
-  if AInput.Item.TipoRegra = tctNenhuma then
+  // qualquer finalidade, CRT e data. O item so com IS tambem sai aqui, sem calcular
+  // o IBS/CBS; rever quando o Imposto Seletivo for implementado.
+  if TemRegistro and (TipoRegra = tctNenhuma) and ((not EmissaoPropria) or
+    (NFe and (AInput.Documento.TipoEmissaoDocumento = terDevolucao))) then
   begin
-    if TemRegistro and ((not EmissaoPropria) or (NFe and
-      (AInput.Documento.TipoEmissaoDocumento = terDevolucao))) then
-    begin
-      Result := ResolverTributosRtcItemResult.Create(rtrTributos,
-        ValidacaoOutput.Create, AInput.Item.TributoPreservado.Clone, ssdSemRtc);
-      Exit;
-    end;
-
-    if (NFe or (not EmissaoPropria)) and (not TemRegistro) then
-      Exit;
+    Result := ResolverTributosRtcItemResult.Create(rtrTributos,
+      ValidacaoOutput.Create, AInput.Item.TributoPreservado.Clone, ssdSemRtc);
+    Exit;
   end;
 
   if AInput.Documento.TipoEmissaoDocumento = terComplemento then
     Exit;
 
-  // Emissao propria segue o fluxo normal dos motores tambem na entrada; o
-  // tipo de regra fiscal do item (DFE_TRIB_IBSCBS.TIPO_REGRA_FISCAL) e que
-  // determina se o calculo executa.
+  // Emissao propria segue o fluxo normal dos motores tambem na entrada. O regime e
+  // o marco fiscal determinam se o tributo existe; o tipo de regra fiscal do item
+  // (DFE_TRIB_IBSCBS.TIPO_REGRA_FISCAL) determina so como ele e calculado.
   RegimeSimplesAplicavel := EmissaoPropria;
 
   RegimeDoc := FResolverRegimeDocumento.Executar(
@@ -395,8 +393,20 @@ begin
     Exit;
   end;
 
-  if AInput.Item.TipoRegra = tctNenhuma then
+  if not AInput.Item.TipoRegraInformado then
+    TipoRegra := TipoRegraInclusaoService.Padrao(EmissaoPropria,
+      AInput.Documento.TipoEmissaoDocumento = terDevolucao,
+      AInput.Item.EmInclusao, Trim(AInput.OperacaoInternaId) <> '');
+
+  if TipoRegra = tctNenhuma then
   begin
+    if (NFe or (not EmissaoPropria)) and (not TemRegistro) then
+    begin
+      Result := ResolverTributosRtcItemResult.Create(rtrSemRtc,
+        ValidacaoOutput.Create, nil, RegimeDoc.Situacao);
+      Exit;
+    end;
+
     // Na NF-e própria o conteúdo digitado em Nenhuma também passa pelo validador.
     if NFe and EmissaoPropria and
       (AInput.Documento.TipoEmissaoDocumento <> terDevolucao) and
@@ -422,7 +432,7 @@ begin
 
   Validacoes := ValidacaoOutput.Create;
 
-  if (not EmissaoPropria) and (AInput.Item.TipoRegra = tctAutomatica) and
+  if (not EmissaoPropria) and (TipoRegra = tctAutomatica) and
     (Trim(AInput.OperacaoInternaId) = '') then
   begin
     Validacoes.Add('Regra fiscal do IBS e CBS não encontrada.');
@@ -442,7 +452,7 @@ begin
 
   try
     // 1: Encontrando a regra fiscal
-    if AInput.Item.TipoRegra = tctAutomatica then
+    if TipoRegra = tctAutomatica then
     begin
       ResultadoRegra := FResolverRegraFiscal.Executar(
         ResolverRegraFiscalIbsCbsInput.Create(
@@ -476,7 +486,7 @@ begin
       OperacaoDescricao := ResultadoRegra.OperacaoFiscalDescricao;
       OperacaoInicioVigencia := ResultadoRegra.OperacaoFiscalInicioVigencia;
     end
-    else if AInput.Item.TipoRegra = tctManual then
+    else if TipoRegra = tctManual then
     begin
       if AInput.Item.RegraFiscalId.IsNullOrWhiteSpace then
       begin
@@ -601,7 +611,7 @@ begin
       TributoDFeContextInput.Create(
         AInput.Item.ContextoId,
         StringNullable.Create(Regra.Id),
-        AInput.Item.TipoRegra,
+        TipoRegra,
         AInput.Item.IndDoacao,
         AInput.Documento.Origem),
       Roc.Objetos[0]);
@@ -622,7 +632,7 @@ begin
     begin
       if CAtivSN.IsNullOrWhiteSpace then
       begin
-        if NFe and (AInput.Item.TipoRegra = tctManual) then
+        if NFe and (TipoRegra = tctManual) then
           Validacoes.Add('Informe a atividade do Simples Nacional (cAtivSN) ' +
             'do item.')
         else if OperacaoDescricao <> '' then

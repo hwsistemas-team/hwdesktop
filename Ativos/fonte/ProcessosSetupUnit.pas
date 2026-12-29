@@ -332,6 +332,9 @@ begin
     Add('NF0262', 5,   'RESOLVER PENDENCIA SEFAZ AUTOMATICAMENTE');
   end;
 
+  if VersaoBancoMenor(2.04) then
+    Add('NF0263', 5, 'CONFIRMAR NF TERCEIRO SEM IBS CBS');
+
 end;
 
 end.

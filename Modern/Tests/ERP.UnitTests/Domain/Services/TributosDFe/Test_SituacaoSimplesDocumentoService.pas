@@ -67,6 +67,8 @@ type
     [Test]
     procedure DeveFormatarTerceiroDoSimplesPeloCabecalho;
     [Test]
+    procedure DeveRetornarSemRtcParaTerceiroDoSimplesAteOMarcoDaReforma;
+    [Test]
     procedure DeveFormatarTerceiroDoRegimeNormalPeloCabecalho;
     [Test]
     procedure DeveFormatarTerceiroComCrtForaDaTabelaSemValidar;
@@ -444,18 +446,37 @@ end;
 
 procedure TTestSituacaoSimplesDocumentoService.DeveFormatarTerceiroDoSimplesPeloCabecalho;
 var
-  Ano: Integer;
   Data: TDate;
 begin
-  for Ano := 2026 to 2027 do
-  begin
-    Data := EncodeDate(Ano, 6, 1);
-    ConferirTerceiro(1, trisNaoInformado, Data, ssdSnPleno);
-    ConferirTerceiro(1, trisSnRegimeRegular, Data, ssdSnRegimeRegular);
-    ConferirTerceiro(1, trisPendenteCrt1, Data, ssdSnPleno);
-    ConferirTerceiro(2, trisNaoInformado, Data, ssdSnSublimite);
-    ConferirTerceiro(2, trisSnRegimeRegular, Data, ssdSnRegimeRegular);
-    ConferirTerceiro(2, trisPendenteCrt1, Data, ssdSnSublimite);
+  Data := EncodeDate(2027, 6, 1);
+  ConferirTerceiro(1, trisNaoInformado, Data, ssdSnPleno);
+  ConferirTerceiro(1, trisSnRegimeRegular, Data, ssdSnRegimeRegular);
+  ConferirTerceiro(1, trisPendenteCrt1, Data, ssdSnPleno);
+  ConferirTerceiro(2, trisNaoInformado, Data, ssdSnSublimite);
+  ConferirTerceiro(2, trisSnRegimeRegular, Data, ssdSnRegimeRegular);
+  ConferirTerceiro(2, trisPendenteCrt1, Data, ssdSnSublimite);
+end;
+
+procedure TTestSituacaoSimplesDocumentoService.DeveRetornarSemRtcParaTerceiroDoSimplesAteOMarcoDaReforma;
+var
+  Crt: Integer;
+  Vespera: TDate;
+begin
+  InicioVigenciaRtc.Registrar(
+    TFakeInicioVigenciaRtcProvider.Create(EncodeDate(2027, 3, 1)));
+  try
+    Vespera := EncodeDate(2027, 2, 28);
+    for Crt := 1 to 2 do
+    begin
+      ConferirTerceiro(Crt, trisNaoInformado, EncodeDate(2026, 6, 1), ssdSemRtc);
+      ConferirTerceiro(Crt, trisNaoInformado, Vespera, ssdSemRtc);
+      ConferirTerceiro(Crt, trisSnRegimeRegular, Vespera, ssdSnRegimeRegular);
+    end;
+    ConferirTerceiro(1, trisNaoInformado, EncodeDate(2027, 3, 1), ssdSnPleno);
+    ConferirTerceiro(2, trisNaoInformado, EncodeDate(2027, 3, 1), ssdSnSublimite);
+    ConferirTerceiro(3, trisNaoInformado, Vespera, ssdRegimeNormal);
+  finally
+    InicioVigenciaRtc.Registrar(nil);
   end;
 end;
 

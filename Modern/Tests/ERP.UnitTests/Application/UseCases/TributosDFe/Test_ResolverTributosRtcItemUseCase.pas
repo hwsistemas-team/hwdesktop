@@ -188,6 +188,11 @@ type
     function ItemComRegistro(ATipoRegra: TipoRegraTributoDFeEnum;
       APreservado: TributoDFeContextEtd): ResolverTributosRtcItemDadosInput;
     function ItemManual(const ACAtivSN: string): ResolverTributosRtcItemDadosInput;
+    function ItemSemTipoRegra(AEmInclusao: Boolean;
+      APreservado: TributoDFeContextEtd = nil): ResolverTributosRtcItemDadosInput;
+    procedure ConferirItemSemTipoRegra(const ADocumento: ResolverTributosRtcDocumentoInput;
+      const AOperacaoInternaId: string; AEmInclusao: Boolean;
+      ASituacao: SituacaoSimplesDocumento; ACalcula: Boolean);
     function ExecutarItem(const ADocumento: ResolverTributosRtcDocumentoInput;
       const AOperacaoInternaId: string;
       const AItem: ResolverTributosRtcItemDadosInput): ResolverTributosRtcItemResult;
@@ -333,7 +338,19 @@ type
     [Test]
     procedure DeveManterTribSNECAtivSNPreservadosDeTerceiro;
     [Test]
-    procedure DeveCalcularTerceiroCrt1Em2026ComFormatoDaLinha;
+    procedure DeveRetornarSemRtcParaTerceiroCrt1Em2026;
+    [Test]
+    procedure ItemSemTipoDeTerceiroDeveCalcularSoNaInclusaoComOperacao;
+    [Test]
+    procedure ItemSemTipoDeTerceiroSemCrtNaoDeveBloquearSemOperacao;
+    [Test]
+    procedure ItemSemTipoDeTerceiroNaoDeveCalcularQuandoTributoNaoExiste;
+    [Test]
+    procedure ItemSemTipoDeEmissaoPropriaDeveSeguirAExistenciaDoTributo;
+    [Test]
+    procedure ItemSemTipoEmDevolucaoPropriaDeveCalcularSoNaInclusao;
+    [Test]
+    procedure ItemSemTipoDeTerceiroDevePreservarContextoSoIS;
     [Test]
     procedure DeveBloquearPropriaQuandoFaltarGrupoDaLinha;
     [Test]
@@ -714,6 +731,46 @@ begin
     Item.BaseCalculo, CurrencyNullable.Create(1), 'UN', tctManual,
     StringNullable.Create('REGRA-1'), StringNullable.CreateOrNull(ACAtivSN),
     False, 'CTX-1', nil);
+end;
+
+function TTestResolverTributosRtcItemUseCase.ItemSemTipoRegra(AEmInclusao: Boolean;
+  APreservado: TributoDFeContextEtd): ResolverTributosRtcItemDadosInput;
+begin
+  Result := ResolverTributosRtcItemDadosInput.CreateSemTipoRegra(1, '00000001', '',
+    Item.BaseCalculo, CurrencyNullable.Create(1), 'UN', AEmInclusao, 'CTX-1',
+    APreservado);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.ConferirItemSemTipoRegra(
+  const ADocumento: ResolverTributosRtcDocumentoInput;
+  const AOperacaoInternaId: string; AEmInclusao: Boolean;
+  ASituacao: SituacaoSimplesDocumento; ACalcula: Boolean);
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  FCalcula.Chamadas := 0;
+  FCalcula.Resultado.Free;
+  FCalcula.Resultado := CriarRoc(0, 100, 50);
+
+  R := ExecutarItem(ADocumento, AOperacaoInternaId, ItemSemTipoRegra(AEmInclusao));
+  try
+    Assert.IsTrue(R.Validacoes.IsValid);
+    Assert.AreEqual(Ord(ASituacao), Ord(R.SituacaoSimples));
+    if ACalcula then
+    begin
+      Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+      Assert.AreEqual(1, FCalcula.Chamadas);
+      Assert.AreEqual(Ord(tctAutomatica), Ord(R.Tributos.IbsCbs.TipoRegra));
+    end
+    else
+    begin
+      Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
+      Assert.IsNull(R.Tributos);
+      Assert.AreEqual(0, FCalcula.Chamadas);
+    end;
+  finally
+    R.Tributos.Free;
+  end;
 end;
 
 function TTestResolverTributosRtcItemUseCase.ExecutarItem(
@@ -2129,20 +2186,89 @@ begin
   end;
 end;
 
-procedure TTestResolverTributosRtcItemUseCase.DeveCalcularTerceiroCrt1Em2026ComFormatoDaLinha;
+procedure TTestResolverTributosRtcItemUseCase.DeveRetornarSemRtcParaTerceiroCrt1Em2026;
 var
   R: ResolverTributosRtcItemResult;
 begin
   R := ExecutarItem(DocumentoTerceiro(1, trisNaoInformado,
       EncodeDate(2026, 6, 1)), 'OPINT-1', Item);
   try
-    Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
-    Assert.AreEqual(Ord(ssdSnPleno), Ord(R.SituacaoSimples));
-    Assert.IsNull(R.Tributos.IbsCbs.GIbsCbs);
-    Assert.AreEqual(1, FCalcula.Chamadas);
-    Assert.AreEqual(0, FSN.Chamadas);
+    Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
+    Assert.IsNull(R.Tributos);
+    Assert.AreEqual(0, FCalcula.Chamadas);
   finally
     R.Tributos.Free;
+  end;
+end;
+
+// Item sem tipo de regra: a existencia do tributo e resolvida antes do tipo padrao
+
+procedure TTestResolverTributosRtcItemUseCase.ItemSemTipoDeTerceiroDeveCalcularSoNaInclusaoComOperacao;
+var
+  Doc: ResolverTributosRtcDocumentoInput;
+begin
+  Doc := DocumentoTerceiro(3, trisNaoInformado, EncodeDate(2026, 6, 1));
+  ConferirItemSemTipoRegra(Doc, 'OPINT-1', True, ssdRegimeNormal, True);
+  ConferirItemSemTipoRegra(Doc, '', True, ssdRegimeNormal, False);
+  ConferirItemSemTipoRegra(Doc, 'OPINT-1', False, ssdRegimeNormal, False);
+  ConferirItemSemTipoRegra(Doc, '', False, ssdRegimeNormal, False);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.ItemSemTipoDeTerceiroSemCrtNaoDeveBloquearSemOperacao;
+begin
+  ConferirItemSemTipoRegra(DocumentoTerceiro(0, trisNaoInformado,
+    EncodeDate(2026, 6, 1)), '', True, ssdRegimeNormal, False);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.ItemSemTipoDeTerceiroNaoDeveCalcularQuandoTributoNaoExiste;
+begin
+  ConferirItemSemTipoRegra(DocumentoTerceiro(1, trisNaoInformado,
+    EncodeDate(2026, 6, 1)), 'OPINT-1', True, ssdSemRtc, False);
+  ConferirItemSemTipoRegra(DocumentoTerceiro(4, trisNaoInformado,
+    EncodeDate(2027, 2, 15)), 'OPINT-1', True, ssdSemRtc, False);
+  ConferirItemSemTipoRegra(DocumentoTerceiro(3, trisNaoInformado,
+    EncodeDate(2025, 12, 31)), 'OPINT-1', True, ssdSemRtc, False);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.ItemSemTipoDeEmissaoPropriaDeveSeguirAExistenciaDoTributo;
+begin
+  ConferirItemSemTipoRegra(Documento(3, trisNaoInformado, EncodeDate(2026, 6, 1)),
+    'OPINT-1', False, ssdRegimeNormal, True);
+  ConferirItemSemTipoRegra(Documento(1, trisNaoInformado, EncodeDate(2026, 6, 1)),
+    'OPINT-1', True, ssdSemRtc, False);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.ItemSemTipoEmDevolucaoPropriaDeveCalcularSoNaInclusao;
+var
+  Doc: ResolverTributosRtcDocumentoInput;
+begin
+  Doc := Documento(3, trisNaoInformado, EncodeDate(2026, 6, 1), False, terDevolucao);
+  ConferirItemSemTipoRegra(Doc, 'OPINT-1', True, ssdRegimeNormal, True);
+  ConferirItemSemTipoRegra(Doc, 'OPINT-1', False, ssdRegimeNormal, False);
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.ItemSemTipoDeTerceiroDevePreservarContextoSoIS;
+var
+  R: ResolverTributosRtcItemResult;
+  Anterior: TributoDFeContextEtd;
+begin
+  Anterior := TributoDFeContextEtd.Create('CTX-ANT', tdfoNotaFiscal,
+    TributoDFeImpostoSeletivoEtd.Create('IS-ANT', '000', '000001',
+      DoubleNullable.Create(100), DoubleNullable.Create(1),
+      DoubleNullable.NullInstance, '', DoubleNullable.NullInstance,
+      DoubleNullable.Create(1)), nil);
+  try
+    R := ExecutarItem(DocumentoTerceiro(1, trisNaoInformado,
+        EncodeDate(2026, 6, 1)), 'OPINT-1', ItemSemTipoRegra(False, Anterior));
+    try
+      Assert.AreEqual(Ord(rtrTributos), Ord(R.Situacao));
+      Assert.IsTrue(R.Tributos.IsEqualTo(Anterior));
+      Assert.AreEqual(0, FCalcula.Chamadas);
+    finally
+      R.Tributos.Free;
+    end;
+  finally
+    Anterior.Free;
   end;
 end;
 

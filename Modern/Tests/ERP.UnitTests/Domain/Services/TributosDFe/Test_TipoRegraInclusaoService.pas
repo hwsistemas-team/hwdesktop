@@ -23,25 +23,15 @@ type
     procedure DeveSerNenhumaNaInclusaoDeTerceiroSemOperacao;
     [Test]
     procedure DeveSerNenhumaNoTerceiroSemInclusao;
-    [Test]
-    procedure DeveSerAutomaticaNoVeiculoDeTerceiro;
-    [Test]
-    procedure NaoDeveMudarVeiculoDeEmissaoPropria;
-    [Test]
-    procedure DeveSerAutomaticaNaDespesaDeTerceiro;
-    [Test]
-    procedure NaoDeveMudarDespesaDeEmissaoPropria;
   end;
 
 implementation
 
 procedure Conferir(AEmissaoPropria, ADevolucao, AEmInclusao,
-  ATemOperacaoInterna: Boolean; AEsperado: TipoRegraTributoDFeEnum;
-  AVeiculo: Boolean = False; ADespesa: Boolean = False);
+  ATemOperacaoInterna: Boolean; AEsperado: TipoRegraTributoDFeEnum);
 begin
   Assert.AreEqual(Ord(AEsperado), Ord(TipoRegraInclusaoService.Padrao(
-    AEmissaoPropria, ADevolucao, AEmInclusao, ATemOperacaoInterna, AVeiculo,
-    ADespesa)));
+    AEmissaoPropria, ADevolucao, AEmInclusao, ATemOperacaoInterna)));
 end;
 
 procedure TTestTipoRegraInclusaoService.DeveSerAutomaticaNaEmissaoPropria;
@@ -76,34 +66,6 @@ procedure TTestTipoRegraInclusaoService.DeveSerNenhumaNoTerceiroSemInclusao;
 begin
   Conferir(False, False, False, True, tctNenhuma);
   Conferir(False, True, False, True, tctNenhuma);
-end;
-
-procedure TTestTipoRegraInclusaoService.DeveSerAutomaticaNoVeiculoDeTerceiro;
-begin
-  Conferir(False, False, False, True, tctAutomatica, True);
-  Conferir(False, False, False, False, tctAutomatica, True);
-  Conferir(False, False, True, False, tctAutomatica, True);
-  Conferir(False, True, False, True, tctAutomatica, True);
-end;
-
-procedure TTestTipoRegraInclusaoService.NaoDeveMudarVeiculoDeEmissaoPropria;
-begin
-  Conferir(True, False, False, True, tctAutomatica, True);
-  Conferir(True, True, False, True, tctNenhuma, True);
-end;
-
-procedure TTestTipoRegraInclusaoService.DeveSerAutomaticaNaDespesaDeTerceiro;
-begin
-  Conferir(False, False, False, True, tctAutomatica, False, True);
-  Conferir(False, False, False, False, tctAutomatica, False, True);
-  Conferir(False, False, True, False, tctAutomatica, False, True);
-  Conferir(False, True, False, True, tctAutomatica, False, True);
-end;
-
-procedure TTestTipoRegraInclusaoService.NaoDeveMudarDespesaDeEmissaoPropria;
-begin
-  Conferir(True, False, False, True, tctAutomatica, False, True);
-  Conferir(True, True, False, True, tctNenhuma, False, True);
 end;
 
 initialization

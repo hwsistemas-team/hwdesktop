@@ -90,6 +90,14 @@ begin
   end;
 end;
 
+function TerceiroSemRtc(ACrt: Integer; ATp: TipoRegimeIbsCbsSimples;
+  ADataDocumento: TDate): Boolean;
+begin
+  Result := (ADataDocumento < InicioRtcRegimeNormal) or (ACrt = 4) or
+    (((ACrt = 1) or (ACrt = 2)) and (ATp <> trisSnRegimeRegular) and
+      (ADataDocumento < InicioTributacaoSnRtc));
+end;
+
 { SituacaoSimplesDocumentoService }
 
 class function SituacaoSimplesDocumentoService.Determinar(ACrt: Integer;
@@ -105,7 +113,7 @@ begin
   if not ARegimeSimplesAplicavel then
   begin
     // Emissao de terceiros: o cabecalho pertence ao emitente da nota.
-    if (ADataDocumento < InicioRtcRegimeNormal) or (ACrt = 4) then
+    if TerceiroSemRtc(ACrt, ATpRegistro, ADataDocumento) then
       Result := ResultadoSemRtc
     else
       Result := ResultadoComRtc(SituacaoDoEmitente(ACrt, ATpRegistro));

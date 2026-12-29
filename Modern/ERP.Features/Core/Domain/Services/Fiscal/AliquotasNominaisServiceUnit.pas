@@ -34,7 +34,7 @@ begin
     Exit;
   end;
 
-  // Até o início do IBS/CBS (Marco Fiscal) a CBS mantém a alíquota de teste de 2026; o IBS segue a NT 2025.002.
+  // A receita federal publicou nota fixando aliquota de CBS em 10.40.
   if InicioVigenciaRtc.AntesDoInicioIbsCbs(AData) then
     AliquotaCbs := ALIQUOTA_CBS_TESTE
   else
