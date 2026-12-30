@@ -184,6 +184,17 @@ begin
     AdicionarLote([
       Add('CFSN012', 'REMOVER FIM VIGENCIA REGIME SIMPLES', 10, True)
     ]);
+
+  if VersaoAtualMenor(11) then
+    AdicionarLote([
+      Add('ALIQ001', 'Consultar Alíquotas Nominais IBS/CBS', 10),
+      Add('ALIQ002', 'Incluir Alíquota Nominal IBS/CBS', 10),
+      Add('ALIQ003', 'Alterar Alíquota Nominal IBS/CBS', 10),
+      Add('ALIQ004', 'Salvar Alíquota Nominal IBS/CBS', 10),
+      Add('ALIQ005', 'Excluir Alíquota Nominal IBS/CBS', 10, True),
+      Add('ALIQ006', 'Revisar Alíquota Nominal IBS/CBS', 10),
+      Add('ALIQ007', 'Sincronizar Alíquotas Nominais IBS/CBS', 10)
+    ]);
 end;
 
 end.

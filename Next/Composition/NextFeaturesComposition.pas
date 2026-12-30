@@ -28,7 +28,8 @@ uses
   ObterClassificacaoTributariaIsUseCaseUnit, AtividadeSimplesServiceUnit,
   IAtividadeSimplesRepositoryUnit, AtividadeSimplesRepositoryUnit,
   IClassificacaoTributariaSimplesRepositoryUnit, ClassificacaoTributariaSimplesRepositoryUnit,
-  RegimesSimplesNacionalComposition, AliquotasSimplesNacionalComposition;
+  RegimesSimplesNacionalComposition, AliquotasSimplesNacionalComposition,
+  AliquotasNominaisComposition;
 
 procedure RegisterNextFeatures(const AContainer: TContainer);
 begin
@@ -89,6 +90,7 @@ begin
   TRegrasFiscaisRtcComposition.Registrar(AContainer);
   TOperacoesFiscaisRtcComposition.Registrar(AContainer);
   TMarcosFiscaisComposition.Registrar(AContainer);
+  TAliquotasNominaisComposition.Registrar(AContainer);
   TEventosDFeComposition.Registrar(AContainer);
   TRegimesSimplesNacionalComposition.Registrar(AContainer);
   TAliquotasSimplesNacionalComposition.Registrar(AContainer);

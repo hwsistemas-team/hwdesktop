@@ -471,6 +471,7 @@ type
     RTC_OperacoesFiscaisdoIBSeCBS1: TMenuItem; 
     RTC_RegimesSimples1: TMenuItem;
     RTC_AliquotasSimples1: TMenuItem;
+    RTC_AliquotasNominaisIbsCbs1: TMenuItem;
     NFSeDPS1: TMenuItem;
     GruposResumoFinanceiro: TMenuItem;
     RTC_CentraldeInformacoesFiscais1: TMenuItem;
@@ -533,6 +534,7 @@ type
     procedure RTC_GruposFiscais1Click(Sender: TObject);
     procedure RTC_RegimesSimples1Click(Sender: TObject);
     procedure RTC_AliquotasSimples1Click(Sender: TObject);
+    procedure RTC_AliquotasNominaisIbsCbs1Click(Sender: TObject);
     procedure cbMensagensCategories0Items0Click(Sender: TObject);
     procedure PedidoCompraClienteNFe1Click(Sender: TObject);
     procedure timerAvisoFechTimer(Sender: TObject);
@@ -857,7 +859,8 @@ type
     procedure SetupModernShutdown();
     procedure ShutDownApp();
     procedure ExecutarSincronizacaoMarcosFiscais(const AModo: string);
-    procedure RegistrarErroSincronizacao(const AMensagem: string);
+    procedure ExecutarSincronizacaoAliquotasNominais(const AModo: string);
+    procedure RegistrarErroSincronizacao(const APrefixo, AMensagem: string);
   private
     { Private declarations }
 	 vNotificarBackupBD, vNotificarBackupBD_Fixa: Boolean;
@@ -6269,6 +6272,7 @@ begin
     timerProcessamentos.Enabled := False;
 
     ExecutarSincronizacaoMarcosFiscais('programado');
+    ExecutarSincronizacaoAliquotasNominais('programado');
 
     if vProcessamentos = nil then
     begin
@@ -8595,6 +8599,15 @@ begin
   OpenNextView(Self, 'simples.nacional.aliquotas', Options);
 end;
 
+procedure TfrmPrincipalS.RTC_AliquotasNominaisIbsCbs1Click(Sender: TObject);
+var
+  Options: THwNextOpenOptions;
+begin
+  Options := NextQueryOptions();
+  Options.DisplayTitle := 'Alíquotas Nominais do IBS e CBS';
+  OpenNextView(Self, 'aliquotas.nominais.ibscbs', Options);
+end;
+
 procedure TfrmPrincipalS.RTC_RegrasFiscaisdoIBSeCBS1Click(Sender: TObject);
 var
   Options: THwNextOpenOptions;
@@ -8679,17 +8692,35 @@ begin
       .ParamAsString('modo', AModo)
       .Execute;
     if not Resposta.Success then
-      RegistrarErroSincronizacao(string(Resposta.Error));
+      RegistrarErroSincronizacao('marco fiscal', string(Resposta.Error));
   except
     on E: Exception do
-      RegistrarErroSincronizacao(E.Message);
+      RegistrarErroSincronizacao('marco fiscal', E.Message);
   end;
 end;
 
-procedure TfrmPrincipalS.RegistrarErroSincronizacao(const AMensagem: string);
+procedure TfrmPrincipalS.ExecutarSincronizacaoAliquotasNominais(
+  const AModo: string);
+var
+  Resposta: INextCallResponse;
 begin
   try
-    vDadosIni.registraErro('marco fiscal: ' + AMensagem);
+    Resposta := ExecuteNextCall('aliquota.nominal.sincronizar', 1)
+      .ParamAsString('modo', AModo)
+      .Execute;
+    if not Resposta.Success then
+      RegistrarErroSincronizacao('aliquota nominal', string(Resposta.Error));
+  except
+    on E: Exception do
+      RegistrarErroSincronizacao('aliquota nominal', E.Message);
+  end;
+end;
+
+procedure TfrmPrincipalS.RegistrarErroSincronizacao(
+  const APrefixo, AMensagem: string);
+begin
+  try
+    vDadosIni.registraErro(APrefixo + ': ' + AMensagem);
   except
     // Falha ao gravar o log nao pode interromper o timer.
   end;

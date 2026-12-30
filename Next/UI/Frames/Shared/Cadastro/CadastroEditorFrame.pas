@@ -126,6 +126,7 @@ end;
 
 procedure TfrmCadastroEditor.ShowValidation(const AValidacao: ValidationEntityOutput);
 begin
+  fraValidacao.Align := alClient;
   fraValidacao.ExibirValidacao(AValidacao);
 end;
 
