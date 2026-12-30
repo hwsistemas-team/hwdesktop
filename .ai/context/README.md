@@ -10,6 +10,12 @@ indica quando consultar a página.
 - Emissão de NF-e e NFC-e por emitente do Simples Nacional na reforma tributária: quais grupos
   do IBS e da CBS gerar (NT 2026.005), cadastro do regime do Simples e limites com a NFS-e e o
   ACBr. [Regime do Simples no IBS/CBS](regime-simples-ibscbs.md)
+- Custo das mercadorias das entradas de compra com IBS, CBS e IS a partir de 2027, importação
+  própria e as decisões que delimitam o cálculo. [Custo das entradas com RTC](custo-entradas-rtc.md)
+- Papel da operação interna, sentido (`OP_INTERNAS.SENTIDO`), modelo de configurações por assunto
+  (custo e crédito de IBS/CBS em `OP_INTERNAS_CUSTO`), como a NF-e, a NFC-e e a NFS-e obtêm a
+  operação, operações padrão, vínculos com empresas e tipos de venda, cadastro no Next e limites com
+  as regras fiscais e o CFOP. [Operação interna](operacao-interna.md)
 
 ## Referências técnicas por módulo
 

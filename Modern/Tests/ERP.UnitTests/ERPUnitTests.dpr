@@ -220,9 +220,14 @@ uses
   Test_BaseSqlLoggerBcd in 'Core\Infrastructure\Logging\Test_BaseSqlLoggerBcd.pas',
   Test_EntityValidatorBcd in 'Core\Infrastructure\Services\Test_EntityValidatorBcd.pas',
   TipoOperacaoInternaPadraoEnumUnit in '..\..\ERP.Features\Core\Domain\Types\TipoOperacaoInternaPadraoEnumUnit.pas',
+  OperacaoInternaTypesUnit in '..\..\ERP.Features\Core\Domain\Types\OperacaoInternaTypesUnit.pas',
+  OperacaoInternaValidacaoFactoryUnit in '..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\OperacaoInternaValidacaoFactoryUnit.pas',
+  SalvarOperacaoInternaUseCaseUnit in '..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\SalvarOperacaoInternaUseCaseUnit.pas',
+  RemoverOperacaoInternaUseCaseUnit in '..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\RemoverOperacaoInternaUseCaseUnit.pas',
   DefinirOperacaoInternaPadraoUseCaseUnit in '..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\DefinirOperacaoInternaPadraoUseCaseUnit.pas',
   ObterUsosOperacaoInternaPadraoUseCaseUnit in '..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\ObterUsosOperacaoInternaPadraoUseCaseUnit.pas',
-  Test_OperacaoInternaPadraoUseCases in 'Application\UseCases\Test_OperacaoInternaPadraoUseCases.pas';
+  Test_OperacaoInternaPadraoUseCases in 'Application\UseCases\Test_OperacaoInternaPadraoUseCases.pas',
+  Test_SalvarOperacaoInternaUseCase in 'Application\UseCases\Test_SalvarOperacaoInternaUseCase.pas';
 
 { Keep this comment to prevent the IDE from removing the conditional below when adding a unit. }
 {$IFNDEF USE_TESTINSIGHT}

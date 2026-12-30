@@ -6,10 +6,10 @@ uses
   StatusRegistroEnumUnit,
   TipoComunsUnit,
   EntityBaseUnit,
+  OperacaoInternaTypesUnit,
   Contnrs;
 
 type
-
   OperacaoInternaEtd = class(EntityBase)
   private
     FId: string;
@@ -19,6 +19,9 @@ type
     FDataAlteracao: TDateTime;
     FAtivo: StatusRegistroEnum;
     FEmpressasId: TArrayInteger;
+    FSentido: SentidoOperacaoInterna;
+    FConfiguracaoCusto: ConfiguracaoCustoOperacaoInterna;
+    FConfiguracoesCarregadas: Boolean;
   public
     constructor Create(); overload;
     constructor Create(
@@ -28,9 +31,12 @@ type
       DataCadastro: TDateTime;
       DataAlteracao: TDateTime;
       Ativo: StatusRegistroEnum;
-      const EmpresasId: TArrayInteger
+      const EmpresasId: TArrayInteger;
+      Sentido: SentidoOperacaoInterna;
+      const ConfiguracaoCusto: ConfiguracaoCustoOperacaoInterna;
+      ConfiguracoesCarregadas: Boolean = True
     ); overload;
-                        
+
     function Clone(): EntityBase; override;
 
     property Id: string read FId;
@@ -40,6 +46,9 @@ type
     property DataAlteracao: TDateTime read FDataAlteracao;
     property Ativo: StatusRegistroEnum read FAtivo write FAtivo;
     property EmpresasId: TArrayInteger read FEmpressasId write FEmpressasId;
+    property Sentido: SentidoOperacaoInterna read FSentido write FSentido;
+    property ConfiguracaoCusto: ConfiguracaoCustoOperacaoInterna read FConfiguracaoCusto write FConfiguracaoCusto;
+    property ConfiguracoesCarregadas: Boolean read FConfiguracoesCarregadas;
   end;
 
   OperacoesInternasEtd = class(TObjectList);
@@ -52,12 +61,24 @@ constructor OperacaoInternaEtd.Create;
 begin
   FSeqId := 0;
   FAtivo := saAtivo;
+  FSentido := soiNaoInformado;
+  FConfiguracaoCusto := ConfiguracaoCustoOperacaoInterna.Vazia;
+  FConfiguracoesCarregadas := True;
 end;
 
 function OperacaoInternaEtd.Clone: EntityBase;
 begin
   Result := OperacaoInternaEtd.Create(
-    FId, FSeqId, FDescricao, FDataCadastro, DataAlteracao, FAtivo, FEmpressasId
+    FId,
+    FSeqId,
+    FDescricao,
+    FDataCadastro,
+    FDataAlteracao,
+    FAtivo,
+    Copy(FEmpressasId, 0, Length(FEmpressasId)),
+    FSentido,
+    FConfiguracaoCusto,
+    FConfiguracoesCarregadas
   );
 end;
 
@@ -68,7 +89,10 @@ constructor OperacaoInternaEtd.Create(
   DataCadastro: TDateTime;
   DataAlteracao: TDateTime;
   Ativo: StatusRegistroEnum;
-  const EmpresasId: TArrayInteger
+  const EmpresasId: TArrayInteger;
+  Sentido: SentidoOperacaoInterna;
+  const ConfiguracaoCusto: ConfiguracaoCustoOperacaoInterna;
+  ConfiguracoesCarregadas: Boolean
 );
 begin
   FId := Id;
@@ -77,7 +101,10 @@ begin
   FDataCadastro := DataCadastro;
   FDataAlteracao := DataAlteracao;
   FAtivo := Ativo;
-  FEmpressasId := EmpresasId;
+  FEmpressasId := Copy(EmpresasId, 0, Length(EmpresasId));
+  FSentido := Sentido;
+  FConfiguracaoCusto := ConfiguracaoCusto;
+  FConfiguracoesCarregadas := ConfiguracoesCarregadas;
 end;
 
 end.

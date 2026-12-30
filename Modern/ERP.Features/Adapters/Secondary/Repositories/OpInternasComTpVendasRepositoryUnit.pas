@@ -34,6 +34,7 @@ uses
   SysUtils,
   Math,
   OperacaoInternaEtdUnit,
+  OperacaoInternaTypesUnit,
   StatusRegistroEnumUnit,
   TipoVendaEtdUnit, ITransactionUnit, StringServiceUnit;
 
@@ -102,7 +103,10 @@ begin
       Q.FieldAsDateTime('OP_DATA_CADASTRO'),
       Q.FieldAsDateTime('OP_DATA_ALTERACAO'),
       StatusRegistroEnum( Q.FieldAsInteger('OP_ATIVO') ),
-      EVazio
+      EVazio,
+      soiNaoClassificada,
+      ConfiguracaoCustoOperacaoInterna.Vazia,
+      False
     ),
     TipoVendaEtd.Create(
       Q.FieldAsInteger('TV_COD_TIPO'),
