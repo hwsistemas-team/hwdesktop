@@ -1,6 +1,6 @@
 ---
 name: database-migration
-description: Create and maintain ERP database migration commands for the custom pkReestrutura migration system.
+description: Create and maintain ERP database migration commands for the custom pkReestrutura migration system, and keep the cloud synchronization SQLite schema (scripts/sync) up to date.
 ---
 
 # Database Migration
@@ -8,6 +8,8 @@ description: Create and maintain ERP database migration commands for the custom 
 ## Purpose
 
 Use this Skill when creating or modifying database migration commands for the ERP.
+Use it also for any task that changes the cloud synchronization SQLite database
+(`hwdesktop-sync`); see Cloud Sync Database (SQLite).
 
 The ERP does not use one migration file per feature or release.
 
@@ -31,6 +33,9 @@ procedure below.
 - Validate the demand SQL on a disposable database under the standing grant
   during authorized implementation. Follow the procedure below.
 - Other SQL execution uses its own authority and identified environment.
+- Files named `*.sqlite.sql` belong to the cloud database, never to
+  scripts/versoes/. Follow Cloud Sync Database (SQLite) for them. An
+  incorporation request for a demand includes them with its Firebird scripts.
 
 Preparation, disposable validation, production incorporation, and release
 application are distinct activities. The standing grant covers only the
@@ -327,6 +332,48 @@ plan identifies and justifies it explicitly. This range file remains a developme
 artifact. Incorporation into `scripts/versoes/`, version selection, manifest and
 CRC updates, build, and SQL execution remain outside the Workflow unless separately
 authorized.
+
+---
+
+## Cloud Sync Database (SQLite)
+
+The ERP downloads data from the `hwdesktop-sync` SQLite database, published through
+Datasette. It is not processed by `pkReestrutura`: version files, interpreter syntax
+and Firebird rules do not apply to it.
+
+- `scripts/sync/schema.sql` is the versioned structure of the cloud database. It
+  holds structure only: no `INSERT`, `UPDATE`, `DELETE` or any other data.
+- `scripts/sync/README.md` holds the conventions of a synchronized table, the steps
+  to implement a new synchronization and the publication procedure.
+
+### During implementation
+
+Prepare the change as
+`scripts/database/changes/<demand-id>/NNN-name.sqlite.sql`, following the README
+conventions. Leave `schema.sql` unchanged: it receives the change at incorporation.
+
+### At incorporation
+
+Apply this when incorporating the demand, or when the developer asks directly for a
+cloud database change.
+
+1. Apply the structure of each `*.sqlite.sql` script to `scripts/sync/schema.sql`,
+   so the file describes the resulting database. Add new tables and indexes with
+   `IF NOT EXISTS`. Fold `ALTER TABLE`, column changes and drops into the existing
+   definitions instead of appending them. Preserve encoding and line endings.
+2. Leave every data command out of `schema.sql`.
+3. Check that the updated file loads in an empty temporary database, for example
+   `sqlite3 :memory: ".read scripts/sync/schema.sql"`. This needs no further
+   approval. Report when `sqlite3` is not available.
+4. Update `scripts/sync/README.md` when the change adds or removes a table, or
+   changes a convention, the read contract or a publication step.
+5. Remove the source script once its structure is in `schema.sql`, in the same commit.
+   When it also carries data commands, they exist nowhere else: ask the developer
+   whether they were already applied to the cloud database and keep the file until
+   that is confirmed.
+
+Publication to Datasette is a developer step. Do not connect to, upload or change the
+cloud database. In the result, list what still has to be published.
 
 ---
 

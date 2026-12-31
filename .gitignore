@@ -88,6 +88,7 @@ Ativos/dpk/manifest_crc.txt
 # Permite em Scripts
 !/scripts/versoes/
 !/scripts/database/
+!/scripts/sync/
 
 # Permite em Utilitario
 !/Utilitario/HW.UTILS.DX
