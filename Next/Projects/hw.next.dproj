@@ -510,7 +510,9 @@
         <DCCReference Include="..\..\Modern\Core\Domain\Types\Shared\StringNullableUnit.pas"/>
         <DCCReference Include="..\..\Modern\Core\Infrastructure\Services\DateTimeServiceUnit.pas"/>
         <DCCReference Include="..\..\Modern\ERP.Features\Core\Domain\Types\TipoOperacaoInternaPadraoEnumUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Core\Domain\Types\OperacaoInternaTypesUnit.pas"/>
         <DCCReference Include="..\..\Modern\ERP.Features\Core\Application\UseCases\OperacoesInternas\ObterOperacaoInternaPorIdUseCaseUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Core\Application\UseCases\OperacoesInternas\OperacaoInternaValidacaoFactoryUnit.pas"/>
         <DCCReference Include="..\..\Modern\ERP.Features\Core\Application\UseCases\OperacoesInternas\SalvarOperacaoInternaUseCaseUnit.pas"/>
         <DCCReference Include="..\..\Modern\ERP.Features\Core\Application\UseCases\OperacoesInternas\RemoverOperacaoInternaUseCaseUnit.pas"/>
         <DCCReference Include="..\..\Modern\ERP.Features\Core\Application\UseCases\OperacoesInternas\DefinirOperacaoInternaPadraoUseCaseUnit.pas"/>

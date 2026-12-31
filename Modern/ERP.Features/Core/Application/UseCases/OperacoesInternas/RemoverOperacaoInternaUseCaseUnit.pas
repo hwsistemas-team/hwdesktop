@@ -41,18 +41,24 @@ end;
 procedure RemoverOperacaoInternaUseCase.Executar(const Id: string);
 var
   itemDb: OperacaoInternaEtd;
+  atualizado: OperacaoInternaEtd;
 begin
   itemDb := FOperacoesInternasRepo.GetById(Id);
+  try
+    if itemDb = nil then
+      raise EValidacaoNegocio.Create('Registro não encontrado');
 
-  if itemDb = nil then
-    raise EValidacaoNegocio.Create('Registro não encontrado');
+    if itemDb.Ativo = saLixeira then
+      raise EValidacaoNegocio.Create('Registro já se encontra na Lixeira');
 
-  if itemDb.Ativo = saLixeira then
-    raise EValidacaoNegocio.Create('Registro já se encontra na Lixeira');
+    itemDb.Ativo := saLixeira;
 
-  itemDb.Ativo := saLixeira;
-
-  FOperacoesInternasRepo.Put(itemDb);
+    atualizado := FOperacoesInternasRepo.Put(itemDb);
+    if atualizado <> itemDb then
+      atualizado.Free;
+  finally
+    itemDb.Free;
+  end;
 end;
 
 end.

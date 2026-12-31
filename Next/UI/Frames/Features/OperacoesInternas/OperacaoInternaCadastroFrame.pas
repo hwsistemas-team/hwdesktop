@@ -4,12 +4,15 @@ interface
 
 uses
   System.SysUtils, System.Classes,
-  Vcl.StdCtrls, CadastroEditorFrame, EditorCadastro,
+  Vcl.StdCtrls, Vcl.ComCtrls, CadastroEditorFrame, EditorCadastro,
   OperacoesInternasCadastroView, OperacoesInternasCadastroPresenter,
-  OperacaoInternaEtdUnit, ValidationPanelFrame, EmpresaChecklistFrame;
+  OperacaoInternaEtdUnit, OperacaoInternaTypesUnit, ValidationPanelFrame,
+  EmpresaChecklistFrame;
 
 type
   TfrmOperacaoInternaCadastroFrame = class(TfrmCadastroEditor, IOperacoesInternasCadastroView)
+    pcSecoes: TPageControl;
+    tsCadastro: TTabSheet;
     lblCodigo: TLabel;
     edSeqId: TEdit;
     lbOpPadrao: TLabel;
@@ -17,9 +20,25 @@ type
     edDescricao: TEdit;
     lblEmpresas: TLabel;
     fraEmpresas: TfrmEmpresaChecklistFrame;
+    tsConfiguracoes: TTabSheet;
+    lblSentido: TLabel;
+    cbSentido: TComboBox;
+    gbCreditoCusto: TGroupBox;
+    lblCreditoRegular: TLabel;
+    cbCreditoRegular: TComboBox;
+    lblCreditoMonofasico: TLabel;
+    cbCreditoMonofasico: TComboBox;
+    procedure cbSentidoChange(Sender: TObject);
   private
     FRascunho: OperacaoInternaEtd;
     function GetPresenter: TOperacoesInternasCadastroPresenter;
+    procedure CarregarOpcoesCombos;
+    procedure SelecionarSentido(ASentido: SentidoOperacaoInterna);
+    function ObterSentidoSelecionado: SentidoOperacaoInterna;
+    procedure SelecionarPermissaoCredito(ACombo: TComboBox;
+      AValor: PermissaoCreditoOperacaoInterna);
+    function ObterPermissaoCredito(ACombo: TComboBox): PermissaoCreditoOperacaoInterna;
+    procedure AtualizarVisibilidadeCredito;
     function AplicarCamposAoRascunho: Boolean;
     procedure LimparCampos;
     procedure LimparValidacao;
@@ -44,10 +63,28 @@ implementation
 uses
   OperacoesInternasView;
 
-constructor TfrmOperacaoInternaCadastroFrame.Create(AOwner: TComponent; const AHost: IEditorCadastroHost);
+const
+  OPCOES_SENTIDO: array[0..2] of SentidoOperacaoInterna = (
+    soiEntrada,
+    soiSaida,
+    soiNaoClassificada
+  );
+  OPCOES_PERMISSAO_CREDITO: array[0..2] of PermissaoCreditoOperacaoInterna = (
+    pcoNaoPermite,
+    pcoPermite,
+    pcoNecessitaAvaliacao
+  );
+
+constructor TfrmOperacaoInternaCadastroFrame.Create(AOwner: TComponent;
+  const AHost: IEditorCadastroHost);
 begin
   inherited Create(AOwner, AHost);
+  CarregarOpcoesCombos;
   fraValidacao.Bind(edDescricao);
+  fraValidacao.Bind('Sentido', cbSentido, '');
+  fraValidacao.Bind('CreditoRegular', cbCreditoRegular, '');
+  fraValidacao.Bind('CreditoMonofasico', cbCreditoMonofasico, '');
+  pcSecoes.ActivePage := tsCadastro;
 end;
 
 destructor TfrmOperacaoInternaCadastroFrame.Destroy;
@@ -56,7 +93,86 @@ begin
   inherited;
 end;
 
-procedure TfrmOperacaoInternaCadastroFrame.ConfigurarPresenter(APresenter: TOperacoesInternasCadastroPresenter);
+procedure TfrmOperacaoInternaCadastroFrame.CarregarOpcoesCombos;
+var
+  I: Integer;
+begin
+  cbSentido.Items.Clear;
+  for I := Low(OPCOES_SENTIDO) to High(OPCOES_SENTIDO) do
+    cbSentido.Items.Add(SentidoOperacaoInternaDescricao(OPCOES_SENTIDO[I]));
+
+  cbCreditoRegular.Items.Clear;
+  cbCreditoMonofasico.Items.Clear;
+  for I := Low(OPCOES_PERMISSAO_CREDITO) to High(OPCOES_PERMISSAO_CREDITO) do
+  begin
+    cbCreditoRegular.Items.Add(
+      PermissaoCreditoOperacaoInternaDescricao(OPCOES_PERMISSAO_CREDITO[I]));
+    cbCreditoMonofasico.Items.Add(
+      PermissaoCreditoOperacaoInternaDescricao(OPCOES_PERMISSAO_CREDITO[I]));
+  end;
+end;
+
+procedure TfrmOperacaoInternaCadastroFrame.SelecionarSentido(ASentido: SentidoOperacaoInterna);
+var
+  I: Integer;
+begin
+  for I := Low(OPCOES_SENTIDO) to High(OPCOES_SENTIDO) do
+    if OPCOES_SENTIDO[I] = ASentido then
+    begin
+      cbSentido.ItemIndex := I;
+      Exit;
+    end;
+
+  cbSentido.ItemIndex := -1;
+end;
+
+function TfrmOperacaoInternaCadastroFrame.ObterSentidoSelecionado: SentidoOperacaoInterna;
+begin
+  if (cbSentido.ItemIndex >= Low(OPCOES_SENTIDO)) and
+     (cbSentido.ItemIndex <= High(OPCOES_SENTIDO)) then
+    Result := OPCOES_SENTIDO[cbSentido.ItemIndex]
+  else
+    Result := soiNaoInformado;
+end;
+
+procedure TfrmOperacaoInternaCadastroFrame.SelecionarPermissaoCredito(ACombo: TComboBox;
+  AValor: PermissaoCreditoOperacaoInterna);
+var
+  I: Integer;
+begin
+  for I := Low(OPCOES_PERMISSAO_CREDITO) to High(OPCOES_PERMISSAO_CREDITO) do
+    if OPCOES_PERMISSAO_CREDITO[I] = AValor then
+    begin
+      ACombo.ItemIndex := I;
+      Exit;
+    end;
+
+  ACombo.ItemIndex := -1;
+end;
+
+function TfrmOperacaoInternaCadastroFrame.ObterPermissaoCredito(
+  ACombo: TComboBox): PermissaoCreditoOperacaoInterna;
+begin
+  if (ACombo.ItemIndex >= Low(OPCOES_PERMISSAO_CREDITO)) and
+     (ACombo.ItemIndex <= High(OPCOES_PERMISSAO_CREDITO)) then
+    Result := OPCOES_PERMISSAO_CREDITO[ACombo.ItemIndex]
+  else
+    raise Exception.Create('A permissão de crédito selecionada é inválida.');
+end;
+
+procedure TfrmOperacaoInternaCadastroFrame.AtualizarVisibilidadeCredito;
+begin
+  gbCreditoCusto.Visible :=
+    SentidoOperacaoInternaPermiteConfiguracaoCredito(ObterSentidoSelecionado);
+end;
+
+procedure TfrmOperacaoInternaCadastroFrame.cbSentidoChange(Sender: TObject);
+begin
+  AtualizarVisibilidadeCredito;
+end;
+
+procedure TfrmOperacaoInternaCadastroFrame.ConfigurarPresenter(
+  APresenter: TOperacoesInternasCadastroPresenter);
 begin
   if APresenter = nil then
     raise Exception.Create('O apresentador do cadastro de Operações Internas não foi informado.');
@@ -76,6 +192,11 @@ begin
   lbOpPadrao.Visible := False;
   edDescricao.Clear;
   fraEmpresas.Limpar;
+  cbSentido.ItemIndex := -1;
+  SelecionarPermissaoCredito(cbCreditoRegular, CREDITO_REGULAR_OP_INTERNA_PADRAO);
+  SelecionarPermissaoCredito(cbCreditoMonofasico, CREDITO_MONOFASICO_OP_INTERNA_PADRAO);
+  gbCreditoCusto.Visible := False;
+  pcSecoes.ActivePage := tsCadastro;
 end;
 
 function TfrmOperacaoInternaCadastroFrame.PrepararInclusao: Boolean;
@@ -93,24 +214,15 @@ begin
   Result := True;
 end;
 
-function TfrmOperacaoInternaCadastroFrame.PrepararAlteracao(const AOperacao: OperacaoInternaEtd): Boolean;
-var
-  Copia: OperacaoInternaEtd;
+function TfrmOperacaoInternaCadastroFrame.PrepararAlteracao(
+  const AOperacao: OperacaoInternaEtd): Boolean;
 begin
   Result := False;
   if AOperacao = nil then
     raise Exception.Create('A operação interna da alteração não foi informada.');
 
-  Copia := OperacaoInternaEtd(AOperacao.Clone());
-  try
-    Copia.EmpresasId := Copy(AOperacao.EmpresasId, 0, Length(AOperacao.EmpresasId));
-  except
-    Copia.Free;
-    raise;
-  end;
-
   FreeAndNil(FRascunho);
-  FRascunho := Copia;
+  FRascunho := OperacaoInternaEtd(AOperacao.Clone());
 
   LimparCampos;
   LimparValidacao;
@@ -124,6 +236,12 @@ begin
 
   edSeqId.Text := IntToStr(FRascunho.SeqId);
   edDescricao.Text := FRascunho.Descricao;
+  SelecionarSentido(FRascunho.Sentido);
+  SelecionarPermissaoCredito(cbCreditoRegular,
+    FRascunho.ConfiguracaoCusto.CreditoRegularEfetivo);
+  SelecionarPermissaoCredito(cbCreditoMonofasico,
+    FRascunho.ConfiguracaoCusto.CreditoMonofasicoEfetivo);
+  AtualizarVisibilidadeCredito;
   AtualizarIndicadorPadrao;
   Result := True;
 end;
@@ -170,6 +288,14 @@ begin
 
   FRascunho.Descricao := Trim(edDescricao.Text);
   FRascunho.EmpresasId := fraEmpresas.EmpresasSelecionadas;
+  FRascunho.Sentido := ObterSentidoSelecionado;
+  if SentidoOperacaoInternaPermiteConfiguracaoCredito(FRascunho.Sentido) then
+    FRascunho.ConfiguracaoCusto := ConfiguracaoCustoOperacaoInterna.Create(
+      PermissaoCreditoNullable.Create(ObterPermissaoCredito(cbCreditoRegular)),
+      PermissaoCreditoNullable.Create(ObterPermissaoCredito(cbCreditoMonofasico))
+    )
+  else
+    FRascunho.ConfiguracaoCusto := ConfiguracaoCustoOperacaoInterna.Vazia;
 end;
 
 function TfrmOperacaoInternaCadastroFrame.HasPendingChanges: Boolean;
@@ -183,6 +309,7 @@ begin
   if Result then
     Exit;
 
+  pcSecoes.ActivePage := tsCadastro;
   if edDescricao.CanFocus then
   begin
     edDescricao.SetFocus;

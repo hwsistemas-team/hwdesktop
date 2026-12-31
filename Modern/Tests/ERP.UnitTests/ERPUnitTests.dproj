@@ -281,9 +281,14 @@
         <DCCReference Include="Core\Infrastructure\Logging\Test_BaseSqlLoggerBcd.pas"/>
         <DCCReference Include="Core\Infrastructure\Services\Test_EntityValidatorBcd.pas"/>
         <DCCReference Include="..\..\ERP.Features\Core\Domain\Types\TipoOperacaoInternaPadraoEnumUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Domain\Types\OperacaoInternaTypesUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\OperacaoInternaValidacaoFactoryUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\SalvarOperacaoInternaUseCaseUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\RemoverOperacaoInternaUseCaseUnit.pas"/>
         <DCCReference Include="..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\DefinirOperacaoInternaPadraoUseCaseUnit.pas"/>
         <DCCReference Include="..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\ObterUsosOperacaoInternaPadraoUseCaseUnit.pas"/>
         <DCCReference Include="Application\UseCases\Test_OperacaoInternaPadraoUseCases.pas"/>
+        <DCCReference Include="Application\UseCases\Test_SalvarOperacaoInternaUseCase.pas"/>
         <DCCReference Include="..\..\ERP.Features\Core\Domain\Constants\Fiscal\AliquotaNominalConstantsUnit.pas"/>
         <DCCReference Include="..\..\ERP.Features\Core\Domain\Types\Fiscal\AliquotaNominalTypesUnit.pas"/>
         <DCCReference Include="..\..\ERP.Features\Core\Domain\Entities\Fiscal\AliquotaNominalEtdUnit.pas"/>

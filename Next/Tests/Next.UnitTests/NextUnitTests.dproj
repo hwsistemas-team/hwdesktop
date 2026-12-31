@@ -131,6 +131,7 @@
         <DCCReference Include="Contracts\Test_NextCallFiscalSincDados.pas"/>
         <DCCReference Include="Contracts\Test_NextAuthorizationAdapter.pas"/>
         <DCCReference Include="Features\Test_OperacoesInternasPresenters.pas"/>
+        <DCCReference Include="Features\Test_OperacoesInternasQueryDefinition.pas"/>
         <DCCReference Include="Features\Test_OpInternasTiposVendasPresenter.pas"/>
         <DCCReference Include="Contracts\Test_NextCallOpInternasTiposVendas.pas"/>
         <DCCReference Include="Contracts\Test_NextCallAliquotaNominal.pas"/>

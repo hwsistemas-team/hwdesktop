@@ -415,6 +415,7 @@
         <DCCReference Include="..\ERP.Features\Core\Application\UseCases\OperacoesInternas\ListarOperacoesInternasUseCaseUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Application\UseCases\OperacoesInternas\ObterOperacaoInternaPorIdUseCaseUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Application\UseCases\OperacoesInternas\RemoverOperacaoInternaUseCaseUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Application\UseCases\OperacoesInternas\OperacaoInternaValidacaoFactoryUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Application\UseCases\OperacoesInternas\SalvarOperacaoInternaUseCaseUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Application\UseCases\OpInternasComTpVendas\ListarOpIntComTpVendasUseCaseUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Application\UseCases\OpInternasComTpVendas\VincularOpInternasATipoVendaUseCaseUnit.pas"/>
@@ -456,7 +457,9 @@
         <DCCReference Include="..\ERP.Features\Core\Domain\Entities\GrupoFiscalEtdUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Entities\OperacaoFiscalCondicaoEtdUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Entities\OperacaoFiscalIbsCbsEtdUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Domain\Types\OperacaoInternaTypesUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Entities\OperacaoInternaEtdUnit.pas"/>
+        <DCCReference Include="..\ERP.Features\Core\Domain\Metadata\OperacaoInternaMetadataUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Entities\OpInternaComTpVendaEtdUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Entities\ProdutoEtdUnit.pas"/>
         <DCCReference Include="..\ERP.Features\Core\Domain\Types\Fiscal\RegimeSimplesTypesUnit.pas"/>

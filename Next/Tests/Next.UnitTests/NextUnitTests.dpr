@@ -27,6 +27,7 @@ uses
   Test_NextCallFiscalSincDados in 'Contracts\Test_NextCallFiscalSincDados.pas',
   Test_NextAuthorizationAdapter in 'Contracts\Test_NextAuthorizationAdapter.pas',
   Test_OperacoesInternasPresenters in 'Features\Test_OperacoesInternasPresenters.pas',
+  Test_OperacoesInternasQueryDefinition in 'Features\Test_OperacoesInternasQueryDefinition.pas',
   Test_OpInternasTiposVendasPresenter in 'Features\Test_OpInternasTiposVendasPresenter.pas',
   Test_NextCallOpInternasTiposVendas in 'Contracts\Test_NextCallOpInternasTiposVendas.pas',
   Test_NextCallAliquotaNominal in 'Contracts\Test_NextCallAliquotaNominal.pas',
