@@ -70,6 +70,9 @@ uses
   MarcoFiscalVigenciaResolverUnit,
   MarcoFiscalConstantsUnit,
   FakeDecisaoCortePisCofinsServiceUnit,
+  AliquotasNominaisServiceUnit,
+  FakeAliquotasNominaisServiceUnit,
+  EValidacaoNegocioUnit,
   FakeMarcoFiscalRepositoryUnit,
   FakeMarcoFiscalCacheUnit,
   NFSeCalculoAplicadorServiceUnit,
@@ -187,6 +190,7 @@ type
     FPisCofinsStub: TCalcularPisCofinsStub;
     FRetenStub: TCalcularRetenFederalStub;
     FDecisaoFake: TFakeDecisaoCortePisCofinsService;
+    FAliquotasNominaisFake: TFakeAliquotasNominaisService;
     FNFSeRepo: TNFSeRepositoryStub;
     FMarcoRepo: TFakeMarcoFiscalRepository;
     FManter: IInterfaceList;
@@ -446,6 +450,9 @@ type
 
     [Test]
     procedure DeveZerarPisCofinsProprioERetidoNoRecalculoSomenteIbsCbsEm2027;
+
+    [Test]
+    procedure DeveConsultarAliquotasNominaisComDadosDaNFSeEPropagarErroDeNegocio;
   end;
 
 implementation
@@ -721,7 +728,8 @@ begin
     TCalcularTributosAproximadosStub.Create,
     FResolverStub,
     ADecisao,
-    FNFSeRepo);
+    FNFSeRepo,
+    FAliquotasNominaisFake);
 end;
 
 procedure TTestCalcularTributosNFSeService.Setup;
@@ -737,12 +745,14 @@ begin
   FPisCofinsStub := TCalcularPisCofinsStub.Create;
   FRetenStub := TCalcularRetenFederalStub.Create;
   FDecisaoFake := TFakeDecisaoCortePisCofinsService.Create;
+  FAliquotasNominaisFake := TFakeAliquotasNominaisService.Create;
   Manter(FResolverStub);
   Manter(FCalculadorStub);
   Manter(FParametrosStub);
   Manter(FPisCofinsStub);
   Manter(FRetenStub);
   Manter(FDecisaoFake);
+  Manter(FAliquotasNominaisFake);
 
   FNFSeRepo := TNFSeRepositoryStub.Create;
   FMarcoRepo := TFakeMarcoFiscalRepository.Create;
@@ -776,6 +786,7 @@ begin
 
   FServico := nil;
   FManter := nil;
+  FAliquotasNominaisFake := nil;
   FDecisaoFake := nil;
   FRetenStub := nil;
   FPisCofinsStub := nil;
@@ -2178,6 +2189,35 @@ begin
   AssertMoeda(25, Saida.TotaisNFSe.TotalRetencoes, 'Total de retencoes');
 end;
 
+
+procedure TTestCalcularTributosNFSeService.DeveConsultarAliquotasNominaisComDadosDaNFSeEPropagarErroDeNegocio;
+var
+  NFSe: NFSeEtd;
+  Mensagem: string;
+begin
+  NFSe := CriarNFSeComCompetencia(EncodeDate(2027, 5, 10));
+  NFSe.DhEmi := DateTimeNullable.Create(EncodeDate(2027, 5, 12));
+  NFSe.CLocPrestacao := IntegerNullable.Create(3550308);
+
+  FAliquotasNominaisFake.ConfigurarErroValidacao(
+    'Não há alíquota nominal vigente cadastrada para CBS em 12/05/2027.');
+
+  Mensagem := '';
+  try
+    Calcular(NFSe, False);
+    Assert.Fail('Era esperado propagar EValidacaoNegocio de IAliquotasNominaisService.');
+  except
+    on E: EValidacaoNegocio do
+      Mensagem := E.Message;
+  end;
+
+  Assert.AreEqual('Não há alíquota nominal vigente cadastrada para CBS em 12/05/2027.', Mensagem);
+  Assert.AreEqual(1, FAliquotasNominaisFake.Chamadas);
+  Assert.AreEqual(EncodeDate(2027, 5, 12), FAliquotasNominaisFake.UltimoInput.DataHoraEmissao);
+  Assert.AreEqual('SP', FAliquotasNominaisFake.UltimoInput.UF);
+  Assert.AreEqual(3550308, FAliquotasNominaisFake.UltimoInput.CodigoMunIbge);
+  Assert.AreEqual('111', FAliquotasNominaisFake.UltimoInput.Cst);
+end;
 
 initialization
   TDUnitX.RegisterTestFixture(TTestCalcularTributosNFSeService);

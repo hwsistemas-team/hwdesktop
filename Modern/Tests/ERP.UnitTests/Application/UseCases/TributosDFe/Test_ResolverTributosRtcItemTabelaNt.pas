@@ -81,6 +81,7 @@ uses
   StubOperacoesFiscaisIbsCbsRepositoryUnit,
   StubRegrasFiscaisIbsCbsRepositoryUnit,
   FakeMarcoFiscalVigenciaResolverUnit,
+  FakeAliquotasNominaisServiceUnit,
   CargaSimplesNacionalTesteUnit,
   FakeParametrizacaoSimplesNacionalRepositoryUnit,
   StubClassificacaoTributariaSimplesRepositoryUnit,
@@ -225,7 +226,8 @@ begin
         CargaSimplesNacionalTeste),
       StubClassificacaoTributariaSimplesRepository.Create),
     Atividade,
-    FCstRepo);
+    FCstRepo,
+    TFakeAliquotasNominaisService.Create);
 end;
 
 procedure TTestResolverTributosRtcItemTabelaNt.TearDown;

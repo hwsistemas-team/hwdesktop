@@ -59,6 +59,7 @@ type
     FAplicarRegrasTributos: IAplicarRegrasTributosNFSeService;
     FDecisaoCorte: IDecisaoCortePisCofinsService;
     FNFSeRepo: INFSeRepository;
+    FAliquotasNominaisService: IAliquotasNominaisService;
 
     FValidacoes: ValidacaoOutput;
 	private
@@ -91,7 +92,8 @@ type
       CalcularTribAprox: ICalcularTributosAproximadosService;
       ResolvedorRegras: IResolverRegraFiscalIbsCbsService;
       DecisaoCorte: IDecisaoCortePisCofinsService;
-      NFSeRepo: INFSeRepository
+      NFSeRepo: INFSeRepository;
+      AliquotasNominaisService: IAliquotasNominaisService
     );
 		function Executar(const Input: CalculoTributosNFSeInput): CalculoTributosNFSeOutput;
 	end;
@@ -137,7 +139,8 @@ constructor CalcularTributosNFSeService.Create(
   CalcularTribAprox: ICalcularTributosAproximadosService;
   ResolvedorRegras: IResolverRegraFiscalIbsCbsService;
   DecisaoCorte: IDecisaoCortePisCofinsService;
-  NFSeRepo: INFSeRepository
+  NFSeRepo: INFSeRepository;
+  AliquotasNominaisService: IAliquotasNominaisService
 );
 begin
 	FTiposServicosRepo := TiposServicosRepo;
@@ -156,6 +159,7 @@ begin
   FResolvedorRegras := ResolvedorRegras;
   FDecisaoCorte := DecisaoCorte;
   FNFSeRepo := NFSeRepo;
+  FAliquotasNominaisService := AliquotasNominaisService;
 
   FValidacoes := ValidacaoOutput.Create();
 end;
@@ -418,7 +422,14 @@ begin
       CurrencyNullable.Create(1),
       ''
     );
-    calcInput.AliquotasNominais := AliquotasNominaisService.Obter(dataCalcRtc);
+    calcInput.AliquotasNominais := FAliquotasNominaisService.Obter(
+      AliquotasNominaisConsultaInput.Create(
+        dataCalcRtc,
+        EstadosService.MunicipioIbgeToUF(Input.NFSe.CLocPrestacao.Value),
+        Input.NFSe.CLocPrestacao.Value,
+        Copy(regraFiscal.CClassTrib, 1, 3)
+      )
+    );
     SetLength(itensInput, 1);
     itensInput[0] := calcInput;
 

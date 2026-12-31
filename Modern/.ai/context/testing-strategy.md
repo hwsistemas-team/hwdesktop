@@ -199,8 +199,9 @@ Bytes observed in the full-suite baseline run of 2026-12-04:
 | `Test_MarcoFiscalHttpJsonClient.TTestMarcoFiscalHttpJsonClient.DeveUsarTimeoutsCurtosNoClienteDeMarcoFiscal` | 78 | One-time WinHTTP/`TNetHTTPClient` initialization |
 | `Test_MarcoFiscalRepositoryUnit.TTestMarcoFiscalRepositoryUnit.DeveInserirMarcoInexistente` | 814 | One-time FireDAC `TFDManager` singleton created by the first `TFDMemTable` |
 | `Test_NFSeConverterIbsCbs.TTestNFSeConverterIbsCbs.DeveGravarXInfCompQuandoPreenchido` | 214 | One-time ACBr/DFe initialization (now executed in `DFe.ACBr.Tests`) |
+| `Test_AliquotaNominalApiReader.TTestAliquotaNominalApiReader.DeveMontarUrlComCursorEFiltros` | 14 | One-time lazy initialization of `TURI` / `TNetEncoding.URL` on the first `TURI.Create` (isolated on 2026-12-30: 0 bytes without `TURI`, 14 bytes with only `TURI.Create`, 0 bytes in the following tests of the fixture) |
 
-These seven test methods are marked with `[IgnoreMemoryLeaks]` and a comment with
+These eight test methods are marked with `[IgnoreMemoryLeaks]` and a comment with
 the reason (`Test_NFSeConverterPisCofinsXml.TTestNFSeConverterPisCofinsXml.DeveSepararEfeitosEmDezembro2026`,
 also in `DFe.ACBr.Tests`, carries `[IgnoreMemoryLeaks]` for the same one-time
 ACBr/DFe initialization cost). Because the cost lands on whichever test first

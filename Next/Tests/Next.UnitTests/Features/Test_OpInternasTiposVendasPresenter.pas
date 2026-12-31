@@ -11,7 +11,7 @@ uses
   ObterTiposVendasUseCaseUnit, ListarTiposVendasUseCaseUnit,
   VincularTiposVendasAOpInternaUseCaseUnit, VincularOpInternasATipoVendaUseCaseUnit,
   OpInternaComTpVendaEtdUnit, OpInternaTpVendaVinculoModelUnit,
-  OperacaoInternaEtdUnit, TipoVendaEtdUnit, TipoComunsUnit,
+  OperacaoInternaEtdUnit, OperacaoInternaTypesUnit, TipoVendaEtdUnit, TipoComunsUnit,
   StatusRegistroEnumUnit, ValidationEntityOutputUnit;
 
 type
@@ -88,6 +88,7 @@ type
     function Put(Input: OperacaoInternaEtd): OperacaoInternaEtd; override;
     function GetById(const Id: string): OperacaoInternaEtd; override;
     function ListCurrentAndActives(const CurrentId: string): OperacoesInternasEtd; override;
+    function PossuiUsoEmDocumentos(const Id: string): Boolean; override;
   end;
 
   // Simula o cache proprio de TiposVendasRepository para provar que o Presenter nao libera nem muta a lista.
@@ -299,6 +300,7 @@ begin
     Result.Add(OperacaoInternaEtd(OperacoesAtivas[I]).Clone());
 end;
 
+function TStubOpInternasRepoVinculos.PossuiUsoEmDocumentos(const Id: string): Boolean; begin Result := False; end;
 function TStubOpInternasRepoVinculos.Post(Input: OperacaoInternaEtd): OperacaoInternaEtd; begin Result := nil; end;
 function TStubOpInternasRepoVinculos.Put(Input: OperacaoInternaEtd): OperacaoInternaEtd; begin Result := nil; end;
 
@@ -348,8 +350,8 @@ begin
   FOpRepo := TStubOpInternasRepoVinculos.Create;
   FTvRepo := TStubTiposVendasRepoCached.Create;
 
-  FOpRepo.OperacoesAtivas.Add(OperacaoInternaEtd.Create('OP-1', 10, 'VENDA BALCAO', Now, Now, saAtivo, nil));
-  FOpRepo.OperacoesAtivas.Add(OperacaoInternaEtd.Create('OP-2', 20, 'BONIFICACAO', Now, Now, saAtivo, nil));
+  FOpRepo.OperacoesAtivas.Add(OperacaoInternaEtd.Create('OP-1', 10, 'VENDA BALCAO', Now, Now, saAtivo, nil, soiNaoClassificada, ConfiguracaoCustoOperacaoInterna.Vazia));
+  FOpRepo.OperacoesAtivas.Add(OperacaoInternaEtd.Create('OP-2', 20, 'BONIFICACAO', Now, Now, saAtivo, nil, soiNaoClassificada, ConfiguracaoCustoOperacaoInterna.Vazia));
   FTvRepo.CachedList.Add(TipoVendaEtd.Create(1, 'REQ', 'VENDA NORMAL', '', 'V', True, saAtivo));
   FTvRepo.CachedList.Add(TipoVendaEtd.Create(2, 'OS', 'ORDEM SERVICO', 'OS', 'S', True, saAtivo));
 
@@ -389,7 +391,7 @@ var
 begin
   FVinculosRepo.VinculosExistentes.Add(OpInternaComTpVendaEtd.Create(
     'OP-1', 1, 'REQ', False, Date,
-    OperacaoInternaEtd.Create('OP-1', 10, 'VENDA BALCAO', Now, Now, saAtivo, nil),
+    OperacaoInternaEtd.Create('OP-1', 10, 'VENDA BALCAO', Now, Now, saAtivo, nil, soiNaoClassificada, ConfiguracaoCustoOperacaoInterna.Vazia),
     TipoVendaEtd.Create(1, 'REQ', 'VENDA NORMAL', '', 'V', True, saAtivo)));
 
   Assert.IsTrue(FPresenter.CarregarPorOperacaoInterna('OP-1'));

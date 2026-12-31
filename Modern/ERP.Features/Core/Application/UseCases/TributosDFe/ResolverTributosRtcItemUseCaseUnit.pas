@@ -16,7 +16,8 @@ uses
   SituacaoSimplesDocumentoTypesUnit,
   SimplesNacionalNaoAssistidoServiceUnit,
   AtividadeSimplesServiceUnit,
-  ISituacaoTributariaRepositoryUnit;
+  ISituacaoTributariaRepositoryUnit,
+  AliquotasNominaisServiceUnit;
 
 type
   IResolverTributosRtcItemUseCase = interface
@@ -37,6 +38,7 @@ type
     FSimplesNacional: ISimplesNacionalNaoAssistidoService;
     FAtividadeSimples: IAtividadeSimplesService;
     FSituacaoTributariaRepo: ISituacaoTributariaRepository;
+    FAliquotasNominaisService: IAliquotasNominaisService;
     procedure ValidarGruposExigidos(const AInput: ResolverTributosRtcItemInput;
       ASituacao: SituacaoSimplesDocumento; AIbsCbs: TributoDFeIbsCbsEtd;
       var AValidacoes: ValidacaoOutput);
@@ -50,7 +52,8 @@ type
       AObterLinhaAliquotas: IObterLinhaAliquotasSimplesUseCase;
       ASimplesNacional: ISimplesNacionalNaoAssistidoService;
       AAtividadeSimples: IAtividadeSimplesService;
-      ASituacaoTributariaRepo: ISituacaoTributariaRepository);
+      ASituacaoTributariaRepo: ISituacaoTributariaRepository;
+      AAliquotasNominaisService: IAliquotasNominaisService);
     destructor Destroy; override;
     function Executar(
       const AInput: ResolverTributosRtcItemInput): ResolverTributosRtcItemResult;
@@ -102,7 +105,7 @@ uses
   AliquotasSimplesTypesUnit,
   SituacaoTributariaEtdUnit,
   TipoTributoEnumUnit,
-  AliquotasNominaisServiceUnit,
+  EValidacaoNegocioUnit,
   ExigenciaGruposRtcServiceUnit;
 
 function DescricaoErroMotor(const AErro: ErroDetalhe): string;
@@ -261,7 +264,8 @@ constructor ResolverTributosRtcItemUseCase.Create(
   AObterLinhaAliquotas: IObterLinhaAliquotasSimplesUseCase;
   ASimplesNacional: ISimplesNacionalNaoAssistidoService;
   AAtividadeSimples: IAtividadeSimplesService;
-  ASituacaoTributariaRepo: ISituacaoTributariaRepository);
+  ASituacaoTributariaRepo: ISituacaoTributariaRepository;
+  AAliquotasNominaisService: IAliquotasNominaisService);
 begin
   FResolverRegimeDocumento := AResolverRegimeDocumento;
   FResolverRegraFiscal := AResolverRegraFiscal;
@@ -272,6 +276,7 @@ begin
   FSimplesNacional := ASimplesNacional;
   FAtividadeSimples := AAtividadeSimples;
   FSituacaoTributariaRepo := ASituacaoTributariaRepo;
+  FAliquotasNominaisService := AAliquotasNominaisService;
 end;
 
 destructor ResolverTributosRtcItemUseCase.Destroy;
@@ -287,6 +292,7 @@ begin
   FSimplesNacional := nil;
   FAtividadeSimples := nil;
   FSituacaoTributariaRepo := nil;
+  FAliquotasNominaisService := nil;
   inherited;
 end;
 
@@ -577,7 +583,22 @@ begin
       CurrencyNullable.Create(BaseCalculo),
       AInput.Item.Quantidade,
       AInput.Item.Unidade);
-    CalcInput.AliquotasNominais := AliquotasNominaisService.Obter(AInput.Documento.DataDocumento);
+    try
+      CalcInput.AliquotasNominais := FAliquotasNominaisService.Obter(
+        AliquotasNominaisConsultaInput.Create(
+          AInput.Documento.DataDocumento,
+          AInput.Documento.UF,
+          AInput.Documento.CMunFGIbs,
+          Copy(Regra.CClassTrib, 1, 3)));
+    except
+      on E: EValidacaoNegocio do
+      begin
+        Validacoes.Add(E.Message);
+        Result := ResolverTributosRtcItemResult.Create(rtrValidacoes,
+          Validacoes, nil, RegimeDoc.Situacao);
+        Exit;
+      end;
+    end;
     SetLength(ItensInput, 1);
     ItensInput[0] := CalcInput;
 

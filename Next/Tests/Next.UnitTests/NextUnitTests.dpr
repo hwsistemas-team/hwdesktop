@@ -27,8 +27,13 @@ uses
   Test_NextCallFiscalSincDados in 'Contracts\Test_NextCallFiscalSincDados.pas',
   Test_NextAuthorizationAdapter in 'Contracts\Test_NextAuthorizationAdapter.pas',
   Test_OperacoesInternasPresenters in 'Features\Test_OperacoesInternasPresenters.pas',
+  Test_OperacoesInternasQueryDefinition in 'Features\Test_OperacoesInternasQueryDefinition.pas',
   Test_OpInternasTiposVendasPresenter in 'Features\Test_OpInternasTiposVendasPresenter.pas',
-  Test_NextCallOpInternasTiposVendas in 'Contracts\Test_NextCallOpInternasTiposVendas.pas';
+  Test_NextCallOpInternasTiposVendas in 'Contracts\Test_NextCallOpInternasTiposVendas.pas',
+  Test_NextCallAliquotaNominal in 'Contracts\Test_NextCallAliquotaNominal.pas',
+  FakeMunicipiosRepositoryUnit in '..\..\..\Modern\Tests\ERP.UnitTests\Support\Fakes\FakeMunicipiosRepositoryUnit.pas',
+  Test_AliquotasNominaisPresenters in 'Features\Test_AliquotasNominaisPresenters.pas',
+  Test_AliquotasNominaisApoio in 'Features\Test_AliquotasNominaisApoio.pas';
 
 { Keep this comment to prevent the IDE from removing the conditional below when adding a unit. }
 {$IFNDEF USE_TESTINSIGHT}

@@ -74,6 +74,19 @@ A sincronização de Consultas SQL (`ErpSincConsultasSQL` e
 `ErpSincConsultasExisteAtualizacao` em `HWNFeDX/Modern/Exports/SincNuvemHwExport.pas`)
 permanece em `hw.nfe.dx.dll`.
 
+## Alíquotas Nominais de CBS e IBS
+
+As alíquotas nominais ficam na tabela `ALIQUOTA_NOMINAL` e têm duas origens: o
+cadastro do usuário e a API Datasette `hwdesktop-sync`. A sincronização segue o
+fluxo do Marco Fiscal: é executada em `hw.next.dll`, pela operação v1
+`aliquota.nominal.sincronizar`, chamada de forma programada pelo timer do host e
+manualmente pela tela. Uma mudança vinda da API marca para revisão as alíquotas
+do usuário afetadas.
+
+O ERP não usa a API no cálculo: `AliquotasNominaisService` consulta a tabela no
+Firebird a cada cálculo elegível de NF-e, NFC-e e NFS-e. Quando a alíquota
+vencedora é do usuário e está pendente de revisão, o cálculo é bloqueado.
+
 ## External Identifier Ownership
 
 SERPRO, SICOMEX, IBPT, GovNFSe, and similar providers own the meaning and lifecycle

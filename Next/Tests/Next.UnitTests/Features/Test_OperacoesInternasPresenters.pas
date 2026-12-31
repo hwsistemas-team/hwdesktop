@@ -3,7 +3,7 @@ unit Test_OperacoesInternasPresenters;
 interface
 
 uses
-  System.SysUtils, System.Contnrs, Data.DB, DUnitX.TestFramework,
+  System.SysUtils, Data.DB, DUnitX.TestFramework,
   AuthorizationService, OperacoesInternasView, OperacoesInternasCadastroView,
   OperacoesInternasQueryDefinition, OperacoesInternasPresenter,
   OperacoesInternasCadastroPresenter, NextDatasetDefinition,
@@ -12,7 +12,7 @@ uses
   IOperacoesInternasRepositoryUnit, ObterOperacaoInternaPorIdUseCaseUnit,
   SalvarOperacaoInternaUseCaseUnit, RemoverOperacaoInternaUseCaseUnit,
   DefinirOperacaoInternaPadraoUseCaseUnit, ObterUsosOperacaoInternaPadraoUseCaseUnit,
-  TipoOperacaoInternaPadraoEnumUnit, StatusRegistroEnumUnit,
+  OperacaoInternaTypesUnit, TipoOperacaoInternaPadraoEnumUnit, StatusRegistroEnumUnit,
   ValidationEntityOutputUnit;
 
 type
@@ -58,6 +58,8 @@ type
     AbrirInclusaoCalled: Boolean;
     AbrirEdicaoCalled: Boolean;
     UltimoAtivoNaEdicao: StatusRegistroEnum;
+    UltimoSentidoNaEdicao: SentidoOperacaoInterna;
+    UltimaConfiguracaoCustoNaEdicao: ConfiguracaoCustoOperacaoInterna;
     AtualizarIndicadoresChamadas: Integer;
     UltimoVinculoOpInternaId: string;
     LastInfo: string;
@@ -83,6 +85,7 @@ type
   public
     ValidationCalled: Boolean;
     ValidationInvalidCount: Integer;
+    LastValidationField: string;
     LastError: string;
     procedure ShowInformation(const AMessage: string);
     procedure ShowWarning(const AMessage: string);
@@ -114,11 +117,10 @@ type
   end;
 
   TStubOperacoesInternasRepository = class(IOperacoesInternasRepository)
-  private
-    FOwnedByStub: TObjectList;
   public
     StoredEntity: OperacaoInternaEtd;
-    RetornarPropriedadeDoStubNoGetById: Boolean;
+    UltimaEntidadeSalva: OperacaoInternaEtd;
+    PossuiUso: Boolean;
     PostCalled: Boolean;
     PutCalled: Boolean;
     UltimoAtivoSalvo: StatusRegistroEnum;
@@ -128,6 +130,7 @@ type
     function Put(Input: OperacaoInternaEtd): OperacaoInternaEtd; override;
     function GetById(const Id: string): OperacaoInternaEtd; override;
     function ListCurrentAndActives(const CurrentId: string): OperacoesInternasEtd; override;
+    function PossuiUsoEmDocumentos(const Id: string): Boolean; override;
   end;
 
   TDefinirOpPadraoStub = class(TInterfacedObject, IDefinirOperacaoInternaPadraoUseCase)
@@ -188,6 +191,16 @@ type
     procedure DeveFormatarUsosOperacaoPadraoNaOrdemEsperada;
     [Test]
     procedure DeveAbrirVinculoTiposVendasComMOD007;
+    [Test]
+    procedure DeveRejeitarInclusaoSemSentidoInformado;
+    [Test]
+    procedure DeveIncluirNaoClassificadaComConfiguracaoCreditoEAuditarMOD004;
+    [Test]
+    procedure DeveLimparConfiguracaoCreditoAoAlterarParaSaida;
+    [Test]
+    procedure DeveRejeitarAlteracaoSentidoClassificadoQuandoEmUso;
+    [Test]
+    procedure DevePreservarSentidoECreditoNaLixeiraENaRestauracao;
   end;
 
 implementation
@@ -266,6 +279,8 @@ function TOperacoesInternasViewSpy.AbrirEdicao(const AOperacao: OperacaoInternaE
 begin
   AbrirEdicaoCalled := True;
   UltimoAtivoNaEdicao := AOperacao.Ativo;
+  UltimoSentidoNaEdicao := AOperacao.Sentido;
+  UltimaConfiguracaoCustoNaEdicao := AOperacao.ConfiguracaoCusto;
   Result := True;
 end;
 
@@ -300,6 +315,10 @@ procedure TOperacoesInternasCadastroViewSpy.ShowValidation(const AValidacao: Val
 begin
   ValidationCalled := True;
   ValidationInvalidCount := Length(AValidacao.Validations);
+  if ValidationInvalidCount > 0 then
+    LastValidationField := AValidacao.Validations[0].FieldName
+  else
+    LastValidationField := '';
 end;
 
 { TOperacoesInternasDatasetStub }
@@ -330,13 +349,12 @@ end;
 constructor TStubOperacoesInternasRepository.Create;
 begin
   inherited Create(nil);
-  FOwnedByStub := TObjectList.Create(True);
 end;
 
 destructor TStubOperacoesInternasRepository.Destroy;
 begin
+  FreeAndNil(UltimaEntidadeSalva);
   FreeAndNil(StoredEntity);
-  FreeAndNil(FOwnedByStub);
   inherited;
 end;
 
@@ -346,9 +364,6 @@ begin
     Exit(nil);
 
   Result := OperacaoInternaEtd(StoredEntity.Clone());
-  // Contorna o leak pre-existente de RemoverOperacaoInternaUseCase sob FastMM5.
-  if RetornarPropriedadeDoStubNoGetById then
-    FOwnedByStub.Add(Result);
 end;
 
 function TStubOperacoesInternasRepository.ListCurrentAndActives(const CurrentId: string): OperacoesInternasEtd;
@@ -356,10 +371,17 @@ begin
   Result := OperacoesInternasEtd.Create;
 end;
 
+function TStubOperacoesInternasRepository.PossuiUsoEmDocumentos(const Id: string): Boolean;
+begin
+  Result := PossuiUso;
+end;
+
 function TStubOperacoesInternasRepository.Post(Input: OperacaoInternaEtd): OperacaoInternaEtd;
 begin
   PostCalled := True;
   UltimoAtivoSalvo := Input.Ativo;
+  FreeAndNil(UltimaEntidadeSalva);
+  UltimaEntidadeSalva := OperacaoInternaEtd(Input.Clone());
   Result := OperacaoInternaEtd(Input.Clone());
 end;
 
@@ -367,10 +389,9 @@ function TStubOperacoesInternasRepository.Put(Input: OperacaoInternaEtd): Operac
 begin
   PutCalled := True;
   UltimoAtivoSalvo := Input.Ativo;
-  if RetornarPropriedadeDoStubNoGetById then
-    Result := nil
-  else
-    Result := OperacaoInternaEtd(Input.Clone());
+  FreeAndNil(UltimaEntidadeSalva);
+  UltimaEntidadeSalva := OperacaoInternaEtd(Input.Clone());
+  Result := OperacaoInternaEtd(Input.Clone());
 end;
 
 { TDefinirOpPadraoStub }
@@ -464,7 +485,7 @@ begin
   FDatasetStub.Selected.SeqId := 12;
   FDatasetStub.Selected.Descricao := 'VENDA';
   FDatasetStub.Selected.Ativo := saLixeira;
-  FRepo.StoredEntity := OperacaoInternaEtd.Create('OP-1', 12, 'VENDA', Now, Now, saLixeira, nil);
+  FRepo.StoredEntity := OperacaoInternaEtd.Create('OP-1', 12, 'VENDA', Now, Now, saLixeira, nil, soiNaoClassificada, ConfiguracaoCustoOperacaoInterna.Vazia);
   FViewSpy.QuestionResult := True;
 
   Assert.IsTrue(FPresenter.SolicitarEdicao);
@@ -485,8 +506,7 @@ begin
   FDatasetStub.Selected.SeqId := 15;
   FDatasetStub.Selected.Descricao := 'DEVOLUCAO';
   FDatasetStub.Selected.Ativo := saAtivo;
-  FRepo.RetornarPropriedadeDoStubNoGetById := True;
-  FRepo.StoredEntity := OperacaoInternaEtd.Create('OP-2', 15, 'DEVOLUCAO', Now, Now, saAtivo, nil);
+  FRepo.StoredEntity := OperacaoInternaEtd.Create('OP-2', 15, 'DEVOLUCAO', Now, Now, saAtivo, nil, soiNaoClassificada, ConfiguracaoCustoOperacaoInterna.Vazia);
   FViewSpy.DangerQuestionResult := True;
 
   Assert.IsTrue(FPresenter.EnviarParaLixeira);
@@ -528,6 +548,7 @@ begin
   Rascunho := OperacaoInternaEtd.Create;
   try
     Rascunho.Descricao := 'A';
+    Rascunho.Sentido := soiEntrada;
     Assert.IsFalse(FCadPresenter.Salvar(Rascunho));
     Assert.AreEqual(1, Length(FAuthSpy.AuthCalls));
     Assert.AreEqual('MOD004', FAuthSpy.AuthCalls[0].ProcessCode);
@@ -580,6 +601,147 @@ begin
   FAuthSpy.DenyProcessCode := 'MOD007';
   Assert.IsFalse(FPresenter.SolicitarVinculoTiposVendas);
   Assert.AreEqual('', FViewSpy.UltimoVinculoOpInternaId);
+end;
+
+procedure TTestOperacoesInternasPresenters.DeveRejeitarInclusaoSemSentidoInformado;
+var
+  Rascunho: OperacaoInternaEtd;
+begin
+  Rascunho := OperacaoInternaEtd.Create;
+  try
+    Rascunho.Descricao := 'OPERACAO SEM SENTIDO';
+
+    Assert.IsFalse(FCadPresenter.Salvar(Rascunho));
+    Assert.IsTrue(FCadViewSpy.ValidationCalled);
+    Assert.AreEqual('Sentido', FCadViewSpy.LastValidationField);
+    Assert.IsFalse(FRepo.PostCalled);
+    Assert.AreEqual(0, Length(FAuthSpy.SuccessAudits));
+  finally
+    Rascunho.Free;
+  end;
+end;
+
+procedure TTestOperacoesInternasPresenters.DeveIncluirNaoClassificadaComConfiguracaoCreditoEAuditarMOD004;
+var
+  Rascunho: OperacaoInternaEtd;
+begin
+  Rascunho := OperacaoInternaEtd.Create;
+  try
+    Rascunho.Descricao := 'OPERACAO MISTA';
+    Rascunho.Sentido := soiNaoClassificada;
+    Rascunho.ConfiguracaoCusto := ConfiguracaoCustoOperacaoInterna.Create(
+      PermissaoCreditoNullable.Create(pcoNecessitaAvaliacao),
+      PermissaoCreditoNullable.Create(pcoPermite)
+    );
+
+    Assert.IsTrue(FCadPresenter.Salvar(Rascunho));
+    Assert.IsTrue(FRepo.PostCalled);
+    Assert.IsNotNull(FRepo.UltimaEntidadeSalva);
+    Assert.AreEqual(Ord(soiNaoClassificada), Ord(FRepo.UltimaEntidadeSalva.Sentido));
+    Assert.IsTrue(FRepo.UltimaEntidadeSalva.ConfiguracaoCusto.CreditoRegular.HasValue);
+    Assert.AreEqual(Ord(pcoNecessitaAvaliacao),
+      Ord(FRepo.UltimaEntidadeSalva.ConfiguracaoCusto.CreditoRegular.Value));
+    Assert.IsTrue(FRepo.UltimaEntidadeSalva.ConfiguracaoCusto.CreditoMonofasico.HasValue);
+    Assert.AreEqual(Ord(pcoPermite),
+      Ord(FRepo.UltimaEntidadeSalva.ConfiguracaoCusto.CreditoMonofasico.Value));
+    Assert.AreEqual(1, Length(FAuthSpy.SuccessAudits));
+    Assert.AreEqual('MOD004', FAuthSpy.SuccessAudits[0].ProcessCode);
+    Assert.AreEqual(Ord(aaSalvar), Ord(FAuthSpy.SuccessAudits[0].Action));
+    Assert.AreEqual('OP_INTERNAS', FAuthSpy.SuccessAudits[0].TableName);
+  finally
+    Rascunho.Free;
+  end;
+end;
+
+procedure TTestOperacoesInternasPresenters.DeveLimparConfiguracaoCreditoAoAlterarParaSaida;
+var
+  ConfiguracaoInicial: ConfiguracaoCustoOperacaoInterna;
+  Rascunho: OperacaoInternaEtd;
+begin
+  ConfiguracaoInicial := ConfiguracaoCustoOperacaoInterna.Create(
+    PermissaoCreditoNullable.Create(pcoPermite),
+    PermissaoCreditoNullable.Create(pcoNecessitaAvaliacao)
+  );
+  FRepo.StoredEntity := OperacaoInternaEtd.Create(
+    'OP-10', 40, 'COMPRA', Now, Now, saAtivo, nil, soiEntrada, ConfiguracaoInicial);
+  FRepo.PossuiUso := False;
+
+  Rascunho := OperacaoInternaEtd(FRepo.StoredEntity.Clone());
+  try
+    Rascunho.Sentido := soiSaida;
+    Rascunho.ConfiguracaoCusto := ConfiguracaoInicial;
+
+    Assert.IsTrue(FCadPresenter.Salvar(Rascunho));
+    Assert.IsTrue(FRepo.PutCalled);
+    Assert.IsNotNull(FRepo.UltimaEntidadeSalva);
+    Assert.AreEqual(Ord(soiSaida), Ord(FRepo.UltimaEntidadeSalva.Sentido));
+    Assert.IsFalse(FRepo.UltimaEntidadeSalva.ConfiguracaoCusto.PossuiAlgumValor);
+    Assert.AreEqual(1, Length(FAuthSpy.SuccessAudits));
+    Assert.AreEqual('MOD004', FAuthSpy.SuccessAudits[0].ProcessCode);
+  finally
+    Rascunho.Free;
+  end;
+end;
+
+procedure TTestOperacoesInternasPresenters.DeveRejeitarAlteracaoSentidoClassificadoQuandoEmUso;
+var
+  Rascunho: OperacaoInternaEtd;
+begin
+  FRepo.StoredEntity := OperacaoInternaEtd.Create(
+    'OP-11', 41, 'VENDA', Now, Now, saAtivo, nil, soiSaida,
+    ConfiguracaoCustoOperacaoInterna.Vazia);
+  FRepo.PossuiUso := True;
+
+  Rascunho := OperacaoInternaEtd(FRepo.StoredEntity.Clone());
+  try
+    Rascunho.Sentido := soiEntrada;
+
+    Assert.IsFalse(FCadPresenter.Salvar(Rascunho));
+    Assert.IsTrue(FCadViewSpy.ValidationCalled);
+    Assert.AreEqual('Sentido', FCadViewSpy.LastValidationField);
+    Assert.IsFalse(FRepo.PutCalled);
+    Assert.AreEqual(0, Length(FAuthSpy.SuccessAudits));
+  finally
+    Rascunho.Free;
+  end;
+end;
+
+procedure TTestOperacoesInternasPresenters.DevePreservarSentidoECreditoNaLixeiraENaRestauracao;
+var
+  Configuracao: ConfiguracaoCustoOperacaoInterna;
+begin
+  Configuracao := ConfiguracaoCustoOperacaoInterna.Create(
+    PermissaoCreditoNullable.Create(pcoNecessitaAvaliacao),
+    PermissaoCreditoNullable.Create(pcoPermite)
+  );
+
+  FDatasetStub.HasSelection := True;
+  FDatasetStub.Selected.Id := 'OP-12';
+  FDatasetStub.Selected.SeqId := 42;
+  FDatasetStub.Selected.Descricao := 'COMPRA ESPECIAL';
+  FDatasetStub.Selected.Ativo := saAtivo;
+  FRepo.StoredEntity := OperacaoInternaEtd.Create(
+    'OP-12', 42, 'COMPRA ESPECIAL', Now, Now, saAtivo, nil, soiEntrada, Configuracao);
+  FViewSpy.DangerQuestionResult := True;
+
+  Assert.IsTrue(FPresenter.EnviarParaLixeira);
+  Assert.IsTrue(FRepo.PutCalled);
+  Assert.IsNotNull(FRepo.UltimaEntidadeSalva);
+  Assert.AreEqual(Ord(saLixeira), Ord(FRepo.UltimaEntidadeSalva.Ativo));
+  Assert.AreEqual(Ord(soiEntrada), Ord(FRepo.UltimaEntidadeSalva.Sentido));
+  Assert.IsTrue(FRepo.UltimaEntidadeSalva.ConfiguracaoCusto.IsEqualTo(Configuracao));
+
+  FreeAndNil(FRepo.StoredEntity);
+  FRepo.StoredEntity := OperacaoInternaEtd(FRepo.UltimaEntidadeSalva.Clone());
+  FDatasetStub.Selected.Ativo := saLixeira;
+  FViewSpy.QuestionResult := True;
+  FViewSpy.AbrirEdicaoCalled := False;
+
+  Assert.IsTrue(FPresenter.SolicitarEdicao);
+  Assert.IsTrue(FViewSpy.AbrirEdicaoCalled);
+  Assert.AreEqual(Ord(saAtivo), Ord(FViewSpy.UltimoAtivoNaEdicao));
+  Assert.AreEqual(Ord(soiEntrada), Ord(FViewSpy.UltimoSentidoNaEdicao));
+  Assert.IsTrue(FViewSpy.UltimaConfiguracaoCustoNaEdicao.IsEqualTo(Configuracao));
 end;
 
 initialization

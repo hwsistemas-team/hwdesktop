@@ -73,6 +73,7 @@ uses
   CriarEmitirNFSeAgrupadasUseCaseUnit,
   ICalcularTributosNFSeServiceUnit,
   IDecisaoCortePisCofinsServiceUnit,
+  AliquotasNominaisServiceUnit,
   IResolverRegraFiscalIbsCbsServiceUnit,
   ObterConfiguracaoNFSeUseCaseUnit,
   IEmitirNFSeServiceUnit,
@@ -283,6 +284,7 @@ type
 
     // Fiscal DFe
     function CreateDecisaoCortePisCofinsService(): IDecisaoCortePisCofinsService;
+    function CreateAliquotasNominaisService(): IAliquotasNominaisService;
 	end;
 
 implementation
@@ -450,6 +452,14 @@ begin
   );
 end;
 
+function ErpFeaturesFactory.CreateAliquotasNominaisService: IAliquotasNominaisService;
+begin
+  Result := AliquotasNominaisService.Create(
+    ErpFeaturesRepoContainer.GetInstance().AliquotaNominalRepo,
+    FiscalRepoContainer.GetInstance().SituacaoTributariaRepo
+  );
+end;
+
 function ErpFeaturesFactory.CreateCalcularTributosNFSeService: ICalcularTributosNFSeService;
 var
 	CalcularISSQN: ICalcularISSQNService;
@@ -484,7 +494,8 @@ begin
     CalcularTriAproximados,
     CreateResolverRegraFiscalIbsCbsService(),
     CreateDecisaoCortePisCofinsService(),
-    ErpFeaturesRepoContainer.GetInstance().NFSeRepo
+    ErpFeaturesRepoContainer.GetInstance().NFSeRepo,
+    CreateAliquotasNominaisService()
 	);
 end;
 
@@ -524,7 +535,8 @@ begin
     CalcularTriAproximados,
     CreateResolverRegraFiscalIbsCbsService(),
     CreateDecisaoCortePisCofinsService(),
-    ErpFeaturesRepoContainer.GetInstance().NFSeRepo
+    ErpFeaturesRepoContainer.GetInstance().NFSeRepo,
+    CreateAliquotasNominaisService()
 	);
 
   CalculoAplicador := NFSeCalculoAplicadorService.Create();
@@ -1354,7 +1366,8 @@ begin
         CreateObterLinhaAliquotasSimplesUseCase,
         FabricaSN.CriarSimplesNacionalNaoAssistidoService,
         FabricaSN.CriarAtividadeSimplesService,
-        FiscalRepoContainer.GetInstance().SituacaoTributariaRepo
+        FiscalRepoContainer.GetInstance().SituacaoTributariaRepo,
+        CreateAliquotasNominaisService()
       );
     finally
       Calculos.Free;
