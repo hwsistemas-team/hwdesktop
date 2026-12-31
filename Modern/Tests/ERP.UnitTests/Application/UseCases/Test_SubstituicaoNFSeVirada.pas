@@ -49,6 +49,7 @@ uses
   IDecisaoCortePisCofinsServiceUnit,
   DecisaoCortePisCofinsTypesUnit,
   FakeDecisaoCortePisCofinsServiceUnit,
+  FakeAliquotasNominaisServiceUnit,
   TipoRetencaoFederalPJEnumUnit,
   ValidacaoNFSeFactoryUnit,
   IEntityValidatorUnit,
@@ -320,7 +321,8 @@ begin
     TCalcularTributosAproximadosStub.Create,
     nil,
     FDecisao,
-    FNFSeRepository
+    FNFSeRepository,
+    TFakeAliquotasNominaisService.Create
   );
 end;
 

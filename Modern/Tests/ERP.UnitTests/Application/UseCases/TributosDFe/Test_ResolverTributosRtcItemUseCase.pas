@@ -93,6 +93,8 @@ uses
   ResolverTributosRtcItemInputUnit,
   ResolverTributosRtcItemResultUnit,
   ResolverTributosRtcItemUseCaseUnit,
+  AliquotasNominaisServiceUnit,
+  FakeAliquotasNominaisServiceUnit,
   SituacaoSimplesDocumentoTypesUnit,
   StubRegimesSimplesRepositoryUnit,
   StubEmpresasRepositoryUnit,
@@ -154,6 +156,7 @@ type
     FCalcula: TCalculaTributoStub;
     FAtividade: TAtividadeSimplesStub;
     FSN: TSimplesNacionalStub;
+    FAliquotasNominais: TFakeAliquotasNominaisService;
     FUseCase: ResolverTributosRtcItemUseCase;
     procedure SemearRegime(ARegime: RegimeApuracaoSimples;
       ATp: TipoRegimeIbsCbsSimples);
@@ -375,6 +378,8 @@ type
     procedure DeveCalcularNfceComplementarComCstSemExigenciaDeGIbsCbs;
     [Test]
     procedure NfceDeveManterSituacaoESaidaDaPropriaAutomatica;
+    [Test]
+    procedure DeveRetornarValidacaoQuandoAliquotasNominaisLancarErroDeNegocio;
   end;
 
 implementation
@@ -477,6 +482,7 @@ begin
   FAtividade.Compativel := BooleanNullable.NullInstance;
   FSN := TSimplesNacionalStub.Create;
   FSN.Resultado := CriarSucesso;
+  FAliquotasNominais := TFakeAliquotasNominaisService.Create;
 
   FUseCase := ResolverTributosRtcItemUseCase.Create(
     ResolverRegimeDocumentoUseCase.Create(
@@ -489,7 +495,8 @@ begin
     ObterLinhaAliquotasSimplesUseCase.Create(FAliquotasRepo),
     FSN,
     FAtividade,
-    FCstRepo);
+    FCstRepo,
+    FAliquotasNominais);
 end;
 
 procedure TTestResolverTributosRtcItemUseCase.TearDown;
@@ -497,6 +504,7 @@ begin
   if Assigned(FCalcula.Resultado) then
     FCalcula.Resultado.Free;
   FUseCase.Free;
+  FAliquotasNominais := nil;
   FSN := nil;
   FAtividade := nil;
   FBC := nil;
@@ -2621,6 +2629,32 @@ begin
     Assert.AreEqual(Ord(rtrSemRtc), Ord(R.Situacao));
     Assert.IsNull(R.Tributos);
     Assert.AreEqual(0, FCstRepo.CallCount);
+    Assert.AreEqual(0, FCalcula.Chamadas);
+  finally
+    R.Tributos.Free;
+  end;
+end;
+
+procedure TTestResolverTributosRtcItemUseCase.DeveRetornarValidacaoQuandoAliquotasNominaisLancarErroDeNegocio;
+var
+  R: ResolverTributosRtcItemResult;
+begin
+  FAliquotasNominais.ConfigurarErroValidacao(
+    'A alíquota nominal de CBS cadastrada pelo usuário está pendente de revisão.');
+
+  R := Executar(3, trisNaoInformado, EncodeDate(2027, 2, 15));
+  try
+    Assert.AreEqual(Ord(rtrValidacoes), Ord(R.Situacao));
+    Assert.IsNull(R.Tributos);
+    Assert.IsFalse(R.Validacoes.IsValid);
+    Assert.AreEqual(
+      'A alíquota nominal de CBS cadastrada pelo usuário está pendente de revisão.',
+      R.Validacoes.Validacoes[0].Detalhe);
+    Assert.AreEqual(1, FAliquotasNominais.Chamadas);
+    Assert.AreEqual(EncodeDate(2027, 2, 15), FAliquotasNominais.UltimoInput.DataHoraEmissao);
+    Assert.AreEqual('SP', FAliquotasNominais.UltimoInput.UF);
+    Assert.AreEqual(3550308, FAliquotasNominais.UltimoInput.CodigoMunIbge);
+    Assert.AreEqual('000', FAliquotasNominais.UltimoInput.Cst);
     Assert.AreEqual(0, FCalcula.Chamadas);
   finally
     R.Tributos.Free;

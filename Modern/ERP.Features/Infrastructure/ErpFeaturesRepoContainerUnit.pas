@@ -31,6 +31,7 @@ uses
   INotasConsumidorRepositoryUnit,
   IMarcoFiscalRepositoryUnit,
   IMarcoFiscalCacheUnit,
+  IAliquotaNominalRepositoryUnit,
   INotasFiscaisRepositoryUnit, IDFeAlertasRepositoryUnit;
 
 type
@@ -68,6 +69,7 @@ type
     FDFeAlertasRepo: IDFeAlertasRepository;
     FMarcoFiscalRepo: IMarcoFiscalRepository;
     FMarcoFiscalCache: IMarcoFiscalCache;
+    FAliquotaNominalRepo: IAliquotaNominalRepository;
 
     function GetEmpresasRepo: IEmpresasRepository;
     function GetGruposFiscaisRepo: IGruposFiscaisRepository;
@@ -97,6 +99,7 @@ type
     function GetDFeAlertasRepo: IDFeAlertasRepository;
     function GetMarcoFiscalRepo: IMarcoFiscalRepository;
     function GetMarcoFiscalCache: IMarcoFiscalCache;
+    function GetAliquotaNominalRepo: IAliquotaNominalRepository;
   public
     destructor Destroy; override;
 
@@ -133,6 +136,7 @@ type
     property DFeAlertasRepo: IDFeAlertasRepository read GetDFeAlertasRepo;
     property MarcoFiscalRepo: IMarcoFiscalRepository read GetMarcoFiscalRepo;
     property MarcoFiscalCache: IMarcoFiscalCache read GetMarcoFiscalCache;
+    property AliquotaNominalRepo: IAliquotaNominalRepository read GetAliquotaNominalRepo;
   end;
 
 implementation
@@ -159,7 +163,8 @@ uses
   AjustesRedBenefPcRepositoryUnit, NotasConsumidorRepositoryUnit, NotasFiscaisRepositoryUnit,
   InfComplementarDFeRepositoryUnit, DFeAlertasRepositoryUnit, MarcoFiscalRepositoryUnit,
   MarcoFiscalCacheUnit, SincronizacaoRotinaRepositoryUnit, MarcoFiscalSincronizacaoConfiguracaoUnit,
-  ParametrizacaoSimplesNacionalRepositoryUnit;
+  ParametrizacaoSimplesNacionalRepositoryUnit,
+  AliquotaNominalRepositoryUnit;
 
 var
   GErpFeaturesRepoContainer: ErpFeaturesRepoContainer;
@@ -205,6 +210,7 @@ begin
   FDFeAlertasRepo.Free();
   FMarcoFiscalRepo.FreeSafe();
   FMarcoFiscalCache := nil;
+  FAliquotaNominalRepo.FreeSafe();
 
   inherited;
 end;
@@ -297,6 +303,16 @@ begin
     FInfComplementarDFeRepo := InfComplementarDFeRepository.Create(FDataBaseConnection, FSession);
 
   Result := FInfComplementarDFeRepo;
+end;
+
+function ErpFeaturesRepoContainer.GetAliquotaNominalRepo: IAliquotaNominalRepository;
+begin
+  CheckIsSetupValid();
+
+  if not Assigned(FAliquotaNominalRepo) then
+    FAliquotaNominalRepo := AliquotaNominalRepository.Create(FDataBaseConnection);
+
+  Result := FAliquotaNominalRepo;
 end;
 
 function ErpFeaturesRepoContainer.GetMarcoFiscalRepo: IMarcoFiscalRepository;

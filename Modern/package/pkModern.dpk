@@ -863,6 +863,20 @@ contains
   IDecisaoCortePisCofinsServiceUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\IDecisaoCortePisCofinsServiceUnit.pas',
   DecisaoCortePisCofinsServiceUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\DecisaoCortePisCofinsServiceUnit.pas',
   AliquotasNominaisServiceUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\AliquotasNominaisServiceUnit.pas',
-  MarcoFiscalRepositoryUnit in '..\ERP.Features\Adapters\Secondary\Repositories\MarcoFiscalRepositoryUnit.pas';
+  MarcoFiscalRepositoryUnit in '..\ERP.Features\Adapters\Secondary\Repositories\MarcoFiscalRepositoryUnit.pas',
+  AliquotaNominalConstantsUnit in '..\ERP.Features\Core\Domain\Constants\Fiscal\AliquotaNominalConstantsUnit.pas',
+  AliquotaNominalTypesUnit in '..\ERP.Features\Core\Domain\Types\Fiscal\AliquotaNominalTypesUnit.pas',
+  AliquotaNominalEtdUnit in '..\ERP.Features\Core\Domain\Entities\Fiscal\AliquotaNominalEtdUnit.pas',
+  AliquotaNominalMetadataUnit in '..\ERP.Features\Core\Domain\Metadata\AliquotaNominalMetadataUnit.pas',
+  IAliquotaNominalRepositoryUnit in '..\ERP.Features\Core\Domain\Ports\IAliquotaNominalRepositoryUnit.pas',
+  AliquotaNominalValidacaoFactoryUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\AliquotaNominalValidacaoFactoryUnit.pas',
+  AliquotaNominalVigenciaServiceUnit in '..\ERP.Features\Core\Domain\Services\Fiscal\AliquotaNominalVigenciaServiceUnit.pas',
+  AliquotaNominalRepositoryUnit in '..\ERP.Features\Adapters\Secondary\Repositories\AliquotaNominalRepositoryUnit.pas',
+  ObterAliquotaNominalPorIdUseCaseUnit in '..\ERP.Features\Core\Application\UseCases\AliquotasNominais\ObterAliquotaNominalPorIdUseCaseUnit.pas',
+  SalvarAliquotaNominalUseCaseUnit in '..\ERP.Features\Core\Application\UseCases\AliquotasNominais\SalvarAliquotaNominalUseCaseUnit.pas',
+  ExcluirAliquotaNominalUseCaseUnit in '..\ERP.Features\Core\Application\UseCases\AliquotasNominais\ExcluirAliquotaNominalUseCaseUnit.pas',
+  RevisarAliquotaNominalUseCaseUnit in '..\ERP.Features\Core\Application\UseCases\AliquotasNominais\RevisarAliquotaNominalUseCaseUnit.pas',
+  IAliquotaNominalApiReaderUnit in '..\ERP.Features\Core\Domain\Ports\IAliquotaNominalApiReaderUnit.pas',
+  AliquotaNominalSincronizacaoConfiguracaoUnit in '..\ERP.Features\Adapters\Secondary\Services\AliquotaNominalSincronizacaoConfiguracaoUnit.pas';
 
 end.

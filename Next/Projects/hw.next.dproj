@@ -292,6 +292,7 @@
         <DCCReference Include="..\Composition\Features\GruposFiscaisComposition.pas"/>
         <DCCReference Include="..\Composition\Features\RegrasFiscaisRtcComposition.pas"/>
         <DCCReference Include="..\Composition\Features\MarcosFiscaisComposition.pas"/>
+        <DCCReference Include="..\Composition\Features\AliquotasNominaisComposition.pas"/>
         <DCCReference Include="..\Composition\Shared\Seletores\ClassificacaoTributariaSelecoesBuilder.pas"/>
         <DCCReference Include="..\Composition\Shared\Seletores\AtividadesSimplesSelecoesBuilder.pas"/>
         <DCCReference Include="..\Queries\Features\EventosDFe\EventosDFeQueryDefinition.pas"/>
@@ -362,6 +363,7 @@
         </DCCReference>
         <DCCReference Include="..\Composition\Features\AliquotasSimplesNacionalComposition.pas"/>
         <DCCReference Include="..\Interop\Module\Calls\NextCallMarcoFiscal.pas"/>
+        <DCCReference Include="..\Interop\Module\Calls\NextCallAliquotaNominal.pas"/>
         <DCCReference Include="..\Contracts\Features\SincronizacaoDadosFiscais\SincronizacaoDadosFiscaisContracts.pas"/>
         <DCCReference Include="..\UI\Forms\Shared\Processamento\StatusProcessamentoSimplesForm.pas">
             <Form>frmStatusProcessamentoSimples</Form>
@@ -449,6 +451,44 @@
         <DCCReference Include="..\..\Modern\ERP.Features\Core\Application\UseCases\NuvemHW\Fiscal\SincronizarMarcosFiscaisUseCaseUnit.pas"/>
         <DCCReference Include="..\..\Modern\ERP.Features\Adapters\Secondary\Repositories\SincronizacaoRotinaRepositoryUnit.pas"/>
         <DCCReference Include="..\..\Modern\ERP.Features\Adapters\Secondary\Services\MarcoFiscalSincronizacaoConfiguracaoUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Core\Domain\Constants\Fiscal\AliquotaNominalConstantsUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Core\Domain\Types\Fiscal\AliquotaNominalTypesUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Core\Domain\Entities\Fiscal\AliquotaNominalEtdUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Core\Domain\Services\Fiscal\AliquotaNominalVigenciaServiceUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Core\Domain\Ports\IAliquotaNominalRepositoryUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Adapters\Secondary\Repositories\AliquotaNominalRepositoryUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Core\Domain\Ports\IAliquotaNominalApiReaderUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Adapters\Secondary\Services\AliquotaNominalApiReaderUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Adapters\Secondary\Services\AliquotaNominalSincronizacaoConfiguracaoUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Core\Application\UseCases\NuvemHW\Fiscal\SincronizarAliquotasNominaisUseCaseUnit.pas"/>
+        <DCCReference Include="..\..\Modern\Core\Domain\Ports\Shared\IMunicipiosRepositoryUnit.pas"/>
+        <DCCReference Include="..\..\Modern\Adapters\Secondary\Repositories\MunicipiosRepositoryUnit.pas"/>
+        <DCCReference Include="..\..\Modern\Core\Domain\Entities\Shared\EstadoEtdUnit.pas"/>
+        <DCCReference Include="..\..\Modern\Core\Domain\Entities\Shared\MunicipioEtdUnit.pas"/>
+        <DCCReference Include="..\..\Modern\Core\Domain\Services\Shared\EstadosServiceUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Core\Domain\Metadata\AliquotaNominalMetadataUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Core\Domain\Services\Fiscal\AliquotaNominalValidacaoFactoryUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Core\Application\UseCases\AliquotasNominais\ObterAliquotaNominalPorIdUseCaseUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Core\Application\UseCases\AliquotasNominais\SalvarAliquotaNominalUseCaseUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Core\Application\UseCases\AliquotasNominais\ExcluirAliquotaNominalUseCaseUnit.pas"/>
+        <DCCReference Include="..\..\Modern\ERP.Features\Core\Application\UseCases\AliquotasNominais\RevisarAliquotaNominalUseCaseUnit.pas"/>
+        <DCCReference Include="..\Contracts\Features\AliquotasNominais\AliquotasNominaisProcessos.pas"/>
+        <DCCReference Include="..\Contracts\Features\AliquotasNominais\AliquotasNominaisView.pas"/>
+        <DCCReference Include="..\Contracts\Features\AliquotasNominais\AliquotasNominaisCadastroView.pas"/>
+        <DCCReference Include="..\Composition\Shared\Seletores\LocalidadesIbgeSelecoesBuilder.pas"/>
+        <DCCReference Include="..\Queries\Features\AliquotasNominais\AliquotasNominaisQueryDefinition.pas"/>
+        <DCCReference Include="..\UI\Presenters\Features\AliquotasNominais\AliquotaNominalCamposRegras.pas"/>
+        <DCCReference Include="..\UI\Presenters\Features\AliquotasNominais\AliquotasNominaisPresenter.pas"/>
+        <DCCReference Include="..\UI\Presenters\Features\AliquotasNominais\AliquotasNominaisCadastroPresenter.pas"/>
+        <DCCReference Include="..\UI\Frames\Features\AliquotasNominais\AliquotaNominalCadastroFrame.pas">
+            <Form>frmAliquotaNominalCadastroFrame</Form>
+            <FormType>dfm</FormType>
+            <DesignClass>TFrame</DesignClass>
+        </DCCReference>
+        <DCCReference Include="..\UI\Forms\Features\AliquotasNominais\AliquotasNominaisForm.pas">
+            <Form>frmAliquotasNominais</Form>
+            <FormType>dfm</FormType>
+        </DCCReference>
         <DCCReference Include="..\..\Modern\Core\Infrastructure\Interfaces\IErrorLoggerUnit.pas"/>
         <DCCReference Include="..\..\Modern\Core\Infrastructure\Logging\FileErrorLoggerUnit.pas"/>
         <DCCReference Include="..\..\Modern\Core\Infrastructure\Config\FileConfigUnit.pas"/>

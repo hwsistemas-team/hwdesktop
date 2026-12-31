@@ -289,6 +289,31 @@
         <DCCReference Include="..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\ObterUsosOperacaoInternaPadraoUseCaseUnit.pas"/>
         <DCCReference Include="Application\UseCases\Test_OperacaoInternaPadraoUseCases.pas"/>
         <DCCReference Include="Application\UseCases\Test_SalvarOperacaoInternaUseCase.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Domain\Constants\Fiscal\AliquotaNominalConstantsUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Domain\Types\Fiscal\AliquotaNominalTypesUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Domain\Entities\Fiscal\AliquotaNominalEtdUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Domain\Metadata\AliquotaNominalMetadataUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Domain\Ports\IAliquotaNominalRepositoryUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Domain\Services\Fiscal\AliquotaNominalValidacaoFactoryUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Domain\Services\Fiscal\AliquotaNominalVigenciaServiceUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Application\UseCases\AliquotasNominais\ObterAliquotaNominalPorIdUseCaseUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Application\UseCases\AliquotasNominais\SalvarAliquotaNominalUseCaseUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Application\UseCases\AliquotasNominais\ExcluirAliquotaNominalUseCaseUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Application\UseCases\AliquotasNominais\RevisarAliquotaNominalUseCaseUnit.pas"/>
+        <DCCReference Include="Support\Fakes\FakeAliquotaNominalRepositoryUnit.pas"/>
+        <DCCReference Include="Support\Fakes\FakeAliquotasNominaisServiceUnit.pas"/>
+        <DCCReference Include="Support\Fakes\FakeMunicipiosRepositoryUnit.pas"/>
+        <DCCReference Include="Domain\Validation\Test_AliquotaNominalValidacao.pas"/>
+        <DCCReference Include="Application\UseCases\Test_SalvarAliquotaNominalUseCase.pas"/>
+        <DCCReference Include="Application\UseCases\Test_RevisarExcluirAliquotaNominalUseCase.pas"/>
+        <DCCReference Include="Domain\Services\Test_AliquotasNominaisService.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Domain\Ports\IAliquotaNominalApiReaderUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Adapters\Secondary\Services\AliquotaNominalApiReaderUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Adapters\Secondary\Services\AliquotaNominalSincronizacaoConfiguracaoUnit.pas"/>
+        <DCCReference Include="..\..\ERP.Features\Core\Application\UseCases\NuvemHW\Fiscal\SincronizarAliquotasNominaisUseCaseUnit.pas"/>
+        <DCCReference Include="Support\Fakes\FakeAliquotaNominalApiReaderUnit.pas"/>
+        <DCCReference Include="Adapters\Test_AliquotaNominalApiReader.pas"/>
+        <DCCReference Include="Application\UseCases\Test_SincronizarAliquotasNominaisUseCase.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

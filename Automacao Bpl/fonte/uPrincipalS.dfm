@@ -4832,6 +4832,11 @@ object frmPrincipalS: TfrmPrincipalS
           Caption = 'Al'#237'quotas Efetivas do Simples'
           OnClick = RTC_AliquotasSimples1Click
         end
+        object RTC_AliquotasNominaisIbsCbs1: TMenuItem
+          Tag = 9
+          Caption = 'Al'#237'quotas Nominais do IBS e CBS'
+          OnClick = RTC_AliquotasNominaisIbsCbs1Click
+        end
         object N31: TMenuItem
           Caption = '-'
         end

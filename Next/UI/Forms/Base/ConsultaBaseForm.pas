@@ -520,8 +520,8 @@ begin
             (not FWaiting) and ((not FComandosConsulta[Indice].ExigeSelecao) or SelecaoValida);
 
           if TControl(FComandosConsulta[Indice].Controle).Parent = pnAcoesConsulta then
-            AlgumClicavel := TControl(FComandosConsulta[Indice].Controle).Enabled
-              and TControl(FComandosConsulta[Indice].Controle).Visible;
+            AlgumClicavel := AlgumClicavel or (TControl(FComandosConsulta[Indice].Controle).Enabled
+              and TControl(FComandosConsulta[Indice].Controle).Visible);
         end
         else if FComandosConsulta[Indice].Controle is TMenuItem then
           TMenuItem(FComandosConsulta[Indice].Controle).Enabled := (FPresenterConsulta <> nil) and

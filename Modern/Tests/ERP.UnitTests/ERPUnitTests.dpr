@@ -227,7 +227,32 @@ uses
   DefinirOperacaoInternaPadraoUseCaseUnit in '..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\DefinirOperacaoInternaPadraoUseCaseUnit.pas',
   ObterUsosOperacaoInternaPadraoUseCaseUnit in '..\..\ERP.Features\Core\Application\UseCases\OperacoesInternas\ObterUsosOperacaoInternaPadraoUseCaseUnit.pas',
   Test_OperacaoInternaPadraoUseCases in 'Application\UseCases\Test_OperacaoInternaPadraoUseCases.pas',
-  Test_SalvarOperacaoInternaUseCase in 'Application\UseCases\Test_SalvarOperacaoInternaUseCase.pas';
+  Test_SalvarOperacaoInternaUseCase in 'Application\UseCases\Test_SalvarOperacaoInternaUseCase.pas',
+  AliquotaNominalConstantsUnit in '..\..\ERP.Features\Core\Domain\Constants\Fiscal\AliquotaNominalConstantsUnit.pas',
+  AliquotaNominalTypesUnit in '..\..\ERP.Features\Core\Domain\Types\Fiscal\AliquotaNominalTypesUnit.pas',
+  AliquotaNominalEtdUnit in '..\..\ERP.Features\Core\Domain\Entities\Fiscal\AliquotaNominalEtdUnit.pas',
+  AliquotaNominalMetadataUnit in '..\..\ERP.Features\Core\Domain\Metadata\AliquotaNominalMetadataUnit.pas',
+  IAliquotaNominalRepositoryUnit in '..\..\ERP.Features\Core\Domain\Ports\IAliquotaNominalRepositoryUnit.pas',
+  AliquotaNominalValidacaoFactoryUnit in '..\..\ERP.Features\Core\Domain\Services\Fiscal\AliquotaNominalValidacaoFactoryUnit.pas',
+  AliquotaNominalVigenciaServiceUnit in '..\..\ERP.Features\Core\Domain\Services\Fiscal\AliquotaNominalVigenciaServiceUnit.pas',
+  ObterAliquotaNominalPorIdUseCaseUnit in '..\..\ERP.Features\Core\Application\UseCases\AliquotasNominais\ObterAliquotaNominalPorIdUseCaseUnit.pas',
+  SalvarAliquotaNominalUseCaseUnit in '..\..\ERP.Features\Core\Application\UseCases\AliquotasNominais\SalvarAliquotaNominalUseCaseUnit.pas',
+  ExcluirAliquotaNominalUseCaseUnit in '..\..\ERP.Features\Core\Application\UseCases\AliquotasNominais\ExcluirAliquotaNominalUseCaseUnit.pas',
+  RevisarAliquotaNominalUseCaseUnit in '..\..\ERP.Features\Core\Application\UseCases\AliquotasNominais\RevisarAliquotaNominalUseCaseUnit.pas',
+  FakeAliquotaNominalRepositoryUnit in 'Support\Fakes\FakeAliquotaNominalRepositoryUnit.pas',
+  FakeAliquotasNominaisServiceUnit in 'Support\Fakes\FakeAliquotasNominaisServiceUnit.pas',
+  FakeMunicipiosRepositoryUnit in 'Support\Fakes\FakeMunicipiosRepositoryUnit.pas',
+  Test_AliquotaNominalValidacao in 'Domain\Validation\Test_AliquotaNominalValidacao.pas',
+  Test_SalvarAliquotaNominalUseCase in 'Application\UseCases\Test_SalvarAliquotaNominalUseCase.pas',
+  Test_RevisarExcluirAliquotaNominalUseCase in 'Application\UseCases\Test_RevisarExcluirAliquotaNominalUseCase.pas',
+  Test_AliquotasNominaisService in 'Domain\Services\Test_AliquotasNominaisService.pas',
+  IAliquotaNominalApiReaderUnit in '..\..\ERP.Features\Core\Domain\Ports\IAliquotaNominalApiReaderUnit.pas',
+  AliquotaNominalApiReaderUnit in '..\..\ERP.Features\Adapters\Secondary\Services\AliquotaNominalApiReaderUnit.pas',
+  AliquotaNominalSincronizacaoConfiguracaoUnit in '..\..\ERP.Features\Adapters\Secondary\Services\AliquotaNominalSincronizacaoConfiguracaoUnit.pas',
+  SincronizarAliquotasNominaisUseCaseUnit in '..\..\ERP.Features\Core\Application\UseCases\NuvemHW\Fiscal\SincronizarAliquotasNominaisUseCaseUnit.pas',
+  FakeAliquotaNominalApiReaderUnit in 'Support\Fakes\FakeAliquotaNominalApiReaderUnit.pas',
+  Test_AliquotaNominalApiReader in 'Adapters\Test_AliquotaNominalApiReader.pas',
+  Test_SincronizarAliquotasNominaisUseCase in 'Application\UseCases\Test_SincronizarAliquotasNominaisUseCase.pas';
 
 { Keep this comment to prevent the IDE from removing the conditional below when adding a unit. }
 {$IFNDEF USE_TESTINSIGHT}

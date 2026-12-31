@@ -51,6 +51,10 @@ uses
   IMarcoFiscalVigenciaResolverUnit,
   MarcoFiscalConstantsUnit,
   InicioVigenciaRtcResolverProviderUnit,
+  DateAndTimeNullableUnit,
+  SituacaoTributariaEtdUnit,
+  FakeAliquotaNominalRepositoryUnit,
+  StubSituacaoTributariaRepositoryUnit,
   FakeInicioVigenciaRtcProviderUnit,
   FakeMarcoFiscalVigenciaResolverUnit;
 
@@ -112,25 +116,47 @@ end;
 
 procedure TTestVigenciaRtcMarcoFiscal.AliquotasNominaisDe2027DevemSerIguaisAntesEDepoisDoMarco;
 var
+  Repo: TFakeAliquotaNominalRepository;
+  CstRepo: TSituacaoTributariaRepositoryStub;
+  Servico: IAliquotasNominaisService;
   Aliquotas: AliquotasNominaisInput;
 begin
   RegistrarMarco(EncodeDate(2027, 3, 1));
 
-  Aliquotas := AliquotasNominaisService.Obter(EncodeDate(2026, 12, 31));
-  Assert.IsFalse(Aliquotas.HasAnyValue);
+  Repo := TFakeAliquotaNominalRepository.Create;
+  CstRepo := TSituacaoTributariaRepositoryStub.Create;
+  try
+    CstRepo.SituacaoToReturn := SituacaoTributariaEtd.Create(
+      1, '000', 'Tributacao integral', False, False, True, False, False, False, False,
+      EncodeDate(2026, 1, 1), DateNullable.NullInstance());
+    Servico := AliquotasNominaisService.Create(Repo, CstRepo);
+    try
+      Aliquotas := Servico.Obter(AliquotasNominaisConsultaInput.Create(
+        EncodeDate(2026, 12, 31), 'SP', 3550308, '000'));
+      Assert.IsFalse(Aliquotas.HasAnyValue);
 
-  Aliquotas := AliquotasNominaisService.Obter(EncodeDate(2027, 1, 1));
-  Assert.AreEqual(Currency(10.40), Aliquotas.Cbs.Value);
-  Assert.AreEqual(Currency(0.05), Aliquotas.IbsEstadual.Value);
-  Assert.AreEqual(Currency(0.05), Aliquotas.IbsMunicipal.Value);
+      Aliquotas := Servico.Obter(AliquotasNominaisConsultaInput.Create(
+        EncodeDate(2027, 1, 1), 'SP', 3550308, '000'));
+      Assert.AreEqual(Currency(10.40), Aliquotas.Cbs.Value);
+      Assert.AreEqual(Currency(0.05), Aliquotas.IbsEstadual.Value);
+      Assert.AreEqual(Currency(0.05), Aliquotas.IbsMunicipal.Value);
 
-  Aliquotas := AliquotasNominaisService.Obter(EncodeDate(2027, 2, 28));
-  Assert.AreEqual(Currency(10.40), Aliquotas.Cbs.Value);
+      Aliquotas := Servico.Obter(AliquotasNominaisConsultaInput.Create(
+        EncodeDate(2027, 2, 28), 'SP', 3550308, '000'));
+      Assert.AreEqual(Currency(10.40), Aliquotas.Cbs.Value);
 
-  Aliquotas := AliquotasNominaisService.Obter(EncodeDate(2027, 3, 1));
-  Assert.AreEqual(Currency(10.40), Aliquotas.Cbs.Value);
-  Assert.AreEqual(Currency(0.05), Aliquotas.IbsEstadual.Value);
-  Assert.AreEqual(Currency(0.05), Aliquotas.IbsMunicipal.Value);
+      Aliquotas := Servico.Obter(AliquotasNominaisConsultaInput.Create(
+        EncodeDate(2027, 3, 1), 'SP', 3550308, '000'));
+      Assert.AreEqual(Currency(10.40), Aliquotas.Cbs.Value);
+      Assert.AreEqual(Currency(0.05), Aliquotas.IbsEstadual.Value);
+      Assert.AreEqual(Currency(0.05), Aliquotas.IbsMunicipal.Value);
+    finally
+      Servico := nil;
+    end;
+  finally
+    CstRepo.Free;
+    Repo.Free;
+  end;
 end;
 
 procedure TTestVigenciaRtcMarcoFiscal.ProvedorPorResolverDeveLerAsChavesDoIbsCbsEDoImpostoSeletivo;
