@@ -2,7 +2,7 @@ object formInformarDadosCrv: TformInformarDadosCrv
   Left = 0
   Top = 0
   Caption = 'Informar dados CRV'
-  ClientHeight = 196
+  ClientHeight = 202
   ClientWidth = 422
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -12,20 +12,17 @@ object formInformarDadosCrv: TformInformarDadosCrv
   Font.Style = []
   OldCreateOrder = False
   Position = poScreenCenter
-  OnShow = FormShow
   PixelsPerInch = 96
   TextHeight = 13
   object Panel1: TPanel
     Left = 0
-    Top = 155
+    Top = 161
     Width = 422
     Height = 41
     Align = alBottom
     BevelKind = bkTile
     BevelOuter = bvNone
     TabOrder = 1
-    ExplicitTop = 111
-    ExplicitWidth = 404
     object BitBtn1: TBitBtn
       Left = 131
       Top = 6
@@ -135,23 +132,18 @@ object formInformarDadosCrv: TformInformarDadosCrv
     Left = 0
     Top = 0
     Width = 422
-    Height = 155
+    Height = 161
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitLeft = -8
-    ExplicitTop = 2
-    ExplicitWidth = 404
-    ExplicitHeight = 200
     object GroupBox1: TGroupBox
       Left = 0
       Top = 0
       Width = 422
-      Height = 65
+      Height = 49
       Align = alTop
       Caption = 'Dados do Ve'#237'culo'
       TabOrder = 0
-      ExplicitWidth = 404
       object lb_chassi: TLabel
         Left = 21
         Top = 25
@@ -167,14 +159,6 @@ object formInformarDadosCrv: TformInformarDadosCrv
         Height = 13
         Alignment = taRightJustify
         Caption = 'Placa:'
-      end
-      object lb_renavam: TLabel
-        Left = 7
-        Top = 44
-        Width = 49
-        Height = 13
-        Alignment = taRightJustify
-        Caption = 'Renavam:'
       end
       object lb_inf_chassi: TLabel
         Left = 62
@@ -202,34 +186,17 @@ object formInformarDadosCrv: TformInformarDadosCrv
         Font.Style = []
         ParentFont = False
       end
-      object lb_inf_renavam: TLabel
-        Left = 62
-        Top = 44
-        Width = 42
-        Height = 13
-        Caption = 'renavam'
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clBlue
-        Font.Height = -11
-        Font.Name = 'Tahoma'
-        Font.Style = []
-        ParentFont = False
-      end
     end
     object Panel3: TPanel
       Left = 0
-      Top = 65
+      Top = 49
       Width = 422
-      Height = 90
+      Height = 112
       Align = alClient
       TabOrder = 1
-      ExplicitLeft = 112
-      ExplicitTop = 80
-      ExplicitWidth = 185
-      ExplicitHeight = 41
       object lb_tipo_crv: TLabel
         Left = 102
-        Top = 9
+        Top = 34
         Width = 47
         Height = 13
         Alignment = taRightJustify
@@ -237,46 +204,66 @@ object formInformarDadosCrv: TformInformarDadosCrv
       end
       object lb_num_crv: TLabel
         Left = 70
-        Top = 38
+        Top = 63
         Width = 79
         Height = 13
         Alignment = taRightJustify
         Caption = 'N'#250'mero do CRV:'
       end
       object lb_cod_seg_crv: TLabel
-        Left = 22
-        Top = 65
+        Left = 21
+        Top = 86
         Width = 128
         Height = 13
         Alignment = taRightJustify
         Caption = 'C'#243'digo de seguran'#231'a CRV:'
       end
+      object lb_renavam: TLabel
+        Left = 100
+        Top = 8
+        Width = 49
+        Height = 13
+        Alignment = taRightJustify
+        Caption = 'Renavam:'
+      end
       object cb_tipo_crv: TComboBox
         Left = 155
-        Top = 6
+        Top = 31
         Width = 145
         Height = 21
         Style = csDropDownList
-        TabOrder = 0
+        TabOrder = 1
         Items.Strings = (
-          'AZUL')
+          'DIGITAL'
+          'AZUL'
+          'VERDE'
+          'BRANCO')
       end
       object ed_num_crv: TMaskEdit
         Left = 155
-        Top = 32
+        Top = 57
         Width = 144
         Height = 21
         MaxLength = 12
-        TabOrder = 1
+        TabOrder = 2
         Text = ''
       end
       object ed_cod_seg_crv: TMaskEdit
         Left = 155
-        Top = 59
+        Top = 83
         Width = 144
         Height = 21
         MaxLength = 11
-        TabOrder = 2
+        TabOrder = 3
+        Text = ''
+      end
+      object ed_renavam: TMaskEdit
+        Left = 155
+        Top = 5
+        Width = 144
+        Height = 21
+        MaxLength = 11
+        TabOrder = 0
         Text = ''
       end
     end

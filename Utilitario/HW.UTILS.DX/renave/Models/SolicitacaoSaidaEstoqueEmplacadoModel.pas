@@ -15,6 +15,11 @@ type
     FnumeroCrv: string;
     Fplaca: string;
     Frenavam: string;
+  published
+    property codigoSegurancaCrv: string read FcodigoSegurancaCrv write FcodigoSegurancaCrv;
+    property numeroCrv: string read FnumeroCrv write FnumeroCrv;
+    property placa: string read Fplaca write Fplaca;
+    property renavam: string read Frenavam write Frenavam;
   end;
 
   TSolicitacaoSaidaEstoqueEmplacadoModel = class(TPersistent)

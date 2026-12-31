@@ -363,10 +363,4 @@ inherited frmNfInteg: TfrmNfInteg
       end
     end
   end
-  inherited pnStatusProcessamento: TPanel
-    inherited lbTextoProcessamento: TLabel
-      Width = 477
-      Height = 21
-    end
-  end
 end

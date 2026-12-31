@@ -333,7 +333,7 @@ begin
   end;
 
   if VersaoBancoMenor(2.04) then
-    Add('NF0263', 5, 'CONFIRMAR NF TERCEIRO SEM IBS CBS');
+    Add('NF0263', 10, 'CONFIRMAR NF TERCEIRO SEM IBS CBS', True);
 
 end;
 

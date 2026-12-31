@@ -79,7 +79,7 @@ begin
      ' from notafiscal nf' +
      ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa' +
      ' left join produtos p on p.grupo_prod = nfi.grupo_prod and p.cod_prod = nfi.cod_prod and p.cod_empresa = nfi.cod_empresa' +
-     ' left join finalidade f on f.id = nf.finalidadeid and f.cod_empresa = nf.finalidadeid' +
+     ' left join finalidade f on f.id = nf.finalidadeid and f.cod_empresa = nf.cod_empresa' +
      ' inner join empresa e on e.cod_empresa = nf.cod_empresa' +
      ' inner join estados uf on uf.codigo_uf = e.uf_emp' +
      ' where nf.cod_nf = %d and nf.cod_empresa = %d',

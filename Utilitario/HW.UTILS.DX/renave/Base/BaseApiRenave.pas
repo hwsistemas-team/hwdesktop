@@ -199,7 +199,7 @@ begin
 
   netClient := TNetHTTPClient.Create(nil);
   netClient.OnNeedClientCertificate := NeedCertificate;
-  netClient.OnRequestCompleted := RequestCompleted;
+//  netClient.OnRequestCompleted := RequestCompleted;
 
 //  netRequest := TNetHTTPRequest.Create(nil);
 //  netRequest.Client := netClient;
@@ -368,7 +368,7 @@ begin
   netClient.Free;
   netClient := TNetHTTPClient.Create(nil);
   netClient.OnNeedClientCertificate := NeedCertificate;
-  netClient.OnRequestCompleted := RequestCompleted;
+//  netClient.OnRequestCompleted := RequestCompleted;
 end;
 
 { TResponseBase }

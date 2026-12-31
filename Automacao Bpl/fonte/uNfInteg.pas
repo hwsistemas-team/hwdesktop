@@ -45,8 +45,6 @@ uses uDtmNF, uDtmAtivo;
 
 {$R *.dfm}
 
-procedure renave_zero_estoque_renave(paramsList: WideString); stdcall; external 'hw.utils.dx.dll';
-
 procedure TfrmNfInteg.BitBtn1Click(Sender: TObject);
 var
 	I: Integer;

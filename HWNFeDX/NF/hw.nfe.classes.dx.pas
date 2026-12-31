@@ -3777,9 +3777,9 @@ begin
     TACBrNFeDANFeRL(Fdanfe).TipoDANFE                     := StrToTpImp(IfThen(emp.nfe_danfe_tipo.Contains('Retrato'), '1', IfThen(emp.nfe_danfe_tipo.Contains('Simplificado'), '3',  '2')));
     TACBrNFeDANFeRL(Fdanfe).DetVeiculos                   := [];
     TACBrNFeDANFeRL(Fdanfe).ExibeDadosDocReferenciados    := False;
-    TACBrNFeDANFeRL(Fdanfe).ExpandirDadosAdicionaisAuto   := conf.danfe.ReadInteger('DANFE', 'ExpandirDadosAdicionaisAuto', 0) = 1;
-    Fdanfe.Fonte.TamanhoFonteRazaoSocial                  := conf.danfe.ReadInteger('DANFE', 'TamanhoFonteRazaoSocial', 8);
-    Fdanfe.Fonte.TamanhoFonteEndereco                     := conf.danfe.ReadInteger('DANFE', 'TamanhoFonteEndereco', 8);
+    TACBrNFeDANFeRL(Fdanfe).ExpandirDadosAdicionaisAuto   := conf.danfe.ReadInteger('DANFE_RTC', 'ExpandirDadosAdicionaisAuto', 1) = 1;
+    Fdanfe.Fonte.TamanhoFonteRazaoSocial                  := conf.danfe.ReadInteger('DANFE_RTC', 'TamanhoFonteRazaoSocial', 7);
+    Fdanfe.Fonte.TamanhoFonteEndereco                     := conf.danfe.ReadInteger('DANFE_RTC', 'TamanhoFonteEndereco', 7);
     Fdanfe.Fonte.TamanhoFonteInformacoesComplementares    := conf.danfe.ReadInteger('DANFE', 'TamanhoFonteInformacoesComplementares', 6);
     Fdanfe.Fonte.TamanhoFonteDemaisCampos                 := conf.danfe.ReadInteger('DANFE', 'TamanhoFonteDemaisCampos', 8);
     Fdanfe.LeiauteDANFE := ldReformaTributaria;

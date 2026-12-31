@@ -25,7 +25,8 @@ uses
   SolicitacaoCancelamentoEntradaEmplacadoModel,
   SolicitacaoCancelamentoSaidaEmplacadoModel,
   MunicipioRenaveModel,
-  PdfAtpvModel;
+  PdfAtpvModel,
+  Vcl.Forms;
 
 type
 
@@ -55,7 +56,7 @@ type
     function PostConsignadoSolicitarCancelamento(payload: TSolicitacaoCancelamentoConsignadoModel): Boolean;
 
     function PostEntradaEstoqueEmplacadoTerc(payload: TSolicitacaoEntradaEstoqueTerceiroEmplacadoModel): TVeiculoEstoqueModel;
-    function PostSaidaEstoqueEmplacadoTerc(payload: TSolicitacaoSaidaEstoqueEmplacadoModel): TVeiculoEstoqueModel;
+    function PostSaidaEstoqueEmplacado(payload: TSolicitacaoSaidaEstoqueEmplacadoModel): TVeiculoEstoqueModel;
 
     function PostCancelamentoEntradaEstoqueEmplacado(payload: TSolicitacaoCancelamentoEntradaEstoqueEmplacadoModel): TVeiculoEstoqueModel;
     function PostCancelamentoSaidaEstoqueEmplacado(payload: TSolicitacaoCancelamentoSaidaEstoqueEmplacadoModel): TVeiculoEstoqueModel;
@@ -64,6 +65,7 @@ type
 //    function PostSaidaEstoqueEmplacadoProp(payload: TSolicitacaoSaidaEstoqueProprioEmplacadoModel): TVeiculoEstoqueModel;
 
 
+    function logsRenave(Atext: string; Afilename: string; Asingleline: Boolean = False; AtimeStart: TDateTime = 0): Boolean;
     // account, auth
 //    function GetLoginToken(): TLoginByToken;
 //    function PostNewUser(payload: TNewAccountModel): TIntegrationModel;
@@ -93,201 +95,857 @@ uses
   hw_utils,
   HW.Json,
   System.SysUtils,
-  System.StrUtils;
+  System.StrUtils,
+  hw_win_utils;
 
 { TApiRenave }
 
 function TApiRenave.GetClienteAutenticado: TClienteAutenticadoModel;
 begin
-  Result := nil;
-  with GetT<TClienteAutenticadoModel>(TReq.New('cliente-autenticado')) do
-    if isSuccess then
-      Result := TJsonHw.ToObject< TClienteAutenticadoModel >(data);
+  try
+    Result := nil;
+
+    logsRenave(Self.ClassName + '.GetClienteAutenticado - begin', 'renave');
+
+    with GetT<TClienteAutenticadoModel>(TReq.New('cliente-autenticado')) do
+    begin
+      logsRenave(Self.ClassName + '.GetClienteAutenticado - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToObject<TClienteAutenticadoModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end;
+    end;
+  finally
+    logsRenave(Self.ClassName + '.GetClienteAutenticado - end', 'renave');
+  end;
 end;
 
 function TApiRenave.GetMunicipiosRenave(nome,
   uf: string): TArray<TMunicipioRenaveModel>;
 begin
-  Result := [];
+  try
+    Result := [];
 
-  uf := IfThen(not uf.IsEmpty, 'uf=' + uf);
-  nome := IfThen(not nome.IsEmpty, 'nome=' + nome);
+    uf := IfThen(not uf.IsEmpty, 'uf=' + uf);
+    nome := IfThen(not nome.IsEmpty, 'nome=' + nome);
 
-  with Get(TReq.New('municipios', [], [uf, nome])) do
-    if isSuccess then
-      Result := TJsonHw.ToArrayObject< TMunicipioRenaveModel >(data);
+    logsRenave(Self.ClassName + '.GetMunicipiosRenave - begin (' + IfThen(uf.Trim <> '', uf + ' ') + nome + ')', 'renave');
+
+    with Get(TReq.New('municipios', [], [uf, nome])) do
+    begin
+      logsRenave(Self.ClassName + '.GetMunicipiosRenave - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToArrayObject<TMunicipioRenaveModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.GetMunicipiosRenave - end', 'renave');
+  end;
 end;
 
 function TApiRenave.GetPdfAtpv(chassi: string): TPdfAtpvModel;
 begin
-  Result := nil;
-  chassi := IfThen(not chassi.IsEmpty, 'chassi=' + chassi);
-  with Get(TReq.New('pdf-atpv', [], [chassi])) do
-    if isSuccess then
-      Result := TJsonHw.ToObject<TPdfAtpvModel>(data);
+  try
+    Result := nil;
+    chassi := IfThen(not chassi.IsEmpty, 'chassi=' + chassi);
+
+    logsRenave(Self.ClassName + '.GetPdfAtpv - begin (' +chassi + ')', 'renave');
+
+    with Get(TReq.New('pdf-atpv', [], [chassi])) do
+    begin
+      logsRenave(Self.ClassName + '.GetPdfAtpv - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToObject<TPdfAtpvModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.GetPdfAtpv - end', 'renave');
+  end;
 end;
 
 function TApiRenave.GetVeiculo(chassi, placa,
   renavam: string): TArray<TVeiculoModel>;
 begin
-  Result := [];
+  try
+    Result := [];
 
-  chassi := IfThen(not chassi.IsEmpty, 'chassi=' + chassi);
-  placa  := IfThen(not placa.IsEmpty, 'placa=' + placa);
-  renavam := IfThen(not renavam.IsEmpty, 'renava=' + renavam);
+    chassi := IfThen(not chassi.IsEmpty, 'chassi=' + chassi);
+    placa  := IfThen(not placa.IsEmpty, 'placa=' + placa);
+    renavam := IfThen(not renavam.IsEmpty, 'renava=' + renavam);
 
-  with Get(TReq.New('veiculos', chassi + '?' + placa + '?' + renavam)) do
-    if isSuccess then
-      Result := TJsonHw.ToArrayObject< TVeiculoModel >(data);
+    logsRenave(Self.ClassName + '.GetVeiculo - begin (' + IfThen(chassi.Trim <> '', chassi + ' ') + IfThen(placa.Trim <> '', placa + ' ') + renavam + ')', 'renave');
+
+    with Get(TReq.New('veiculos', chassi + '?' + placa + '?' + renavam)) do
+    begin
+      logsRenave(Self.ClassName + '.GetVeiculo - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToArrayObject<TVeiculoModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.GetVeiculo - end', 'renave');
+  end;
 end;
 
 function TApiRenave.GetVeiculoEstoque(chassi, estadoEstoque,
   placa: string): TArray<TVeiculoEstoqueModel>;
 begin
-  Result := [];
+  try
+    Result := [];
 
-  estadoEstoque := IfThen(not estadoEstoque.IsEmpty, 'estadoEstoque=' + estadoEstoque);
-  chassi := IfThen(not chassi.IsEmpty, 'chassi=' + chassi);
-  placa := IfThen(not placa.IsEmpty, 'placa=' + placa);
+    estadoEstoque := IfThen(not estadoEstoque.IsEmpty, 'estadoEstoque=' + estadoEstoque);
+    chassi := IfThen(not chassi.IsEmpty, 'chassi=' + chassi);
+    placa := IfThen(not placa.IsEmpty, 'placa=' + placa);
 
-  with GetT<TVeiculoEstoqueModel>(TReq.New('estoques', [], [chassi, estadoEstoque, placa])) do
-    if isSuccess then
-      Result := TJsonHw.ToArrayObject< TVeiculoEstoqueModel >(data);
+    logsRenave(Self.ClassName + '.GetVeiculoEstoque - begin (' + IfThen(estadoEstoque.Trim <> '', estadoEstoque + ' ')  + IfThen(chassi.Trim <> '', chassi + ' ') + placa + ')', 'renave');
+
+    with GetT<TVeiculoEstoqueModel>(TReq.New('estoques', [], [chassi, estadoEstoque, placa])) do
+    begin
+      logsRenave(Self.ClassName + '.GetVeiculoEstoque - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToArrayObject<TVeiculoEstoqueModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.GetVeiculoEstoque - end', 'renave');
+  end;
 end;
 
 function TApiRenave.GetVeiculoZeroKmPendenteEntradaEstoque(
   chassi: string): TArray<TVeiculoZeroKmPendenteEntradaEstoqueModel>;
 begin
-  Result := [];
+  try
+    Result := [];
 
-  chassi := IfThen(not chassi.IsEmpty, 'chassi=' + chassi);
+    chassi := IfThen(not chassi.IsEmpty, 'chassi=' + chassi);
 
-  with Get(TReq.New('veiculos-zero-km-pendentes-entrada-estoque', chassi)) do
-    if isSuccess then
-      Result := TJsonHw.ToArrayObject< TVeiculoZeroKmPendenteEntradaEstoqueModel >(data);
+    logsRenave(Self.ClassName + '.GetVeiculoZeroKmPendenteEntradaEstoque - begin (' + chassi + ')', 'renave');
+
+    with Get(TReq.New('veiculos-zero-km-pendentes-entrada-estoque', chassi)) do
+    begin
+      logsRenave(Self.ClassName + '.GetVeiculoZeroKmPendenteEntradaEstoque - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToArrayObject<TVeiculoZeroKmPendenteEntradaEstoqueModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end;
+    end;
+  finally
+    logsRenave(Self.ClassName + '.GetVeiculoZeroKmPendenteEntradaEstoque - end', 'renave');
+  end;
+end;
+
+function TApiRenave.logsRenave(Atext, Afilename: string; Asingleline: Boolean;
+  AtimeStart: TDateTime): Boolean;
+var
+  Afile: TextFile;
+  Adir, Alogname, Atimestr: string;
+  logrenave: string;
+begin
+  try
+    logrenave := IniConf.ReadStr('Sistema', 'LogrenaveAPI');
+  except
+    logrenave := 'S';
+  end;
+
+  if IndexText(logrenave, ['S', 'D']) < 0 then
+    Exit;
+
+  try
+    Atimestr := '';
+    if AtimeStart > 0 then
+    begin
+      if (Now - AtimeStart) >= 1  then
+      begin
+        Atimestr := IntToStr(Trunc(Now - AtimeStart));
+        AtimeStart := (Now - AtimeStart) - Trunc(Now - AtimeStart);
+        Atimestr := Atimestr + ' dia(s) ' + FormatDateTime('hh:mm:ss', AtimeStart);
+      end
+      else
+        Atimestr := FormatDateTime('hh:mm:ss', Now);
+    end;
+
+    Alogname := ExtractFileName(Afilename);
+    if logrenave = 'S' then //Simplificado, Unico arquivo, com o nome da classe
+      if Pos('.', Afilename) > 0 then
+        System.Delete(Afilename, Pos('.', Afilename), Length(Afilename));
+
+    Adir := ExtractFilePath(Application.ExeName) + 'logrenave\' +
+            FormatDateTime('YYYY-MM-DD', Date) + '\';
+
+    ForceDirectories(ExtractFilePath(Adir));
+
+    Afilename := Adir + '\' + Afilename + '.log';
+
+    AssignFile(Afile, Afilename);
+    if FileExists(Afilename) then
+      Append(Afile)
+    else
+      Rewrite(Afile);
+    if not Asingleline then
+    begin
+      if Atimestr <> '' then
+        Writeln(Afile, Format('/*[%s] {%s} (%s)*/', [FormatDateTime('YYYY-MM-DD hh:mm:ss', Now), Alogname, Atimestr]))
+      else
+        Writeln(Afile, Format('/*[%s] {%s}*/', [FormatDateTime('YYYY-MM-DD hh:mm:ss', Now), Alogname]));
+      Writeln(Afile, Atext);
+    end
+    else if Atimestr <> '' then
+      Writeln(Afile, Format('/*[%s] {%s} (%s)*/ %s', [FormatDateTime('YYYY-MM-DD hh:mm:ss', Now), Alogname, Atimestr, Atext]))
+    else
+      Writeln(Afile, Format('/*[%s] {%s}*/ %s', [FormatDateTime('YYYY-MM-DD hh:mm:ss', Now), Alogname, Atext]));
+    CloseFile(Afile);
+
+  except on E: Exception do
+    begin
+      Result := False;
+    end;
+  end;
 end;
 
 function TApiRenave.PostCancelamentoEntradaEstoqueZeroKm(
   payload: TSolicitacaoCancelamentoEntradaZeroKmModel): TVeiculoEstoqueModel;
 begin
-  Result := nil;
-  with Call(TReq.New('cancelamentos-entrada-estoque-zero-km', '', TJsonHw.ToJsonString(payload)), rmPost) do
-    if isSuccess then
-      Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
+  try
+    Result := nil;
+
+    logsRenave(Self.ClassName + '.PostCancelamentoEntradaEstoqueZeroKm - begin', 'renave');
+
+    logsRenave(Self.ClassName + '.PostCancelamentoEntradaEstoqueZeroKm - Request (' + TJsonHw.ToJsonString(payload) + ')', 'renave');
+
+    with Call(TReq.New('cancelamentos-entrada-estoque-zero-km', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    begin
+      logsRenave(Self.ClassName + '.PostCancelamentoEntradaEstoqueZeroKm - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.PostCancelamentoEntradaEstoqueZeroKm - end', 'renave');
+  end;
 end;
 
 function TApiRenave.PostCancelamentoRejeicaoZeroKm(
   payload: TSolicitacaoCancelamentoRejeicaoZeroKmModel): Boolean;
 begin
-  Result := False;
-  with Call(TReq.New('cancelamentos-rejeicoes-veiculo-zero-km', '', TJsonHw.ToJsonString(payload)), rmPost) do
-    Result := isSuccess;
+  try
+    Result := False;
+
+    logsRenave(Self.ClassName + '.PostCancelamentoRejeicaoZeroKm - begin', 'renave');
+
+    logsRenave(Self.ClassName + '.PostCancelamentoRejeicaoZeroKm - Request (' + TJsonHw.ToJsonString(payload) + ')', 'renave');
+
+    with Call(TReq.New('cancelamentos-rejeicoes-veiculo-zero-km', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    begin
+      logsRenave(Self.ClassName + '.PostCancelamentoRejeicaoZeroKm - Response ' + IfThen(isSuccess, 'True', 'False'), 'renave');
+
+      if isSuccess then
+        Result := isSuccess
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.PostCancelamentoRejeicaoZeroKm - end', 'renave');
+  end;
 end;
 
 function TApiRenave.PostCancelamentoSaidaEstoqueZeroKm(
   payload: TSolicitacaoCancelamentoSaidaZeroKmModel): TVeiculoEstoqueModel;
 begin
-  Result := nil;
-  with Call(TReq.New('cancelamentos-saida-estoque-zero-km', '', TJsonHw.ToJsonString(payload)), rmPost) do
-    if isSuccess then
-      Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
+  try
+    Result := nil;
+
+    logsRenave(Self.ClassName + '.PostCancelamentoSaidaEstoqueZeroKm - begin', 'renave');
+
+    logsRenave(Self.ClassName + '.PostCancelamentoSaidaEstoqueZeroKm - Request (' + TJsonHw.ToJsonString(payload) + ')', 'renave');
+
+    with Call(TReq.New('cancelamentos-saida-estoque-zero-km', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    begin
+      logsRenave(Self.ClassName + '.PostCancelamentoSaidaEstoqueZeroKm - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.PostCancelamentoSaidaEstoqueZeroKm - end', 'renave');
+  end;
 end;
 
 function TApiRenave.PostConsignadoSolicitarCancelamento(
   payload: TSolicitacaoCancelamentoConsignadoModel): Boolean;
 begin
-  Result := False;
-  with Call(TReq.New('consignados/cancelamento', '', TJsonHw.ToJsonString(payload)), rmPost) do
-    Result := isSuccess;
+  try
+    Result := False;
+
+    logsRenave(Self.ClassName + '.PostConsignadoSolicitarCancelamento - begin', 'renave');
+
+    logsRenave(Self.ClassName + '.PostConsignadoSolicitarCancelamento - Request (' + TJsonHw.ToJsonString(payload) + ')', 'renave');
+
+    with Call(TReq.New('consignados/cancelamento', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    begin
+      logsRenave(Self.ClassName + '.PostConsignadoSolicitarCancelamento - Response ' + IfThen(isSuccess, 'True', 'False'), 'renave');
+
+      if isSuccess then
+        Result := isSuccess
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.PostConsignadoSolicitarCancelamento - end', 'renave');
+  end;
 end;
 
 function TApiRenave.PostConsignadoSolicitarEntrada(
   payload: TSolicitacaoEntradaConsignadoModel): TVeiculoEstoqueEmplModel;
 begin
-  Result := nil;
-  with Call(TReq.New('consignados/solicitacao-entrada', '', TJsonHw.ToJsonString(payload)), rmPost) do
-    if isSuccess then
-      Result := TJsonHw.ToObject<TVeiculoEstoqueEmplModel>(data);
+  try
+    Result := nil;
+
+    logsRenave(Self.ClassName + '.PostConsignadoSolicitarEntrada - begin', 'renave');
+
+    logsRenave(Self.ClassName + '.PostConsignadoSolicitarEntrada - Request (' + TJsonHw.ToJsonString(payload) + ')', 'renave');
+
+    with Call(TReq.New('consignados/solicitacao-entrada', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    begin
+      logsRenave(Self.ClassName + '.PostConsignadoSolicitarEntrada - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToObject<TVeiculoEstoqueEmplModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.PostConsignadoSolicitarEntrada - end', 'renave');
+  end;
 end;
 
 function TApiRenave.PostDevolucaoMontadoraVeiculoZeroKm(
   payload: TSolicitacaoDevolucaoMontadoraZeroKmModel): TVeiculoEstoqueModel;
 begin
-  Result := nil;
-  with Call(TReq.New('devolucoes-montadora-veiculo-zero-km', '', TJsonHw.ToJsonString(payload)), rmPost) do
-    if isSuccess then
-      Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
+  try
+    Result := nil;
+
+    logsRenave(Self.ClassName + '.PostDevolucaoMontadoraVeiculoZeroKm - begin', 'renave');
+
+    logsRenave(Self.ClassName + '.PostDevolucaoMontadoraVeiculoZeroKm - Request (' + TJsonHw.ToJsonString(payload) + ')', 'renave');
+
+    with Call(TReq.New('devolucoes-montadora-veiculo-zero-km', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    begin
+      logsRenave(Self.ClassName + '.PostDevolucaoMontadoraVeiculoZeroKm - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.PostDevolucaoMontadoraVeiculoZeroKm - end', 'renave');
+  end;
 end;
 
 function TApiRenave.PostEntradaEstoqueZeroKm(
   payload: TSolicitacaoEntradaEstoqueZeroModel): TVeiculoEstoqueModel;
 begin
-  Result := nil;
-  with Call(TReq.New('entradas-estoque-zero-km', '', TJsonHw.ToJsonString(payload)), rmPost) do
-    if isSuccess then
-      Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
+  try
+    Result := nil;
+
+    logsRenave(Self.ClassName + '.PostEntradaEstoqueZeroKm - begin', 'renave');
+
+    logsRenave(Self.ClassName + '.PostEntradaEstoqueZeroKm - Request (' + TJsonHw.ToJsonString(payload) + ')', 'renave');
+
+    with Call(TReq.New('entradas-estoque-zero-km', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    begin
+      logsRenave(Self.ClassName + '.PostEntradaEstoqueZeroKm - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.PostEntradaEstoqueZeroKm - end', 'renave');
+  end;
 end;
 
 function TApiRenave.PostRejeicaoZeroKm(
   payload: TSolicitacaoRejeicaoZeroKmModel): Boolean;
 begin
-  Result := False;
-  with Call(TReq.New('rejeicoes-zero-km', '', TJsonHw.ToJsonString(payload)), rmPost) do
-    Result := isSuccess;
+  try
+    Result := False;
+
+    logsRenave(Self.ClassName + '.PostRejeicaoZeroKm - begin', 'renave');
+
+    logsRenave(Self.ClassName + '.PostRejeicaoZeroKm - Request (' + TJsonHw.ToJsonString(payload) + ')', 'renave');
+
+    with Call(TReq.New('rejeicoes-zero-km', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    begin
+      logsRenave(Self.ClassName + '.PostRejeicaoZeroKm - Response ' + IfThen(isSuccess, 'True', 'False'), 'renave');
+
+      if isSuccess then
+        Result := isSuccess
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.PostRejeicaoZeroKm - end', 'renave');
+  end;
 end;
 
 function TApiRenave.PostSaidaEstoqueZeroKm(
   payload: TSolicitacaoSaidaEstoqueZeroModel): TVeiculoEstoqueModel;
 begin
-  Result := nil;
-  with Call(TReq.New('saidas-estoque-veiculo-zero-km', '', TJsonHw.ToJsonString(payload)), rmPost) do
-    if isSuccess then
-      Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
+  try
+    Result := nil;
+
+    logsRenave(Self.ClassName + '.PostSaidaEstoqueZeroKm - begin', 'renave');
+
+    logsRenave(Self.ClassName + '.PostSaidaEstoqueZeroKm - Request (' + TJsonHw.ToJsonString(payload) + ')', 'renave');
+
+    with Call(TReq.New('saidas-estoque-veiculo-zero-km', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    begin
+      logsRenave(Self.ClassName + '.PostSaidaEstoqueZeroKm - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.PostSaidaEstoqueZeroKm - end', 'renave');
+  end;
 end;
 
 function TApiRenave.PostEntradaEstoqueEmplacadoTerc(
   payload: TSolicitacaoEntradaEstoqueTerceiroEmplacadoModel): TVeiculoEstoqueModel;
 begin
-  Result := nil;
-  with Call(TReq.New('solicitacoes-entrada-estoque', '', TJsonHw.ToJsonString(payload)), rmPost) do
-    if isSuccess then
-      Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
+  try
+    Result := nil;
+
+    logsRenave(Self.ClassName + '.PostEntradaEstoqueEmplacadoTerc - begin', 'renave');
+
+    logsRenave(Self.ClassName + '.PostEntradaEstoqueEmplacadoTerc - Request (' + TJsonHw.ToJsonString(payload) + ')', 'renave');
+
+    with Call(TReq.New('solicitacoes-entrada-estoque', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    begin
+      logsRenave(Self.ClassName + '.PostEntradaEstoqueEmplacadoTerc - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.PostEntradaEstoqueEmplacadoTerc - end', 'renave');
+  end;
 end;
 
-function TApiRenave.PostSaidaEstoqueEmplacadoTerc(
+function TApiRenave.PostSaidaEstoqueEmplacado(
   payload: TSolicitacaoSaidaEstoqueEmplacadoModel): TVeiculoEstoqueModel;
 begin
-  Result := nil;
-  with Call(TReq.New('solicitacoes-saida-estoque', '', TJsonHw.ToJsonString(payload)), rmPost) do
-    if isSuccess then
-      Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
+  try
+    Result := nil;
+
+    logsRenave(Self.ClassName + '.PostSaidaEstoqueEmplacado - begin', 'renave');
+
+    logsRenave(Self.ClassName + '.PostSaidaEstoqueEmplacado - Request (' + TJsonHw.ToJsonString(payload) + ')', 'renave');
+
+    with Call(TReq.New('solicitacoes-saida-estoque', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    begin
+      logsRenave(Self.ClassName + '.PostSaidaEstoqueEmplacado - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.PostSaidaEstoqueEmplacado - end', 'renave');
+  end;
 end;
 
 function TApiRenave.PostEntradaEstoqueEmplacadoProp(
   payload: TSolicitacaoEntradaEstoqueProprioEmplacadoModel): TVeiculoEstoqueModel;
 begin
-  Result := nil;
-  with Call(TReq.New('solicitacoes-entrada-estoque-veiculo-proprio', '', TJsonHw.ToJsonString(payload)), rmPost) do
-    if isSuccess then
-      Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
+  try
+    Result := nil;
+
+    logsRenave(Self.ClassName + '.PostEntradaEstoqueEmplacadoProp - begin', 'renave');
+
+    logsRenave(Self.ClassName + '.PostEntradaEstoqueEmplacadoProp - Request (' + TJsonHw.ToJsonString(payload) + ')', 'renave');
+
+    with Call(TReq.New('solicitacoes-entrada-estoque-veiculo-proprio', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    begin
+      logsRenave(Self.ClassName + '.PostEntradaEstoqueEmplacadoProp - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.PostEntradaEstoqueEmplacadoProp - end', 'renave');
+  end;
 end;
 
 function TApiRenave.PostCancelamentoEntradaEstoqueEmplacado(
   payload: TSolicitacaoCancelamentoEntradaEstoqueEmplacadoModel): TVeiculoEstoqueModel;
 begin
-  Result := nil;
-  with Call(TReq.New('solicitacoes-cancelamento-estoque', '', TJsonHw.ToJsonString(payload)), rmPost) do
-    if isSuccess then
-      Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
+  try
+    Result := nil;
+
+    logsRenave(Self.ClassName + '.PostCancelamentoEntradaEstoqueEmplacado - begin', 'renave');
+
+    logsRenave(Self.ClassName + '.PostCancelamentoEntradaEstoqueEmplacado - Request (' + TJsonHw.ToJsonString(payload) + ')', 'renave');
+
+    with Call(TReq.New('solicitacoes-cancelamento-estoque', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    begin
+      logsRenave(Self.ClassName + '.PostCancelamentoEntradaEstoqueEmplacado - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.PostCancelamentoEntradaEstoqueEmplacado - end', 'renave');
+  end;
 end;
 
 function TApiRenave.PostCancelamentoSaidaEstoqueEmplacado(
   payload: TSolicitacaoCancelamentoSaidaEstoqueEmplacadoModel): TVeiculoEstoqueModel;
 begin
-  Result := nil;
-  with Call(TReq.New('solicitacoes-cancelamento-saida-estoque', '', TJsonHw.ToJsonString(payload)), rmPost) do
-    if isSuccess then
-      Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data);
+  try
+    Result := nil;
+
+    logsRenave(Self.ClassName + '.PostCancelamentoSaidaEstoqueEmplacado - begin', 'renave');
+
+    logsRenave(Self.ClassName + '.PostCancelamentoSaidaEstoqueEmplacado - Request (' + TJsonHw.ToJsonString(payload) + ')', 'renave');
+
+    with Call(TReq.New('solicitacoes-cancelamento-saida-estoque', '', TJsonHw.ToJsonString(payload)), rmPost) do
+    begin
+      logsRenave(Self.ClassName + '.PostCancelamentoSaidaEstoqueEmplacado - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToObject<TVeiculoEstoqueModel>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.PostCancelamentoSaidaEstoqueEmplacado - end', 'renave');
+  end;
 end;
 
 
