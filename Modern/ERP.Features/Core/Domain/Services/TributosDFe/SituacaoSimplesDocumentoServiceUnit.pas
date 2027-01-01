@@ -128,9 +128,9 @@ begin
     Exit;
   end;
 
-  // A linha de regime vigente é a adesão aos grupos da NT 2026.005: com ela vale
-  // só o marco do Simples (AMarcoAtivo). Sem linha, CRT 1 e 2 esperam também o
-  // marco da reforma, para ninguém ser obrigado antes dele. O regimeRegularOuSN é da
+  // A linha de regime vigente é a adesão do emitente aos grupos da NT 2026.005 e
+  // dispensa os marcos. Sem linha, CRT 1 e 2 esperam o marco do Simples (AMarcoAtivo)
+  // e o da reforma, para ninguém ser obrigado antes deles. O regimeRegularOuSN é da
   // NFS-e e não é lido aqui.
   case ACrt of
     4:
@@ -141,8 +141,9 @@ begin
 
     1, 2:
       begin
-        if (not AMarcoAtivo) or
-          ((not AExisteRegistro) and (ADataDocumento < InicioTributacaoSnRtc)) then
+        if (ADataDocumento < InicioRtcRegimeNormal) or
+          ((not AExisteRegistro) and
+            ((not AMarcoAtivo) or (ADataDocumento < InicioTributacaoSnRtc))) then
         begin
           Result := ResultadoSemRtc;
           Exit;
@@ -183,7 +184,7 @@ begin
           Exit;
         end;
 
-        if (not AExisteRegistro) or (not AMarcoAtivo) then
+        if not AExisteRegistro then
         begin
           Result := ResultadoSituacaoSimplesDocumento.Create(ssdRegimeNormal,
             trisNaoInformado);

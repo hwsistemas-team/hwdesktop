@@ -267,6 +267,7 @@ begin
   Assert.AreEqual('', MensagemDe('SIMPLES / EXCESSO', trisSnRegimeRegular, rasAmbosRegulares));
   Assert.AreEqual('', MensagemDe('SIMPLES', trisNaoInformado, rasIbsCbsNoDAS));
   Assert.AreEqual('', MensagemDe('SIMPLES / EXCESSO', trisNaoInformado, rasIbsCbsNoDAS));
+  Assert.AreEqual('', MensagemDe('SIMPLES / EXCESSO', trisNaoInformado, rasCbsNoDASIbsRegular));
   Assert.AreEqual('', MensagemDe('SIMPLES', trisSnRegimeRegular, rasCbsNoDASIbsRegular));
   Assert.AreEqual('', MensagemDe('LUCRO REAL', trisPendenteCrt1, rasIbsCbsNoDAS));
   Assert.AreEqual('', MensagemDe('LUCRO PRESUMIDO', trisPendenteCrt2, rasIbsCbsNoDAS));
@@ -276,8 +277,9 @@ end;
 procedure TTestAvaliarSalvarRegimeSimplesUseCase.DeveRejeitarCombinacoesIncoerentesConformeORegimeDaEmpresa;
 begin
   Assert.AreEqual(
-    'Com o tipo de regime IBS/CBS (NF-e / NFC-e) não informado, o regime IBS/CBS (NFS-e) deve ser "1 - IBS/CBS no DAS".',
-    MensagemDe('SIMPLES', trisNaoInformado, rasCbsNoDASIbsRegular));
+    'Com o tipo de regime IBS/CBS (NF-e / NFC-e) não informado, o regime IBS/CBS (NFS-e) deve ser "1 - IBS/CBS no DAS" ou ' +
+      '"2 - IBS regular e CBS no DAS".',
+    MensagemDe('SIMPLES', trisNaoInformado, rasAmbosRegulares));
   Assert.AreEqual('Para o CRT 2, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser não informado ou 1.',
     MensagemDe('SIMPLES / EXCESSO', trisPendenteCrt2, rasCbsNoDASIbsRegular));
   Assert.AreEqual('Para o CRT 3, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser 2, 3 ou 4.',

@@ -69,7 +69,7 @@ begin
     AddField('DATAHORA'                      , fkDateTime                       );
     AddField('DATAHORAENVIONOTAFISCALENTRADA', fkDateTime                       );
     AddField('NUMEROTERMOENTRADAESTOQUE'     , fkInteger                        );
-    AddField('VEND_NUMERODOCUMENTO'          , fkString  , 11                   );
+    AddField('VEND_NUMERODOCUMENTO'          , fkString  , 14                   );
     AddField('VEND_TIPODOCUMENTO'            , fkString  , 4                    );
   end;
 end;

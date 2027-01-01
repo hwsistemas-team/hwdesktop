@@ -168,7 +168,8 @@ const
   EMPRESA_ID = 3;
   OUTRA_EMPRESA_ID = 4;
   MSG_TIPO_FORA_DOMINIO = 'Informe um tipo de regime IBS/CBS (NF-e / NFC-e) válido (não informado ou de 1 a 4).';
-  MSG_REGIME_SEM_TIPO = 'Com o tipo de regime IBS/CBS (NF-e / NFC-e) não informado, o regime IBS/CBS (NFS-e) deve ser "1 - IBS/CBS no DAS".';
+  MSG_REGIME_SEM_TIPO = 'Com o tipo de regime IBS/CBS (NF-e / NFC-e) não informado, o regime IBS/CBS (NFS-e) deve ser "1 - IBS/CBS no DAS" ou ' +
+    '"2 - IBS regular e CBS no DAS".';
   MSG_TIPO_DO_CRT_1 = 'Para o CRT 1, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser não informado ou 1.';
   MSG_TIPO_DO_CRT_2 = 'Para o CRT 2, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser não informado ou 1.';
   MSG_TIPO_DO_CRT_3 = 'Para o CRT 3, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser 2, 3 ou 4.';
@@ -669,6 +670,7 @@ begin
   VerificarAceite('SIMPLES / EXCESSO', trisSnRegimeRegular, rasCbsNoDASIbsRegular);
   VerificarAceite('SIMPLES', trisNaoInformado, rasIbsCbsNoDAS);
   VerificarAceite('SIMPLES / EXCESSO', trisNaoInformado, rasIbsCbsNoDAS);
+  VerificarAceite('SIMPLES / EXCESSO', trisNaoInformado, rasCbsNoDASIbsRegular);
   VerificarAceite('LUCRO REAL', trisPendenteCrt1, rasIbsCbsNoDAS);
   VerificarAceite('LUCRO PRESUMIDO', trisPendenteCrt2, rasIbsCbsNoDAS);
   VerificarAceite('LUCRO REAL', trisPendenteRegimeRegular, rasAmbosRegulares);
@@ -677,8 +679,8 @@ end;
 
 procedure TTestSalvarRegimeSimplesUseCase.DeveRejeitarCombinacoesIncoerentesDeTipoRegimeIbsCbs;
 begin
-  VerificarRecusa('SIMPLES', trisNaoInformado, rasCbsNoDASIbsRegular, MSG_REGIME_SEM_TIPO);
-  VerificarRecusa('SIMPLES / EXCESSO', trisNaoInformado, rasCbsNoDASIbsRegular, MSG_REGIME_SEM_TIPO);
+  VerificarRecusa('SIMPLES', trisNaoInformado, rasAmbosRegulares, MSG_REGIME_SEM_TIPO);
+  VerificarRecusa('SIMPLES / EXCESSO', trisNaoInformado, rasAmbosRegulares, MSG_REGIME_SEM_TIPO);
   VerificarRecusa('SIMPLES', trisSnRegimeRegular, rasIbsCbsNoDAS,
     'Com o tipo de regime IBS/CBS (NF-e / NFC-e) 1, o regime IBS/CBS (NFS-e) deve ser "2 - IBS regular e CBS no DAS" ou ' +
     '"3 - IBS/CBS no regime regular".');

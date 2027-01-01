@@ -29,8 +29,9 @@ uses
 
 const
   // O campo REGIME é da NFS-e e não está na NT 2026.005: valida apenas coerência interna da linha sem depender do CRT.
+  // Sem tipo informado, o 2 é o excesso de sublimite (CRT 2): IBS regular e CBS no DAS.
   REGIMES_ACEITOS_POR_TP: array[TipoRegimeIbsCbsSimples] of set of RegimeApuracaoSimples = (
-    [rasIbsCbsNoDAS],
+    [rasIbsCbsNoDAS, rasCbsNoDASIbsRegular],
     [rasCbsNoDASIbsRegular, rasAmbosRegulares],
     [rasIbsCbsNoDAS],
     [rasIbsCbsNoDAS],

@@ -1328,16 +1328,8 @@ var
   R: ResolverTributosRtcItemResult;
   Vigencia: RegimeSimplesEtd;
 begin
-  // Marco do Simples inativo em dezembro e ativo em janeiro, como no padrão de produção.
+  // Marcos inativos: só a linha vigente na data do documento decide.
   FMarco.ConfigurarAtivacao(False);
-
-  Vigencia := NovaVigenciaDeTeste('REG-DEZ', 1, EncodeDate(2026, 12, 1),
-    EncodeDate(2026, 12, 31), rasAmbosRegulares, trisSnRegimeRegular);
-  try
-    FRegimesRepo.Semear(Vigencia);
-  finally
-    Vigencia.Free;
-  end;
 
   Vigencia := NovaVigenciaDeTeste('REG-JAN', 1, EncodeDate(2027, 1, 1), 0,
     rasIbsCbsNoDAS, trisNaoInformado);
@@ -1361,8 +1353,6 @@ begin
     finally
       R.Tributos.Free;
     end;
-
-    FMarco.ConfigurarAtivacao(True);
 
     R := Executar(1, trisNaoInformado, EncodeDate(2027, 1, 1));
     try

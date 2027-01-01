@@ -29,7 +29,7 @@ type
     procedure DeveRecusarNoCadastroPelaRegraDaNtAntesDaMatrizInterna;
 
     [Test]
-    procedure DeveRecusarNoCadastroRegimeRegularOuSn2SemTipoInformado;
+    procedure DeveAceitarNoCadastroRegimeRegularOuSn2SemTipoInformado;
 
     [Test]
     procedure DeveExigirRegimeRegularOuSnNoCadastro;
@@ -55,9 +55,10 @@ uses
 
 const
   // Cada par é tpRegimeIBSCBS e regimeRegularOuSN; zero é "não informado".
-  PARES_DA_MATRIZ = '|0-1|1-2|1-3|2-1|3-1|4-2|4-3|';
+  PARES_DA_MATRIZ = '|0-1|0-2|1-2|1-3|2-1|3-1|4-2|4-3|';
   MENSAGENS_DA_MATRIZ: array[TipoRegimeIbsCbsSimples] of string = (
-    'Com o tipo de regime IBS/CBS (NF-e / NFC-e) não informado, o regime IBS/CBS (NFS-e) deve ser "1 - IBS/CBS no DAS".',
+    'Com o tipo de regime IBS/CBS (NF-e / NFC-e) não informado, o regime IBS/CBS (NFS-e) deve ser "1 - IBS/CBS no DAS" ou ' +
+      '"2 - IBS regular e CBS no DAS".',
     'Com o tipo de regime IBS/CBS (NF-e / NFC-e) 1, o regime IBS/CBS (NFS-e) deve ser "2 - IBS regular e CBS no DAS" ou ' +
       '"3 - IBS/CBS no regime regular".',
     'Com o tipo de regime IBS/CBS (NF-e / NFC-e) 2, o regime IBS/CBS (NFS-e) deve ser "1 - IBS/CBS no DAS".',
@@ -170,22 +171,20 @@ end;
 
 procedure TTestRegimeSimplesValidacaoFactory.DeveRecusarNoCadastroPelaRegraDaNtAntesDaMatrizInterna;
 begin
-  // O par 1-2 é coerente na matriz: só a regra da NT o recusa para o CRT 3.
+  // Os pares 1-2 e 0-2 são coerentes na matriz: só a regra da NT os recusa para o CRT 3.
   Assert.AreEqual('Para o CRT 3, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser 2, 3 ou 4.',
     MensagemDoCadastro(3, trisSnRegimeRegular, rasCbsNoDASIbsRegular));
-  // Os pares 0-2 e 2-2 violam as duas regras.
   Assert.AreEqual('Para o CRT 3, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser 2, 3 ou 4.',
     MensagemDoCadastro(3, trisNaoInformado, rasCbsNoDASIbsRegular));
+  // O par 2-2 viola as duas regras.
   Assert.AreEqual('Para o CRT 1, o tipo de regime IBS/CBS (NF-e / NFC-e) deve ser não informado ou 1.',
     MensagemDoCadastro(1, trisPendenteCrt1, rasCbsNoDASIbsRegular));
 end;
 
-procedure TTestRegimeSimplesValidacaoFactory.DeveRecusarNoCadastroRegimeRegularOuSn2SemTipoInformado;
-const
-  RECUSA = 'Com o tipo de regime IBS/CBS (NF-e / NFC-e) não informado, o regime IBS/CBS (NFS-e) deve ser "1 - IBS/CBS no DAS".';
+procedure TTestRegimeSimplesValidacaoFactory.DeveAceitarNoCadastroRegimeRegularOuSn2SemTipoInformado;
 begin
-  Assert.AreEqual(RECUSA, MensagemDoCadastro(1, trisNaoInformado, rasCbsNoDASIbsRegular));
-  Assert.AreEqual(RECUSA, MensagemDoCadastro(2, trisNaoInformado, rasCbsNoDASIbsRegular));
+  Assert.AreEqual('', MensagemDoCadastro(1, trisNaoInformado, rasCbsNoDASIbsRegular));
+  Assert.AreEqual('', MensagemDoCadastro(2, trisNaoInformado, rasCbsNoDASIbsRegular));
 end;
 
 procedure TTestRegimeSimplesValidacaoFactory.DeveExigirRegimeRegularOuSnNoCadastro;

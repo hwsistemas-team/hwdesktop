@@ -7,36 +7,9 @@ uses
   Hw.Convert;
 
 type
-  TConsignanteEmplModel = class
-  private
-    FnumeroDocumento: string;
-    FtipoDocumento: string;
-  public
-    property numeroDocumento: string read FnumeroDocumento write FnumeroDocumento;
-    property tipoDocumento: string read FtipoDocumento write FtipoDocumento;
-  end;
-
-  TEntradaEstoqueEmplModel = class(TPersistent)
-  private
-    Fconsignante: TConsignanteEmplModel;
-    FcpfOperadorResponsavel: string;
-    FdataHora: TDateTime;
-    FdataHoraRegistro: TDateTime;
-  published
-    property consignante: TConsignanteEmplModel read Fconsignante write Fconsignante;
-    property cpfOperadorResponsavel: string read FcpfOperadorResponsavel write FcpfOperadorResponsavel;
-    property dataHora: TDateTime read FdataHora write FdataHora;
-    property dataHoraRegistro: TDateTime read FdataHoraRegistro write FdataHoraRegistro;
-  end;
-
-  TRestricaoInformativaEmplVeiculo = class
-  private
-    FcodigoTipoRestricao: string;
-    FtipoRestricao: string;
-  public
-    property codigoTipoRestricao: string read FcodigoTipoRestricao write FcodigoTipoRestricao;
-    property tipoRestricao: string read FtipoRestricao write FtipoRestricao;
-  end;
+  TEntradaEstoqueEmplModel = class;
+  TRestricaoInformativaEmplVeiculo = class;
+  TConsignanteEmplModel = class;
 
   TVeiculoEstoqueEmplModel = class
   private
@@ -63,6 +36,38 @@ type
     property tipoCrv: string read FtipoCrv write FtipoCrv;
   end;
 
+  TConsignanteEmplModel = class
+  private
+    FnumeroDocumento: string;
+    FtipoDocumento: string;
+  public
+    [DBField('VEND_NUMERODOCUMENTO')]
+    property numeroDocumento: string read FnumeroDocumento write FnumeroDocumento;
+    [DBField('VEND_TIPODOCUMENTO')]
+    property tipoDocumento: string read FtipoDocumento write FtipoDocumento;
+  end;
+
+  TEntradaEstoqueEmplModel = class(TPersistent)
+  private
+    Fconsignante: TConsignanteEmplModel;
+    FcpfOperadorResponsavel: string;
+    FdataHora: TDateTime;
+    FdataHoraRegistro: TDateTime;
+  published
+    property consignante: TConsignanteEmplModel read Fconsignante write Fconsignante;
+    property cpfOperadorResponsavel: string read FcpfOperadorResponsavel write FcpfOperadorResponsavel;
+    property dataHora: TDateTime read FdataHora write FdataHora;
+    property dataHoraRegistro: TDateTime read FdataHoraRegistro write FdataHoraRegistro;
+  end;
+
+  TRestricaoInformativaEmplVeiculo = class
+  private
+    FcodigoTipoRestricao: string;
+    FtipoRestricao: string;
+  public
+    property codigoTipoRestricao: string read FcodigoTipoRestricao write FcodigoTipoRestricao;
+    property tipoRestricao: string read FtipoRestricao write FtipoRestricao;
+  end;
 implementation
 
 end.

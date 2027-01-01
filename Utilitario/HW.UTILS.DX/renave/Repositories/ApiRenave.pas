@@ -26,6 +26,8 @@ uses
   SolicitacaoCancelamentoSaidaEmplacadoModel,
   MunicipioRenaveModel,
   PdfAtpvModel,
+  TermoEntradaModel,
+  TermoSaidaModel,
   Vcl.Forms;
 
 type
@@ -62,29 +64,11 @@ type
     function PostCancelamentoSaidaEstoqueEmplacado(payload: TSolicitacaoCancelamentoSaidaEstoqueEmplacadoModel): TVeiculoEstoqueModel;
 
     function PostEntradaEstoqueEmplacadoProp(payload: TSolicitacaoEntradaEstoqueProprioEmplacadoModel): TVeiculoEstoqueModel;
-//    function PostSaidaEstoqueEmplacadoProp(payload: TSolicitacaoSaidaEstoqueProprioEmplacadoModel): TVeiculoEstoqueModel;
 
+    function GetTermoEntradaEstoque(idestoque: Int64): TTermoEntradaEstoque;
+    function GetTermoSaidaEstoque(idestoque: Int64): TTermoSaidaEstoque;
 
     function logsRenave(Atext: string; Afilename: string; Asingleline: Boolean = False; AtimeStart: TDateTime = 0): Boolean;
-    // account, auth
-//    function GetLoginToken(): TLoginByToken;
-//    function PostNewUser(payload: TNewAccountModel): TIntegrationModel;
-//    function PostAccountLoginByToken(): TLoginByToken;
-//    function GetIntegration(email: string): TIntegrationModel;
-
-    // revisions
-//    function GetRevisions(pageNumber, pageSize: Integer): TArray<TRevisionModel>;
-//    function GetRevision(id: string): TRevisionModel;
-
-    // tags
-//    function GetDefaultsTags(): TStrings;
-
-    // documents
-
-//    function GetDocuments(pageNumber, pageSize: Integer; externalCode: string): TArray<TDocument>;
-
-
-
   end;
 
   TApiRenaveSingleton = TSingleton<TApiRenave>;
@@ -210,6 +194,78 @@ begin
     end;
   finally
     logsRenave(Self.ClassName + '.GetPdfAtpv - end', 'renave');
+  end;
+end;
+
+function TApiRenave.GetTermoEntradaEstoque(idestoque: Int64): TTermoEntradaEstoque;
+begin
+  try
+    Result := nil;
+
+    logsRenave(Self.ClassName + '.GetTermoEntradaEstoque - begin (' + '' + ')', 'renave');
+
+    with Get(TReq.New('estoque/' + idestoque.ToString + '/termo-entrada-estoque')) do
+    begin
+      logsRenave(Self.ClassName + '.GetTermoEntradaEstoque - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToObject<TTermoEntradaEstoque>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.GetTermoEntradaEstoque - end', 'renave');
+  end;
+end;
+
+function TApiRenave.GetTermoSaidaEstoque(idestoque: Int64): TTermoSaidaEstoque;
+begin
+  try
+    Result := nil;
+
+    logsRenave(Self.ClassName + '.GetTermoSaidaEstoque - begin (' + '' + ')', 'renave');
+
+    with Get(TReq.New('estoque/' + idestoque.ToString + '/termo-saida-estoque')) do
+    begin
+      logsRenave(Self.ClassName + '.GetTermoSaidaEstoque - Response ' + data, 'renave');
+
+      if isSuccess then
+        Result := TJsonHw.ToObject<TTermoSaidaEstoque>(data)
+      else if code = 401 then
+      begin
+        var responseErro401 := TJsonHw.ToObject<TResponse401>(data);
+        if Assigned(responseErro401) and (not responseErro401.message.IsEmpty) then
+          responseErro401.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+      else
+      begin
+        var responseErro := TJsonHw.ToObject<TResponseError>(data);
+
+        if Assigned(responseErro) and ((not responseErro.mensagemParaUsuarioFinal.IsEmpty) or (not responseErro.detalhe.IsEmpty)) then
+          responseErro.RaiseError;
+
+        raise Exception.Create(ERRO_DEFAULT);
+      end
+    end;
+  finally
+    logsRenave(Self.ClassName + '.GetTermoSaidaEstoque - end', 'renave');
   end;
 end;
 

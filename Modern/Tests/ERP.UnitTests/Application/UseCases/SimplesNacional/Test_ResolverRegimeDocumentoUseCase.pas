@@ -51,7 +51,7 @@ type
     [Test]
     procedure DeveNaoValidarTpGravadoNaInclusao;
     [Test]
-    procedure DeveRetornarSemRtcParaCrt1AntesDe2027;
+    procedure DeveDispensarOMarcoParaCrt1ComRegistro;
     [Test]
     procedure DeveRetornarS7ParaCrt3SemRegistro;
     [Test]
@@ -199,7 +199,7 @@ begin
   Assert.IsTrue(R.Validacoes.IsValid);
 end;
 
-procedure TTestResolverRegimeDocumentoUseCase.DeveRetornarSemRtcParaCrt1AntesDe2027;
+procedure TTestResolverRegimeDocumentoUseCase.DeveDispensarOMarcoParaCrt1ComRegistro;
 var
   R: ResultadoRegimeDocumento;
 begin
@@ -210,7 +210,7 @@ begin
     AmbienteExecucao.Producao, True, trisNaoInformado, False);
 
   Assert.IsTrue(R.Validacoes.IsValid);
-  Assert.AreEqual(Ord(ssdSemRtc), Ord(R.Situacao));
+  Assert.AreEqual(Ord(ssdSnPleno), Ord(R.Situacao));
   Assert.AreEqual(Ord(trisNaoInformado), Ord(R.TpRegimeIbsCbs));
 end;
 
@@ -372,17 +372,17 @@ begin
 
   Assert.IsTrue(R.Validacoes.IsValid, R.Mensagem);
   Assert.AreEqual(Ord(ASituacao), Ord(R.Situacao));
-  Assert.AreEqual(Ord(trisNaoInformado), Ord(R.TpRegimeIbsCbs));
+  Assert.AreEqual(Ord(ATp), Ord(R.TpRegimeIbsCbs));
 end;
 
 procedure TTestResolverRegimeDocumentoUseCase.NaoDeveRecusarPeloRegimeRegularOuSnAntesDosMarcos;
 begin
-  VerificarSituacaoAntesDosMarcos(1, trisNaoInformado, rasCbsNoDASIbsRegular, ssdSemRtc);
-  VerificarSituacaoAntesDosMarcos(2, trisNaoInformado, rasIbsCbsNoDAS, ssdSemRtc);
-  VerificarSituacaoAntesDosMarcos(3, trisPendenteCrt2, rasIbsCbsNoDAS, ssdRegimeNormal);
-  VerificarSituacaoAntesDosMarcos(1, trisSnRegimeRegular, rasIbsCbsNoDAS, ssdSemRtc);
-  VerificarSituacaoAntesDosMarcos(3, trisPendenteCrt1, rasCbsNoDASIbsRegular, ssdRegimeNormal);
-  VerificarSituacaoAntesDosMarcos(1, trisNaoInformado, rasAmbosRegulares, ssdSemRtc);
+  VerificarSituacaoAntesDosMarcos(1, trisNaoInformado, rasCbsNoDASIbsRegular, ssdSnPleno);
+  VerificarSituacaoAntesDosMarcos(2, trisNaoInformado, rasIbsCbsNoDAS, ssdSnSublimite);
+  VerificarSituacaoAntesDosMarcos(3, trisPendenteCrt2, rasIbsCbsNoDAS, ssdPendenteCrt2);
+  VerificarSituacaoAntesDosMarcos(1, trisSnRegimeRegular, rasIbsCbsNoDAS, ssdSnRegimeRegular);
+  VerificarSituacaoAntesDosMarcos(3, trisPendenteCrt1, rasCbsNoDASIbsRegular, ssdPendenteCrt1);
+  VerificarSituacaoAntesDosMarcos(1, trisNaoInformado, rasAmbosRegulares, ssdSnPleno);
 end;
 
 procedure TTestResolverRegimeDocumentoUseCase.DeveDeterminarASituacaoSemConsiderarORegimeRegularOuSn;
@@ -510,13 +510,16 @@ begin
   VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Homologacao, EncodeDate(2027, 2, 28), ASemGrupos);
   VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Homologacao, EncodeDate(2027, 3, 1), ASemLinha);
 
+  // Com a linha, só o início da vigência dela decide.
   Semear('R1', EncodeDate(2026, 6, 1), ARegime, ATp);
 
-  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Producao, EncodeDate(2026, 12, 31), ASemGrupos);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Producao, EncodeDate(2026, 5, 31), ASemGrupos);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Producao, EncodeDate(2026, 6, 1), AComLinha);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Producao, EncodeDate(2026, 12, 31), AComLinha);
   VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Producao, EncodeDate(2027, 1, 1), AComLinha);
   VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Producao, EncodeDate(2027, 2, 28), AComLinha);
   VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Producao, EncodeDate(2027, 3, 1), AComLinha);
-  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Homologacao, EncodeDate(2026, 11, 30), ASemGrupos);
+  VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Homologacao, EncodeDate(2026, 11, 30), AComLinha);
   VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Homologacao, EncodeDate(2026, 12, 1), AComLinha);
   VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Homologacao, EncodeDate(2027, 2, 28), AComLinha);
   VerificarComMarcosPadrao(ACrt, AmbienteExecucao.Homologacao, EncodeDate(2027, 3, 1), AComLinha);

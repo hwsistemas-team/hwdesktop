@@ -68,10 +68,13 @@ O teste de conformidade com a tabela é `Test_ResolverTributosRtcItemTabelaNt.pa
   padrão de código em `MarcoFiscalPadraoRegistryUnit.pas`; um valor gravado em `MARCO_FISCAL`
   prevalece sobre o padrão. O marco da reforma é `CHAVE_RTC_IBSCBS_VIGENCIA`, lido por
   `InicioVigenciaRtc`.
-- **Com linha de regime vigente** (a adesão do emitente), os grupos valem a partir do marco do
-  Simples, mesmo antes do marco da reforma. **Sem linha**, CRT 1 e 2 só entram depois dos dois
-  marcos e o CRT 3 fica em Regime Normal. Motivo: nenhuma versão pode obrigar o cliente a
-  cadastrar regras fiscais antes do marco da reforma.
+- **Com linha de regime vigente** (a adesão voluntária do emitente), os grupos valem desde o início
+  da vigência da linha, sem consultar os marcos; o piso é 01/01/2026. **Sem linha**, CRT 1 e 2 só
+  entram depois dos dois marcos e o CRT 3 fica em Regime Normal. Motivo: nenhuma versão pode obrigar
+  o cliente a cadastrar regras fiscais antes do marco da reforma, e quem optar pelos grupos da NT não
+  pode depender da mudança de um marco que afeta os demais clientes.
+- A carga oficial do motor do Simples começa em 01/01/2027. Nota com linha vigente e data anterior é
+  recusada nas linhas 3 a 6. Para começar em 2027, a vigência da linha deve iniciar em 01/01/2027.
 - A linha funciona como chave: com ela, todo documento automático da empresa exige a atividade
   (cAtivSN) e as regras fiscais, e as alíquotas efetivas são exigidas quando o motor do Simples
   roda (linhas 3 a 6). Faltando algo, a emissão é bloqueada.
@@ -93,11 +96,11 @@ O teste de conformidade com a tabela é `Test_ResolverTributosRtcItemTabelaNt.pa
   1. **Regra da NT**, CRT × `RegimeIbsCbsNFeNFCe`: CRT 1 e 2 aceitam não informado ou 1; CRT 3
      aceita 2, 3 ou 4; CRT fora de 1 a 3 é recusado.
   2. **Coerência interna**, sem CRT, entre `RegimeIbsCbsNFSe` e `RegimeIbsCbsNFeNFCe`: não informado
-     aceita 1; valor 1 aceita 2 ou 3; valor 2 aceita 1; valor 3 aceita 1; valor 4 aceita 2 ou 3.
+     aceita 1 ou 2 (o 2 é o excesso de sublimite do CRT 2: IBS regular e CBS no DAS); valor 1 aceita
+     2 ou 3; valor 2 aceita 1; valor 3 aceita 1; valor 4 aceita 2 ou 3.
 - A regra 2 não consulta o CRT porque o `RegimeIbsCbsNFSe` é da NFS-e, que não tem o
   `RegimeIbsCbsNFeNFCe`. A NF-e e a NFC-e não leem, não validam e não bloqueiam por
   `RegimeIbsCbsNFSe`; a NFS-e continua desacoplada (nenhum código dela consome o Resolver do regime).
-- Consequência: empresa CRT 2 sem `RegimeIbsCbsNFeNFCe` só cadastra `RegimeIbsCbsNFSe` 1.
 
 ## Os dois motores
 

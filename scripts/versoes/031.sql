@@ -2184,3 +2184,5 @@ begin
   suspend;
 end;
 |/BLOCO|
+
+update RDB$FIELDS set RDB$FIELD_LENGTH = 14, RDB$CHARACTER_LENGTH = 14 where RDB$FIELD_NAME = (select b.rdb$field_name from rdb$relation_fields a inner join rdb$fields b on a.rdb$field_source = b.rdb$field_name where a.rdb$relation_name = 'RNV_ESTOQUE_ENTRADA' and a.rdb$field_name = 'VEND_NUMERODOCUMENTO');

@@ -50,9 +50,7 @@ type
   private
     inicializado: Boolean;
     dataSetEstoqueNovo: TConexao_OOP;
-    dataSetEstoqueEmplConsig: TConexao_OOP;
-    dataSetEstoqueEmplTerc: TConexao_OOP;
-    dataSetEstoqueEmplProp: TConexao_OOP;
+    dataSetEstoqueEmpl: TConexao_OOP;
     dataSetRenave: TConexao_OOP;
     FcpfResponsavel: string;
     FemailEstabelecimento: string;
@@ -66,21 +64,17 @@ type
 
     function AddInternalCalcField(ADataSet: TDataSet; AFieldClass: TFieldClass; const AFieldName: string; ASize: Integer = 0): TField;
 
-    function GetDataSetVeiculosEmEstoque(nfId: Integer): TConexao_OOP; overload;
-    function GetDataSetVeiculosEmEstoqueEmplConsig(nfId: Integer): TConexao_OOP; overload;
-    function GetDataSetVeiculosEmEstoqueEmplTerc(nfId: Integer): TConexao_OOP; overload;
-    function GetDataSetVeiculosEmEstoqueEmplProp(nfId: Integer): TConexao_OOP; overload;
-
-    function GetDataSetVeiculosEmEstoque(chassis: TArray<string>): TConexao_OOP; overload;
-    function GetDataSetVeiculosEmEstoqueEmplConsig(chassis: TArray<string>): TConexao_OOP; overload;
-    function GetDataSetVeiculosEmEstoqueEmplTerc(chassis: TArray<string>): TConexao_OOP; overload;
-    function GetDataSetVeiculosEmEstoqueEmplProp(chassis: TArray<string>): TConexao_OOP; overload;
-
+    function GetDataSetVeiculosEmEstoqueZero(nfId: Integer): TConexao_OOP; overload;
+    function GetDataSetVeiculosEmEstoqueEmpl(nfId: Integer): TConexao_OOP; overload;
+    
+    function GetDataSetVeiculosEmEstoqueZero(chassis: TArray<string>): TConexao_OOP; overload;
+    function GetDataSetVeiculosEmEstoqueEmpl(chassis: TArray<string>): TConexao_OOP; overload;
+    
     function GetDataSetVeiculosRenave(chassi: string; placa: string = ''): TConexao_OOP;
 
     function PostEstoqueVeiculo(payload: TArray<TVeiculoEstoqueModel>): Boolean;
     function PostEstoqueVeiculoEmpl(payload: TArray<TVeiculoEstoqueEmplModel>): Boolean;
-
+    
     function PostDadosHodometro(payload: TArray<TVeiculoDadosHodometroModel>): Boolean;
 
     function GetSolicitacaoSaida(chassi: string; nfId:Integer): TSolicitacaoSaidaEstoqueZeroModel;
@@ -183,7 +177,7 @@ begin
   Result.vencimento := StrToDateTimeDef(conf.ReadString('Certificado', 'Expires'), 0);
 end;
 
-function TRenaveRepo.GetDataSetVeiculosEmEstoque(
+function TRenaveRepo.GetDataSetVeiculosEmEstoqueZero(
   chassis: TArray<string>): TConexao_OOP;
 begin
   if not Assigned(dataSetEstoqueNovo) then
@@ -209,11 +203,13 @@ begin
                             ' '' '' tipo_crv, ' +
                             ' '' '' numero_crv, ' +
                             ' '' '' codigo_seguranca_crv, ' +
-                            ' e.motorest motor, nf.num_nf, nf.serie, nfi.valor_total valor_compra,' +
-                            ' nf.chave_nfe chave_nfe_compra, nf.situacao_nfe, nf.emissao_propria, nf.data_ent_saida data_entrada,' +
-                            ' nf.cod_nf nf_id, e.status_uso novo_usado, e.kmhodometro, e.datahoramedicaohodometro, ' +
+                            ' e.motorest motor, null kmhodometro, null datahoramedicaohodometro, ' +
+                            ' null id_estoque, ' +
+                            ' nf.cod_nf nf_id, nf.num_nf, nf.serie serie_compra, nf.chave_nfe chave_nfe_compra, nf.situacao_nfe, nf.emissao_propria, ' +
+                            ' nf.data_ent_saida data_entrada, nfi.valor_total valor_compra, ' +
+                            ' e.status_uso novo_usado, e.kmhodometro, e.datahoramedicaohodometro, ' +
                             ' e.posicao, e.codigo, null e_s, null finalidade, ' +
-                            ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email ' +
+                            ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email, null tipv_veiculo ' +
                             ' from est_moto e' +
                             ' left join notafiscal nf on nf.cod_nf = e.cod_nf and nf.cod_empresa = e.cod_empresa ' +
                             ' left join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
@@ -221,18 +217,19 @@ begin
                             '   and nfi.chassi = e.chassi_c' +
                             ' where e.cod_empresa = %d and e.status_uso = ''N''' +
                             ' %s ' +
-                            ' order by e.data_cad desc ', [CodEmpresa, strChassi]);
+                            ' order by e.data_cad desc ',
+                            [CodEmpresa, strChassi]);
 
   AddInternalCalcField(dataSetEstoqueNovo.DataSet, TStringField, 'SEL');
 end;
 
-function TRenaveRepo.GetDataSetVeiculosEmEstoqueEmplConsig(
+function TRenaveRepo.GetDataSetVeiculosEmEstoqueEmpl(
   chassis: TArray<string>): TConexao_OOP;
 begin
-  if not Assigned(dataSetEstoqueEmplConsig) then
-    dataSetEstoqueEmplConsig := NewClientOOP('');//TConexao_OOP.Create(Self);
+  if not Assigned(dataSetEstoqueEmpl) then
+    dataSetEstoqueEmpl := NewClientOOP('');//TConexao_OOP.Create(Self);
 
-  Result := dataSetEstoqueEmplConsig;
+  Result := dataSetEstoqueEmpl;
 
   var strChassi := '';
   if Length(chassis) > 0 then
@@ -243,7 +240,7 @@ begin
                       Format(' and e.chassi_c in (%s) ', [strChassi]),
                       ' and e.posicao = ''VIVO'' ');
 
-  dataSetEstoqueEmplConsig.ClientOpen('select ' +
+  dataSetEstoqueEmpl.ClientOpen('select ' +
                             ' ''                '' status_renave, cast('''' as BLOB SUB_TYPE 1 SEGMENT SIZE 80) mensagem,' +
                             ' e.chassi_c chassi, e.placaest placa, e.corest cor, e.descricao_versaoest descricao, ' +
                             ' e.ano_fabest ano_fab, e.ano_modest ano_mod, ' +
@@ -252,108 +249,114 @@ begin
                             ' '' '' tipo_crv, ' +
                             ' '' '' numero_crv, ' +
                             ' '' '' codigo_seguranca_crv, ' +
-                            ' e.motorest motor, nf.num_nf, nf.serie, nfi.valor_total valor_compra,' +
-                            ' nf.chave_nfe chave_nfe_compra, nf.situacao_nfe, nf.emissao_propria, nf.data_ent_saida data_entrada,' +
-                            ' nf.cod_nf nf_id, e.status_uso novo_usado, e.kmhodometro, e.datahoramedicaohodometro, ' +
+                            ' e.motorest motor, null kmhodometro, null datahoramedicaohodometro, ' +
+                            ' null id_estoque, ' +
+                            ' nf.cod_nf nf_id, nf.num_nf, nf.serie serie_compra, nf.chave_nfe chave_nfe_compra, nf.situacao_nfe, nf.emissao_propria, ' +
+                            ' nf.data_ent_saida data_entrada, nfi.valor_total valor_compra, ' +
+                            ' e.status_uso novo_usado, e.kmhodometro, e.datahoramedicaohodometro, ' +
                             ' e.posicao, e.codigo, null e_s, null finalidade, ' +
-                            ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email ' +
+                            ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email, null tipv_veiculo ' +
                             ' from est_moto e' +
                             ' left join notafiscal nf on nf.cod_nf = e.cod_nf and nf.cod_empresa = e.cod_empresa ' +
                             ' left join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
                             ' left join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
                             '   and nfi.chassi = e.chassi_c' +
-                            ' where e.cod_empresa = %d and e.status_uso = ''U'' and e.tipv_veiculo = ''C'' ' +
+                            ' where e.cod_empresa = %d and e.status_uso = ''U''' +
                             ' %s ' +
-                            ' order by e.data_cad desc ', [CodEmpresa, strChassi]);
+                            ' order by e.data_cad desc ',
+                            [CodEmpresa, strChassi]);
 
-  AddInternalCalcField(dataSetEstoqueEmplConsig.DataSet, TStringField, 'SEL');
+  AddInternalCalcField(dataSetEstoqueEmpl.DataSet, TStringField, 'SEL');
 end;
 
-
-function TRenaveRepo.GetDataSetVeiculosEmEstoqueEmplTerc(
-  chassis: TArray<string>): TConexao_OOP;
+function TRenaveRepo.GetDataSetVeiculosEmEstoqueEmpl(
+  nfId: Integer): TConexao_OOP;
 begin
- if not Assigned(dataSetEstoqueEmplTerc) then
-    dataSetEstoqueEmplTerc := NewClientOOP('');//TConexao_OOP.Create(Self);
+  if not Assigned(dataSetEstoqueEmpl) then
+    dataSetEstoqueEmpl := NewClientOOP('');
 
-  Result := dataSetEstoqueEmplTerc;
+  Result := dataSetEstoqueEmpl;
 
-  var strChassi := '';
-  if Length(chassis) > 0 then
-    for var chassi in chassis do
-      strChassi := strChassi + IfThen(not strChassi.IsEmpty, ',') + chassi.Trim.QuotedString;
+  if SqlScalar('select natureza_nf from notafiscal where cod_nf = %d and cod_empresa = %d', [nfId, CodEmpresa])
+    .AsString.Equals('E') then
+    dataSetEstoqueEmpl.ClientOpen('select ' +
+                              ' (select first 1 re.estado from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) estoque_renave, ' +
+                              ' e.chassi_c chassi, e.placaest placa, e.corest cor, e.descricao_versaoest descricao, ' +
+                              ' e.ano_fabest ano_fab, e.ano_modest ano_mod,' +
+                              ' e.marcaest marca, e.combustivelest comb, ' +
+                              ' (select first 1 re.renavam from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) renavam, ' +
+                              ' (select first 1 re.tipocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) tipo_crv, ' +
+                              ' (select first 1 re.numerocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) numero_crv, ' +
+                              ' (select first 1 re.codigosegurancacrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) codigo_seguranca_crv, ' +
+                              ' e.motorest motor, e.kmhodometro, e.datahoramedicaohodometro, ' +
+                              ' (select first 1 re.id from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) id_estoque, ' +
+                              ' nf.cod_nf nf_id, nf.num_nf nf_compra, nf.chave_nfe chave_nfe_compra, nf.situacao_nfe sit_nfe_compra, nf.emissao_propria, ' +
+                              ' nf.data_ent_saida data_entrada, nfi.valor_total valor_compra, ' +
+                              ' e.status_uso novo_usado, ' +
+                              ' e.posicao, e.codigo, nf.natureza_nf e_s, trim(nf.tipo_emissao) finalidade, ' +
+                              ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email, nfv.tipv_veiculo ' +
+                              ' from notafiscal nf ' +
+                              ' inner join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
+                              ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
+                              ' inner join notafiscal_item_veiculo nfv on nfv.cod_nf = nfi.cod_nf and nfv.cod_empresa = nfi.cod_empresa ' +
+                              '   and nfv.nitem = nfi.nitem and nfv.tipo_venda = ''U'' ' +
+                              ' inner join est_moto e on nf.cod_nf = e.cod_nf and nf.cod_empresa = e.cod_empresa and nfv.chassi = e.chassi_c ' +
+                              ' where nf.cod_nf = %d and nf.cod_empresa = %d and nfv.tipv_veiculo = ''C'' ' +
+                              ' union ' +
+                              ' select ' +
+                              ' (select first 1 re.estado from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) estoque_renave, ' +
+                              ' e.chassi_c chassi, e.placaest placa, e.corest cor, e.descricao_versaoest descricao, ' +
+                              ' e.ano_fabest ano_fab, e.ano_modest ano_mod,' +
+                              ' e.marcaest marca, e.combustivelest comb, ' +
+                              ' (select first 1 re.renavam from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) renavam, ' +
+                              ' (select first 1 re.tipocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) tipo_crv, ' +
+                              ' (select first 1 re.numerocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) numero_crv, ' +
+                              ' (select first 1 re.codigosegurancacrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) codigo_seguranca_crv, ' +
+                              ' e.motorest motor, e.kmhodometro, e.datahoramedicaohodometro, ' +
+                              ' (select first 1 re.id from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) id_estoque, ' +
+                              ' nf.cod_nf nf_id, nf.num_nf nf_compra, nf.chave_nfe chave_nfe_compra, nf.situacao_nfe sit_nfe_compra, nf.emissao_propria, ' +
+                              ' nf.data_ent_saida data_entrada, nfi.valor_total valor_compra, ' +
+                              ' e.status_uso novo_usado, ' +
+                              ' e.posicao, e.codigo, nf.natureza_nf e_s, trim(nf.tipo_emissao) finalidade, ' +
+                              ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email email, ' +
+                              ' nfv.tipv_veiculo ' +
+                              ' from notafiscal nf ' +
+                              ' inner join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
+                              ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
+                              ' inner join notafiscal_item_veiculo nfv on nfv.cod_nf = nfi.cod_nf and nfv.cod_empresa = nfi.cod_empresa ' +
+                              '   and nfv.nitem = nfi.nitem and nfv.tipo_venda = ''U'' ' +
+                              ' inner join est_moto e on nf.cod_nf = e.cod_nf and nf.cod_empresa = e.cod_empresa and nfv.chassi = e.chassi_c ' +
+                              ' where nf.cod_nf = %d and nf.cod_empresa = %d and coalesce(nfv.tipv_veiculo, '''') = ''V'' ',
+                              [nfId, CodEmpresa,
+                               nfId, CodEmpresa])
+  else
+    dataSetEstoqueEmpl.ClientOpen('select ' +
+                              ' (select first 1 re.estado from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) estoque_renave, ' +
+                              ' e.chassi_c chassi, e.placaest placa, e.corest cor, e.descricao_versaoest descricao, ' +
+                              ' e.ano_fabest ano_fab, e.ano_modest ano_mod,' +
+                              ' e.marcaest marca, e.combustivelest comb, ' +
+                              ' (select first 1 re.renavam from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) renavam, ' +
+                              ' (select first 1 re.tipocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) tipo_crv, ' +
+                              ' (select first 1 re.numerocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) numero_crv, ' +
+                              ' (select first 1 re.codigosegurancacrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) codigo_seguranca_crv, ' +
+                              ' e.motorest motor, e.kmhodometro, e.datahoramedicaohodometro, ' +
+                              ' (select first 1 re.id from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) id_estoque, ' +
+                              ' nf.cod_nf nf_id, nf.num_nf nf_saida, nf.serie serie_saida, nf.chave_nfe chave_nfe_saida, nf.situacao_nfe sit_nfe_saida, nf.emissao_propria, ' +
+                              ' coalesce(nf.data_ent_saida, nf.data_lanc) data_saida, nf.valor_total valor_nf, ' +
+                              ' e.status_uso novo_usado, ' +
+                              ' e.posicao, e.codigo, nf.natureza_nf e_s, trim(nf.tipo_emissao) finalidade, ' +
+                              ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email, ' +
+                              ' nfv.tipv_veiculo ' +
+                              ' from notafiscal nf ' +
+                              ' inner join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
+                              ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
+                              ' inner join notafiscal_item_veiculo nfv on nfv.cod_nf = nfi.cod_nf and nfv.cod_empresa = nfi.cod_empresa ' +
+                              '   and nfv.nitem = nfi.nitem and nfv.tipo_venda = ''U'' ' +
+                              ' inner join est_moto e on nf.cod_nf = e.cod_nfv and nf.cod_empresa = e.cod_empresa and nfv.chassi = e.chassi_c ' +
+                              ' where nf.cod_nf = %d and nf.cod_empresa = %d and coalesce(nfv.tipv_veiculo, '''') = ''V'' ',
+                              [nfId, CodEmpresa]);
 
-  strChassi := IfThen(not strChassi.IsEmpty,
-                      Format(' and e.chassi_c in (%s) ', [strChassi]),
-                      ' and e.posicao = ''VIVO'' ');
-
-  dataSetEstoqueEmplTerc.ClientOpen('select ' +
-                            ' ''                '' status_renave, cast('''' as BLOB SUB_TYPE 1 SEGMENT SIZE 80) mensagem,' +
-                            ' e.chassi_c chassi, e.placaest placa, e.corest cor, e.descricao_versaoest descricao, ' +
-                            ' e.ano_fabest ano_fab, e.ano_modest ano_mod, ' +
-                            ' e.marcaest marca, e.combustivelest comb, ' +
-                            ' '' '' renavam, ' +
-                            ' '' '' tipo_crv, ' +
-                            ' '' '' numero_crv, ' +
-                            ' '' '' codigo_seguranca_crv, ' +
-                            ' e.motorest motor, nf.num_nf, nf.serie, nfi.valor_total valor_compra,' +
-                            ' nf.chave_nfe chave_nfe_compra, nf.situacao_nfe, nf.emissao_propria, nf.data_ent_saida data_entrada,' +
-                            ' nf.cod_nf nf_id, e.status_uso novo_usado, e.kmhodometro, e.datahoramedicaohodometro, ' +
-                            ' e.posicao, e.codigo, null e_s, null finalidade, ' +
-                            ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email ' +
-                            ' from est_moto e' +
-                            ' left join notafiscal nf on nf.cod_nf = e.cod_nf and nf.cod_empresa = e.cod_empresa ' +
-                            ' left join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
-                            ' left join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
-                            '   and nfi.chassi = e.chassi_c' +
-                            ' where e.cod_empresa = %d and e.status_uso = ''U'' and nf.emissao_propria = ''N'' and e.tipv_veiculo = ''V'' ' +
-                            ' %s ' +
-                            ' order by e.data_cad desc ', [CodEmpresa, strChassi]);
-
-  AddInternalCalcField(dataSetEstoqueEmplTerc.DataSet, TStringField, 'SEL');
-end;
-
-function TRenaveRepo.GetDataSetVeiculosEmEstoqueEmplProp(
-  chassis: TArray<string>): TConexao_OOP;
-begin
-  if not Assigned(dataSetEstoqueEmplProp) then
-    dataSetEstoqueEmplProp := NewClientOOP('');//TConexao_OOP.Create(Self);
-
-  Result := dataSetEstoqueEmplProp;
-
-  var strChassi := '';
-  if Length(chassis) > 0 then
-    for var chassi in chassis do
-      strChassi := strChassi + IfThen(not strChassi.IsEmpty, ',') + chassi.Trim.QuotedString;
-
-  strChassi := IfThen(not strChassi.IsEmpty,
-                      Format(' and e.chassi_c in (%s) ', [strChassi]),
-                      ' and e.posicao = ''VIVO'' ');
-
-  dataSetEstoqueEmplProp.ClientOpen('select ' +
-                            ' ''                '' status_renave, cast('''' as BLOB SUB_TYPE 1 SEGMENT SIZE 80) mensagem,' +
-                            ' e.chassi_c chassi, e.placaest placa, e.corest cor, e.descricao_versaoest descricao, ' +
-                            ' e.ano_fabest ano_fab, e.ano_modest ano_mod, ' +
-                            ' e.marcaest marca, e.combustivelest comb, ' +
-                            ' '' '' renavam, ' +
-                            ' '' '' tipo_crv, ' +
-                            ' '' '' numero_crv, ' +
-                            ' '' '' codigo_seguranca_crv, ' +
-                            ' e.motorest motor, nf.num_nf, nf.serie, nfi.valor_total valor_compra,' +
-                            ' nf.chave_nfe chave_nfe_compra, nf.situacao_nfe, nf.emissao_propria, nf.data_ent_saida data_entrada,' +
-                            ' nf.cod_nf nf_id, e.status_uso novo_usado, e.kmhodometro, e.datahoramedicaohodometro, ' +
-                            ' e.posicao, e.codigo, null e_s, null finalidade, ' +
-                            ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email ' +
-                            ' from est_moto e' +
-                            ' left join notafiscal nf on nf.cod_nf = e.cod_nf and nf.cod_empresa = e.cod_empresa ' +
-                            ' left join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
-                            ' left join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
-                            '   and nfi.chassi = e.chassi_c' +
-                            ' where e.cod_empresa = %d and e.status_uso = ''U'' and nf.emissao_propria = ''S'' and e.tipv_veiculo = ''V'' ' +
-                            ' %s ' +
-                            ' order by e.data_cad desc ', [CodEmpresa, strChassi]);
-
-  AddInternalCalcField(dataSetEstoqueEmplProp.DataSet, TStringField, 'SEL');
+  AddInternalCalcField(dataSetEstoqueEmpl.DataSet, TStringField, 'SEL');
 end;
 
 function TRenaveRepo.GetLastEstoqueZeroRenave(
@@ -454,12 +457,13 @@ begin
                            ' re.datahoramedicaohodometro "Data medição hodômetro", re.tipocrv "Tipo CRV", re.numerocrv "Numero CRV",' +
                            ' ree.chavenotafiscalentrada "Chave NFe(entrada)", ree.datahoraenvionotafiscalentrada "Data Envio(NFe entrada)",' +
                            ' ree.cpfoperadorresponsavel "CPF resp(entrada)", ree.numerotermoentradaestoque "Num termo(entrada)",' +
-                           ' ree.vend_tipodocumento "Tipo Doc(Vendedor)", ree.vend_numerodocumento "Num Doc(Vendedor",' +
+                           ' ree.vend_tipodocumento "Tipo Doc(Vendedor / Consignante)", ree.vend_numerodocumento "Num Doc(Vendedor / Consignante)",' +
                            ' res.chavenotafiscalsaida "ChaveNFe (saída)", res.datahoraenvionotafiscalsaida "Data Envio(NFe saída)",' +
                            ' res.cpfoperadorresponsavel "CPF resp(saída)", res.numerotermosaidaestoque "Num termo(saída)",' +
                            ' re.renavam, re.idestoqueorigemporcanc "Id estoque orig canc",' +
-                           ' resca.idestoquegeradocancelamento "Id Estoque canc(saída)"' +
-                           ' from rnv_estoque re' +
+                           ' resca.idestoquegeradocancelamento "Id Estoque canc(saída)", ' +
+                           ' (select first 1 est_moto.tipv_veiculo from est_moto where est_moto.chassi_c = re.chassi and est_moto.cod_empresa = re.cod_empresa order by est_moto.codigo desc) tipv_veiculo  ' +
+                           ' from rnv_estoque re ' +
                            ' left join rnv_estoque_entrada ree on ree.id = re.id and ree.cod_empresa = re.cod_empresa' +
                            ' left join rnv_estoque_canc rec on rec.id = re.id and rec.cod_empresa = re.cod_empresa' +
                            ' left join rnv_estoque_saida res on res.id = re.id and res.cod_empresa = re.cod_empresa' +
@@ -468,7 +472,8 @@ begin
                            ' where re.chassi = ''%s'' ' +
                            IfThen(strPlaca.Trim <> '', strPlaca, '') +
                            ' and re.cod_empresa = %d' +
-                           ' order by re.id desc', [chassi, CodEmpresa]);
+                           ' order by re.id desc',
+                           [chassi, CodEmpresa]);
 end;
 
 function TRenaveRepo.GetMunicipiosRenave(
@@ -538,9 +543,20 @@ begin
                                ' where chassi = ''%s'' and cod_empresa = %d' +
                                ' order by id desc', [chassi, CodEmpresa]).AsInteger;
 
-    var query := TQuery_OOP.Create(QrAux).Open('select nf.chave_nfe, nf.data_contabil, nf.valor_total, nf.dest_email,' +
-                                               ' nf.nome_cliente, nf.cpfcgc,  nf.dest_xbairro, nf.dest_cep, nf.dest_xcpl, nf.dest_xlgr,' +
-                                               ' nf.dest_nro, m.id codigoMunicipio, nf.dest_xmun, nf.dest_cmun, nf.dest_uf, cl.email' +
+    var query := TQuery_OOP.Create(QrAux).Open('select nf.chave_nfe, nf.data_contabil, nf.valor_total, ' +
+                                               ' trim(nf.dest_email) dest_email, ' +
+                                               ' trim(nf.nome_cliente) nome_cliente, ' +
+                                               ' trim(nf.cpfcgc) cpfcgc, ' +
+                                               ' trim(nf.dest_xbairro) dest_xbairro, ' +
+                                               ' trim(nf.dest_cep) dest_cep, ' +
+                                               ' trim(nf.dest_xcpl) dest_xcpl, ' +
+                                               ' trim(nf.dest_xlgr) dest_xlgr,' +
+                                               ' trim(nf.dest_nro) dest_nro, ' +
+                                               ' m.id codigoMunicipio, ' +
+                                               ' trim(nf.dest_xmun) dest_xmun, ' +
+                                               ' nf.dest_cmun, ' +
+                                               ' trim(nf.dest_uf) dest_uf, ' +
+                                               ' trim(cl.email) email ' +
                                                ' from notafiscal nf' +
                                                ' inner join empresa e on e.cod_empresa = nf.cod_empresa' +
                                                ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa' +
@@ -559,28 +575,28 @@ begin
     Result.chaveNotaFiscal        := query.fstr('chave_nfe');
     Result.cpfOperadorResponsavel := Self.cpfResponsavel;
     Result.dataVenda              := query.fdatet('data_contabil');
-    Result.emailEstabelecimento   := Self.emailEstabelecimento;
+    Result.emailEstabelecimento   := trim(Self.emailEstabelecimento);
     Result.idEstoque              := idEstoque;
     Result.valorVenda             := query.ffloat('valor_total');
 
-    Result.comprador.email           := StrDefault(query.fstr('dest_email'), query.fstr('email'));
-    Result.comprador.nome            := query.fcopy('nome_cliente', 40);
-    Result.comprador.numeroDocumento := query.fstr('cpfcgc');
+    Result.comprador.email           := trim(StrDefault(query.fstr('dest_email'), query.fstr('email')));
+    Result.comprador.nome            := trim(query.fcopy('nome_cliente', 40));
+    Result.comprador.numeroDocumento := trim(query.fstr('cpfcgc'));
     Result.comprador.tipoDocumento   := IfThen(Result.comprador.numeroDocumento.Length = 11, 'CPF', 'CNPJ');
 
-    Result.comprador.endereco.bairro          := query.fcopy('dest_xbairro', 20);
-    Result.comprador.endereco.cep             := query.fstr('dest_cep');
+    Result.comprador.endereco.bairro          := trim(query.fcopy('dest_xbairro', 20));
+    Result.comprador.endereco.cep             := trim(query.fstr('dest_cep'));
     Result.comprador.endereco.codigoMunicipio := query.fint('codigoMunicipio');
-    Result.comprador.endereco.complemento     := query.fcopy('dest_xcpl', 20);
-    Result.comprador.endereco.logradouro      := query.fcopy('dest_xlgr', 30);
-    Result.comprador.endereco.numero          := query.fcopy('dest_nro', 5);
+    Result.comprador.endereco.complemento     := trim(query.fcopy('dest_xcpl', 20));
+    Result.comprador.endereco.logradouro      := trim(query.fcopy('dest_xlgr', 30));
+    Result.comprador.endereco.numero          := trim(query.fcopy('dest_nro', 5));
 
     //if Result.comprador.endereco.codigoMunicipio = 0 then
     begin
       Result.helperCidade := TAuxiliarCidadeModel.Create;
-      Result.helperCidade.cidade := query.fstr('dest_xmun');
+      Result.helperCidade.cidade := trim(query.fstr('dest_xmun'));
       Result.helperCidade.ibge := query.fint('dest_cmun');
-      Result.helperCidade.uf := query.fstr('dest_uf');
+      Result.helperCidade.uf := trim(query.fstr('dest_uf'));
     end;
 
   except on E: Exception do
@@ -608,15 +624,26 @@ begin
     var numeroCrv := query.fstr('numerocrv');
     var codigoSegurancaCrv := query.fstr('codigosegurancacrv');
 
-    query := TQuery_OOP.Create(QrAux).Open('select nf.chave_nfe, nf.data_contabil, nf.valor_total, nf.dest_email,' +
-                                           ' nf.nome_cliente, nf.cpfcgc,  nf.dest_xbairro, nf.dest_cep, nf.dest_xcpl, nf.dest_xlgr,' +
-                                           ' nf.dest_nro, m.id codigoMunicipio, nf.dest_xmun, nf.dest_cmun, nf.dest_uf, cl.email' +
-                                           ' from notafiscal nf' +
-                                           ' inner join empresa e on e.cod_empresa = nf.cod_empresa' +
-                                           ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa' +
-                                           ' inner join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa' +
-                                           ' left join rnv_municipio m on m.ibgeid = nf.dest_cmun' +
-                                           ' where nf.cod_nf = %d and nf.cod_empresa = %d and nfi.chassi = ''%s'' and nf.natureza_nf = ''S''',
+    query := TQuery_OOP.Create(QrAux).Open('select nf.chave_nfe, nf.data_contabil, nf.valor_total, ' +
+                                           ' trim(nf.dest_email) dest_email, ' +
+                                           ' trim(nf.nome_cliente) nome_cliente, ' +
+                                           ' trim(nf.cpfcgc) cpfcgc, ' +
+                                           ' trim(nf.dest_xbairro) dest_xbairro, ' +
+                                           ' trim(nf.dest_cep) dest_cep, ' +
+                                           ' trim(nf.dest_xcpl) dest_xcpl, ' +
+                                           ' trim(nf.dest_xlgr) dest_xlgr,' +
+                                           ' trim(nf.dest_nro) dest_nro, ' +
+                                           ' m.id codigoMunicipio, ' +
+                                           ' trim(nf.dest_xmun) dest_xmun, ' +
+                                           ' nf.dest_cmun, ' +
+                                           ' trim(nf.dest_uf) dest_uf, ' +
+                                           ' trim(cl.email) email ' +
+                                           ' from notafiscal nf ' +
+                                           ' inner join empresa e on e.cod_empresa = nf.cod_empresa ' +
+                                           ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
+                                           ' inner join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
+                                           ' left join rnv_municipio m on m.ibgeid = nf.dest_cmun ' +
+                                           ' where nf.cod_nf = %d and nf.cod_empresa = %d and nfi.chassi = ''%s'' and nf.natureza_nf = ''S'' ',
                                            [nfId, CodEmpresa, chassi]);
 
     if query.query.IsEmpty then
@@ -629,7 +656,7 @@ begin
 
     Result.cpfOperadorResponsavel := Self.cpfResponsavel;
     Result.dataVenda              := query.fdatet('data_contabil');
-    Result.emailEstabelecimento   := Self.emailEstabelecimento;
+    Result.emailEstabelecimento   := trim(Self.emailEstabelecimento);
     Result.valorVenda             := query.ffloat('valor_total');
 
     Result.veiculo.placa              := placa;
@@ -637,24 +664,24 @@ begin
     Result.veiculo.numeroCrv          := numeroCrv;
     Result.veiculo.codigoSegurancaCrv := codigoSegurancaCrv;
 
-    Result.comprador.email           := StrDefault(query.fstr('dest_email'), query.fstr('email'));
-    Result.comprador.nome            := query.fcopy('nome_cliente', 40);
-    Result.comprador.numeroDocumento := query.fstr('cpfcgc');
+    Result.comprador.email           := trim(StrDefault(query.fstr('dest_email'), query.fstr('email')));
+    Result.comprador.nome            := trim(query.fcopy('nome_cliente', 40));
+    Result.comprador.numeroDocumento := trim(query.fstr('cpfcgc'));
     Result.comprador.tipoDocumento   := IfThen(Result.comprador.numeroDocumento.Length = 11, 'CPF', 'CNPJ');
 
-    Result.comprador.endereco.bairro          := query.fcopy('dest_xbairro', 20);
-    Result.comprador.endereco.cep             := query.fstr('dest_cep');
+    Result.comprador.endereco.bairro          := trim(query.fcopy('dest_xbairro', 20));
+    Result.comprador.endereco.cep             := trim(query.fstr('dest_cep'));
     Result.comprador.endereco.codigoMunicipio := query.fint('codigoMunicipio');
-    Result.comprador.endereco.complemento     := query.fcopy('dest_xcpl', 20);
-    Result.comprador.endereco.logradouro      := query.fcopy('dest_xlgr', 30);
-    Result.comprador.endereco.numero          := query.fcopy('dest_nro', 5);
+    Result.comprador.endereco.complemento     := trim(query.fcopy('dest_xcpl', 20));
+    Result.comprador.endereco.logradouro      := trim(query.fcopy('dest_xlgr', 30));
+    Result.comprador.endereco.numero          := trim(query.fcopy('dest_nro', 5));
 
     //if Result.comprador.endereco.codigoMunicipio = 0 then
     begin
       Result.helperCidade := TAuxiliarCidadeModel.Create;
-      Result.helperCidade.cidade := query.fstr('dest_xmun');
+      Result.helperCidade.cidade := trim(query.fstr('dest_xmun'));
       Result.helperCidade.ibge := query.fint('dest_cmun');
-      Result.helperCidade.uf := query.fstr('dest_uf');
+      Result.helperCidade.uf := trim(query.fstr('dest_uf'));
     end;
 
   except on E: Exception do
@@ -665,7 +692,7 @@ begin
   end;
 end;
 
-function TRenaveRepo.GetDataSetVeiculosEmEstoque(
+function TRenaveRepo.GetDataSetVeiculosEmEstoqueZero(
   nfId: Integer): TConexao_OOP;
 begin
   if not Assigned(dataSetEstoqueNovo) then
@@ -685,11 +712,13 @@ begin
                               ' (select first 1 re.numerocrv from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) numero_crv, ' +
                               ' (select first 1 re.codigosegurancacrv from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) codigo_seguranca_crv, ' +
                               ' e.motorest motor, e.kmhodometro, e.datahoramedicaohodometro, ' +
-                              ' nf.num_nf nf_compra, nf.chave_nfe chave_nfe_compra, nf.situacao_nfe sit_nfe_compra, nf.emissao_propria, ' +
+                              ' (select first 1 re.id from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) id_estoque, ' +
+                              ' nf.cod_nf nf_id, nf.num_nf nf_compra, nf.serie serie_compra, nf.chave_nfe chave_nfe_compra, nf.situacao_nfe sit_nfe_compra, nf.emissao_propria, ' +
                               ' nf.data_ent_saida data_entrada, nfi.valor_total valor_compra, ' +
-                              ' nf.cod_nf nf_id, e.status_uso novo_usado, ' +
+                              ' e.status_uso novo_usado, ' +
                               ' e.posicao, e.codigo, nf.natureza_nf e_s, trim(nf.tipo_emissao) finalidade, ' +
-                              ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email ' +
+                              ' cl.nome_cliente cliente_fornecedor, ' +
+                              ' cl.cpfcgc cnpj_cpf, cl.email, nfv.tipv_veiculo ' +
                               ' from notafiscal nf ' +
                               ' inner join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
                               ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
@@ -697,7 +726,8 @@ begin
                               '   and nfv.nitem = nfi.nitem and nfv.tipo_venda = ''N''' +
                               ' inner join est_moto e on nf.cod_nf = e.cod_nf and nf.cod_empresa = e.cod_empresa and nfv.chassi = e.chassi_c ' +
                               ' where nf.cod_nf = %d and nf.cod_empresa = %d ' +
-                              ' order by nfv.nitem ', [nfId, CodEmpresa])
+                              ' order by nfv.nitem ',
+                              [nfId, CodEmpresa])
   else
     dataSetEstoqueNovo.ClientOpen('select ' +
                               ' (select first 1 re.estado from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) estoque_renave, ' +
@@ -709,10 +739,11 @@ begin
                               ' (select first 1 re.numerocrv from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) numero_crv, ' +
                               ' (select first 1 re.codigosegurancacrv from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) codigo_seguranca_crv, ' +
                               ' e.motorest motor, e.kmhodometro, e.datahoramedicaohodometro, ' +
-                              ' nf.num_nf nf_saida, nf.chave_nfe chave_nfe_saida, nf.situacao_nfe sit_nfe_saida, nf.emissao_propria, ' +
-                              ' coalesce(nf.data_ent_saida, nf.data_lanc) data_saida, nf.valor_total valor_nf, nf.cod_nf nf_id, e.status_uso novo_usado, ' +
+                              ' (select first 1 re.id from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) id_estoque, ' +
+                              ' nf.cod_nf nf_id, nf.num_nf nf_saida, nf.serie serie_saida, nf.chave_nfe chave_nfe_saida, nf.situacao_nfe sit_nfe_saida, nf.emissao_propria, ' +
+                              ' coalesce(nf.data_ent_saida, nf.data_lanc) data_saida, nf.valor_total valor_nf, e.status_uso novo_usado, ' +
                               ' e.posicao, e.codigo, nf.natureza_nf e_s, trim(nf.tipo_emissao) finalidade, ' +
-                              ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email ' +
+                              ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email, nfv.tipv_veiculo ' +
                               ' from notafiscal nf ' +
                               ' inner join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
                               ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
@@ -720,190 +751,10 @@ begin
                               '   and nfv.nitem = nfi.nitem and nfv.tipo_venda = ''N''' +
                               ' inner join est_moto e on nf.cod_nf = e.cod_nfv and nf.cod_empresa = e.cod_empresa and nfv.chassi = e.chassi_c ' +
                               ' where nf.cod_nf = %d and nf.cod_empresa = %d ' +
-                              ' order by nfv.nitem ', [nfId, CodEmpresa]);
+                              ' order by nfv.nitem ',
+                              [nfId, CodEmpresa]);
 
   AddInternalCalcField(dataSetEstoqueNovo.DataSet, TStringField, 'SEL');
-end;
-
-function TRenaveRepo.GetDataSetVeiculosEmEstoqueEmplConsig(
-  nfId: Integer): TConexao_OOP;
-begin
-  if not Assigned(dataSetEstoqueEmplConsig) then
-    dataSetEstoqueEmplConsig := NewClientOOP('');
-
-  Result := dataSetEstoqueEmplConsig;
-
-  if SqlScalar('select natureza_nf from notafiscal where cod_nf = %d and cod_empresa = %d', [nfId, CodEmpresa])
-    .AsString.Equals('E') then
-    dataSetEstoqueEmplConsig.ClientOpen('select ' +
-                              ' (select first 1 re.estado from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) estoque_renave, ' +
-                              ' e.chassi_c chassi, e.placaest placa, e.corest cor, e.descricao_versaoest descricao, ' +
-                              ' e.ano_fabest ano_fab, e.ano_modest ano_mod,' +
-                              ' e.marcaest marca, e.combustivelest comb, ' +
-                              ' (select first 1 re.renavam from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) renavam, ' +
-                              ' (select first 1 re.tipocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) tipo_crv, ' +
-                              ' (select first 1 re.numerocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) numero_crv, ' +
-                              ' (select first 1 re.codigosegurancacrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) codigo_seguranca_crv, ' +
-                              ' e.motorest motor, e.kmhodometro, e.datahoramedicaohodometro, ' +
-                              ' nf.num_nf nf_compra, nf.chave_nfe chave_nfe_compra, nf.situacao_nfe sit_nfe_compra, nf.emissao_propria, ' +
-                              ' nf.data_ent_saida data_entrada, nfi.valor_total valor_compra, ' +
-                              ' nf.cod_nf nf_id, e.status_uso novo_usado, ' +
-                              ' e.posicao, e.codigo, nf.natureza_nf e_s, trim(nf.tipo_emissao) finalidade, ' +
-                              ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email ' +
-                              ' from notafiscal nf ' +
-                              ' inner join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
-                              ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
-                              ' inner join notafiscal_item_veiculo nfv on nfv.cod_nf = nfi.cod_nf and nfv.cod_empresa = nfi.cod_empresa ' +
-                              '   and nfv.nitem = nfi.nitem and nfv.tipo_venda = ''U'' ' +
-                              ' inner join est_moto e on nf.cod_nf = e.cod_nf and nf.cod_empresa = e.cod_empresa and nfv.chassi = e.chassi_c ' +
-                              ' where nf.cod_nf = %d and nf.cod_empresa = %d and nfv.tipv_veiculo = ''C'' ' +
-                              ' order by nfv.nitem ', [nfId, CodEmpresa])
-  else
-    dataSetEstoqueEmplConsig.ClientOpen('select ' +
-                              ' (select first 1 re.estado from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) estoque_renave, ' +
-                              ' e.chassi_c chassi, e.placaest placa, e.corest cor, e.descricao_versaoest descricao, ' +
-                              ' e.ano_fabest ano_fab, e.ano_modest ano_mod,' +
-                              ' e.marcaest marca, e.combustivelest comb, ' +
-                              ' (select first 1 re.renavam from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) renavam, ' +
-                              ' (select first 1 re.tipocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) tipo_crv, ' +
-                              ' (select first 1 re.numerocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) numero_crv, ' +
-                              ' (select first 1 re.codigosegurancacrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) codigo_seguranca_crv, ' +
-                              ' e.motorest motor, e.kmhodometro, e.datahoramedicaohodometro, ' +
-                              ' nf.num_nf nf_compra, nf.chave_nfe chave_nfe_compra, nf.situacao_nfe sit_nfe_compra, nf.emissao_propria, ' +
-                              ' nf.data_ent_saida data_entrada, nfi.valor_total valor_compra, ' +
-                              ' nf.cod_nf nf_id, e.status_uso novo_usado, ' +
-                              ' e.posicao, e.codigo, nf.natureza_nf e_s, trim(nf.tipo_emissao) finalidade, ' +
-                              ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email ' +
-                              ' from notafiscal nf ' +
-                              ' inner join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
-                              ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
-                              ' inner join notafiscal_item_veiculo nfv on nfv.cod_nf = nfi.cod_nf and nfv.cod_empresa = nfi.cod_empresa ' +
-                              '   and nfv.nitem = nfi.nitem and nfv.tipo_venda = ''U'' ' +
-                              ' inner join est_moto e on nf.cod_nf = e.cod_nf and nf.cod_empresa = e.cod_empresa and nfv.chassi = e.chassi_c ' +
-                              ' where nf.cod_nf = %d and nf.cod_empresa = %d and nfv.tipv_veiculo = ''C'' ' +
-                              ' order by nfv.nitem ', [0, 0]);
-
-  AddInternalCalcField(dataSetEstoqueEmplConsig.DataSet, TStringField, 'SEL');
-end;
-
-function TRenaveRepo.GetDataSetVeiculosEmEstoqueEmplTerc(
-  nfId: Integer): TConexao_OOP;
-begin
-  if not Assigned(dataSetEstoqueEmplTerc) then
-    dataSetEstoqueEmplTerc := NewClientOOP('');
-
-  Result := dataSetEstoqueEmplTerc;
-
-  if SqlScalar('select natureza_nf from notafiscal where cod_nf = %d and cod_empresa = %d', [nfId, CodEmpresa])
-    .AsString.Equals('E') then
-    dataSetEstoqueEmplTerc.ClientOpen('select ' +
-                              ' (select first 1 re.estado from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) estoque_renave, ' +
-                              ' e.chassi_c chassi, e.placaest placa, e.corest cor, e.descricao_versaoest descricao, ' +
-                              ' e.ano_fabest ano_fab, e.ano_modest ano_mod,' +
-                              ' e.marcaest marca, e.combustivelest comb, ' +
-                              ' (select first 1 re.renavam from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) renavam, ' +
-                              ' (select first 1 re.tipocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) tipo_crv, ' +
-                              ' (select first 1 re.numerocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) numero_crv, ' +
-                              ' (select first 1 re.codigosegurancacrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) codigo_seguranca_crv, ' +
-                              ' e.motorest motor, e.kmhodometro, e.datahoramedicaohodometro, ' +
-                              ' nf.num_nf nf_compra, nf.chave_nfe chave_nfe_compra, nf.situacao_nfe sit_nfe_compra, nf.emissao_propria, ' +
-                              ' nf.data_ent_saida data_entrada, nfi.valor_total valor_compra, ' +
-                              ' nf.cod_nf nf_id, e.status_uso novo_usado, ' +
-                              ' e.posicao, e.codigo, nf.natureza_nf e_s, trim(nf.tipo_emissao) finalidade, ' +
-                              ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email ' +
-                              ' from notafiscal nf ' +
-                              ' inner join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
-                              ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
-                              ' inner join notafiscal_item_veiculo nfv on nfv.cod_nf = nfi.cod_nf and nfv.cod_empresa = nfi.cod_empresa ' +
-                              '   and nfv.nitem = nfi.nitem and nfv.tipo_venda = ''U'' ' +
-                              ' inner join est_moto e on nf.cod_nf = e.cod_nf and nf.cod_empresa = e.cod_empresa and nfv.chassi = e.chassi_c ' +
-                              ' where nf.cod_nf = %d and nf.cod_empresa = %d and nf.emissao_propria = ''N'' and coalesce(nfv.tipv_veiculo, '''') = ''V'' ' +
-                              ' order by nfv.nitem ', [nfId, CodEmpresa])
-  else
-    dataSetEstoqueEmplTerc.ClientOpen('select ' +
-                              ' (select first 1 re.estado from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) estoque_renave, ' +
-                              ' e.chassi_c chassi, e.placaest placa, e.corest cor, e.descricao_versaoest descricao, ' +
-                              ' e.ano_fabest ano_fab, e.ano_modest ano_mod,' +
-                              ' e.marcaest marca, e.combustivelest comb, ' +
-                              ' (select first 1 re.renavam from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) renavam, ' +
-                              ' (select first 1 re.tipocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) tipo_crv, ' +
-                              ' (select first 1 re.numerocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) numero_crv, ' +
-                              ' (select first 1 re.codigosegurancacrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) codigo_seguranca_crv, ' +
-                              ' e.motorest motor, e.kmhodometro, e.datahoramedicaohodometro, ' +
-                              ' nf.num_nf nf_saida, nf.chave_nfe chave_nfe_saida, nf.situacao_nfe sit_nfe_saida, nf.emissao_propria, ' +
-                              ' coalesce(nf.data_ent_saida, nf.data_lanc) data_saida, nf.valor_total valor_nf, nf.cod_nf nf_id, e.status_uso novo_usado, ' +
-                              ' e.posicao, e.codigo, nf.natureza_nf e_s, trim(nf.tipo_emissao) finalidade, ' +
-                              ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email ' +
-                              ' from notafiscal nf ' +
-                              ' inner join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
-                              ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
-                              ' inner join notafiscal_item_veiculo nfv on nfv.cod_nf = nfi.cod_nf and nfv.cod_empresa = nfi.cod_empresa ' +
-                              '   and nfv.nitem = nfi.nitem and nfv.tipo_venda = ''U'' ' +
-                              ' inner join est_moto e on nf.cod_nf = e.cod_nfv and nf.cod_empresa = e.cod_empresa and nfv.chassi = e.chassi_c ' +
-                              ' where nf.cod_nf = %d and nf.cod_empresa = %d and nf.emissao_propria = ''N'' and coalesce(nfv.tipv_veiculo, '''') = ''V'' ' +
-                              ' order by nfv.nitem ', [0, 0]);
-
-  AddInternalCalcField(dataSetEstoqueEmplTerc.DataSet, TStringField, 'SEL');
-end;
-
-function TRenaveRepo.GetDataSetVeiculosEmEstoqueEmplProp(
-  nfId: Integer): TConexao_OOP;
-begin
-  if not Assigned(dataSetEstoqueEmplProp) then
-    dataSetEstoqueEmplProp := NewClientOOP('');
-
-  Result := dataSetEstoqueEmplProp;
-
-  if SqlScalar('select natureza_nf from notafiscal where cod_nf = %d and cod_empresa = %d', [nfId, CodEmpresa])
-    .AsString.Equals('E') then
-    dataSetEstoqueEmplProp.ClientOpen('select ' +
-                              ' (select first 1 re.estado from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) estoque_renave, ' +
-                              ' e.chassi_c chassi, e.placaest placa, e.corest cor, e.descricao_versaoest descricao, ' +
-                              ' e.ano_fabest ano_fab, e.ano_modest ano_mod,' +
-                              ' e.marcaest marca, e.combustivelest comb, ' +
-                              ' (select first 1 re.renavam from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) renavam, ' +
-                              ' (select first 1 re.tipocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) tipo_crv, ' +
-                              ' (select first 1 re.numerocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) numero_crv, ' +
-                              ' (select first 1 re.codigosegurancacrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) codigo_seguranca_crv, ' +
-                              ' e.motorest motor, e.kmhodometro, e.datahoramedicaohodometro, ' +
-                              ' nf.num_nf nf_compra, nf.chave_nfe chave_nfe_compra, nf.situacao_nfe sit_nfe_compra, nf.emissao_propria, ' +
-                              ' nf.data_ent_saida data_entrada, nfi.valor_total valor_compra, ' +
-                              ' nf.cod_nf nf_id, e.status_uso novo_usado, ' +
-                              ' e.posicao, e.codigo, nf.natureza_nf e_s, trim(nf.tipo_emissao) finalidade, ' +
-                              ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email ' +
-                              ' from notafiscal nf ' +
-                              ' inner join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
-                              ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
-                              ' inner join notafiscal_item_veiculo nfv on nfv.cod_nf = nfi.cod_nf and nfv.cod_empresa = nfi.cod_empresa ' +
-                              '   and nfv.nitem = nfi.nitem and nfv.tipo_venda = ''U'' ' +
-                              ' inner join est_moto e on nf.cod_nf = e.cod_nf and nf.cod_empresa = e.cod_empresa and nfv.chassi = e.chassi_c ' +
-                              ' where nf.cod_nf = %d and nf.cod_empresa = %d and nf.emissao_propria = ''S'' and coalesce(nfv.tipv_veiculo, '''') = ''V'' ' +
-                              ' order by nfv.nitem ', [nfId, CodEmpresa])
-  else
-    dataSetEstoqueEmplProp.ClientOpen('select ' +
-                              ' (select first 1 re.estado from rnv_estoque re where re.chassi = e.chassi_c and re.cod_empresa = e.cod_empresa order by re.id desc) estoque_renave, ' +
-                              ' e.chassi_c chassi, e.placaest placa, e.corest cor, e.descricao_versaoest descricao, ' +
-                              ' e.ano_fabest ano_fab, e.ano_modest ano_mod,' +
-                              ' e.marcaest marca, e.combustivelest comb, ' +
-                              ' (select first 1 re.renavam from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) renavam, ' +
-                              ' (select first 1 re.tipocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) tipo_crv, ' +
-                              ' (select first 1 re.numerocrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) numero_crv, ' +
-                              ' (select first 1 re.codigosegurancacrv from rnv_estoque re where re.chassi = e.chassi_c and re.placa = e.placaest and re.cod_empresa = e.cod_empresa order by re.id desc) codigo_seguranca_crv, ' +
-                              ' e.motorest motor, e.kmhodometro, e.datahoramedicaohodometro, ' +
-                              ' nf.num_nf nf_saida, nf.chave_nfe chave_nfe_saida, nf.situacao_nfe sit_nfe_saida, nf.emissao_propria, ' +
-                              ' coalesce(nf.data_ent_saida, nf.data_lanc) data_saida, nf.valor_total valor_nf, nf.cod_nf nf_id, e.status_uso novo_usado, ' +
-                              ' e.posicao, e.codigo, nf.natureza_nf e_s, trim(nf.tipo_emissao) finalidade, ' +
-                              ' cl.nome_cliente cliente_fornecedor, cl.cpfcgc cnpj_cpf, cl.email ' +
-                              ' from notafiscal nf ' +
-                              ' inner join clientes cl on cl.cod_cliente = nf.cod_cliente and cl.cod_empresa = nf.cod_empresa ' +
-                              ' inner join notafiscal_item nfi on nfi.cod_nf = nf.cod_nf and nfi.cod_empresa = nf.cod_empresa ' +
-                              ' inner join notafiscal_item_veiculo nfv on nfv.cod_nf = nfi.cod_nf and nfv.cod_empresa = nfi.cod_empresa ' +
-                              '   and nfv.nitem = nfi.nitem and nfv.tipo_venda = ''U'' ' +
-                              ' inner join est_moto e on nf.cod_nf = e.cod_nfv and nf.cod_empresa = e.cod_empresa and nfv.chassi = e.chassi_c ' +
-                              ' where nf.cod_nf = %d and nf.cod_empresa = %d and coalesce(nfv.tipv_veiculo, '''') = ''V'' ' +
-                              ' order by nfv.nitem ', [nfId, CodEmpresa]);
-
-  AddInternalCalcField(dataSetEstoqueEmplProp.DataSet, TStringField, 'SEL');
 end;
 
 function TRenaveRepo.PostCertificate(payload: TCertificadoModel): Boolean;
@@ -1089,6 +940,7 @@ begin
       estoque := TRnv_estoque_class.Create;
 
       ConverterAll.MesclarObjetos(TObject(estoque), item, True);
+      estoque.id := item.idEstoque;
       estoque.cod_empresa := CodEmpresa;
 
       SqlExec(estoque.SQLMotor().SQLUpdateOrInsert);
@@ -1099,6 +951,8 @@ begin
         ConverterAll.MesclarObjetos(TObject(entrada), item.entradaEstoque, True);
         entrada.id := item.idEstoque;
         entrada.cod_empresa := CodEmpresa;
+        if item.entradaEstoque.consignante <> nil then
+          ConverterAll.MesclarObjetos(TObject(entrada), item.entradaEstoque.consignante, True);
         
         SqlExec(entrada.SQLMotor().SQLUpdateOrInsert);
       end;
